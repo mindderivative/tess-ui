@@ -41,7 +41,7 @@ Styles {
   Rule { Widget: IconButton, Shape: square, State: selected, Style { Corner_Radius: full } }
   Rule { Widget: IconButton, Shape: round, State: pressed, Style { Corner_Radius: <| {'xs': 12, 's': 12, 'm': 16, 'l': 28, 'xl': 28}[size] |> } }
   # variants
-  Rule { Widget: IconButton, Variant: standard, Style { Background: transparent } }
+  Rule { Widget: IconButton, Variant: standard, Style { Background: <| 'secondary_container' if (toggle and selected) else 'transparent' |> } }
   Rule { Widget: IconButton, Variant: filled, Style { Background: <| 'primary' if (not toggle or selected) else 'surface_container_highest' |> } }
   Rule { Widget: IconButton, Variant: tonal, Style { Background: <| 'secondary_container' if (not toggle or not selected) else 'secondary' |> } }
   Rule {
@@ -64,7 +64,7 @@ Styles {
     Widget: IconButton
     Variant: standard
     Part: icon
-    Style { Foreground: <| tint if tint != '' else ('primary' if (toggle and selected) else 'on_surface_variant') |> }
+    Style { Foreground: <| tint if tint != '' else ('on_secondary_container' if (toggle and selected) else 'on_surface_variant') |> }
   }
   Rule {
     Widget: IconButton
@@ -111,7 +111,7 @@ Each rule names `Widget: IconButton` and may add the properties the view declare
 | `Shape: round`, state `selected` | `Corner_Radius` | `<\| {'xs': 12, 's': 12, 'm': 16, 'l': 28, 'xl': 28}[size] \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | `Shape: square`, state `selected` | `Corner_Radius` | `full` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | `Shape: round`, state `pressed` | `Corner_Radius` | `<\| {'xs': 12, 's': 12, 'm': 16, 'l': 28, 'xl': 28}[size] \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| `Variant: standard` | `Background` | `transparent` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: standard` | `Background` | `<\| 'secondary_container' if (toggle and selected) else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: filled` | `Background` | `<\| 'primary' if (not toggle or selected) else 'surface_container_highest' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: tonal` | `Background` | `<\| 'secondary_container' if (not toggle or not selected) else 'secondary' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: outlined` | `Background` | `<\| 'transparent' if (not toggle or not selected) else 'inverse_surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
@@ -125,7 +125,7 @@ Each rule names `Widget: IconButton` and may add the properties the view declare
 | always | `Transition` | `{ Icon: 200 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
 | always | `Width` | `<\| {'xs': 20, 's': (24 if density == '' else density_token(density, 'icon_button_icon')), 'm': 24, 'l': 32, '…` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| {'xs': 20, 's': (24 if density == '' else density_token(density, 'icon_button_icon')), 'm': 24, 'l': 32, '…` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| `Variant: standard` | `Foreground` | `<\| tint if tint != '' else ('primary' if (toggle and selected) else 'on_surface_variant') \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Variant: standard` | `Foreground` | `<\| tint if tint != '' else ('on_secondary_container' if (toggle and selected) else 'on_surface_variant') \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
 | `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
 | `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
 | `Variant: outlined` | `Foreground` | `<\| 'on_surface_variant' if (not toggle or not selected) else 'inverse_on_surface' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |

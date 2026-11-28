@@ -140,10 +140,13 @@ def test_a_toggle_flips_swaps_its_icon_and_its_colours_and_shape(tmp_path):
     assert view._built.specs["root.b.icon"]["icon"] == {"name": "search"}
 
 
-def test_a_standard_toggle_turns_its_icon_primary_when_on(tmp_path):
+def test_a_standard_toggle_shows_a_secondary_container_and_its_icon_on_it_when_on_round_3(tmp_path):
+    """The owner could not tell the toolbar's "Apply as I edit" was on: a toggle that is on has a container (ux spec Toolbar: `secondary_container`, icon `on_secondary_container`)."""
     view, _ = opened(tmp_path, "Toggle: true")
+    assert b(view).get("fill") != role(view, "secondary_container")
     click(view)
-    assert icon(view).get("fill") == role(view, "primary")
+    view.window.advance(300)
+    assert b(view).get("fill") == role(view, "secondary_container") and icon(view).get("fill") == role(view, "on_secondary_container")
 
 
 def test_a_toggle_bound_to_a_signal_writes_it(tmp_path):

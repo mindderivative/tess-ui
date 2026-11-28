@@ -225,3 +225,37 @@ def test_a_letter_moves_to_the_title_that_starts_with_it_and_an_unknown_one_chan
     assert rig.focused() == ["root.bar.strip.title[2]"]
     rig.key("z")
     assert rig.focused() == ["root.bar.strip.title[2]"]
+
+
+SUB = "root.bar.strip.title[0].menu.surface.row[2].sub"
+
+
+def test_hovering_a_row_with_a_submenu_opens_it_and_hovering_another_row_closes_it_round_3(rig):
+    rig.view.window.simulate("click", node=rig.title(0))
+    rig.settle()
+    assert rig.open_menus() == ["root.bar.strip.title[0].menu"]
+    rig.view.window.simulate("pointer_move", node=rig.view.node("root.bar.strip.title[0].menu.surface.row[2].parent_item"))
+    rig.settle()
+    assert SUB in rig.open_menus()
+    rig.view.window.simulate("pointer_move", node=rig.view.node("root.bar.strip.title[0].menu.surface.row[0].item"))
+    rig.settle()
+    assert SUB not in rig.open_menus() and rig.open_menus() == ["root.bar.strip.title[0].menu"]
+
+
+def test_an_open_submenu_goes_with_its_menu_when_another_title_is_chosen_or_the_menu_closes_round_3(rig):
+    rig.view.window.simulate("click", node=rig.title(0))
+    rig.settle()
+    rig.view.window.simulate("click", node=rig.view.node("root.bar.strip.title[0].menu.surface.row[2].parent_item"))
+    rig.settle()
+    assert SUB in rig.open_menus()
+    rig.view.window.simulate("pointer_move", node=rig.title(2))  # hover over View while a menu is open
+    rig.settle()
+    assert rig.open_menus() == ["root.bar.strip.title[2].menu"]
+    rig.view.window.simulate("pointer_move", node=rig.title(0))  # File again (opened by the hover): its submenu does not come back by itself
+    rig.settle()
+    assert rig.open_menus() == ["root.bar.strip.title[0].menu"]
+    rig.view.window.simulate("click", node=rig.view.node("root.bar.strip.title[0].menu.surface.row[2].parent_item"))
+    rig.settle()
+    rig.key("escape")
+    rig.key("escape")
+    assert rig.open_menus() == []
