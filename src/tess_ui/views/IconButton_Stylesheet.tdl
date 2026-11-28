@@ -32,7 +32,7 @@ Styles {
   Rule { Widget: IconButton, Shape: square, State: selected, Style { Corner_Radius: full } }
   Rule { Widget: IconButton, Shape: round, State: pressed, Style { Corner_Radius: <| {'xs': 12, 's': 12, 'm': 16, 'l': 28, 'xl': 28}[size] |> } }
   # variants
-  Rule { Widget: IconButton, Variant: standard, Style { Background: transparent } }
+  Rule { Widget: IconButton, Variant: standard, Style { Background: <| 'secondary_container' if (toggle and selected) else 'transparent' |> } }
   Rule { Widget: IconButton, Variant: filled, Style { Background: <| 'primary' if (not toggle or selected) else 'surface_container_highest' |> } }
   Rule { Widget: IconButton, Variant: tonal, Style { Background: <| 'secondary_container' if (not toggle or not selected) else 'secondary' |> } }
   Rule {
@@ -55,7 +55,7 @@ Styles {
     Widget: IconButton
     Variant: standard
     Part: icon
-    Style { Foreground: <| tint if tint != '' else ('primary' if (toggle and selected) else 'on_surface_variant') |> }
+    Style { Foreground: <| tint if tint != '' else ('on_secondary_container' if (toggle and selected) else 'on_surface_variant') |> }
   }
   Rule {
     Widget: IconButton

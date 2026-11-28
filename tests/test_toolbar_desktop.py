@@ -115,3 +115,12 @@ def test_the_tooltip_reads_the_name_and_the_shortcut_and_the_name_stays_the_acce
     view.window.simulate("key_down", key="arrow_right")
     settle(view, 3)
     assert tips() == ["Format file"]  # no shortcut: the name only
+
+
+def test_a_toggle_that_is_on_has_a_container_so_it_can_be_told_from_one_that_is_off_round_3(tmp_path):
+    view, vm = opened(tmp_path)
+    scheme = view._scheme
+    off = item(view, "apply").get("fill")
+    vm.apply_on.set(True)
+    settle(view, 30)
+    assert item(view, "apply").get("fill") != off and tuple(item(view, "apply").get("fill")) == tuple(scheme["secondary_container"])
