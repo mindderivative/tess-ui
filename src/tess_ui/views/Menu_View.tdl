@@ -37,76 +37,83 @@ Overlay {
   Anchor: <| anchor |>
   Placement: <| placement |>
   Children {
-    Container {
-      Name: surface
-      Focus_Group: vertical
-      A11y { Role: menu }
-      Style { Flex_Direction: vertical, Width: <| min(280, max(112, width)) |> }
-      Children {
-        For i, it In <| enumerate(items) |> Key <| i |> {
-          Container {
-            Name: row
-            State { Subopen: false }
-            Style { Flex_Direction: vertical, Width: 100% }
-            Children {
-              If <| it.get('divider', False) |> {
-                Divider {
-                  Name: divider
+    If <| open |> {
+      Container {
+        Name: surface
+        State { Subrow: -1 }
+        Focus_Group: vertical
+        A11y { Role: menu }
+        Style { Flex_Direction: vertical, Width: <| min(280, max(112, width)) |> }
+        Children {
+          For i, it In <| enumerate(items) |> Key <| i |> {
+            Container {
+              Name: row
+              Style { Flex_Direction: vertical, Width: 100% }
+              Children {
+                If <| it.get('divider', False) |> {
+                  Divider {
+                    Name: divider
+                  }
                 }
-              }
-              If <| it.get('heading', '') != '' |> {
-                Text {
-                  Name: heading
-                  Text: <| it.get('heading', '') |>
-                  Typography_Role: label_small
+                If <| it.get('heading', '') != '' |> {
+                  Text {
+                    Name: heading
+                    Text: <| it.get('heading', '') |>
+                    Typography_Role: label_small
+                  }
                 }
-              }
-              If <| not it.get('divider', False) and it.get('heading', '') == '' and len(it.get('submenu', [])) == 0 |> {
-                MenuItem {
-                  Name: item
-                  Label: <| it['label'] |>
-                  Icon: <| it.get('icon', '') |>
-                  Trailing_Text: <| it.get('shortcut', '') |>
-                  Hint: <| it.get('hint', '') |>
-                  Checked: <| ((it['value'] in checks) if mode == 'check' else (it['value'] == selected)) if mode != 'plain' else it.get('checked') |>
-                  Disabled: <| it.get('disabled', False) |>
-                  Handlers {
-                    On_Click {
-                      Set { Target: chosen, Value: <| it['value'] |> }
-                      Set {
-                        Target: checks
-                        Value: <| ([v for v in checks if v != it['value']] if it['value'] in checks else checks + [it['value']]) if mode == 'check' else checks |>
+                If <| not it.get('divider', False) and it.get('heading', '') == '' and len(it.get('submenu', [])) == 0 |> {
+                  MenuItem {
+                    Name: item
+                    Label: <| it['label'] |>
+                    Icon: <| it.get('icon', '') |>
+                    Trailing_Text: <| it.get('shortcut', '') |>
+                    Hint: <| it.get('hint', '') |>
+                    Checked: <| ((it['value'] in checks) if mode == 'check' else (it['value'] == selected)) if mode != 'plain' else it.get('checked') |>
+                    Disabled: <| it.get('disabled', False) |>
+                    Handlers {
+                      On_Hover_Enter { Set { Target: subrow, Value: <| -1 |> } }
+                      On_Click {
+                        Set { Target: chosen, Value: <| it['value'] |> }
+                        Set {
+                          Target: checks
+                          Value: <| ([v for v in checks if v != it['value']] if it['value'] in checks else checks + [it['value']]) if mode == 'check' else checks |>
+                        }
+                        Set { Target: selected, Value: <| it['value'] if mode == 'radio' else selected |> }
+                        Set { Target: open, Value: <| False |> }
+                        Call { Action: "on_pick" }
                       }
-                      Set { Target: selected, Value: <| it['value'] if mode == 'radio' else selected |> }
-                      Set { Target: open, Value: <| False |> }
-                      Call { Action: "on_pick" }
                     }
                   }
                 }
-              }
-              If <| len(it.get('submenu', [])) > 0 |> {
-                MenuItem {
-                  Name: parent_item
-                  Label: <| it['label'] |>
-                  Icon: <| it.get('icon', '') |>
-                  Submenu: true
-                  Disabled: <| it.get('disabled', False) |>
-                  Handlers {
-                    On_Click { Set { Target: subopen, Value: <| True |> } }
-                    On_Key { Set { Target: subopen, Value: <| True if event.key == 'arrow_right' else subopen |> } }
+                If <| len(it.get('submenu', [])) > 0 |> {
+                  MenuItem {
+                    Name: parent_item
+                    Label: <| it['label'] |>
+                    Icon: <| it.get('icon', '') |>
+                    Submenu: true
+                    Disabled: <| it.get('disabled', False) |>
+                    Handlers {
+                      On_Click { Set { Target: subrow, Value: <| i |> } }
+                      On_Hover_Enter { Set { Target: subrow, Value: <| i |> } }
+                      On_Key { Set { Target: subrow, Value: <| i if event.key == 'arrow_right' else subrow |> } }
+                    }
                   }
                 }
-              }
-              If <| len(it.get('submenu', [])) > 0 |> {
-                Menu {
-                  Name: sub
-                  Open: <| subopen |>
-                  Anchor: parent
-                  Placement: end
-                  Items: <| it.get('submenu', []) |>
-                  Width: <| width |>
-                  Chosen: <| chosen |>
-                  On_Pick: "open = False; on_pick()"
+                If <| len(it.get('submenu', [])) > 0 |> {
+                  Menu {
+                    Name: sub
+                    Open: <| open and subrow == i |>
+                    Anchor: parent
+                    Placement: end
+                    Items: <| it.get('submenu', []) |>
+                    Width: <| width |>
+                    Chosen: <| chosen |>
+                    On_Pick: "open = False; on_pick()"
+                    Handlers {
+                      On_Dismiss { Set { Target: subrow, Value: <| -1 if subrow == i else subrow |> } }
+                    }
+                  }
                 }
               }
             }
