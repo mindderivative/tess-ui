@@ -568,3 +568,13 @@ def test_the_field_has_the_height_of_a_text_field_and_its_swatch_and_padding_fol
     current = nodes(view, "field.current_swatch")
     assert field.get("layout_height") == height and (current.get("layout_width"), current.get("layout_height")) == (swatch, swatch)
     assert current.get("layout_x") - field.get("layout_x") == pad
+
+
+def test_hover_highlights_the_row_under_the_pointer_and_not_the_whole_list_round_3(tmp_path):
+    """Owner round 3 (fb02): the hover state layer was on the list container, so the whole list lit up; it is on each row now (the container keeps the keyboard focus and its cursor row)."""
+    view, _ = opened(tmp_path, ref="$color.primary")
+    view.window.simulate("click", node=nodes(view, "field.trigger"))
+    settle(view, 10)
+    rows = sorted(i for i in view._built.nodes if ".list.row[" in i and i.endswith("]"))
+    assert nodes(view, "layer.surface.list_box").get("hover_layer") is None and nodes(view, "layer.surface.list_box").get("focusable")
+    assert rows and all(view._built.nodes[r].get("hover_layer") is not None and not view._built.nodes[r].get("focusable") for r in rows)

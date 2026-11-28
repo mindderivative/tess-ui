@@ -138,8 +138,8 @@ Container {
             }
             Container {
               Name: list_box
-              Interaction: true
-              A11y { Role: list, Label: <| label + ' tokens' |> }
+              Interaction: false
+              A11y { Role: list, Label: <| label + ' tokens' |>, Focusable: true }
               Handlers {
                 On_Click { Set { Target: y, Value: <| y |> } }
                 On_Key {
@@ -158,8 +158,8 @@ Container {
                     For row In <| entries |> Key <| row['ref'] |> {
                       Container {
                         Name: row
-                        Interaction: false
-                        A11y { Role: listitem, Label: <| row['label'] |>, Selected: <| row['ref'] == value |> }
+                        Interaction: true
+                        A11y { Role: listitem, Label: <| row['label'] |>, Selected: <| row['ref'] == value |>, Focusable: false }
                         Handlers {
                           On_Press {
                             Set { Target: n, Value: <| n + 1 |> }

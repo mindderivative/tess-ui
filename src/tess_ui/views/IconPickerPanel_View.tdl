@@ -71,8 +71,8 @@ Container {
       Children {
         Container {
           Name: list_box
-          Interaction: true
-          A11y { Role: list, Label: <| label + ' icons' |> }
+          Interaction: false
+          A11y { Role: list, Label: <| label + ' icons' |>, Focusable: true }
           Handlers {
             On_Click { Set { Target: y, Value: <| y |> } }
             On_Key {
@@ -96,8 +96,8 @@ Container {
                       For cell In <| row['cells'] |> Key <| cell['index'] |> {
                         Container {
                           Name: cell
-                          Interaction: false
-                          A11y { Role: listitem, Label: <| cell['name'] |>, Selected: <| cell['name'] == value |> }
+                          Interaction: true
+                          A11y { Role: listitem, Label: <| cell['name'] |>, Selected: <| cell['name'] == value |>, Focusable: false }
                           Handlers {
                             On_Press {
                               Set { Target: n, Value: <| n + 1 |> }

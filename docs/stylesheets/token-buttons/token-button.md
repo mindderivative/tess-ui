@@ -21,14 +21,14 @@ Styles {
     Part: field
     Style {
       Min_Height: <| 48 if density == '' else density_token(density, 'control_height') |>
-      Corner_Radius: 12
+      Corner_Radius: <| 12 if density == '' else density_token(density, 'control_height') / 2 |>
       Border_Width: 1
       Border_Color: outline
       Padding: <| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' else density_token(density, 'field_padding_x'), 'top': 0, 'bottom': 0} |>
       Gap: <| 12 if density == '' else density_token(density, 'icon_label_gap') |>
     }
   }
-  Rule { Widget: TokenButton, Part: trigger, Style { Corner_Radius: 12 } }
+  Rule { Widget: TokenButton, Part: trigger, Style { Corner_Radius: <| 12 if density == '' else density_token(density, 'control_height') / 2 |> } }
   Rule {
     Widget: TokenButton
     Part: surface
@@ -50,7 +50,7 @@ Each rule names `Widget: TokenButton` and may add the properties the view declar
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
 | always | `Min_Height` | `<\| 48 if density == '' else density_token(density, 'control_height') \|>` | The least height it can take. |
-| always | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+| always | `Corner_Radius` | `<\| 12 if density == '' else density_token(density, 'control_height') / 2 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Border_Width` | `1` | The width of its border, in pixels. |
 | always | `Border_Color` | `outline` | The colour of its border: a colour or a gradient. |
 | always | `Padding` | `<\| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' …` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
@@ -60,7 +60,7 @@ Each rule names `Widget: TokenButton` and may add the properties the view declar
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+| always | `Corner_Radius` | `<\| 12 if density == '' else density_token(density, 'control_height') / 2 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 
 ### `surface` (Container)
 

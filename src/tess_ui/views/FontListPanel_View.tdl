@@ -83,8 +83,8 @@ Container {
         Children {
           Container {
             Name: list_box
-            Interaction: true
-            A11y { Role: list, Label: <| label + ' families' |> }
+            Interaction: false
+            A11y { Role: list, Label: <| label + ' families' |>, Focusable: true }
             Handlers {
               On_Click { Set { Target: y, Value: <| y |> } }
               On_Key {
@@ -103,8 +103,8 @@ Container {
                   For row In <| entries |> Key <| row['family'] |> {
                     Container {
                       Name: row
-                      Interaction: false
-                      A11y { Role: listitem, Label: <| row['family'] |>, Selected: <| row['family'] == value |> }
+                      Interaction: true
+                      A11y { Role: listitem, Label: <| row['family'] |>, Selected: <| row['family'] == value |>, Focusable: false }
                       Handlers {
                         On_Press {
                           Set { Target: n, Value: <| n + 1 |> }

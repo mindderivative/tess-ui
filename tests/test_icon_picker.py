@@ -704,3 +704,11 @@ def test_the_picked_cell_and_the_cursor_cell_are_drawn_in_the_themes_colours_in_
         key(view, "arrow_right")  # the cursor moved off the picked icon: it is `surface_container_highest`
         assert cell(view, control.cursor.get()).get("fill") == scheme["surface_container_highest"]
         assert picked.get("fill") == scheme["secondary_container"]
+
+
+def test_hover_highlights_the_icon_under_the_pointer_and_not_the_whole_grid_round_3(tmp_path):
+    view, _ = opened(tmp_path)
+    box = next(n for k, n in view._built.nodes.items() if k.endswith(".list_box"))
+    cells = [n for k, n in view._built.nodes.items() if ".cell[" in k and k.endswith("]")]
+    assert box.get("hover_layer") is None and box.get("focusable")
+    assert cells and all(c.get("hover_layer") is not None and not c.get("focusable") for c in cells)

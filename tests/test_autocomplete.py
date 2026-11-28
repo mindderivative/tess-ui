@@ -172,3 +172,10 @@ def test_a_row_can_have_a_swatch_an_icon_or_the_label_in_its_own_font(tmp_path):
     assert any(i.startswith(rows[0]) and i.endswith(".swatch") for i in nodes) and any(i.startswith(rows[1]) and i.endswith(".lead_icon") for i in nodes)
     assert not any(i.startswith(rows[3]) and (i.endswith(".swatch") or i.endswith(".lead_icon")) for i in nodes)
     assert [r.view.node(i + ".texts.row_label").get("text") for i in rows] == ["Red", "Home", "Roboto", "Plain"]
+
+
+def test_hover_lights_the_row_under_the_pointer_and_the_field_keeps_the_focus_round_3(rig):
+    rig.key("arrow_down")
+    rows = [rig.view.node(i) for i in rig.rows()]
+    assert rows and all(r.get("hover_layer") is not None and not r.get("focusable") for r in rows)
+    assert rig.focused() == ["root.ac.field_box.field.box.body.input"]
