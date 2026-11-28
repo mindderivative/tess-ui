@@ -184,7 +184,7 @@ class ListModelControl(Mind):
     Two-way: `value` (the list). Read: `item_kind`, `choices`, `least`, `most`, `step`, `min_items`, `max_items`, `command`. Outputs: `rows`, `options`, `count`, `can_add`, `can_remove`, `message`."""
 
     TWO_WAY = ("value",)
-    READ = ("item_kind", "choices", "least", "most", "step", "min_items", "max_items")
+    READ = ("item_kind", "choices", "least", "most", "step", "min_items", "max_items", "add_request")
 
     def __init__(self, window: Any, values: dict[str, Any], *, theme: Any = None, listen: Any = None) -> None:
         super().__init__(window, values, theme=theme, listen=listen)
@@ -233,6 +233,8 @@ class ListModelControl(Mind):
             model.set_values(held)  # the app's list: new rows
             self.value.set(held)
             changed = True
+        if edited("add_request") and int(values.get("add_request") or 0) > 0:
+            self._run("add", "")  # the caller's own Add button: one more item, as the editor's Add does
         return changed
 
     def _run(self, word: str, rest: str) -> None:

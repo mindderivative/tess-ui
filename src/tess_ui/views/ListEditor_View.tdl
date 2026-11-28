@@ -20,6 +20,8 @@ Container {
     Max_Items { Type: int, Default: 0, Min: 0, Doc: "The most items (0 for no limit): the Add button stops at it." }
     Label { Type: str, Default: Items, Doc: "What a screen reader calls the list; an item is called by it and its place." }
     Add_Label { Type: str, Default: Add, Doc: "The Add button's label." }
+    Add_Button { Type: bool, Default: true, Doc: "false: the editor has no Add button of its own (the caller puts one where it likes and asks for an item with `add_request`)." }
+    Add_Request { Type: int, Default: 0, Doc: "A number the caller raises to ask for one more item (the same as pressing Add): each change to a number above 0 adds one." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable." }
     On_Change { Type: handler, Doc: "Called after each edit the person makes." }
   }
@@ -38,6 +40,7 @@ Container {
       Min_Items: <| min_items |>
       Max_Items: <| max_items |>
       Command: <| cmd |>
+      Add_Request: <| add_request |>
       Disabled: <| disabled |>
       Rows: <| rows |>
       Options: <| options |>
@@ -93,20 +96,22 @@ Container {
         A11y { Role: alert, Live: polite }
       }
     }
-    Container {
-      Name: actions
-      Style { Flex_Direction: horizontal, Align_Content: left }
-      Children {
-        Button {
-          Name: add
-          Variant: tonal
-          Icon: plus
-          Label: <| add_label |>
-          Disabled: <| not can_add or disabled |>
-          Handlers {
-            On_Click {
-              Set { Target: n, Value: <| n + 1 |> }
-              Set { Target: cmd, Value: <| str(n) + ' add' |> }
+    If <| add_button |> {
+      Container {
+        Name: actions
+        Style { Flex_Direction: horizontal, Align_Content: left }
+        Children {
+          Button {
+            Name: add
+            Variant: tonal
+            Icon: plus
+            Label: <| add_label |>
+            Disabled: <| not can_add or disabled |>
+            Handlers {
+              On_Click {
+                Set { Target: n, Value: <| n + 1 |> }
+                Set { Target: cmd, Value: <| str(n) + ' add' |> }
+              }
             }
           }
         }

@@ -539,3 +539,32 @@ def test_a_colour_popup_closes_with_escape_and_changes_nothing(tmp_path):
     assert view._shown_layers
     key(view, "escape", n=6)
     assert not view._shown_layers and vm.items.get() == ["#ff0000"] and vm.log == []
+
+
+def test_a_caller_can_hide_the_add_button_and_ask_for_an_item_with_add_request_round_3(tmp_path):
+    """The config window puts a round plus beside the key's label instead of the Add button under the list: `add_button: false` and `add_request` (raised by the caller's own button)."""
+    body = """Container {
+  Name: main
+  State { Asked: 0 }
+  Style { Flex_Direction: vertical, Gap: 16, Padding: 16, Width: 560, Height: 420 }
+  Children {
+    Button { Name: plus, Label: Plus, Handlers { On_Click { Set { Target: asked, Value: <| asked + 1 |> } } } }
+    ListEditor { Name: le, Value: <| items |>, On_Change: changed, Add_Button: false, Add_Request: <| asked |> }
+  }
+}
+"""
+    (tmp_path / "Views").mkdir(exist_ok=True)
+    (tmp_path / "Views" / "Main_View.tdl").write_text('---\nTDL: 0.2\nName: main\nTesserae: "0.6"\n---\n' + body)
+    app = App(root=tmp_path, width=560, height=420)
+    app.bind(VM)
+    view = app.open_view("Main")
+    app.show("main")
+    settle(view, 6)
+    vm = app.bindings.viewmodel_for("main")
+    assert "root.le.actions.add" not in view._built.nodes and vm.items.get() == ["alpha", "beta", "gamma"]
+    view.window.simulate("click", node=view.node("root.plus"))
+    settle(view, 8)
+    assert vm.items.get() == ["alpha", "beta", "gamma", ""] and vm.log[-1] == ["alpha", "beta", "gamma", ""]
+    view.window.simulate("click", node=view.node("root.plus"))
+    settle(view, 8)
+    assert len(vm.items.get()) == 5

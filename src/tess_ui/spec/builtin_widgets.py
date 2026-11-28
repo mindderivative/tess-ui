@@ -293,6 +293,7 @@ declare("ListModel", {
     "least": P("float", doc="A `number`'s least."), "most": P("float", doc="A `number`'s most."), "step": P("float", doc="A `number`'s step; a whole number stays an int when the step is one."),
     "min_items": P("int", default=0, doc="The fewest items: `remove` does nothing at it."),
     "max_items": P("int", default=0, doc="The most items (0 for no limit): `add` does nothing at it."),
+    "add_request": P("int", default=0, doc="A number the caller raises to ask for one more item (what its own Add button does): each change to a number above 0 adds one."),
     "command": P("str", default="", doc=_MIND_COMMAND + "`set 2 new text` (item 2 is now that text; a number, `true` or `false`, a choice's value or a colour as its text), `add`, `remove 2`, `up 2`, `down 2`."),
     "rows": P("list", model=True, doc=_MIND_OUT + " The items as {uid, value}: the uid stays with an item when it is moved, and the value is as the item kind has it."),
     "options": P("list", model=True, doc=_MIND_OUT + " An `enum`'s choices as {value, label}."),

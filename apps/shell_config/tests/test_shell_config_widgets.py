@@ -238,7 +238,9 @@ def test_the_list_editor_adds_an_item_from_the_keyboard_and_the_file_gets_the_li
     ww.select("Popup  Pop")
     ww.open_all_groups()
     before = ww.session.model.text
-    ww.focus("k:Adjust", "list_editor.actions.add")
+    plus = ww.built.view.node(next(i for i in ww.built.view._built.nodes if i.endswith(".add_item") and f"form_item[k:Adjust#" in i))  # the round plus beside the label
+    plus.focus()
+    ww.settle(2)
     ww.key("enter")
     lines = ww.diff(before)
     assert lines[0] == "-Adjust: [FLIP_Y, SLIDE_X]" and lines[1].startswith("+Adjust: [FLIP_Y, SLIDE_X, ") and len(lines) == 2, lines
