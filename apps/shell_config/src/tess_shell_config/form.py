@@ -25,7 +25,7 @@ from tess_shell_config.model import DocumentModel, EditError, block_names
 from tess_shell_config.schema import BlockInfo, KeyInfo, ModuleInfo, ParamInfo, Schema, TokenInfo
 from tess_shell_config.tdl import IndexPath, child_named, properties_of
 from tess_shell_config.values import EXPRESSION_STUB, format_number, is_reference, key_problem, normal_colour, value_text
-from tess_shell_config.widgets import ADD_BLOCK, BlockWidget, Context, Incomplete, PathWidget, Refused, TdlWidget, Widget, WidgetRegistry, default_registry
+from tess_shell_config.widgets import ADD_BLOCK, key_label, BlockWidget, Context, Incomplete, PathWidget, Refused, TdlWidget, Widget, WidgetRegistry, default_registry
 
 __all__ = ["Outcome", "Fallback", "Coverage", "Cell", "Row", "FormView", "Form", "coverage", "key_of_param", "key_of_token", "file_name"]
 
@@ -610,7 +610,7 @@ class Form:
                 continue
             key = KeyInfo(name, "", "Not named in the schema of this shell version.", None, None, None, False, False, True, NOT_IN_SCHEMA, (), ())
             cell = self._cell(f"k:{name}|", TdlWidget(key, context, "the schema does not name this key"), PropertyStore(path, name), document, "", key)
-            view.rows.append(Row(f"k:{name}", name.replace("_", " "), key.doc, [cell], NOT_IN_SCHEMA, key))
+            view.rows.append(Row(f"k:{name}", key_label(name), key.doc, [cell], NOT_IN_SCHEMA, key))
 
     def _key_row(self, document: Document | None, path: IndexPath, key: KeyInfo, context: Context, styled: bool = False, inner: bool = False) -> Row:
         widget = self.registry.create(key, context)
@@ -634,7 +634,7 @@ class Form:
         if problem:  # a word the language reserves cannot be written as a property by `tess_dl`'s edits: the row says so instead of offering a field that always fails
             markers.append("cannot be written here")
             cell.readonly, cell.note = True, f"tess_dl: {problem}. Write it in the text view."
-        return Row(f"k:{key.name}", key.name.replace("_", " "), key.doc, [cell], group, key, key.required, markers)
+        return Row(f"k:{key.name}", key_label(key.name), key.doc, [cell], group, key, key.required, markers)
 
     def _cell(self, cell_id: str, widget: Widget, store: Store | None, document: Document | None, column: str, key: KeyInfo) -> Cell:
         cell = Cell(cell_id, widget, store, column, slot=key.slot, tokens=bool(key.tokens))

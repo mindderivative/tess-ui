@@ -48,6 +48,8 @@ A list editor: the items of a list as rows, each with the widget of the item kin
 | `Max_Items` | `int`, 0 or more | `0` | The most items (0 for no limit): the Add button stops at it. |
 | `Label` | `str` | `Items` | What a screen reader calls the list; an item is called by it and its place. |
 | `Add_Label` | `str` | `Add` | The Add button's label. |
+| `Add_Button` | `bool` | `true` | false: the editor has no Add button of its own (the caller puts one where it likes and asks for an item with `Add_Request`). |
+| `Add_Request` | `int` | `0` | A number the caller raises to ask for one more item (the same as pressing Add): each change to a number above 0 adds one. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
 | `On_Change` | `handler` |  | Called after each edit the person makes. |
 
@@ -95,6 +97,7 @@ The list editor's mind: it draws nothing. It holds the items of one kind, does t
 | `Step` | `float` |  | A `number`'s step; a whole number stays an int when the step is one. |
 | `Min_Items` | `int` |  | The fewest items: `remove` does nothing at it. |
 | `Max_Items` | `int` |  | The most items (0 for no limit): `add` does nothing at it. |
+| `Add_Request` | `int` |  | A number the caller raises to ask for one more item (what its own Add button does): each change to a number above 0 adds one. |
 | `Command` | `str` |  | What to do, written as text that starts with a number that is new each time (`7 key arrow_down`): `set 2 new text` (item 2 is now that text; a number, `true` or `false`, a choice's value or a colour as its text), `add`, `remove 2`, `up 2`, `down 2`. |
 | `Rows` | `list` |  | Output: written to the name it is bound to. The items as {uid, value}: the uid stays with an item when it is moved, and the value is as the item kind has it. Two-way. |
 | `Options` | `list` |  | Output: written to the name it is bound to. An `enum`'s choices as {value, label}. Two-way. |

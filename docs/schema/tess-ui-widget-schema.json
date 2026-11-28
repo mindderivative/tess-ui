@@ -11133,6 +11133,30 @@
             ],
             "description": "The Add button's label."
           },
+          "add_button": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "false: the editor has no Add button of its own (the caller puts one where it likes and asks for an item with `add_request`)."
+          },
+          "add_request": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A number the caller raises to ask for one more item (the same as pressing Add): each change to a number above 0 adds one."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -11194,6 +11218,8 @@
             "max_items",
             "label",
             "add_label",
+            "add_button",
+            "add_request",
             "disabled",
             "on_change"
           ]
@@ -12083,6 +12109,18 @@
             ],
             "description": "The most items (0 for no limit): `add` does nothing at it."
           },
+          "add_request": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A number the caller raises to ask for one more item (what its own Add button does): each change to a number above 0 adds one."
+          },
           "command": {
             "anyOf": [
               {
@@ -12212,6 +12250,7 @@
             "step",
             "min_items",
             "max_items",
+            "add_request",
             "command",
             "rows",
             "options",

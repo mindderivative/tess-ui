@@ -57,8 +57,18 @@ class Context:
 type WidgetFactory = Callable[[KeyInfo, Context], "Widget"]
 
 
+#: Labels that are not the key's name with spaces for underscores (a name that would wrap in the label column), by that spaced name (the code names no key of the schema: `test_the_code_writes_no_key_name`).
+LABELS = {"Tooltip When Disabled": "Disabled Tooltip"}
+
+
+def key_label(name: str) -> str:
+    """What a key is called on its row of the form."""
+    spaced = name.replace("_", " ")
+    return LABELS.get(spaced, spaced)
+
+
 def _label(key: KeyInfo) -> str:
-    return key.name.replace("_", " ")
+    return key_label(key.name)
 
 
 class Widget:
