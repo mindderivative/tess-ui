@@ -103,8 +103,8 @@ Container {
                       For i, row In <| enumerate(entries) |> Key <| i |> {
                         Container {
                           Name: row
-                          Interaction: false
-                          A11y { Role: option, Label: <| row['label'] |>, Description: <| row['hint'] |>, Selected: <| row['selected'] |> }
+                          Interaction: true
+                          A11y { Role: option, Label: <| row['label'] |>, Description: <| row['hint'] |>, Selected: <| row['selected'] |>, Focusable: false }
                           Handlers {
                             On_Press {
                               Set { Target: n, Value: <| n + 1 |> }

@@ -1,6 +1,6 @@
 # IconPicker_Stylesheet.tdl
 
-The look of IconPicker: the button that opens a popup (`field`, with `trigger` pressable over it) is 48 pixels tall with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
+The look of IconPicker: the button that opens a popup (`field`, with `trigger` pressable over it) is 48 pixels tall with no density (a control's height otherwise: 40, 32, 28, with corners of half that, as the choice picker's button) with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
 
 The look of [`IconPicker`](../../components/icon-pickers.md) (in [Icon picker](../../components/icon-pickers.md)). [How component stylesheets work](../index.md).
 
@@ -12,15 +12,21 @@ TDL: 0.2
 Name: IconPicker
 Tesserae: "0.6"
 ---
-# The look of IconPicker: the button that opens a popup (`field`, with `trigger` pressable over it) is 48 pixels tall with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border, and the layer is a
+# The look of IconPicker: the button that opens a popup (`field`, with `trigger` pressable over it) is 48 pixels tall with no density (a control's height otherwise: 40, 32, 28, with corners of half that, as the choice picker's button) with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border, and the layer is a
 # `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
 Styles {
   Rule {
     Widget: IconPicker
     Part: field
-    Style { Min_Height: 48, Corner_Radius: 12, Border_Width: 1, Border_Color: outline, Padding { Left: 12, Right: 12, Top: 0, Bottom: 0 } }
+    Style {
+      Min_Height: <| 48 if density == '' else density_token(density, 'control_height') |>
+      Corner_Radius: <| 12 if density == '' else density_token(density, 'control_height') / 2 |>
+      Border_Width: 1
+      Border_Color: outline
+      Padding: <| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' else density_token(density, 'field_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
   }
-  Rule { Widget: IconPicker, Part: trigger, Style { Corner_Radius: 12 } }
+  Rule { Widget: IconPicker, Part: trigger, Style { Corner_Radius: <| 12 if density == '' else density_token(density, 'control_height') / 2 |> } }
   Rule {
     Widget: IconPicker
     Part: surface
@@ -39,17 +45,17 @@ Each rule names `Widget: IconPicker` and may add the properties the view declare
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Min_Height` | `48` | The least height it can take. |
-| always | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+| always | `Min_Height` | `<\| 48 if density == '' else density_token(density, 'control_height') \|>` | The least height it can take. |
+| always | `Corner_Radius` | `<\| 12 if density == '' else density_token(density, 'control_height') / 2 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Border_Width` | `1` | The width of its border, in pixels. |
 | always | `Border_Color` | `outline` | The colour of its border: a colour or a gradient. |
-| always | `Padding` | `{ Left: 12, Right: 12, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `<\| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' …` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ### `trigger` (Container)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+| always | `Corner_Radius` | `<\| 12 if density == '' else density_token(density, 'control_height') / 2 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 
 ### `surface` (Container)
 

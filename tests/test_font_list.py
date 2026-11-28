@@ -207,7 +207,7 @@ CALL = "FontList { Name: fl, Value: <| font |>, On_Change: changed%s }"
 POPUP = "FontList { Name: fl, Popup: true, Open: <| pop |>, Value: <| font |>, On_Change: changed%s }"
 
 
-def opened(tmp_path, call=CALL, options="", dark=False, size=(460, 600), sheet=None):
+def opened(tmp_path, call=CALL, options="", dark=False, size=(460, 600), sheet=None, density=None):
     (tmp_path / "Views").mkdir(parents=True, exist_ok=True)
     (tmp_path / "Views" / "Main_View.tdl").write_text(f"""---
 TDL: 0.2
@@ -225,7 +225,7 @@ Container {{
 """)
     if sheet:
         (tmp_path / "Views" / "Main_Stylesheet.tdl").write_text(sheet)
-    app = App(root=tmp_path, width=size[0], height=size[1], theme_seed=(0x67, 0x50, 0xA4, 0xFF), dark=dark)
+    app = App(root=tmp_path, width=size[0], height=size[1], theme_seed=(0x67, 0x50, 0xA4, 0xFF), dark=dark, density=density)
     app.bind(VM)
     view = app.open_view("Main")
     app.show("main")
@@ -658,3 +658,19 @@ def test_escape_and_a_pick_with_a_state_rule_on_the_popup_root_raise_no_reentran
 def test_an_unknown_property_of_the_list_is_named(tmp_path):
     with pytest.raises(LoadError, match="colour"):
         opened(tmp_path, call="FontList { Name: fl, Colour: red%s }")
+
+
+def test_hover_highlights_the_family_under_the_pointer_and_not_the_whole_list_round_3(tmp_path):
+    view, _ = opened(tmp_path)
+    box = node(view, "list_group.list_box")
+    rows = [n for k, n in view._built.nodes.items() if k.startswith(panel_of() + ".") and ".list.row[" in k and k.endswith("]")]
+    assert box.get("hover_layer") is None and box.get("focusable")
+    assert rows and all(r.get("hover_layer") is not None and not r.get("focusable") for r in rows)
+
+
+@pytest.mark.parametrize("level, height", [(None, 48), ("default", 40), ("compact", 32), ("dense", 28)])
+def test_the_popup_button_is_48_without_a_density_and_follows_the_control_height_with_one_round_3(tmp_path, level, height):
+    """fb03: the Font Family box was 48 tall and 12 round next to 32 high pills; with a density it is as high as a control and rounds to half of it, as the choice picker's button."""
+    view, _ = opened(tmp_path, call=POPUP, density=level)
+    field = view._built.nodes["root.fl.field"]
+    assert field.get("layout_height") == height and field.get("corner_radius") == (12.0 if level is None else height / 2)
