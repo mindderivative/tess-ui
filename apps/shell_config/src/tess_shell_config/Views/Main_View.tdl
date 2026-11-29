@@ -501,7 +501,7 @@ Container {
                                               If <| cell['ui'] in ('field', 'length') |> {
                                                 Container {
                                                   Name: field_box
-                                                  Style { Flex_Direction: horizontal, Align_Content: left, Gap: 4, Flex: expand_horizontal, Min_Width: 0 }
+                                                  Style { Flex_Direction: horizontal, Align_Content: left, Gap: 4, Flex: expand_horizontal, Min_Width: 0, Clip_Children: true }
                                                   Children {
                                                     If <| cell['ui'] == 'field' or cell['number_enabled'] |> {
                                                       TextInput {
@@ -515,7 +515,7 @@ Container {
                                                         Style {
                                                           Flex: expand_horizontal
                                                           Min_Width: 150
-                                                          Max_Width: 300
+                                                          Clip_Children: true
                                                           Height: 32
                                                           Padding { Left: 8, Right: 8, Top: 4, Bottom: 4 }
                                                         }

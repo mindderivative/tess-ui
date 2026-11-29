@@ -115,3 +115,25 @@ def test_a_density_that_is_not_a_level_is_refused_where_it_is_written(tmp_path):
     with pytest.raises(LoadError) as raised:
         opened(tmp_path, ROWS.format(pane="Density: tiny", own="", deeper=""))
     assert "density is one of default, compact, dense" in str(raised.value) and "Main_View.tdl:12" in str(raised.value).replace("\\", "/")
+
+
+def test_on_submit_runs_for_the_key_the_engine_names_enter_and_for_the_old_spelling_round_4(tmp_path):
+    """The engine names Enter `enter` (a real window sends nothing else); `on_submit` waited for `Enter`, so Enter did nothing in any text field of a real window."""
+    body = """Container {
+  Name: main
+  State { Submitted: 0 }
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 400, Height: 200 }
+  Children {
+    TextField { Name: f, Label: Name, Handlers { On_Submit { Set { Target: submitted, Value: <| submitted + 1 |> } } } }
+    Text { Name: shown, Text: <| str(submitted) |>, Typography_Role: body_medium, Style { Foreground: on_surface } }
+  }
+}
+"""
+    view = opened(tmp_path, body)
+    field = view.node("root.f.box.body.input")
+    field.focus()
+    for key, expected in (("enter", "1"), ("Enter", "2"), ("tab", "2")):
+        view.window.simulate("key_down", key=key)
+        for _ in range(4):
+            view.window.advance(16)
+        assert view.node("root.shown").get("text") == expected, key
