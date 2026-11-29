@@ -152,3 +152,42 @@ def test_a_text_field_fills_its_parent_and_is_never_under_150_round_4(tmp_path):
     view = opened(tmp_path, body)
     assert view._built.outer["root.wide.f"].get("layout_width") == 500.0
     assert view._built.outer["root.narrow.g"].get("layout_width") == 150.0
+
+
+def test_a_single_line_input_scrolls_with_its_caret_for_both_kinds_round_4(tmp_path):
+    """Owner round 4: a long text did not scroll when typing or moving the caret past the box. A single-line input has `overflow: scroll` (tre 0.6.13): the caret stays inside the box while typing at the end,
+    Home shows the start, End the end again, and an arrow key back moves the view only as far as the caret needs; keys are the engine's names."""
+    body = """Container {
+  Name: main
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 400, Height: 200, Gap: 8 }
+  Children {
+    TextField { Name: f, Label: Name }
+    TextInput { Name: raw, Typography_Role: body_medium, Style { Width: 200, Height: 32, Background: surface } }
+  }
+}
+"""
+    view = opened(tmp_path, body)
+    for path, width in (("root.f.box.body.input", 384.0), ("root.raw", 200.0)):
+        node = view.node(path)
+        node.focus()
+        for _ in range(2):
+            view.window.advance(16)
+
+        def settle():
+            for _ in range(6):
+                view.window.advance(16)
+
+        for ch in "A" + "W" * 60 + "Z":
+            view.window.simulate("input", text=ch)
+        settle()
+        assert node.get("overflow") == "scroll" and node.caret_rect()[0] <= width, (path, node.caret_rect())  # typing at the end: the caret is in the box
+        view.window.simulate("key_down", key="home")
+        settle()
+        assert node.caret_rect()[0] <= 2.0, path
+        view.window.simulate("key_down", key="end")
+        settle()
+        assert 0 < node.caret_rect()[0] <= width, path
+        for _ in range(3):
+            view.window.simulate("key_down", key="arrow_left")
+        settle()
+        assert 0 <= node.caret_rect()[0] <= width, path
