@@ -3,12 +3,12 @@ TDL: 0.2
 Name: TextField
 Tesserae: "0.6"
 ---
-# The look of TextField (Material 3). A state here is the state of the whole field: `focused` is true while anything inside it has the focus.
+# The look of TextField (Material 3). A field is as wide as the room its parent gives it (100%) and never under 150 pixels: an input has a minimum and a flexible width, not a fixed one, because the window or the dock around it is resized (owner rule, config app round 4). A state here is the state of the whole field: `focused` is true while anything inside it has the focus.
 # A later rule wins a tie, so error comes after focused and hovered: a field in error keeps the error colour while it is used.
 Styles {
   Rule {
     Widget: TextField
-    Style { Width: 280, Background: transparent }  # a fill, even a clear one, is what lets the pointer find the field
+    Style { Width: 100%, Min_Width: 150, Background: transparent }  # a fill, even a clear one, is what lets the pointer find the field
   }
   Rule {
     Widget: TextField

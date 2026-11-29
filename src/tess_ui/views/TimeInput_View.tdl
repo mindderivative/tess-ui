@@ -34,7 +34,7 @@ Container {
       Max_Length: 2
       Disabled: <| disabled |>
       On_Edit: "hour = ((int(ht) % 12) + (12 if period == 'PM' else 0)) if (twelve and ht != '' and 1 <= int(ht) <= 12) else (int(ht) if (not twelve and ht != '' and 0 <= int(ht) <= 23) else hour)"
-      Style { Width: 96 }
+      Style { Width: 96, Min_Width: 0 }  # two digits: the 150 minimum of a field is for a field that takes text
     }
     Text {
       Name: colon
@@ -50,7 +50,7 @@ Container {
       Max_Length: 2
       Disabled: <| disabled |>
       On_Edit: "minute = int(mt) if (mt != '' and 0 <= int(mt) <= 59) else minute"
-      Style { Width: 96 }
+      Style { Width: 96, Min_Width: 0 }  # two digits: the 150 minimum of a field is for a field that takes text
     }
     If <| twelve |> {
       PeriodSelector {
