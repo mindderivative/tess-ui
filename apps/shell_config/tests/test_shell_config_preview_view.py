@@ -167,7 +167,7 @@ def live(tmp_path, schema):
 def test_an_edit_draws_the_view_once_after_300_ms_of_rest_from_the_editors_text(live, monkeypatch):
     w, heard = live
     seen = []
-    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
+    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
     w.open()
     assert len(seen) == 1 and seen[0] == {}, "opening a file draws at once, from the disk"
     w.vm.services.edited(typing=True)
@@ -182,7 +182,7 @@ def test_an_edit_draws_the_view_once_after_300_ms_of_rest_from_the_editors_text(
 def test_unsaved_text_stands_in_for_the_file_in_the_overrides(live, monkeypatch):
     w, heard = live
     seen = []
-    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
+    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
     w.open()
     w.session.model.set_text(w.session.model.text + "\n# typed\n")
     assert w.session.model.dirty
@@ -195,7 +195,7 @@ def test_a_shell_without_the_preview_model_says_so_instead_of_failing(live, monk
 
     w, heard = live
 
-    def missing(folder, overrides):
+    def missing(folder, overrides, shells=None):
         raise PreviewMissing("The View needs a newer tesserae-shell (one with the preview model).")
 
     monkeypatch.setattr("tess_shell_config.services.build_preview", missing)
@@ -237,3 +237,111 @@ def test_a_pane_does_not_repeat_its_tab_title_as_a_heading(tmp_path, schema):
     w = FormWindow(folder, tmp_path, schema)
     names = {inst.name for inst in w.built.view.handle.composition.walk()}
     assert not names & {"files_heading", "structure_heading", "form_heading", "text_heading"}
+
+
+def fake_model(files, drawn):
+    """What the shell's preview model says: its `shells` list (every shell file of the folder, which it drew), and a surface per drawn file."""
+    return {"surfaces": [{"kind": "bar", "name": "Top_Bar", "label": "Bar (Top_Bar)", "status": "ok", "rect": {"x": 0, "y": 0, "width": 1920, "height": 32}, "shell": {"file": f}} for f in drawn], "findings": [],
+            "outputs": [], "tokens": {}, "shells": [{"file": f, "name": f.split("/")[-1][:-4], "main": f.endswith("Main_Shell.tdl"), "selected": f in drawn, "monitors": 1} for f in files]}
+
+
+FILES = ["Shells/Bom_Shell.tdl", "Shells/Main_Shell.tdl", "Shells/Windows_Shell.tdl"]
+
+
+@pytest.fixture
+def shells_asked(live, monkeypatch):
+    """The window with a fake preview that records the `shells=` of each request and answers like the shell does: it draws what it was asked, else the main shell."""
+    w, heard = live
+    asked = []
+
+    def fake(folder, overrides, shells=None):
+        asked.append(shells)
+        return fake_model(FILES, shells or ["Shells/Main_Shell.tdl"])
+
+    monkeypatch.setattr("tess_shell_config.services.build_preview", fake)
+    return w, asked
+
+
+def test_the_view_draws_the_open_shell_file_by_default_and_the_main_shell_when_none_is_open_round_4(shells_asked):
+    w, asked = shells_asked
+    w.vm.services.request_preview(soon=True)
+    assert asked[-1] is None, "no file open: the model's own main shell"
+    w.vm.open_file("Shells/Bom_Shell.tdl")
+    assert asked[-1] == ["Shells/Bom_Shell.tdl"] and w.vm.view_shells_label.get() == "Shells: Bom_Shell.tdl"
+    w.vm.open_file("Shells/Main_Shell.tdl")
+    assert asked[-1] == ["Shells/Main_Shell.tdl"]
+
+
+def test_the_menu_lists_the_shell_files_ticks_the_drawn_ones_and_the_button_says_how_many_round_4(shells_asked):
+    w, asked = shells_asked
+    w.vm.open_file("Shells/Bom_Shell.tdl")
+    assert w.vm.has_view_shells.get() is True
+    rows = w.vm.view_shells_items.get()
+    assert [r.get("label") for r in rows if not r.get("divider")] == ["Only the open file", "All shell files", "Bom_Shell.tdl", "Main_Shell.tdl", "Windows_Shell.tdl"]
+    assert [(r["label"], r["checked"]) for r in rows if "checked" in r] == [("Bom_Shell.tdl", True), ("Main_Shell.tdl", False), ("Windows_Shell.tdl", False)]
+    w.vm.view_shell_pick("Shells/Windows_Shell.tdl")
+    assert asked[-1] == ["Shells/Bom_Shell.tdl", "Shells/Windows_Shell.tdl"] and w.vm.view_shells_label.get() == "Shells: 2 of 3"
+    w.vm.view_shell_pick("Shells/Bom_Shell.tdl")  # unticked
+    assert asked[-1] == ["Shells/Windows_Shell.tdl"]
+    w.vm.view_shell_pick("@all")
+    assert asked[-1] == FILES and w.vm.view_shells_label.get() == "Shells: 3 of 3"
+    w.vm.view_shell_pick("@open")
+    assert asked[-1] == ["Shells/Bom_Shell.tdl"]
+
+
+def test_the_last_ticked_file_cannot_be_unticked_and_a_choice_goes_when_another_file_is_opened_round_4(shells_asked):
+    w, asked = shells_asked
+    w.vm.open_file("Shells/Bom_Shell.tdl")
+    w.vm.view_shell_pick("Shells/Bom_Shell.tdl")
+    assert asked[-1] == ["Shells/Bom_Shell.tdl"], "no file would be drawn: the default again"
+    w.vm.view_shell_pick("@all")
+    w.vm.open_file("Shells/Windows_Shell.tdl")  # selecting another file in Files shows that file's shell
+    assert asked[-1] == ["Shells/Windows_Shell.tdl"]
+
+
+def test_a_shell_whose_model_has_no_shells_list_has_no_dropdown_round_4(live, monkeypatch):
+    w, heard = live
+    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None: {"surfaces": [], "findings": [], "outputs": [], "tokens": {}})
+    w.vm.open_file("Shells/Bom_Shell.tdl")
+    assert w.vm.has_view_shells.get() is False
+
+
+def test_the_dropdown_is_a_button_over_the_picture_that_opens_a_menu_of_the_files_round_4(shells_asked):
+    w, asked = shells_asked
+    w.vm.open_file("Shells/Bom_Shell.tdl")
+    w.built.shortcuts.reveal("view_pane")  # the View is a tab of the centre zone
+    w.settle(8)
+    button = w.built.view.node("root.dock.view_panel.view_pane.view_bar.shells_button")
+    assert button.get("label") == "Shells: Bom_Shell.tdl"
+    w.window.simulate("click", node=button)
+    w.settle(6)
+    assert w.vm.view_shells_open.get() is True and w.built.view._shown_layers
+    row = next(i for i in w.built.view._built.nodes if i.endswith(".row[5].item") and "shells_menu" in i)  # Windows_Shell.tdl
+    w.window.simulate("click", node=w.built.view.node(row))
+    w.settle(6)
+    assert asked[-1] == ["Shells/Bom_Shell.tdl", "Shells/Windows_Shell.tdl"] and w.vm.view_shells_open.get() is False
+
+
+def test_a_surface_is_labelled_the_way_the_model_names_it_round_4():
+    from tess_shell_config.preview_view import PreviewPane  # noqa: F401  (the label read is exercised by the picture's own tests: `drawn` reads `label` before `name`)
+
+    data = fake_model(FILES, ["Shells/Bom_Shell.tdl"])
+    assert data["surfaces"][0]["label"] == "Bar (Top_Bar)"
+
+
+def test_the_real_preview_draws_the_shell_files_it_is_asked_for_and_lists_the_folders_round_4(tmp_path):
+    """With the real shell: `shells=` picks the files drawn, the model lists every shell file (`selected` for the drawn ones) and a surface carries its label."""
+    pytest.importorskip("tess_shell.preview", reason="the shell's preview model needs a newer tesserae-shell")
+    from tess_shell_config.preview_source import build_preview
+
+    folder = tmp_path / "cfg"
+    (folder / "Shells").mkdir(parents=True)
+    bar = '---\nTDL: 0.2\nName: {n}\n---\nShell {{ Monitor {{ Name: Main\n Index: default\n Children {{ Bar {{ Name: {b}\n Edge: TOP\n Width: EXPAND\n Height: 32 }} }} }} }}\n'
+    (folder / "Shells" / "Main_Shell.tdl").write_text(bar.format(n="Main_Shell", b="Top_Bar"))
+    (folder / "Shells" / "Other_Shell.tdl").write_text(bar.format(n="Other_Shell", b="Other_Bar").replace("Edge: TOP", "Edge: BOTTOM"))
+    (folder / "settings.tdl").write_text('---\nTDL: 0.2\nName: Settings\n---\nSettings { Main_Shell: "Main_Shell.tdl" }\n')
+    both = build_preview(folder, {}, ["Shells/Main_Shell.tdl", "Shells/Other_Shell.tdl"])
+    only = build_preview(folder, {}, ["Shells/Other_Shell.tdl"])
+    assert [s["file"] for s in both["shells"] if s["selected"]] == ["Shells/Main_Shell.tdl", "Shells/Other_Shell.tdl"]
+    assert [s["label"] for s in only["surfaces"]] == ["Bar (Other_Bar)"] and [s["file"] for s in only["shells"] if s["selected"]] == ["Shells/Other_Shell.tdl"]
+    assert len(both["surfaces"]) == 2

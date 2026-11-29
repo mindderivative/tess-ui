@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 from tess_ui import Signal, batch
 
 from tess_shell_config.files import ChangedOnDisk, SaveError
+from tess_shell_config.viewshells import ViewShells
 from tess_shell_config.preview_source import PreviewMissing, build_preview, overrides_of
 from tess_shell_config.problems import failure_rows, locate, relative_to_folder, rows_for, title_for
 from tess_shell_config.settings import THEMES, Settings
@@ -70,6 +71,7 @@ class Services:
         self._preview_generation = 0
         self._previewing = False
         self._preview_again = False
+        self.view_shells = ViewShells(self)  # which shell files the View draws (`viewshells.py`)
         self.preview_sink: Callable[[dict[str, Any] | None, str], None] | None = None  # set by `build`: gets the model, or None and why there is none
         self._pending_disk: dict[str, bytes] = {}
         self._findings: list[Any] = []
@@ -283,10 +285,12 @@ class Services:
         self._previewing = True
         folder = self.session.folder
         overrides = overrides_of(folder, self.session.models)  # read here, on the loop: the worker never touches the models
-        self.offload.submit(lambda: build_preview(folder, overrides), self._previewed, self._preview_failed)
+        shells = self.view_shells.wanted()  # read here, on the loop, with the overrides
+        self.offload.submit(lambda: build_preview(folder, overrides, shells), self._previewed, self._preview_failed)
 
     def _previewed(self, model: dict[str, Any]) -> None:
         self._previewing = False
+        self.view_shells.note(model)
         if self.preview_sink is not None:
             self.preview_sink(model, "")
         self._preview_next()

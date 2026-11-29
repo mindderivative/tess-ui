@@ -22,11 +22,17 @@ def overrides_of(folder: Path, models: dict[str, Any]) -> dict[Path, str]:
     return {Path(folder) / rel: model.text for rel, model in models.items() if model.dirty}
 
 
-def build_preview(folder: Path, overrides: dict[Path, str]) -> dict[str, Any]:
-    """The preview model (`to_dict()` of the shell's, preview_version 1) for `folder` with `overrides`. Runs on a worker thread."""
+def build_preview(folder: Path, overrides: dict[Path, str], shells: list[str] | None = None) -> dict[str, Any]:
+    """The preview model (`to_dict()` of the shell's, preview_version 1) for `folder` with `overrides`, of the shell files `shells` (their paths from the folder) when given, else of the folder's main shell. Runs on a worker thread.
+    A shell without the `shells` argument (an older preview model) draws its main shell whatever was asked."""
     try:
         from tess_shell.preview import VirtualOutput, preview  # type: ignore[import-not-found]  # a tesserae-shell with the preview model (not every one has it)
     except ImportError as error:
         raise PreviewMissing("The View needs a newer tesserae-shell (one with the preview model).") from error
     name, width, height, scale = OUTPUT
-    return preview(Path(folder), overrides=overrides, outputs=[VirtualOutput(name, width, height, scale)]).to_dict()  # type: ignore[no-any-return]
+    options: dict[str, Any] = {"shells": list(shells)} if shells else {}
+    try:
+        model = preview(Path(folder), overrides=overrides, outputs=[VirtualOutput(name, width, height, scale)], **options)
+    except TypeError:  # a preview model from before `shells=`: the main shell
+        model = preview(Path(folder), overrides=overrides, outputs=[VirtualOutput(name, width, height, scale)])
+    return model.to_dict()  # type: ignore[no-any-return]

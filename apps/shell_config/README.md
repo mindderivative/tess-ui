@@ -6,6 +6,12 @@ The window has a menu bar (File, Edit, View, Shell: every command with its short
 
 The application targets the Linux desktop where the shell runs and is Linux only (its tests are skipped on every other platform).
 
+## The View's shell files
+
+The View draws one shell by default: the shell file that is open in the editor (a bar's file shows the bar without another shell's frame), or the folder's main shell when no shell file is open. The **Shells** dropdown above the picture
+(it appears when the installed `tesserae-shell` can draw several shells) ticks any of the folder's shell files, or all of them (**All shell files**, **Only the open file**); the picture draws them in the order of the folder, so two files that put a
+surface on the same monitor overlap, the later over the earlier. Opening another file goes back to that file's shell. A surface is labelled the way the shell's preview model names it, `Bar (Top_Bar)`.
+
 ## Install and start
 
 The application needs Python 3.14 (the TDL library's floor) and the `tesserae-shell` command on the `PATH`; it bundles no schema of its own and reads the shell's with `tesserae-shell schema --json`.
