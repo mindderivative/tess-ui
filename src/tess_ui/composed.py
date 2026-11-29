@@ -64,8 +64,8 @@ def _is_text_input(node: Any) -> bool:
 
 
 def _is_submit(event: Any) -> bool:
-    """Enter pressed in something that is not a multiline input."""
-    if getattr(event, "key", None) != "Enter":
+    """Enter pressed in something that is not a multiline input. The engine names the key `enter` (a window's `key_down` carries it so); `Enter` is how older tests and callers write it."""
+    if str(getattr(event, "key", "")).casefold() != "enter":
         return False
     try:
         return not event.target.get("multiline")

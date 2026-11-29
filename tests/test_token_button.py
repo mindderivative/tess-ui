@@ -368,7 +368,7 @@ def test_up_down_and_enter_in_the_search_field_move_the_cursor_and_pick(tmp_path
     key_in_field(view, "arrow_up")
     assert ctl(view).cursor_ref.get() == "$color.on_primary"
     search(view).focus()
-    view.window.simulate("key_down", key="Enter")
+    view.window.simulate("key_down", key="enter")  # the name the engine gives the key: a window sends `enter`, never `Enter`
     settle(view, 6)
     assert vm.ref.get() == "$color.on_primary" and vm.log == ["$color.on_primary"] and vm.pop.get() is False
 
@@ -578,3 +578,13 @@ def test_hover_highlights_the_row_under_the_pointer_and_not_the_whole_list_round
     rows = sorted(i for i in view._built.nodes if ".list.row[" in i and i.endswith("]"))
     assert nodes(view, "layer.surface.list_box").get("hover_layer") is None and nodes(view, "layer.surface.list_box").get("focusable")
     assert rows and all(view._built.nodes[r].get("hover_layer") is not None and not view._built.nodes[r].get("focusable") for r in rows)
+
+
+def test_enter_in_the_search_field_picks_the_token_under_the_cursor_round_4(tmp_path):
+    """Round 4 (C28): a text field's `on_submit` waited for the key named `Enter`, but the engine sends `enter`, so in a real window Enter did nothing in the search field (the tests wrote `Enter`)."""
+    view, vm = opened(tmp_path)
+    open_it(view)
+    type_in_search(view, "color")
+    key_in_field(view, "arrow_down")
+    key_in_field(view, "enter")
+    assert vm.ref.get() == "$color.on_primary" and vm.pop.get() is False

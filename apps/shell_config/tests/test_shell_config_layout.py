@@ -71,15 +71,15 @@ def test_a_wrapped_doc_text_is_as_tall_as_its_lines_and_no_row_is_laid_over_it(t
     assert below >= doc.get("layout_y") + doc.get("layout_height") - 0.5, "the next row starts below the doc text"
 
 
-def test_the_fields_of_the_properties_use_the_dock_up_to_300_and_line_up_in_one_column(w):  # (a Monitor: its rows are short, so the widest row does not size the content)
-    """A value field is as wide as the dock leaves it, up to 300 (round 3: 150 to 300), the same for every row; before #405 the content of a two-way scroller was only as wide as its widest row, so short rows had tiny fields."""
+def test_the_fields_of_the_properties_fill_the_dock_and_line_up_in_one_column(w):  # (a Monitor: its rows are short, so the widest row does not size the content)
+    """A value field is as wide as the dock leaves it, as far as the dock goes, with a minimum of 150 (round 4: no maximum), the same for every row; before #405 the content of a two-way scroller was only as wide as its widest row, so short rows had tiny fields."""
     w.select("Monitor  Primary")
     w.open_all_groups()
     view = w.built.view
     scroll = view._built.outer["root.dock.form_panel.form_pane.form_scroll"]
     boxes = [(n.get("layout_x"), n.get("layout_width")) for inst, n in named(w, "field_box")]
     assert boxes and len({round(x) for x, _ in boxes}) == 1, f"one column: {boxes}"
-    assert min(width for _, width in boxes) >= min(300.0, scroll.get("layout_width") - 160 - 32 - 8 * 4 - 8), "wide enough to use the dock, up to 300"
+    assert min(width for _, width in boxes) >= scroll.get("layout_width") - 160 - 32 - 8 * 4 - 8, "wide enough to use the dock"
 
 
 def test_a_long_file_name_ends_in_an_ellipsis_inside_the_files_dock_and_nothing_scrolls_sideways(tmp_path, schema):
@@ -194,12 +194,40 @@ def test_the_files_and_structure_panes_are_dense_and_the_rest_of_the_window_is_c
     assert w.built.view.node("root.menu_row.menubar.strip.title[0]").get("layout_height") == 32.0  # the rest is compact
 
 
-def test_a_text_input_is_150_to_300_wide_the_label_column_holds_every_label_and_a_list_has_a_round_plus_round_3(w):
+def test_the_label_column_holds_every_label_and_a_list_has_a_round_plus_round_3(w):
     outer = w.built.view._built.outer
-    fields = [outer[inst.id] for inst, _ in named(w, "field") if "k:Name" in inst.id or "k:Class" in inst.id]
-    assert fields and all(150.0 <= f.get("layout_width") <= 300.0 for f in fields), [f.get("layout_width") for f in fields]
     labels = [(inst, node) for inst, node in named(w, "label") if "form_item[k:" in inst.id]
     assert labels and all(node.get("layout_height") <= 20.0 for _, node in labels), "no label wraps to a second line"
     adds = named(w, "add_item")
     assert adds and all(node.get("layout_width") == node.get("layout_height") == 32.0 for _, node in adds)
     assert not [i for i in outer if i.endswith(".list_editor.actions.add")], "no Add button under a list any more"
+
+
+def test_an_input_is_at_least_150_wide_fills_what_the_dock_leaves_and_never_paints_past_its_box_round_4(tmp_path, schema):
+    """Round 4 (fb01, the owner's rule): inputs have a minimum of 150 and expand to their parent (the dock is resizable), never a fixed or a maximum width; a text longer than the box scrolls inside it
+    and paints nothing over the `{ }` button beside it."""
+    import test_shell_config_form_window as form_window
+
+    folder = tmp_path / "cfg"
+    shutil.copytree(CONFIG, folder)
+    w = form_window._extra_shell(folder, tmp_path, schema)
+    w.select("Box  B")
+    w.open_all_groups()
+    outer = w.built.view._built.outer
+    fields = [i for i in outer if i.endswith(".field_box.field") and ("k:Name#" in i or "k:Tooltip#" in i or "k:Class#" in i)]
+    cell = [i for i in outer if "form_item[k:Tooltip#" in i and i.endswith(".field_box")][0]
+    tooltip = next(i for i in fields if "k:Tooltip#" in i)
+    assert fields and all(outer[i].get("layout_width") >= 150.0 for i in fields)
+    assert outer[tooltip].get("layout_width") == outer[cell].get("layout_width"), "no fixed or maximum width: the field fills its box"
+    w.built.view.node(tooltip).focus()
+    w.settle(2)
+    w.type("W" * 90)
+    w.settle(6)
+    data, width, _ = w.window.snapshot()
+    scale = width / 1280.0
+    node = outer[tooltip]
+    button = next(outer[i] for i in outer if "form_item[k:Tooltip#" in i and i.endswith(".expression_button"))
+    y = int((node.get("layout_y") + node.get("layout_height") / 2) * scale)
+    gap = range(int((node.get("layout_x") + node.get("layout_width")) * scale) + 1, int(button.get("layout_x") * scale) - 1)
+    row = [tuple(data[(y * width + x) * 4:(y * width + x) * 4 + 3]) for x in gap]
+    assert row and len(set(row)) <= 2, f"something is painted between the field and the button: {sorted(set(row))[:4]}"

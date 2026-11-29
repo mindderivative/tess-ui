@@ -352,7 +352,7 @@ def test_from_the_search_field_down_moves_the_cursor_and_enter_picks(tmp_path):
     assert control.cursor.get() == 0
     field_key(view, "arrow_down")
     search(view).focus()
-    view.window.simulate("key_down", key="Enter")  # the name a text field's Enter has
+    view.window.simulate("key_down", key="enter")  # the engine's name for the key
     settle(view, 4)
     assert vm.icon.get() == control.browser.results[8].name and vm.log == [vm.icon.get()]
 

@@ -410,3 +410,4 @@ def test_escape_closes_the_suggestions_and_typing_again_brings_them_back(tmp_pat
     assert not view._shown_layers
     typed(view, "alb")
     assert view._shown_layers
+
