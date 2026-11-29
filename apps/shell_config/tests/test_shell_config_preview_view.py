@@ -204,7 +204,7 @@ def test_a_shell_without_the_preview_model_says_so_instead_of_failing(live, monk
 
 
 def test_the_real_preview_of_the_recorded_config_is_a_model_the_view_draws(tmp_path):
-    pytest.importorskip("tess_shell.preview", reason="the shell's preview model needs a newer tesserae-shell")
+    pytest.importorskip("tess_shell.preview", reason="tesserae-shell is not installed in this job (the application depends on it: the shell-config job runs these)")
     from tess_shell_config.preview_source import build_preview
 
     folder = tmp_path / "cfg"
@@ -331,7 +331,7 @@ def test_a_surface_is_labelled_the_way_the_model_names_it_round_4():
 
 def test_the_real_preview_draws_the_shell_files_it_is_asked_for_and_lists_the_folders_round_4(tmp_path):
     """With the real shell: `shells=` picks the files drawn, the model lists every shell file (`selected` for the drawn ones) and a surface carries its label."""
-    pytest.importorskip("tess_shell.preview", reason="the shell's preview model needs a newer tesserae-shell")
+    pytest.importorskip("tess_shell.preview", reason="tesserae-shell is not installed in this job (the application depends on it: the shell-config job runs these)")
     from tess_shell_config.preview_source import build_preview
 
     folder = tmp_path / "cfg"
@@ -440,16 +440,10 @@ def test_the_view_asks_for_measured_sizes_of_what_it_draws_round_5(shells_asked)
 
 
 def test_the_real_shell_measures_the_items_it_is_asked_to_round_5(tmp_path):
-    """With a shell that has `measure=`: the bar is laid out, an item has a width, and the View draws it at that width; skipped with an older shell."""
-    pytest.importorskip("tess_shell.preview", reason="the shell's preview model needs a newer tesserae-shell")
-    import inspect
-
-    from tess_shell.preview import preview
-
+    """With the real shell (0.3.0 has `measure=`): the bar is laid out, an item has a width, and the View draws it at that width."""
+    pytest.importorskip("tess_shell.preview", reason="tesserae-shell is not installed in this job (the application depends on it: the shell-config job runs these)")
     from tess_shell_config.preview_source import build_preview
 
-    if "measure" not in inspect.signature(preview).parameters:
-        pytest.skip("this tesserae-shell cannot measure")
     folder = tmp_path / "cfg"
     (folder / "Shells").mkdir(parents=True)
     (folder / "Shells" / "Main_Shell.tdl").write_text('---\nTDL: 0.2\nName: Main_Shell\n---\nShell { Monitor { Name: Main\n Index: default\n Children { Bar { Name: Top_Bar\n Edge: TOP\n Width: EXPAND\n Height: 32\n Children { Text { Text: "Hello" } } } } } }\n')
