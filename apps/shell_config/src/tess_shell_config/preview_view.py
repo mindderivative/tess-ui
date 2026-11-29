@@ -207,11 +207,11 @@ class PreviewPane:
         if h < 8 or w < 24:
             return
         small = 8.0 if h < 16 else small
-        self._text(box, str(surface.get("name", "")), 4.0, 2.0, small, rgba(palette.color("color.on_surface"), dim), w - 8)
+        self._text(box, str(surface.get("label") or surface.get("name", "")), 4.0, 2.0, small, rgba(palette.color("color.on_surface"), dim), w - 8)
         horizontal = surface["kind"] == "bar" and (surface.get("edge") in ("top", "bottom", None))
         cx, cy = 4.0, 2.0 + (0.0 if horizontal and h < 22 else small + 3.0)
         if horizontal and h < 22:
-            cx = min(4.0 + 7.0 * len(str(surface.get("name", ""))) * 0.9, w * 0.4)
+            cx = min(4.0 + 7.0 * len(str(surface.get("label") or surface.get("name", ""))) * 0.9, w * 0.4)
         for label in labels:
             cw, ch = max(28.0, 6.5 * len(label) + 8.0) * 1.0, min(14.0, max(h - cy - 2.0, 0.0)) if not horizontal else min(14.0, max(h - 4.0, 8.0))
             if horizontal and cx + cw > w - 4 or not horizontal and cy + ch > h - 2:
