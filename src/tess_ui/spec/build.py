@@ -836,6 +836,8 @@ def _text_field_props(ctx, node, style):
             raise SpecBuildError(f'widget {_q(node["id"])}: text.placeholder is text, got {given["placeholder"]!r}')
         inner["placeholder"] = given["placeholder"]
         inner["placeholder_fill"] = _role(ctx, "on_surface_variant")
+    if not given.get("multiline"):  # a single line scrolls with its caret and is cut at its box (tre 0.6.13: only an input with `overflow: scroll` does; without it the engine's single line is the legacy one, which does neither)
+        inner["overflow"] = "scroll"
     if given.get("multiline"):  # a field of several lines grows from the top, not the middle
         inner["align_self"] = "stretch"
         # vertical overflow shows the spec's scrollbar (Text Field: Multi-line; the engine's `scrollbar_*` on a multiline input, tre 0.6.13)
