@@ -286,7 +286,7 @@ class Services:
         folder = self.session.folder
         overrides = overrides_of(folder, self.session.models)  # read here, on the loop: the worker never touches the models
         shells = self.view_shells.wanted()  # read here, on the loop, with the overrides
-        self.offload.submit(lambda: build_preview(folder, overrides, shells), self._previewed, self._preview_failed)
+        self.offload.submit(lambda: build_preview(folder, overrides, shells, True), self._previewed, self._preview_failed)
 
     def _previewed(self, model: dict[str, Any]) -> None:
         self._previewing = False
