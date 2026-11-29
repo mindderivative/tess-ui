@@ -137,3 +137,18 @@ def test_on_submit_runs_for_the_key_the_engine_names_enter_and_for_the_old_spell
         for _ in range(4):
             view.window.advance(16)
         assert view.node("root.shown").get("text") == expected, key
+
+
+def test_a_text_field_fills_its_parent_and_is_never_under_150_round_4(tmp_path):
+    body = """Container {
+  Name: main
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 600, Height: 300, Gap: 8 }
+  Children {
+    Container { Name: wide, Style { Flex_Direction: vertical, Width: 500 }, Children { TextField { Name: f, Label: One } } }
+    Container { Name: narrow, Style { Flex_Direction: vertical, Width: 100 }, Children { TextField { Name: g, Label: Two } } }
+  }
+}
+"""
+    view = opened(tmp_path, body)
+    assert view._built.outer["root.wide.f"].get("layout_width") == 500.0
+    assert view._built.outer["root.narrow.g"].get("layout_width") == 150.0

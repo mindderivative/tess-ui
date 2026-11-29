@@ -1,6 +1,6 @@
 # TextField_Stylesheet.tdl
 
-The look of TextField (Material 3). A state here is the state of the whole field: `focused` is true while anything inside it has the focus. A later rule wins a tie, so error comes after focused and hovered: a field in error keeps the error colour while it is used.
+The look of TextField (Material 3). A field is as wide as the room its parent gives it (100%) and never under 150 pixels: an input has a minimum and a flexible width, not a fixed one, because the window or the dock around it is resized (owner rule, config app round 4). A state here is the state of the whole field: `focused` is true while anything inside it has the focus. A later rule wins a tie, so error comes after focused and hovered: a field in error keeps the error colour while it is used.
 
 The look of [`TextField`](../../components/text-fields.md) (in [Text fields](../../components/text-fields.md)). [How component stylesheets work](../index.md).
 
@@ -12,12 +12,12 @@ TDL: 0.2
 Name: TextField
 Tesserae: "0.6"
 ---
-# The look of TextField (Material 3). A state here is the state of the whole field: `focused` is true while anything inside it has the focus.
+# The look of TextField (Material 3). A field is as wide as the room its parent gives it (100%) and never under 150 pixels: an input has a minimum and a flexible width, not a fixed one, because the window or the dock around it is resized (owner rule, config app round 4). A state here is the state of the whole field: `focused` is true while anything inside it has the focus.
 # A later rule wins a tie, so error comes after focused and hovered: a field in error keeps the error colour while it is used.
 Styles {
   Rule {
     Widget: TextField
-    Style { Width: 280, Background: transparent }  # a fill, even a clear one, is what lets the pointer find the field
+    Style { Width: 100%, Min_Width: 150, Background: transparent }  # a fill, even a clear one, is what lets the pointer find the field
   }
   Rule {
     Widget: TextField
@@ -176,7 +176,8 @@ Each rule names `Widget: TextField` and may add the properties the view declares
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Width` | `280` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Width` | `100%` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Min_Width` | `150` | The least width it can take. |
 | always | `Background` | `transparent` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | state `disabled` | `Opacity` | `0.38` | From 0 (clear) to 1 (opaque). |
 

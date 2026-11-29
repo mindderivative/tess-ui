@@ -321,3 +321,12 @@ def test_nothing_may_follow_the_styles_block(extra):
     with pytest.raises(LoadError) as caught:
         load("Styles {\n  Rule {\n    Widget: Link\n    Style { Foreground: primary }\n  }\n}\n" + extra)
     assert caught.value.file == "T_Stylesheet.tdl" and "more than one root block" in caught.value.message
+
+
+def test_a_text_field_has_a_flexible_width_with_a_minimum_of_150_and_never_a_fixed_one_round_4():
+    """Owner rule (config app round 4): inputs have a minimum of 150 and a flexible width because the dock or the window around them is resized. The shipped sheet goes through the real rule loader."""
+    path = next(p for p in SHIPPED if p.name == "TextField_Stylesheet.tdl")
+    text = path.read_text(encoding="utf-8")
+    sheet = RuleSheet.of(load_marked_tdl_stylesheet(text, path.name), path.name, text)
+    base = next(r for r in sheet.rules if r.widget == "TextField" and r.part is None and not r.selectors and r.state is None and "width" in r.style)
+    assert base.style["width"] == "100%" and base.style["min_width"] == 150
