@@ -12,6 +12,10 @@ The View draws one shell by default: the shell file that is open in the editor (
 (it appears when the installed `tesserae-shell` can draw several shells) ticks any of the folder's shell files, or all of them (**All shell files**, **Only the open file**); the picture draws them in the order of the folder, so two files that put a
 surface on the same monitor overlap, the later over the earlier. Opening another file goes back to that file's shell. A surface is labelled the way the shell's preview model names it, `Bar (Top_Bar)`.
 
+### Real sizes
+
+With a `tesserae-shell` that can measure (preview model v2, `measure=`), the View asks the shell to lay every drawn surface out and draws each item at the place and width the shell gives it: a text in its colour, a module with the words the shell resolved (a sample such as the Clock's `12:34` is muted), a filled block as its box. The surface's name is under the picture's box. An older shell, or a surface the shell could not lay out (a `preview-measure-failed` warning in Problems), keeps the labelled chips of the declared sizes. The shell lays out in about 50 to 150 ms a surface, on the worker thread, once the edits rest. Pop-ups are not drawn yet.
+
 ## Install and start
 
 The application needs Python 3.14 (the TDL library's floor) and the `tesserae-shell` command on the `PATH`; it bundles no schema of its own and reads the shell's with `tesserae-shell schema --json`.

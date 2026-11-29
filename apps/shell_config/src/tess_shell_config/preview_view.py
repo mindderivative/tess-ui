@@ -202,6 +202,12 @@ class PreviewPane:
         fill = palette.resolve(style_value(surface.get("style"), "background"), "color.surface")
         radius = 3.0 if surface["kind"] == "panel" else 0.0
         box = self._box(self.stage, x, y, w, h, rgba(fill, dim * (0.5 if ghost else 1.0)), radius, stroke_width=1.0, stroke_color=rgba(palette.color("color.outline"), dim))
+        if surface.get("measured") is True:  # the shell laid it out: every item has its real place and size
+            box.set(clip_children=True)
+            self._measured(palette, box, surface.get("blocks", []) or [], scale, dim)
+            if h >= 6:
+                self._text(self.stage, str(surface.get("label") or surface.get("name", "")), x, y + h + 1.0, 8.0, rgba(palette.color("color.on_surface_muted"), dim), max(w, 40.0))
+            return
         labels = chips(surface.get("blocks", []))
         small = 10.0
         if h < 8 or w < 24:
@@ -222,6 +228,33 @@ class PreviewPane:
                 cx += cw + 4.0
             else:
                 cy += ch + 3.0
+
+    def _measured(self, palette: Palette, parent: Any, blocks: list[dict[str, Any]], scale: float, dim: float) -> None:
+        """The items of a measured surface at their `layout` (logical px from the surface body's top left, one origin for every block, so a child is not placed inside its parent): a block with a
+        fill is a box, a Text its words in its colour, a module slot the words the shell resolved for it (muted when they are a sample, `placeholder`) in an outline of its real width; the
+        containers and spacers that draw nothing are looked through."""
+        for block in blocks:
+            kind, layout = block.get("type"), block.get("layout")
+            children = block.get("children", []) or []
+            if isinstance(layout, dict) and kind in ("block", "module"):
+                x, y, w, h = (float(layout.get(k, 0.0)) * scale for k in ("x", "y", "width", "height"))
+                colors = block.get("colors") or {}
+                fill = colors.get("fill")
+                texts = [str(t) for t in (block.get("resolved") or {}).get("texts", [])] if kind == "module" else []
+                if block.get("text") not in (None, "") and kind == "block":
+                    texts = [str(block["text"])]
+                leaf_shape = kind == "module" or (not children and block.get("kind") not in ("Text", "Spacer", "FlexBox", "Box", "Stack"))
+                if fill or (leaf_shape and w >= 1.0 and h >= 1.0):
+                    self._box(parent, x, y, w, h, rgba(str(fill), dim) if fill else None, 2.0 if fill else 0.0,
+                              **({} if fill else {"stroke_width": 1.0, "stroke_color": rgba(palette.color("color.outline"), 0.8 * dim)}))
+                words = " ".join(texts) or (module_label(block) if kind == "module" and not children else "")
+                if words and h >= 3.0:
+                    sample = bool(block.get("placeholder")) or bool((block.get("resolved") or {}).get("placeholder"))
+                    ink = colors.get("foreground") or palette.color("color.on_surface_muted" if sample else "color.on_surface")
+                    size = max(min(h * 0.8, 14.0), 4.0)
+                    self._text(parent, words, x + 1.0, y + max((h - size) / 2.0 - 1.0, 0.0), size, rgba(str(ink), dim), max(w - 2.0, 1.0))
+            if children and not (kind == "module" and not isinstance(layout, dict)):
+                self._measured(palette, parent, children, scale, dim)
 
     def _frame(self, palette: Palette, frame: dict[str, Any], ox: float, oy: float, ow: float, oh: float, scale: float, dim: float) -> None:
         mt, mr, mb, ml = sides(frame.get("margin"))

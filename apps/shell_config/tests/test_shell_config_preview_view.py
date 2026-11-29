@@ -167,7 +167,7 @@ def live(tmp_path, schema):
 def test_an_edit_draws_the_view_once_after_300_ms_of_rest_from_the_editors_text(live, monkeypatch):
     w, heard = live
     seen = []
-    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
+    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None, measure=False: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
     w.open()
     assert len(seen) == 1 and seen[0] == {}, "opening a file draws at once, from the disk"
     w.vm.services.edited(typing=True)
@@ -182,7 +182,7 @@ def test_an_edit_draws_the_view_once_after_300_ms_of_rest_from_the_editors_text(
 def test_unsaved_text_stands_in_for_the_file_in_the_overrides(live, monkeypatch):
     w, heard = live
     seen = []
-    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
+    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None, measure=False: seen.append(dict(overrides)) or {"surfaces": [], "findings": [], "outputs": [], "tokens": {}, "desktop": []})
     w.open()
     w.session.model.set_text(w.session.model.text + "\n# typed\n")
     assert w.session.model.dirty
@@ -195,7 +195,7 @@ def test_a_shell_without_the_preview_model_says_so_instead_of_failing(live, monk
 
     w, heard = live
 
-    def missing(folder, overrides, shells=None):
+    def missing(folder, overrides, shells=None, measure=False):
         raise PreviewMissing("The View needs a newer tesserae-shell (one with the preview model).")
 
     monkeypatch.setattr("tess_shell_config.services.build_preview", missing)
@@ -254,7 +254,7 @@ def shells_asked(live, monkeypatch):
     w, heard = live
     asked = []
 
-    def fake(folder, overrides, shells=None):
+    def fake(folder, overrides, shells=None, measure=False):
         asked.append(shells)
         return fake_model(FILES, shells or ["Shells/Main_Shell.tdl"])
 
@@ -301,7 +301,7 @@ def test_the_last_ticked_file_cannot_be_unticked_and_a_choice_goes_when_another_
 
 def test_a_shell_whose_model_has_no_shells_list_has_no_dropdown_round_4(live, monkeypatch):
     w, heard = live
-    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None: {"surfaces": [], "findings": [], "outputs": [], "tokens": {}})
+    monkeypatch.setattr("tess_shell_config.services.build_preview", lambda folder, overrides, shells=None, measure=False: {"surfaces": [], "findings": [], "outputs": [], "tokens": {}})
     w.vm.open_file("Shells/Bom_Shell.tdl")
     assert w.vm.has_view_shells.get() is False
 
@@ -345,3 +345,125 @@ def test_the_real_preview_draws_the_shell_files_it_is_asked_for_and_lists_the_fo
     assert [s["file"] for s in both["shells"] if s["selected"]] == ["Shells/Main_Shell.tdl", "Shells/Other_Shell.tdl"]
     assert [s["label"] for s in only["surfaces"]] == ["Bar (Other_Bar)"] and [s["file"] for s in only["shells"] if s["selected"]] == ["Shells/Other_Shell.tdl"]
     assert len(both["surfaces"]) == 2
+
+
+def measured_bar(**over):
+    """A bar the way the shell's measured model has it (tess-shell preview v2): `layout` from the surface body's top left, one origin for every block."""
+    surface = {"kind": "bar", "name": "Top_Bar", "label": "Bar (Top_Bar)", "status": "ok", "visible": True, "output": "Preview", "rect": {"x": 0, "y": 0, "width": 1920, "height": 36},
+               "measured": True, "content_sized": [False, False], "blocks": [
+                   {"type": "block", "kind": "FlexBox", "layout": {"x": 0, "y": 0, "width": 1920, "height": 36}, "colors": {}, "text": None, "placeholder": False, "children": [
+                       {"type": "block", "kind": "Text", "layout": {"x": 12, "y": 10, "width": 400, "height": 16}, "text": "Battery low", "colors": {"foreground": "#E6BB6A"}, "placeholder": False, "children": []},
+                       {"type": "module", "module": "Clock", "name": "Clock", "layout": {"x": 1700, "y": 10, "width": 200, "height": 16}, "resolved": {"texts": ["12:34"], "icons": [], "placeholder": True}, "children": []}]}]}
+    surface.update(over)
+    return {"preview_version": 1, "outputs": [{"name": "Preview", "width": 1920, "height": 1080}], "tokens": {}, "surfaces": [surface], "desktop": [], "findings": []}
+
+
+def box_at(pane, text):
+    """The text node that says `text` and its x within the screen box."""
+    stack = list(pane.stage.children())
+    while stack:
+        node = stack.pop()
+        if node.get("kind") == "text" and node.get("text") == text:
+            return node
+        stack += node.children()
+    raise AssertionError(f"no text {text!r} drawn: {texts(pane.stage)}")
+
+
+def test_a_measured_surface_draws_each_item_at_its_real_place_and_width_round_5():
+    _, pane = drawn(measured_bar(), width=960, height=540)
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    scale = screen.get("layout_width") / 1920
+    battery, clock = box_at(pane, "Battery low"), box_at(pane, "12:34")
+    assert battery.get("layout_width") == pytest.approx(400 * scale - 2.0, abs=3.0)  # the words are in a box 2 px narrower
+    assert clock.get("layout_width") == pytest.approx(200 * scale - 2.0, abs=3.0)
+    assert (clock.get("layout_x") - battery.get("layout_x")) == pytest.approx((1700 - 12) * scale, abs=2.0), "the two items are as far apart as the shell laid them out"
+    assert tuple(battery.get("fill"))[:3] == (0xE6, 0xBB, 0x6A), "a Text is in the colour the shell resolved"
+    assert tuple(clock.get("fill")) != tuple(battery.get("fill")) and clock.get("fill")[3] == 255
+    assert "Clock" not in texts(pane.stage), "a module with resolved words says them, not its name"
+
+
+def test_a_surface_that_was_not_measured_keeps_the_chips_round_5():
+    for over in ({"measured": False}, {"measured": None}):
+        bar = measured_bar(**over)
+        _, pane = drawn(bar, width=960, height=540)
+        assert "Battery low" not in texts(pane.stage) and "Clock" in texts(pane.stage), over
+
+
+def test_the_measure_flag_reaches_the_shell_and_an_older_shell_without_it_is_asked_for_less_round_5(monkeypatch, tmp_path):
+    import sys
+    import types
+
+    from tess_shell_config.preview_source import build_preview
+
+    calls = []
+
+    class Output:
+        def __init__(self, *args):
+            pass
+
+    class Model:
+        def to_dict(self):
+            return {"surfaces": []}
+
+    def old_preview(config, overrides=None, outputs=(), appearance=None, shell=None, shells=None):  # a shell from before `measure=`
+        calls.append(("old", shells))
+        return Model()
+
+    fake = types.ModuleType("tess_shell.preview")
+    fake.VirtualOutput, fake.preview = Output, old_preview
+    monkeypatch.setitem(sys.modules, "tess_shell.preview", fake)
+    monkeypatch.setitem(sys.modules, "tess_shell", types.ModuleType("tess_shell"))
+    assert build_preview(tmp_path, {}, ["a.tdl"], True) == {"surfaces": []} and calls == [("old", ["a.tdl"])], "measure is dropped first, the shell choice stays"
+
+    def newest(config, overrides=None, outputs=(), appearance=None, shell=None, shells=None, measure=False):
+        calls.append(("new", shells, measure))
+        return Model()
+
+    fake.preview = newest
+    build_preview(tmp_path, {}, None, True)
+    build_preview(tmp_path, {}, None)
+    assert calls[1:] == [("new", None, True), ("new", None, False)]
+
+
+def test_the_view_asks_for_measured_sizes_of_what_it_draws_round_5(shells_asked):
+    w, asked = shells_asked
+    seen = []
+    import tess_shell_config.services as services
+
+    original = services.build_preview
+    services.build_preview = lambda folder, overrides, shells=None, measure=False: (seen.append(measure), original(folder, overrides, shells, measure))[1]
+    try:
+        w.vm.services.request_preview(soon=True)
+    finally:
+        services.build_preview = original
+    assert seen and all(seen)
+
+
+def test_the_real_shell_measures_the_items_it_is_asked_to_round_5(tmp_path):
+    """With a shell that has `measure=`: the bar is laid out, an item has a width, and the View draws it at that width; skipped with an older shell."""
+    pytest.importorskip("tess_shell.preview", reason="the shell's preview model needs a newer tesserae-shell")
+    import inspect
+
+    from tess_shell.preview import preview
+
+    from tess_shell_config.preview_source import build_preview
+
+    if "measure" not in inspect.signature(preview).parameters:
+        pytest.skip("this tesserae-shell cannot measure")
+    folder = tmp_path / "cfg"
+    (folder / "Shells").mkdir(parents=True)
+    (folder / "Shells" / "Main_Shell.tdl").write_text('---\nTDL: 0.2\nName: Main_Shell\n---\nShell { Monitor { Name: Main\n Index: default\n Children { Bar { Name: Top_Bar\n Edge: TOP\n Width: EXPAND\n Height: 32\n Children { Text { Text: "Hello" } } } } } }\n')
+    (folder / "settings.tdl").write_text('---\nTDL: 0.2\nName: Settings\n---\nSettings { Main_Shell: "Main_Shell.tdl" }\n')
+    data = build_preview(folder, {}, None, True)
+    bar = next(s for s in data["surfaces"] if s["name"] == "Top_Bar")
+    assert bar["measured"] is True
+    hello = next(b for b in _walk(bar["blocks"]) if b.get("text") == "Hello")
+    assert hello["layout"]["width"] > 0
+    _, pane = drawn(data, width=960, height=540)
+    assert "Hello" in texts(pane.stage)
+
+
+def _walk(blocks):
+    for block in blocks:
+        yield block
+        yield from _walk(block.get("children") or [])
