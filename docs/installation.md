@@ -24,11 +24,10 @@ the two hold the same `tesserae` package, so they must not be installed together
 
 ## Requirements
 
-- **Python 3.14 or newer.** Tesserae's files are TDL, read with `tess_dl`, which needs 3.14. On macOS, the `python3` that comes with Xcode's
-  command-line tools is older: install Python from python.org or Homebrew.
-- **Linux x86-64, macOS on Apple silicon, or Windows x64.** On these every
+- **Python 3.14 or newer.** Tesserae's files are TDL, read with `tess_dl`, which needs 3.14.
+- **Linux x86-64.** Linux only for now: Windows and macOS are paused until the framework is stable and mature. On Linux x86-64 every
   dependency, the engine included, installs as a prebuilt wheel. Elsewhere
-  (Linux ARM, Intel macOS) pip builds `tess_re` from source, which needs Rust; see
+  (Linux ARM) pip builds `tess_re` from source, which needs Rust; see
   [`tess_re`'s installation guide](https://mindderivative.github.io/tess-re/installation/).
 - **A graphics driver the engine can use.** On Linux that means Vulkan.
 

@@ -14,10 +14,8 @@ keywords = ["gui", "desktop", "declarative", "mvvm", "material-design"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Environment :: X11 Applications",
-    "Environment :: MacOS X",
-    "Environment :: Win32 (MS Windows)",
     "Intended Audience :: Developers",
-    "Operating System :: OS Independent",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: User Interfaces",

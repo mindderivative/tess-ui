@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Linux only for now.** Windows and macOS are paused until tre and the UI frameworks are stable and mature: CI, builds and the documentation cover Linux only. The macOS and Windows code paths (installers, runner steps, platform checks in `build.py` and `windowstate.py`) stay in the source, unsupported and untested.
+
 ## 0.6.3
 
 ### Added

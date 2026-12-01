@@ -10,7 +10,7 @@ name: CI
 # The docs checks run in every mode. The platform jobs (clean install, built executable) run in `full`, and in `partial` when a packaging
 # file changed. Since 0.3.5.2 the engine is on PyPI as `tesserae-engine` (`import tess_re` from 0.6.0), so installing Tesserae installs it as a
 # user's `pip install` would: no tess-re checkout, no Rust toolchain, no maturin build.
-# The installers (the macOS .dmg, the Windows setup, the Linux .deb, AppImage, pacman, rpm and Flatpak) are the slowest part of the run, so they run only in `full` and
+# The installers (the Linux .deb, AppImage, pacman, rpm and Flatpak) are the slowest part of the run, so they run only in `full` and
 # when installer code changed (`tools/ci_plan.py`, output `installers`); a pull request that only moves a dependency builds and runs the executable and stops there.
 # The `full` suite runs in parallel (`pytest -n auto`). `ci-result` is the one job to look at: it fails if any job that ran failed.
 
@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest]  # Linux only for now: Windows and macOS are paused until the framework is stable and mature (owner, 2026-12-02)
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -226,7 +226,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest]  # Linux only for now: Windows and macOS are paused until the framework is stable and mature (owner, 2026-12-02)
         python: ["3.14"]  # tess_dl (TDL, which tess-ui's files are written in) needs Python 3.14
     runs-on: ${{ matrix.os }}
     steps:
@@ -269,7 +269,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest]  # Linux only for now: Windows and macOS are paused until the framework is stable and mature (owner, 2026-12-02)
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -320,75 +320,7 @@ jobs:
           $RUN "$BIN/tesserae" build --check
           ls -l dist
 
-      # M78: the installer. On macOS, a .app in a .dmg: mount it, check the
-      # .app's details and signature, copy it out as a user would, run it.
-      - name: Build the installer (macOS), and install and run it from the .dmg
-        if: needs.plan.outputs.installers == 'true' && runner.os == 'macOS'
-        shell: bash
-        working-directory: work/demo
-        run: |
-          "$BIN/tesserae" build --installer --check --app-version 1.2.0 --identifier com.example.demo --publisher "Tesserae CI"
-          hdiutil attach dist/demo-1.2.0.dmg -mountpoint /tmp/demo-dmg -nobrowse
-          ls -la /tmp/demo-dmg
-          test -L /tmp/demo-dmg/Applications
-          plist=/tmp/demo-dmg/demo.app/Contents/Info.plist
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 1.2.0
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.example.demo
-          codesign --verify --deep --strict --verbose=2 /tmp/demo-dmg/demo.app
-          mkdir -p ~/Applications && cp -R /tmp/demo-dmg/demo.app ~/Applications/
-          hdiutil detach /tmp/demo-dmg
-          cd "$RUNNER_TEMP"
-          TESS_UI_MAX_FRAMES=30 TESS_UI_FRAMES_REPORT=frames.txt ~/Applications/demo.app/Contents/MacOS/demo
-          echo "installed app drew $(cat frames.txt) frames"
-          test "$(cat frames.txt)" = 30
-
-      # On Windows, an Inno Setup installer: built with the runner's Inno
-      # Setup 6, then installed silently for this user, run from where it
-      # installed, and uninstalled. Then built again with the Inno Setup 7
-      # that Tesserae fetches itself.
-      - name: Build the installer (Windows), install, run and uninstall it
-        if: needs.plan.outputs.installers == 'true' && runner.os == 'Windows'
-        shell: pwsh
-        working-directory: work/demo
-        run: |
-          $ErrorActionPreference = "Stop"
-          $bin = Join-Path $env:GITHUB_WORKSPACE "fresh/Scripts"  # BIN is Git Bash's /d/a/... form
-          & "$bin/tesserae.exe" build --installer --check --app-version 1.2.0 --identifier com.example.demo --publisher "Tesserae CI"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          Start-Process -Wait -FilePath "dist/demo-1.2.0-setup.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/NORESTART"
-          $app = Join-Path $env:LOCALAPPDATA "Programs/demo"
-          Get-ChildItem $app | Select-Object -First 5
-          $link = Join-Path $env:APPDATA "Microsoft/Windows/Start Menu/Programs/demo.lnk"
-          if (-not (Test-Path $link)) { throw "no Start-menu entry at $link" }
-          $report = Join-Path $env:RUNNER_TEMP "frames.txt"
-          $env:TESS_UI_MAX_FRAMES = "30"; $env:TESS_UI_FRAMES_REPORT = $report
-          Start-Process -Wait -NoNewWindow -WorkingDirectory $env:RUNNER_TEMP -FilePath (Join-Path $app "demo.exe")
-          $frames = Get-Content $report
-          Write-Output "installed app drew $frames frames"
-          if ($frames -ne "30") { throw "the installed app drew $frames frames" }
-          Remove-Item Env:TESS_UI_MAX_FRAMES, Env:TESS_UI_FRAMES_REPORT
-          Start-Process -Wait -FilePath (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES"
-          Start-Sleep -Seconds 3
-          if (Test-Path (Join-Path $app "demo.exe")) { throw "the uninstaller left demo.exe" }
-          if (Test-Path $link) { throw "the uninstaller left the Start-menu entry" }
-          Write-Output "installed, ran and uninstalled"
-
-      - name: Build the installer (Windows) with the Inno Setup Tesserae fetches
-        if: needs.plan.outputs.installers == 'true' && runner.os == 'Windows'
-        shell: pwsh
-        working-directory: work/demo
-        run: |
-          $ErrorActionPreference = "Stop"
-          $bin = Join-Path $env:GITHUB_WORKSPACE "fresh/Scripts"  # BIN is Git Bash's /d/a/... form
-          # fetch_iscc says what it's fetching first; its path is the last line
-          $iscc = & "$bin/python.exe" -c "from tess_ui import build; print(build.fetch_iscc())" | Select-Object -Last 1
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          Write-Output "fetched $iscc"
-          $env:TESS_UI_ISCC = $iscc
-          & "$bin/tesserae.exe" build --installer --app-version 1.2.1 --identifier com.example.demo
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Test-Path "dist/demo-1.2.1-setup.exe")) { throw "no installer from the fetched Inno Setup" }
-
+      # M78: the installer (Linux only for now; the macOS .dmg and Windows setup steps are paused with those platforms).
       # On Linux, an AppImage, a .deb and a pacman package. The .deb is
       # installed with apt here, run and removed; the AppImage run as it is
       # (no FUSE on the runner); the pacman package installed in an Arch

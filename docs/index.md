@@ -60,7 +60,7 @@ app.run()
 ```
 
 Tesserae is on PyPI as [`tesserae-ui`](https://pypi.org/project/tesserae-ui/), pre-alpha, and runs on
-Linux, macOS and Windows.
+Linux (Linux only for now: Windows and macOS are paused until the framework is stable and mature).
 
 ## What you get
 
