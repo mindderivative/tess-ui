@@ -1,10 +1,29 @@
 # Changelog
 
-## Unreleased
+## 0.6.4
+
+Tesserae 0.6.4 is built on `tesserae-engine` **0.6.14** (it was 0.6.13), is **Linux only for now** (Windows and macOS are paused until the framework is stable and mature), and brings the desktop density, the desktop components of the UX spec and the Configuration Application's toolkit needs.
+
+### Added
+
+- **Density on every node.** `Density: default | compact | dense` on any block or `Rule`, resolved through the cascade (the node's own, a matching rule, the nearest ancestor, then `App(density=)`); a number written on a node still wins. TEL expressions read the name `density`. Controls follow it: Button and Icon button, List item, Accordion header, Menu item rows, Text field (external label at compact and dense), Chip (32, 28, 24), Checkbox, Radio button and Switch, the tab bar (48, 32, 28), dock tabs and title bar. Body text is 14 px at compact and 13 at dense. `app_density()` is gone: read `density`.
+- **Desktop components.** `MenuBar` (keyboard model, hover switching, Alt and F10, mnemonics; submenus open on hover and close with their menu), `Toolbar` (icon commands, dividers, toggles, shortcuts in tooltips, role `toolbar`), `Autocomplete` (the combo box: field, list, `Strict` and `Free`, the active descendant), `ChoicePicker` (plain dropdowns for enum keys and units), `Chip`, the selectable list `list_(selectable='single' | 'multiple')` with disabled rows, type-ahead and one roving Tab stop, and a `Tree` that is one flat list of rows with `Multiple`, `Selection`, `On_Change` and `Select_All_Key`.
+- **Behavior events.** `tess_ui.behavior` (`GatedSignal`, `before_change` and `change` with a reason and detail), used by the search bar, tooltips and lists; the Tree and a Container report `On_Selection_Change`.
+- **Desktop behavior.** Dark mode needs no seed (the engine's baseline scheme); state layers (hover, pressed, focus) are the engine's; the focus ring is the engine's `focus_outline_*`; text selection is 30 percent primary; scroll panes have the spec's scrollbar; a press is a click until it moves 4 dp; layers keep 8 dp from the window edge; Escape cancels a dock tab drag; dock handles are 24 px; tooltips dismiss on scroll and keys and re-entering the trigger keeps them open; the search bar's Escape and Clear follow the spec.
 
 ### Changed
 
-- **Linux only for now.** Windows and macOS are paused until tre and the UI frameworks are stable and mature: CI, builds and the documentation cover Linux only. The macOS and Windows code paths (installers, runner steps, platform checks in `build.py` and `windowstate.py`) stay in the source, unsupported and untested.
+- **`tesserae-engine==0.6.14`.** The suite ran on 0.6.14. 0.6.14 has Vello 0.4 from crates.io, modifiers on a layer window's key events, `Window.outline_when_inactive` and the roles `menubar`, `menuitemcheckbox` and `menuitemradio`. The engine's notes list a known cost of 17 to 23 percent more GPU time for animated shader fills, tracked for 0.6.15.
+- **Single-line inputs** fill their box with a minimum of 150 and scroll to the caret; Enter confirms a field in a real window (`on_submit` took `Enter`; the engine names the key `enter`).
+- **Linux only for now.** CI and builds cover Linux only; the macOS and Windows code paths (installers, `.exe` naming, platform checks in `tess_ui.build` and `windowstate`) stay in the source, unsupported and untested. The classifiers say so. CI is Forgejo Actions; GitHub runs only this release flow and the docs deploy, and a release starts on a `v*` tag.
+
+### Fixed
+
+- A press dragged off a widget is cancelled (the pressed state no longer sticks); a wrapped text with a percent width is as tall as its lines; a two-way scroller's content is at least the viewport; tooltips that never closed (a loop closure in the wiring); the density holder is no longer a Signal (it re-ran live views' effects and caused order-dependent test failures); long names in a Tree end in an ellipsis; the text field no longer gets the window's dark input box over its own frame.
+
+### Configuration Application
+
+- The Configuration Application (`tesserae-shell-config`, in `apps/shell_config`) uses all of the above: docked Files, Structure, Editor, View, Properties and Problems; a menu bar and toolbar; the Properties form from the shell's schema export; a live View with the shell's measured preview and a Shells dropdown. It needs `tesserae-shell>=0.3.0,<0.4`. Its own releases are GitHub Releases (`config-v*` tags).
 
 ## 0.6.3
 

@@ -3,6 +3,10 @@
 What to change in an existing app when you upgrade. Each section is the release you are moving to; the
 [changelog](changelog.md) has everything else that changed.
 
+## To 0.6.4
+
+**`app_density()` is gone: a TEL expression reads the name `density`** (it holds the level in force at that node: `default`, `compact` or `dense`). A control built in Python that follows the density sets `DENSITY_AWARE` and is told the node's level. **Windows and macOS are paused:** nothing in an app changes, but CI, installers and releases no longer cover them. **The engine is 0.6.14:** `pip install -U tesserae-ui` takes it.
+
 ## To 0.6.3
 
 **Tesserae runs on TEL 0.2.0, and the text around slots is split by Tesserae.** A TDL view, stylesheet or theme needs no change. Two things can: a Python dict given to `App(stylesheet_spec=)` or `RuleSheet.of` that holds `"{{ expression }}"` as a style value is refused now (`{{ }}` is not a slot): move the rule into a `*_Stylesheet.tdl` file (`Height: <| h / 2 |>`), or build the value with `tess_ui.tel.Parts`. And a tool that reads the mapping `load_tdl_file` gives and looks for `{{` finds a `tess_ui.tel.Parts` instead, a `str` that holds the text as the file writes it (`Battery <| level |>%`): test `isinstance(value, Parts)`, and for the JSON schemas an expression is a string with `<|` in it. A text of several slots takes each slot's own evaluation budget, and a message that quotes a slot shows `<| x |>`, as written.
