@@ -6,7 +6,7 @@ for a person or a fresh session.)
 ## 1. The machine
 
 Tesserae is pure Python on top of `tess_re` (the `tesserae-engine` package, imported as `tess_re`), which is Rust built with `maturin`. The checkout was developed on
-Fedora/Nobara and then CachyOS, both with KDE Plasma on Wayland; CI also runs Windows and macOS.
+Fedora/Nobara and then CachyOS, both with KDE Plasma on Wayland; CI runs Linux only (Windows and macOS are paused until the framework is stable and mature).
 
 ```bash
 # Fedora / Nobara

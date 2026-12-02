@@ -96,7 +96,7 @@ pip install tesserae-ui
 
 That's all: it installs Tesserae and everything it needs, `tess_re`'s engine
 included, as prebuilt wheels. It needs **Python 3.14 or newer**, on Linux
-x86-64, macOS on Apple silicon or Windows x64 (elsewhere, pip builds `tess_re`
+x86-64 (Linux only for now: Windows and macOS are paused until the framework is stable and mature; elsewhere, pip builds `tess_re`
 from source, which needs Rust). The PyPI name is `tesserae-ui` (`tesserae`
 on PyPI is an unrelated project); the import name is `tess_ui`. If you installed `tess-ui`, a name it was briefly published under, run
 `pip uninstall tess-ui`, then `pip install tesserae-ui`. Start an
@@ -109,11 +109,10 @@ pip install "tesserae-ui[build]"
 tesserae build --check
 ```
 
-makes the app one executable, `dist/myapp` (`.exe` on Windows), which its
+makes the app one executable, `dist/myapp`, which its
 users run with nothing else installed. `tesserae build --installer` makes
-each platform's installer instead: a `.dmg` on macOS, a setup `.exe` on
-Windows, and an AppImage, `.deb`, pacman package, `.rpm` and Flatpak on
-Linux. Build on each platform you release for; signing with your own
+an installer instead: an AppImage, `.deb`, pacman package, `.rpm` or Flatpak
+(Linux only for now). Build on the platform you release for; signing with your own
 certificates, and the rest, is in [Releasing Your App](https://mindderivative.github.io/tess-ui/guide/releasing/).
 
 ## Install (development)

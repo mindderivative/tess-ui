@@ -4028,3 +4028,8 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - `apps/shell_config/pyproject.toml`: `tesserae-shell>=0.3.0,<0.4` (PyPI, no git dependency; 0.3.0 has `tess_shell.preview` with `list_shells`, `shells=` and `measure=`, and the schema export 1.49). The code keeps its older-shell fallbacks (a `TypeError` drops `measure=` then `shells=`; no `tess_shell.preview` says so in the View).
 - The `shell-config` CI job installs the application, so it now has the shell: the allowed-skip for the real-preview tests is gone (a skip of one fails the job); the `measure=` skip is removed from the real-measure test. The tests still skip where the shell is not installed (the other jobs).
 - Kit venv: tesserae-shell 0.3.0 from PyPI instead of the git pin.
+
+## 2026-12-02 Linux only for now (owner decision: Windows and macOS paused)
+- CI: the `test`, `clean-install` and `build-executable` matrices are `ubuntu-latest` only; the macOS .dmg and the two Windows installer steps are removed (the Linux installer steps stay). Release workflows were already Linux (`ubuntu-24.04`).
+- pyproject classifiers: Linux only (no MacOS X / Win32 / OS Independent). README, installation, index, DEVELOPING and the changelog (Unreleased) say "Linux only for now; Windows and macOS are paused until the framework is stable and mature".
+- Not removed (marked unsupported in the changelog): platform code in `src/tess_ui/build.py` (the .dmg/.app and Inno Setup installers, `.exe` naming, `sys.platform` branches), `windowstate.py`, the `RUNNER_OS` branches in ci.yml, tests' macOS/Windows skips, docs/guide pages and older changelog text on those platforms.
