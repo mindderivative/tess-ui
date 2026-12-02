@@ -36,10 +36,10 @@ DOC_FILES = ("mkdocs.yml", "AGENTS.md", "CLAUDE.md")
 #: Run when no test covers a change. `test_examples_run.py` runs six example apps end to end, so it is the cross-platform smoke test of the whole.
 SMOKE = ("tests/test_app.py", "tests/test_build.py", "tests/test_composed.py", "tests/test_pixels.py", "tests/test_examples_run.py")
 PACKAGING = ("tools/clean_install_smoke.py", "apps/*/pyproject.toml", "src/tess_ui/templates/*", "src/tess_ui/cli.py", "src/tess_ui/build.py",
-             ".github/workflows/ci.yml")
+             ".forgejo/workflows/ci.yml")
 #: The installers (a .dmg, a Windows setup, and five Linux formats) take longer than everything else in the run: only `full` and a change to the code that builds them runs them.
-INSTALLERS = ("src/tess_ui/build.py", ".github/workflows/ci.yml")
-OUTPUTS = ("mode", "reason", "tests", "doc_tests", "packaging", "installers")  # what `plan` declares in .github/workflows/ci.yml
+INSTALLERS = ("src/tess_ui/build.py", ".forgejo/workflows/ci.yml")
+OUTPUTS = ("mode", "reason", "tests", "doc_tests", "packaging", "installers")  # what a CI `plan` job declares
 FULL_MARKS = ("[full-ci]", "[full ci]", "[full test]")
 
 

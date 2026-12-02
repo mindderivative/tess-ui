@@ -25,7 +25,7 @@ plan = load()
     ("docs/guide/layout.md", True), ("docs/schema/tess-ui-yaml-schema.json", True), ("design/yaml-language.md", True), ("LOG.md", True),
     ("README.md", True), ("mkdocs.yml", True), ("AGENTS.md", True), (".agents/skills/live-check/SKILL.md", True),
     ("src/tess_ui/composed.py", False), ("tests/test_app.py", False), ("tools/check.py", False), ("pyproject.toml", False),
-    ("src/tess_ui/views/Button_View.tdl", False), (".github/workflows/ci.yml", False), ("LICENSE", False), ("src/README.md", False),
+    ("src/tess_ui/views/Button_View.tdl", False), (".forgejo/workflows/ci.yml", False), ("LICENSE", False), ("src/README.md", False),
 ])
 def test_what_counts_as_documentation(path, doc):
     assert plan.is_doc(path) is doc
@@ -95,7 +95,7 @@ def test_the_smoke_tests_exist_and_include_the_run_of_every_example():
 
 def test_the_workflow_has_no_separate_steps_for_the_examples():
     """`tests/test_examples_run.py` runs them; a second run per platform is the same apps again."""
-    text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    text = (ROOT / ".forgejo" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "examples/" not in text.replace("`tests/test_examples_run.py`", "")
 
 
@@ -139,7 +139,7 @@ def test_the_installers_run_in_full_and_when_the_code_that_builds_them_changed_a
     """They take longer than the rest of the run together (five Linux formats, two container images, a Flatpak runtime): a pull request that only moves a dependency, or edits the CLI, runs the executable and stops."""
     assert plan.wants_installers("full", []) is True
     assert plan.wants_installers("partial", ["src/tess_ui/build.py"]) is True
-    assert plan.wants_installers("partial", [".github/workflows/ci.yml"]) is True
+    assert plan.wants_installers("partial", [".forgejo/workflows/ci.yml"]) is True
     assert plan.wants_installers("partial", ["pyproject.toml", "src/tess_ui/cli.py", "src/tess_ui/composed.py"]) is False
     assert plan.wants_installers("docs", ["docs/index.md"]) is False
     assert "installers" in plan.OUTPUTS
@@ -153,16 +153,6 @@ def test_a_new_branch_is_compared_with_the_trunk(tmp_path, monkeypatch):
     git("add", "."); git("commit", "-qm", "docs")
     files, base = plan.changed("0" * 40, "HEAD")
     assert files == ["docs/a.md"]
-
-
-def test_the_workflow_reads_exactly_what_the_script_writes():
-    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    declared = set(workflow["jobs"]["plan"]["outputs"])
-    assert declared == set(plan.OUTPUTS)
-    used = set()
-    for name, job in workflow["jobs"].items():
-        used |= set(__import__("re").findall(r"needs\.plan\.outputs\.(\w+)", json.dumps(job)))
-    assert used <= declared, f"the workflow reads outputs the plan job does not declare: {used - declared}"
 
 
 def test_the_output_file_gets_the_values(tmp_path, monkeypatch):

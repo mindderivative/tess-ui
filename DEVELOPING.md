@@ -88,20 +88,20 @@ once**, run the test file with an isolated bytecode cache (`PYTHONPYCACHEPREFIX=
 
 ## 6. A release (continuous delivery; the maintainer's word starts it, one approval ends it)
 
-A release is a commit on `main` whose `pyproject.toml` version has no tag yet. `.github/workflows/release.yml` does the rest when CI finishes green on that commit:
+A release is a tag `vX.Y.Z` on a `main` commit whose `pyproject.toml` version is X.Y.Z. The tag is created on Forgejo, only after Forgejo CI is green on that commit, and mirrored to GitHub; `.github/workflows/release.yml` does the rest when the tag arrives (GitHub runs no CI: only that workflow and the docs Pages deploy):
 
 1. The maintainer says to release. Release commit "Tesserae X" on a branch (version in `pyproject.toml`, the `## X` heading of `docs/changelog.md`, a `LOG.md` entry; `python3 tools/check_version.py --expect X --pypi`), a pull request marked `[full-ci]` (the ruleset needs the PR and the `CI result` check), merged when green.
-2. CI runs on the merge commit. When it is green the Release workflow's `plan` job sees an untagged version and goes on; for an already tagged version it does nothing (the run summary says so).
+2. Forgejo CI runs on the merge commit. When it is green, the orchestrator tags that commit `vX` on Forgejo (the tag format is `v` + the version; never tag before CI is green); the mirror pushes the tag to GitHub, which starts the Release workflow. Its `plan` job stops the run if the tag is not `v` + the version in `pyproject.toml`.
 3. `build` checks the dependencies and the changelog, builds the sdist and wheel, installs the wheel from PyPI's dependencies and runs the whole suite and four examples against it.
 4. `publish` waits at the `pypi` environment: **the maintainer approves it** (Actions, the run, Review deployments). The agent never approves it.
-5. `github-release` waits for the index, installs `tesserae-ui==X` in a clean environment and imports it, then creates the tag `vX` on the release commit and the GitHub Release (notes = the changelog section, wheel and sdist attached, marked latest).
+5. `github-release` waits for the index, installs `tesserae-ui==X` in a clean environment and imports it, then creates the GitHub Release for the tag `vX` (notes = the changelog section, wheel and sdist attached, marked latest).
 6. Afterwards: the `Tesserae` memory entity, the board (`tools/board.py move N Done --approved`).
 
-A run that failed after CI was green is retried with "Run workflow" on Release (`workflow_dispatch`): the upload skips files already on PyPI and the Release is created only if it does not exist. The workflow's own token creates the tag and the Release, so they start no other workflow.
+A run that failed after the tag existed is retried with "Run workflow" on Release (`workflow_dispatch`, choosing the tag as the ref): the upload skips files already on PyPI and the Release is created only if it does not exist. The workflow's own token creates the Release; the tag comes from Forgejo.
 
 ### What CI runs
 
-`.github/workflows/ci.yml` chooses one of three modes with `tools/ci_plan.py` (the rules are in its docstring; try it on your own commits with `python3 -I tools/ci_plan.py --base origin/main`):
+CI is Forgejo Actions (`.forgejo/workflows/ci.yml`). `tools/ci_plan.py` chooses one of three modes (the rules are in its docstring; try it on your own commits with `python3 -I tools/ci_plan.py --base origin/main`):
 
 | Mode | When | What runs |
 |---|---|---|

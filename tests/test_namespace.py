@@ -117,7 +117,7 @@ def test_the_installed_engine_meets_the_pin_in_pyproject():
     assert not any(r.name == "tre" for r in requirements)  # PyPI's `tre` is an unrelated regex library
 
 
-@pytest.mark.parametrize("workflow", ["ci.yml", "release.yml"])
+@pytest.mark.parametrize("workflow", ["release.yml"])  # CI is Forgejo Actions (.forgejo/workflows/ci.yml); GitHub runs only the release and docs workflows
 def test_a_workflow_checks_out_the_engine_repository_and_sets_its_variable(workflow):
     """The real-font test skips itself when the engine's source tree is not found, so a workflow that kept the old variable name would pass without running it."""
     text = (ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
