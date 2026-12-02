@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tesserae-shell-config"  # the import name is `tess_shell_config`
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "The configuration application of Tesserae Shell: a graphical editor for its .tdl files, built on Tesserae UI."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.14"  # tess_dl's floor
 authors = [{ name = "Phil Hodgins", email = "philip.a.hodgins@gmail.com" }]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3 :: Only",
@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "tesserae-ui>=0.6.0.1",  # the toolkit: this repository's root; for development install it editable first (`pip install -e ../..`)
+    "tesserae-ui>=0.6.4",  # the toolkit (density cascade, desktop components): this repository's root, released as 0.6.4; for development install it editable first (`pip install -e ../..`)
     "tesserae-shell>=0.3.0,<0.4",  # the shell this application configures: its preview model (`tess_shell.preview`: `preview`, `list_shells`, `measure=`) draws the View and its schema export (1.49) builds the Properties form; the application starts its `tesserae-shell` command for `check` and `status`
     "tesserae-dl>=0.2.0,<0.3",  # tess_dl on PyPI: language 0.2 (`<| |>` slots, a For with several variables) and the edit functions and formatter this application uses
 ]

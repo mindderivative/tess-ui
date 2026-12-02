@@ -18,7 +18,7 @@ With `tesserae-shell` 0.3.0 (the application's floor: preview model v2, `measure
 
 ## Install and start
 
-The application needs Python 3.14 (the TDL library's floor) and the `tesserae-shell` command on the `PATH`; it bundles no schema of its own and reads the shell's with `tesserae-shell schema --json`.
+The application needs Python 3.14 (the TDL library's floor) and `tesserae-shell` 0.3 (a dependency: `pip` installs it, with its `tesserae-shell` command); it bundles no schema of its own and reads the shell's with `tesserae-shell schema --json`. Linux only for now.
 
 ```bash
 pip install -e ../..        # Tesserae UI, from the repository root, for development
@@ -33,7 +33,7 @@ From a release (GitHub Releases only; the application is not on PyPI). Releases 
 pip install https://github.com/mindderivative/tess-ui/releases/download/config-v0.1.0/tesserae_shell_config-0.1.0-py3-none-any.whl
 ```
 
-(The `tesserae-ui` and `tesserae-dl` it needs come from PyPI.) Its release notes are in [CHANGELOG.md](CHANGELOG.md).
+(The `tesserae-ui`, `tesserae-dl` and `tesserae-shell` it needs come from PyPI.) Its release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 Without the `tesserae-shell` command, or with a schema whose major version the application does not know, it says so on standard error and stops (exit status 3).
 
