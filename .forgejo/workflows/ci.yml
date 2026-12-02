@@ -1,0 +1,131 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  HOME: /home/ubuntu
+  PYTHONUTF8: "1"
+  TESS_RE_SOURCE_DIR: /home/ubuntu/tess-re
+defaults:
+  run:
+    # As root, some tests behave differently: run as the image's unprivileged user.
+    shell: runuser -u ubuntu -- env HOME=/home/ubuntu bash -e {0}
+jobs:
+  docs:
+    name: Docs audit and build
+    runs-on: ubuntu-latest
+    container:
+      image: localhost/tess-ci:24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: The engine's font file (tess-re v0.6.13, public GitHub repo)
+        run: |
+          git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
+          git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
+          git -C /home/ubuntu/tess-re checkout -q v0.6.13
+      - name: Install tesserae and the docs build
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]" mkdocs mkdocs-material
+      - name: The generated pages, schemas and skill files are current
+        run: .venv/bin/python tools/docs_audit.py
+      - name: Build the docs, warnings as errors
+        run: .venv/bin/mkdocs build --strict
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    container:
+      image: localhost/tess-ci:24.04
+      options: --memory=4g
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: The engine's font file (tess-re v0.6.13, public GitHub repo)
+        run: |
+          git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
+          git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
+          git -C /home/ubuntu/tess-re checkout -q v0.6.13
+      - name: Install tesserae (editable, dev extras)
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
+      - name: Run the tests
+        run: .venv/bin/pytest tests/ -n 4 -q -p no:cacheprovider
+  shell-config:
+    name: Shell-config application tests
+    runs-on: ubuntu-latest
+    container:
+      image: localhost/tess-ci:24.04
+      options: --memory=4g
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: Install tesserae and the application
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]" -e apps/shell_config
+      - name: Run the application's tests
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          python -c "import tess_dl; print('tess_dl', tess_dl.__file__)"
+          collected=$(pytest apps/shell_config/tests --collect-only -q -p no:cacheprovider | tail -1 | grep -oE '^[0-9]+')
+          echo "collected $collected application tests"
+          test "${collected:-0}" -ge 600
+          pytest apps/shell_config/tests tests/test_apps_tooling.py -rs -n 4 -p no:cacheprovider | tee run.log
+          ! grep -E "^SKIPPED .*apps/shell_config" run.log | grep -v "test_shell_config_real_check.py"
+  package:
+    name: Clean install and executable build (Linux)
+    runs-on: ubuntu-latest
+    container:
+      image: localhost/tess-ci:24.04
+      options: --memory=4g
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: Build the wheel
+        run: uv build --wheel --out-dir dist
+      - name: Install only the wheel into a fresh venv, wheels only, and run a generated app
+        run: |
+          uv venv --python 3.14 fresh
+          uv pip install --python fresh/bin/python --only-binary=:all: dist/*.whl
+          fresh/bin/python tools/clean_install_smoke.py
+      - name: Make an app and build it into one executable, checked
+        run: |
+          uv venv --python 3.14 build-venv
+          uv pip install --python build-venv/bin/python "$(ls dist/*.whl)[build]"
+          BIN="$PWD/build-venv/bin"
+          mkdir work && cd work
+          "$BIN/tesserae" new demo --window --no-venv
+          (cd demo && xvfb-run -a "$BIN/tesserae" build --check && ls -l dist)
+          "$BIN/tesserae" new demo_bar --window --custom-title-bar --no-venv
+          cd demo_bar
+          grep -q "Borderless: true" Views/Window_View.tdl
+          xvfb-run -a "$BIN/tesserae" build --check
+          ls -l dist
