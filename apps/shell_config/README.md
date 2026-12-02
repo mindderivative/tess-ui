@@ -16,6 +16,10 @@ surface on the same monitor overlap, the later over the earlier. Opening another
 
 With `tesserae-shell` 0.3.0 (the application's floor: preview model v2, `measure=`), the View asks the shell to lay every drawn surface out and draws each item at the place and width the shell gives it: a text in its colour, a module with the words the shell resolved (a sample such as the Clock's `12:34` is muted), a filled block as its box. The surface's name is under the picture's box. An older shell, or a surface the shell could not lay out (a `preview-measure-failed` warning in Problems), keeps the labelled chips of the declared sizes. The shell lays out in about 50 to 150 ms a surface, on the worker thread, once the edits rest. Pop-ups are not drawn yet.
 
+### The selected block and its Popup
+
+Select a block in Structure and the View outlines it, and a line under the picture says what it is: its kind and name, its **density** (`default`, `compact` or `dense`, the level in force after the cascade), its size and place in the surface, and, when the block opens a Popup (an `On_*` block with `Action: Open`, `Show` or `Toggle` and a `Target`, or a `Tooltip` that names one), the Popup is drawn as a card beside the block, at the size the shell measured, placed by the Popup's `attach`, `alignment` and `gap`. Where the shell would flip or slide the card to keep it on the screen is **not** simulated. The picture finds the block by walking the file and the shell's model side by side; a block inside an `If` or `For`, after one among its siblings, in a Popup, or of a kind the two do not agree on is not outlined (the picture is drawn as before). The picture is not clickable, so a block is chosen in Structure.
+
 ## Install and start
 
 The application needs Python 3.14 (the TDL library's floor) and `tesserae-shell` 0.3 (a dependency: `pip` installs it, with its `tesserae-shell` command); it bundles no schema of its own and reads the shell's with `tesserae-shell schema --json`. Linux only for now.

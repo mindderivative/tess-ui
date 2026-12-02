@@ -7,6 +7,7 @@ when the text parses. A file with syntax errors shows its errors and no structur
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from tess_ui import Effect, Signal, ViewModel, batch, untrack
@@ -21,6 +22,7 @@ from tess_shell_config.services import Services
 from tess_shell_config.session import ConfigSession
 from tess_shell_config.structure import ancestors, label_of, nodes_for, path_of, value_of
 from tess_shell_config.tdl import Node
+from tess_shell_config.viewfocus import Spotlight, focus_of
 
 __all__ = ["ShellConfigViewModel"]
 
@@ -44,6 +46,7 @@ class ShellConfigViewModel(ViewModel):
         self.file_expanded = Signal([])
         self.structure_nodes = Signal([])
         self.structure_selected = Signal("")
+        self.focus_sink: Callable[[Spotlight | None], None] | None = None  # set by `build`: told which block the picture is to point at (the selected one), or none
         self.structure_expanded = Signal([])
         self.text = Signal("")
         self.has_file = Signal(False)
@@ -288,6 +291,8 @@ class ShellConfigViewModel(ViewModel):
     def _describe_selection(self, model: DocumentModel) -> None:
         node: Node | None = model.selected
         self.selected_label.set(f"Selected: {label_of(node)}" if node is not None else "")
+        if self.focus_sink is not None:
+            self.focus_sink(focus_of(model.document, model.selection))
 
     def _flags(self, model: DocumentModel) -> None:
         self.dirty.set(model.dirty)

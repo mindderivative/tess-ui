@@ -12,6 +12,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from tess_shell_config.viewfocus import Spotlight, locate
+
 #: The picture's colours when the model's tokens do not say.
 FALLBACK = {"color.surface": "#1a1626", "color.surface_raised": "#2a2438", "color.on_surface": "#e4eaf1", "color.on_surface_muted": "#9a94a8", "color.outline": "#4a4458",
             "color.primary": "#b392f0", "color.scrim": "#000000"}
@@ -102,6 +104,7 @@ class PreviewPane:
         self._nodes: list[Any] = []
         self.unavailable = False
         self.reason = ""
+        self.focus: Spotlight | None = None  # the block selected in Structure: outlined in the picture, with a note and the Popup it opens beside it
 
     # -- the model ---------------------------------------------------------------------------------------------------
 
@@ -115,6 +118,12 @@ class PreviewPane:
         else:
             self.unavailable = True
         self.paint()
+
+    def set_focus(self, focus: Spotlight | None) -> None:
+        """The selection in Structure changed: outline that block, say what it is, and draw the Popup it opens beside it."""
+        if focus != self.focus:
+            self.focus = focus
+            self.paint()
 
     def refit(self) -> None:
         """The pane changed size: draw again at the new scale."""
@@ -167,7 +176,8 @@ class PreviewPane:
 
     def _output(self, palette: Palette, output: dict[str, Any], width: float, height: float) -> None:
         ow, oh = float(output["width"]), float(output["height"])
-        scale = min((width - 16.0) / ow, (height - 16.0) / oh)
+        room = 16.0 + (16.0 if self.note() else 0.0)  # a note under the picture (the selected block) needs a line
+        scale = min((width - 16.0) / ow, (height - room) / oh)
         ox, oy = (width - ow * scale) / 2, (height - oh * scale) / 2
         dim = DIM if self.unavailable else 1.0
         name = output.get("name")
@@ -194,6 +204,63 @@ class PreviewPane:
             elif surface.get("status") == "ok" and surface.get("rect"):
                 self._surface(palette, surface, sx, sy, scale, dim * (1.0 if surface.get("visible", True) else 0.4), ghost=not surface.get("visible", True))
         self._text(self.stage, f"{name}  {int(ow)}x{int(oh)}", ox + 4, oy + oh * scale + 2, 10.0, (160, 160, 170, round(255 * dim)))
+        self._focused(palette, output, sx, sy, scale, dim)
+
+    def note(self) -> str:
+        """What the picture says about the selected block: its kind and name, its density, its size and place, and the Popup it opens (`""` with none)."""
+        found = locate(self.model, self.focus) if self.model is not None and self.focus is not None else None
+        if found is None or self.focus is None:
+            return ""
+        _, block = found
+        layout = block.get("layout") if isinstance(block.get("layout"), dict) else None
+        place = f"{layout['width']:g} x {layout['height']:g} at {layout['x']:g}, {layout['y']:g}" if layout else "not measured"
+        text = f"{self.focus.type} {self.focus.name}".strip() + f": {block.get('density') or 'no density'}, {place}"
+        for popup in self._popups():
+            open_ = popup.get("open") or {}
+            text += f". Opens {popup.get('name')} ({open_.get('attach', popup.get('attach'))}, {open_.get('alignment', popup.get('alignment'))}, gap {open_.get('gap', popup.get('gap', 0))}; flip and slide are not drawn)"
+        return text
+
+    def _popups(self) -> list[dict[str, Any]]:
+        if self.model is None or self.focus is None:
+            return []
+        by_name = {p.get("name"): p for p in self.model.get("popups", []) or []}
+        return [by_name[n] for n in self.focus.popups if n in by_name]
+
+    def _focused(self, palette: Palette, output: dict[str, Any], sx: Callable[[float], float], sy: Callable[[float], float], scale: float, dim: float) -> None:
+        """The selected block outlined, its note under the picture and the Popup it opens as a card beside it (in the place its `attach`, `alignment` and `gap` give; where the shell would
+        flip or slide it to keep it on the screen is not simulated)."""
+        found = locate(self.model, self.focus) if self.model is not None and self.focus is not None else None
+        if found is None:
+            return
+        surface, block = found
+        rect, layout = surface.get("rect") or {}, block.get("layout")
+        text = self.note()
+        if text:
+            self._text(self.stage, text, sx(0) + 4.0, sy(float(output["height"])) + 14.0, 10.0, rgba(palette.color("color.on_surface"), dim), float(output["width"]) * scale - 8.0)
+        if not isinstance(layout, dict) or not rect:
+            return
+        bx, by = float(rect.get("x", 0)) + float(layout["x"]), float(rect.get("y", 0)) + float(layout["y"])
+        bw, bh = float(layout["width"]), float(layout["height"])
+        self._box(self.stage, sx(bx) - 1.0, sy(by) - 1.0, bw * scale + 2.0, bh * scale + 2.0, None, 2.0, stroke_width=2.0, stroke_color=rgba(palette.color("color.primary"), dim))
+        for popup in self._popups():
+            size = popup.get("size") if isinstance(popup.get("size"), dict) else None
+            if size is None or not size.get("width") or not size.get("height"):
+                continue  # not measured: the card has no size to draw
+            open_ = popup.get("open") or {}
+            attach, align, gap = str(open_.get("attach", popup.get("attach", "bottom"))), str(open_.get("alignment", popup.get("alignment", "start"))), float(open_.get("gap", popup.get("gap", 0)) or 0)
+            pw, ph = float(size["width"]), float(size["height"])
+            if attach in ("bottom", "top"):
+                px = bx if align == "start" else bx + (bw - pw) / 2 if align == "center" else bx + bw - pw
+                py = by + bh + gap if attach == "bottom" else by - ph - gap
+            else:
+                py = by if align == "start" else by + (bh - ph) / 2 if align == "center" else by + bh - ph
+                px = bx + bw + gap if attach == "right" else bx - pw - gap
+            fill = palette.resolve(style_value(popup.get("style"), "background"), "color.surface_raised")
+            radius = style_value(popup.get("style"), "corner_radius")
+            card = self._box(self.stage, sx(px), sy(py), pw * scale, ph * scale, rgba(fill, dim), float(radius) * scale if isinstance(radius, (int, float)) else 3.0,
+                             stroke_width=1.0, stroke_color=rgba(palette.color("color.primary"), dim))
+            card.set(clip_children=True)
+            self._measured(palette, card, popup.get("blocks", []) or [], scale, dim)
 
     def _surface(self, palette: Palette, surface: dict[str, Any], sx: Callable[[float], float], sy: Callable[[float], float], scale: float, dim: float, ghost: bool = False) -> None:
         """A surface that is not visible now (a panel that opens on a key) is drawn faint, as a ghost."""

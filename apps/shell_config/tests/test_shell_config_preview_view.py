@@ -461,3 +461,153 @@ def _walk(blocks):
     for block in blocks:
         yield block
         yield from _walk(block.get("children") or [])
+
+
+# -- the selected block, its density and the Popup it opens (round 5) ------------------------------------------------------------------------------
+
+MENU_SHELL = """---
+TDL: 0.2
+Name: Menu
+---
+
+Shell {
+    Monitor {
+        Name: Main
+        Index: default
+        Children {
+            Bar {
+                Name: Top_Bar
+                Edge: TOP
+                Width: EXPAND
+                Height: 36
+                Children {
+                    FlexBox {
+                        Children {
+                            Text { Text: "Hi" }
+                            Button { Text: "File", On_Click { Action: Toggle, Target: File_Menu } }
+                            If <| true |> { Button { Text: "In an if" } }
+                        }
+                    }
+                }
+            }
+            Popup { Name: File_Menu }
+        }
+    }
+}
+"""
+
+
+def menu_model(*, measured_popup=True, attach="bottom", align="start", gap=4):
+    popup = {"name": "File_Menu", "output": "Preview", "attach": attach, "alignment": align, "gap": gap, "measured": measured_popup, "density": "compact",
+             "open": {"attach": attach, "alignment": align, "gap": gap, "adjust": ["flip_y", "slide_x"], "grab": True}, "style": {"Background": "#334455"},
+             "blocks": [{"type": "module", "module": "Menu", "layout": {"x": 0, "y": 0, "width": 100, "height": 60}, "resolved": {"texts": ["New"], "icons": []}, "children": []}]}
+    if measured_popup:
+        popup["size"] = {"width": 100, "height": 60}
+    bar = measured_bar(blocks=[{"type": "block", "kind": "FlexBox", "density": "compact", "layout": {"x": 0, "y": 0, "width": 1920, "height": 36}, "colors": {}, "text": None, "children": [
+        {"type": "block", "kind": "Text", "density": "compact", "layout": {"x": 12, "y": 10, "width": 20, "height": 16}, "text": "Hi", "colors": {}, "children": []},
+        {"type": "module", "module": "Button", "density": "compact", "layout": {"x": 100, "y": 2, "width": 72, "height": 32}, "resolved": {"texts": ["File"], "icons": []}, "children": []}]}])
+    bar["popups"] = [popup]
+    return bar
+
+
+def test_the_selected_block_is_found_with_its_popup_and_a_block_the_picture_cannot_find_is_not():
+    from tess_shell_config.tdl import parse_text
+    from tess_shell_config.viewfocus import focus_of, locate
+
+    document = parse_text(MENU_SHELL).document
+    button = next(p for p in _paths(document) if focus_of(document, p) and focus_of(document, p).type == "Button" and focus_of(document, p).popups)
+    focus = focus_of(document, button)
+    assert (focus.kind, focus.surface, focus.steps, focus.popups) == ("bar", "Top_Bar", (0, 1), ("File_Menu",))
+    surface, block = locate(menu_model(), focus)
+    assert block["layout"]["x"] == 100 and surface["name"] == "Top_Bar"
+    assert focus_of(document, (0,)) is None, "the shell has no surface above it"
+    buttons = [p for p in _paths(document) if getattr(_node(document, p), "type", "") == "Button"]
+    assert len(buttons) == 2
+    in_if = next(p for p in buttons if focus_of(document, p) is None)
+    assert focus_of(document, in_if) is None, "what an If makes is not known: no focus, not a wrong one"
+    wrong = focus_of(document, next(p for p in _paths(document) if focus_of(document, p) and focus_of(document, p).type == "Text"))
+    model = menu_model()
+    model["surfaces"][0]["blocks"][0]["children"][0]["kind"] = "Rectangle"
+    assert locate(model, wrong) is None, "the model's block is not the kind the file says: nothing is pointed at"
+
+
+def _node(document, path):
+    from tess_shell_config.tdl import child_entries
+
+    node = document.root
+    for i in path:
+        node = child_entries(node)[i]
+    return node
+
+
+def _paths(document):
+    from tess_shell_config.tdl import child_entries
+
+    def walk(node, path):
+        yield path
+        for i, entry in enumerate(child_entries(node)):
+            if hasattr(entry, "entries") or hasattr(entry, "body"):
+                yield from walk(entry, (*path, i))
+
+    return walk(document.root, ())
+
+
+def card_of(pane):
+    """The box of the popup's card: the one drawn with the model's popup background."""
+    return next(n for n in pane.stage.children() if n.get("kind") == "box" and tuple(n.get("fill") or ())[:3] == (0x33, 0x44, 0x55))
+
+
+def focus_for(popups=("File_Menu",), steps=(0, 1), kind="Button"):
+    from tess_shell_config.viewfocus import Spotlight
+
+    return Spotlight("bar", "Top_Bar", steps, kind, "", tuple(popups))
+
+
+def test_the_popup_is_drawn_beside_the_block_that_opens_it_at_its_measured_size_round_5():
+    _, pane = drawn(menu_model(), width=960, height=540)
+    pane.set_focus(focus_for())
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    scale = screen.get("layout_width") / 1920
+    card = card_of(pane)
+    assert card.get("layout_width") == pytest.approx(100 * scale, abs=1.0) and card.get("layout_height") == pytest.approx(60 * scale, abs=1.0)
+    assert card.get("layout_x") - screen.get("layout_x") == pytest.approx(100 * scale, abs=1.5), "start-aligned with the button"
+    assert card.get("layout_y") - screen.get("layout_y") == pytest.approx((2 + 32 + 4) * scale, abs=1.5), "below the button by the gap"
+    assert "New" in texts(pane.stage)
+
+
+@pytest.mark.parametrize("attach, align, x, y", [("top", "end", 100 + 72 - 100, 2 - 60 - 4), ("right", "center", 100 + 72 + 4, 2 + (32 - 60) / 2), ("left", "start", 100 - 100 - 4, 2)])
+def test_the_card_follows_attach_alignment_and_gap_round_5(attach, align, x, y):
+    _, pane = drawn(menu_model(attach=attach, align=align), width=960, height=540)
+    pane.set_focus(focus_for())
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    scale = screen.get("layout_width") / 1920
+    card = card_of(pane)
+    assert (card.get("layout_x") - screen.get("layout_x"), card.get("layout_y") - screen.get("layout_y")) == pytest.approx((x * scale, y * scale), abs=1.5)
+
+
+def test_the_note_says_the_density_the_size_and_the_popup_and_a_popup_not_measured_has_no_card_round_5():
+    _, pane = drawn(menu_model(), width=960, height=540)
+    pane.set_focus(focus_for())
+    note = pane.note()
+    assert note.startswith("Button: compact, 72 x 32 at 100, 2") and "Opens File_Menu (bottom, start, gap 4" in note and "not drawn" in note
+    assert note in texts(pane.stage)
+    _, pane = drawn(menu_model(measured_popup=False), width=960, height=540)
+    pane.set_focus(focus_for())
+    with pytest.raises(StopIteration):
+        card_of(pane)
+    assert "Opens File_Menu" in pane.note()
+    pane.set_focus(None)
+    assert pane.note() == ""
+
+
+def test_selecting_a_block_in_structure_points_the_picture_at_it_round_5(live):
+    w, heard = live
+    (w.vm.session.folder / "Shells" / "Menu_Shell.tdl").write_text(MENU_SHELL)
+    w.vm.session.refresh()
+    seen = []
+    w.vm.focus_sink = seen.append
+    w.open("Shells/Menu_Shell.tdl")
+    w.select("Button")
+    assert seen and seen[-1] is not None and (seen[-1].surface, seen[-1].popups) == ("Top_Bar", ("File_Menu",))
+    w.select("Popup  File_Menu")
+    assert seen[-1] is None, "a Popup is not a block of a surface: no focus"
