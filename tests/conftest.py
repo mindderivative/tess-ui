@@ -88,6 +88,15 @@ def _tre_reference(request):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _no_press_carried_over():
+    """`tel.press_twice` remembers the last press on a tree row (a double click is two presses within 0.4 s): a press of one test must not be the first half of a double click in the next."""
+    from tess_ui import tel
+
+    tel._last_press[:] = [None, 0.0]
+    yield
+
+
 def pytest_sessionfinish(session, exitstatus):
     """Recording: saved only if every test passed, so a mismatch is never
     written in as `tess_re`'s answer."""

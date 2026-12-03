@@ -44,10 +44,11 @@ def test_click_chooses_one_ctrl_toggles_and_shift_chooses_a_range_from_the_ancho
     assert chosen(vm) == ["readme"]
 
 
-def test_a_plain_press_on_a_branch_opens_it_and_a_ctrl_or_shift_press_only_chooses(tree):
+def test_a_plain_press_on_a_branch_chooses_it_without_opening_it_and_a_ctrl_or_shift_press_only_chooses(tree):
+    """(Round 6: a press on a label chooses and only chooses; the chevron or a double press opens a branch, see test_tree.py.)"""
     view, vm = tree
     click(view, "Pictures")
-    assert "pics" in vm.open.get() and chosen(vm) == ["pics"]
+    assert "pics" not in vm.open.get() and chosen(vm) == ["pics"]
     click(view, "Documents", ctrl=True)
     assert "docs" in vm.open.get() and chosen(vm) == ["docs", "pics"]  # Documents was open and stays open
 

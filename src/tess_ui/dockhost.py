@@ -59,7 +59,7 @@ class _Handle:
         self.host, self.node, self.axis, self.grows = host, node, axis, grows
         self.get, self.put, self.bounds = get, put, bounds
         horizontal = axis == "x"
-        node.set(focusable=True, cursor="col_resize" if horizontal else "row_resize", align_items="center",
+        node.set(focusable=True, cursor="ew_resize" if horizontal else "ns_resize", align_items="center",
                  justify_content="center")
         grip_w, grip_h = GRIP if horizontal else GRIP[::-1]
         self.grip = host.window.create("box", width=grip_w, height=grip_h, corner_radius=2.0, hit_testable=False, a11y_hidden=True)

@@ -292,7 +292,7 @@ def splitter(
     (nodes or widgets) share `width` (a `horizontal` splitter) or `height`
     (`vertical`) less the 16 px handle, `first` getting `.position` (a
     `Signal`, 0..1) of it. The handle holds MD3's 4x48 `outline` drag
-    handle, shows a `col_resize` (or `row_resize`) cursor, and is a
+    handle, shows an `ew_resize` (or `ns_resize`) cursor, and is a
     focusable `role="separator"`: dragging it (with pointer capture) puts
     the split under the pointer, clamped, at once; the arrow keys move it
     by 5%, Home and End to the ends. `.on_change(fn)` hears the user's
@@ -331,7 +331,7 @@ def splitter(
             node.remove()
         widget.part(part).add_child(node)
     handle = widget.part("handle")
-    handle.set(focusable=True, cursor="col_resize" if horizontal else "row_resize")
+    handle.set(focusable=True, cursor="ew_resize" if horizontal else "ns_resize")
     a11y.describe(handle, role="separator", label=label, value_min=0.0, value_max=1.0, value_step=SPLIT_STEP)
     widget.orientation = orientation
     widget.position = Signal(float(position))

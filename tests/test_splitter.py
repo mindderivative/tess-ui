@@ -95,14 +95,14 @@ def test_the_position_sets_the_split(tmp_path):
 def test_a_vertical_one_stacks_the_panes(tmp_path):
     view, _ = opened(tmp_path, "Position: 0.5", "vertical")
     assert pane(view, "first", "layout_height") == 92.0 and pane(view, "second", "layout_height") == 92.0
-    assert handle(view).get("layout_height") == 16.0 and handle(view).get("cursor") == "row_resize"
+    assert handle(view).get("layout_height") == 16.0 and handle(view).get("cursor") == "ns_resize"
 
 
 def test_the_handle_is_a_slider_with_a_cursor_and_a_tab_stop(tmp_path):
     view, _ = opened(tmp_path, "Label: Resize the sidebar")
     h = handle(view)
     assert (h.get("role"), h.get("label")) == ("separator", "Resize the sidebar") and h.get("focusable") is True
-    assert (h.get("value"), h.get("value_min"), h.get("value_max")) == (0.5, 0.0, 1.0) and h.get("cursor") == "col_resize"
+    assert (h.get("value"), h.get("value_min"), h.get("value_max")) == (0.5, 0.0, 1.0) and h.get("cursor") == "ew_resize"
 
 
 def test_dragging_the_handle_moves_the_split(tmp_path):

@@ -171,7 +171,7 @@ def test_a_splitter_shares_its_width_between_two_panes_around_a_handle():
     assert (s.part("first").get("layout_width"), s.part("second").get("layout_width")) == (100.0, 300.0)
     handle = s.part("handle")
     assert (handle.get("layout_x"), handle.get("layout_width")) == (100.0, 16.0)
-    assert handle.get("cursor") == "col_resize" and handle.get("focusable")
+    assert handle.get("cursor") == "ew_resize" and handle.get("focusable")
     assert (handle.get("role"), handle.get("label"), handle.get("value")) == ("separator", "Resize panes", 0.25)
     grip = s.part("handle.grip")
     assert (grip.get("layout_width"), grip.get("layout_height")) == (4.0, 48.0)
@@ -201,7 +201,7 @@ def test_dragging_the_handle_puts_the_split_under_the_pointer_clamped():
 def test_a_vertical_splitter_uses_heights_and_the_up_and_down_arrows():
     window, s, _, _ = _split("vertical")
     handle = s.part("handle")
-    assert handle.get("cursor") == "row_resize" and s.part("first").get("layout_height") == 200.0
+    assert handle.get("cursor") == "ns_resize" and s.part("first").get("layout_height") == 200.0
     assert (s.part("handle.grip").get("layout_width"), s.part("handle.grip").get("layout_height")) == (48.0, 4.0)
     handle.focus()
     window.simulate("key_down", key="arrow_down")

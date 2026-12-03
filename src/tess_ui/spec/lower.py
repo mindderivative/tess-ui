@@ -231,7 +231,7 @@ def _split(inst: Instance, node: dict[str, Any], values: dict[str, Any]) -> None
     grip = SPLIT_GRIP if horizontal else SPLIT_GRIP[::-1]
     handle = {"id": f"{inst.id}.handle", "kind": "Container",
               "style": {main: SPLIT_HANDLE, "background": "transparent", "align_content": "center",
-                        "cursor": "col_resize" if horizontal else "row_resize"},
+                        "cursor": "ew_resize" if horizontal else "ns_resize"},
               "handlers": {"on_click": _PLACEHOLDER},  # what makes the builder give it a Tab stop; the renderer wires its real events
               "a11y": {"role": "separator", "label": values.get("label", "Resize panes"), "value": share, "value_min": 0.0, "value_max": 1.0, "value_step": 0.05},
               "children": [{"id": f"{inst.id}.handle.grip", "kind": "Rect",

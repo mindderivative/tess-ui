@@ -139,6 +139,15 @@ def test_a_zone_is_as_big_as_its_panel_said_and_the_rest_is_the_centre():
     assert view.node("left_half").get("layout_width") == 300.0
 
 
+def test_a_handle_shows_the_cursor_of_the_way_it_drags_round_6():
+    """A handle of the left or the right zone is dragged sideways (left and right arrows), one of the top or bottom zone up and down. It names the direction (`ew_resize`, `ns_resize`), not
+    the column or the row it resizes: a cursor theme (Oxygen's `col-resize` is its up-and-down split cursor) may draw `col_resize` the other way round."""
+    _, view = _view()
+    host = view.dock_host("dock")
+    assert {side: host._handles[side].node.get("cursor") for side in host._handles} == {side: "ew_resize" if side in ("left", "right") else "ns_resize" for side in host._handles}
+    assert "left" in host._handles and "bottom" in host._handles
+
+
 def test_dragging_a_zones_handle_resizes_it_and_the_keys_do_too():
     app, view = _view()
     host = view.dock_host("dock")
