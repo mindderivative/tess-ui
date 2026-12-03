@@ -58,7 +58,7 @@ The Material 3 text field: a labelled box around a text input, with an optional 
 | `Variant` | `filled` or `outlined` | `filled` | filled has a fill and a line under it; outlined has a border. |
 | `Label` | `str` |  | The field's name; it also names the field for a screen reader. |
 | `Text` | `str` |  | What the user has typed. Two-way: give it a bare reference and the view writes it back. |
-| `Label_Placement` | `auto` or `external` | `auto` | Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023). |
+| `Label_Placement` | `auto` or `external` or `hidden` | `auto` | Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023); hidden draws no label (the form row beside the field names it) and sizes the container as external does, the label still naming the field for a screen reader. |
 | `Placeholder` | `str` |  | Shown while the field is empty and focused (or has no label). |
 | `Supporting` | `str` |  | Help under the field. |
 | `Error` | `str` |  | An error message. When it is not empty the field shows the error look and the message replaces the supporting text. |

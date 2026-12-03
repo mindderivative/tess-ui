@@ -422,3 +422,22 @@ def test_the_names_a_screen_reader_hears_and_the_tab_order(tmp_path):
 def test_an_unknown_property_of_the_field_is_named(tmp_path):
     with pytest.raises(LoadError, match="colour"):
         opened(tmp_path, call="KeyChordField { Name: kc, Colour: red%s }")
+
+
+@pytest.mark.parametrize("density, height, pad", [("default", 40.0, 16.0), ("compact", 32.0, 12.0), ("dense", 28.0, 8.0)])
+def test_the_field_and_the_record_button_have_the_height_and_padding_of_the_density_round_6(tmp_path, density, height, pad):
+    """Spec Key Chord Field, Sizing and density: field and button share the density's control height (the button was 56 at every density) and the button's padding follows it."""
+    view, _ = opened(tmp_path, options=f", Density: {density}, Show_Label: false")
+    assert view.node("root.kc.record").get("layout_height") == height
+    assert view.node("root.kc.field").get("layout_height") == height, "the field is as tall as the button beside it"
+    assert view.node("root.kc.record").get("padding_left") == pad
+
+
+def test_a_field_without_its_label_draws_none_and_still_has_a_floor_width_round_6(tmp_path):
+    """In a form row the row's label names the field: the field draws no label of its own (the 'Shortcut' that sat on the border), and it does not collapse to nothing beside the button
+    (it was `Width: 0`, so only the left edge of its outline showed)."""
+    shown, _ = opened(tmp_path / "a", options=", Density: compact")
+    hidden, _ = opened(tmp_path / "b", options=", Density: compact, Show_Label: false")
+    assert any(i.endswith("external_label") for i in shown._built.nodes) and not any(i.endswith("external_label") for i in hidden._built.nodes)
+    assert hidden.node("root.kc.field").get("layout_width") >= 150.0
+    assert hidden.node("root.kc.field").get("layout_y") == pytest.approx(hidden.node("root.kc.record").get("layout_y"), abs=1.0), "one row: field and button align"

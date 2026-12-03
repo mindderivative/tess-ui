@@ -810,6 +810,7 @@ Container {
                                                   Name: chord_field
                                                   Value: <| draft |>
                                                   Label: <| item['label'] |>
+                                                  Show_Label: false
                                                   On_Change: "form_commit(cell['id'], {'text': draft})"
                                                 }
                                               }

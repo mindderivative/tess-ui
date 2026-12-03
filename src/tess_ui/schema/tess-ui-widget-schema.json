@@ -10272,6 +10272,18 @@
             ],
             "description": "What a screen reader calls the field, and its label."
           },
+          "show_label": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the label is drawn. In a form row (the row's own label names the field) it is `false`: the label then only names the field for a screen reader."
+          },
           "placeholder": {
             "anyOf": [
               {
@@ -10338,6 +10350,7 @@
             "value",
             "recording",
             "label",
+            "show_label",
             "placeholder",
             "disabled",
             "on_change"
@@ -21088,7 +21101,8 @@
               {
                 "enum": [
                   "auto",
-                  "external"
+                  "external",
+                  "hidden"
                 ]
               },
               {
@@ -21096,7 +21110,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023)."
+            "description": "Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023); hidden draws no label (the form row beside the field names it) and sizes the container as external does, the label still naming the field for a screen reader."
           },
           "placeholder": {
             "anyOf": [

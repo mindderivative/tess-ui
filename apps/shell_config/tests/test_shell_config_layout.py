@@ -234,3 +234,26 @@ def test_an_input_is_at_least_150_wide_fills_what_the_dock_leaves_and_never_pain
     gap = range(int((node.get("layout_x") + node.get("layout_width")) * scale) + 1, int(button.get("layout_x") * scale) - 1)
     row = [tuple(data[(y * width + x) * 4:(y * width + x) * 4 + 3]) for x in gap]
     assert row and len(set(row)) <= 2, f"something is painted between the field and the button: {sorted(set(row))[:4]}"
+
+
+def test_a_shortcut_input_is_one_of_the_inputs_not_a_taller_box_with_a_label_of_its_own_round_6(tmp_path, schema):
+    """The owner's screenshot (Behaviour > Shortcut): the key chord field was taller than its neighbours, drew its own 'Shortcut' over its border (the row's label column already says it),
+    and collapsed to a bar beside a 56 px button. It is now an input like the others: the same height, at least 150 wide, with no label of its own."""
+    import test_shell_config_form_window as FW
+
+    folder = tmp_path / "cfg"
+    shutil.copytree(CONFIG, folder)
+    (folder / "Shells" / "Box_Shell.tdl").write_text(FW.BOX_SHELL.replace('Box { Name: B, Margin: [1, 2, 3, 4], Opacity: 0.5 }', 'Bar { Name: B, Edge: TOP, Height: 32 }'))
+    w = FW.FormWindow(folder, tmp_path, schema)
+    w.session.refresh()
+    w.open("Shells/Box_Shell.tdl")
+    w.select("Bar  B")
+    w.open_all_groups()
+    chord = named(w, "chord_field")
+    assert chord, "a Bar has a key chord key"
+    field = next(n for i, n in named(w, "field") if "chord_field" in i.id and i.id.endswith("chord_field.field"))
+    record = next(n for i, n in named(w, "record") if "chord_field" in i.id and i.id.endswith("chord_field.record"))
+    neighbour = named(w, "field_box")[0][1]
+    assert field.get("layout_height") == 32.0 and record.get("layout_height") == 32.0 and neighbour.get("layout_height") <= 32.0
+    assert field.get("layout_width") >= 150.0
+    assert not [i for i, _ in named(w, "external_label") if "chord_field" in i.id], "no label of its own over the border"

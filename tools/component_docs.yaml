@@ -2074,7 +2074,7 @@ components:
     md3: |
       Material Design 3 has no field for a keyboard shortcut. An app whose people set their own shortcuts needs one, and it is built from an outlined text field and a button that records.
     built: |
-      `KeyChordField` is a view Tesserae ships (`KeyChordField_View.tdl`): an outlined text field that holds the chord as text, and a button beside it that records one. `ChordRecorder` is the
+      `KeyChordField` is a view Tesserae ships (`KeyChordField_View.tdl`): an outlined text field that holds the chord as text, and a button beside it that records one. `ChordRecorder` is the The field and the record button are as tall as the density says (40, 32 or 28 pixels), the field is at least 150 pixels wide and fills what the button leaves, and the button's padding follows the density (16, 12, 8). `Show_Label: false` draws no label of its own (a form row's label names the field; the label still names it for a screen reader).
       control that draws nothing and is its mind (`tess_ui.chord_controls`), and `tess_ui.key_chords` has the rules for the text.
 
       The text is `Ctrl+Alt+Shift+Meta+Key`: the modifiers that are held, always in the order Ctrl, Alt, Shift, Meta, and then one key, last, the parts joined by `+`: `Ctrl+Shift+F1`, `Alt+Left`, `Meta+Space`. A named

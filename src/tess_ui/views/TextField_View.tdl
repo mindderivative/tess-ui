@@ -19,9 +19,9 @@ Container {
     Text { Type: str, Default: "", Model: true, Doc: "What the user has typed." }
     Label_Placement {
       Type: enum
-      Choices: [auto, external]
+      Choices: [auto, external, hidden]
       Default: auto
-      Doc: "Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023)."
+      Doc: "Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023); hidden draws no label (the form row beside the field names it) and sizes the container as external does, the label still naming the field for a screen reader."
     }
     Placeholder { Type: str, Default: "", Doc: "Shown while the field is empty and focused (or has no label)." }
     Supporting { Type: str, Default: "", Doc: "Help under the field." }
@@ -98,7 +98,7 @@ Container {
         On_Pick: "text = picked; ac_open = False"
       }
     }
-    If <| label != '' and (label_placement == 'external' or (label_placement == 'external' or density in ('compact', 'dense'))) |> {
+    If <| label != '' and label_placement != 'hidden' and (label_placement in ('external', 'hidden') or (label_placement in ('external', 'hidden') or density in ('compact', 'dense'))) |> {
       Text {
         Name: external_label
         Text: <| label |>
@@ -111,7 +111,7 @@ Container {
       Handlers {
         On_Press { Call { Action: "focus", Args: [<| 'input' |>] } }
       }
-      Style { Flex_Direction: horizontal, Align_Content: left, Gap: 12, Padding: <| {'left': density_token(density or 'default', 'field_padding_x') if (label_placement == 'external' or density in ('compact', 'dense')) else 16, 'right': density_token(density or 'default', 'field_padding_x') if (label_placement == 'external' or density in ('compact', 'dense')) else 16, 'top': 0, 'bottom': 0} |>, Min_Height: <| density_token(density or 'default', 'control_height') if (label_placement == 'external' or density in ('compact', 'dense')) else 56 |> }
+      Style { Flex_Direction: horizontal, Align_Content: left, Gap: 12, Padding: <| {'left': density_token(density or 'default', 'field_padding_x') if (label_placement in ('external', 'hidden') or density in ('compact', 'dense')) else 16, 'right': density_token(density or 'default', 'field_padding_x') if (label_placement in ('external', 'hidden') or density in ('compact', 'dense')) else 16, 'top': 0, 'bottom': 0} |>, Min_Height: <| density_token(density or 'default', 'control_height') if (label_placement in ('external', 'hidden') or density in ('compact', 'dense')) else 56 |> }
       Children {
         If <| leading != '' |> {
           Icon {
@@ -127,7 +127,7 @@ Container {
             Flex: fill
             Align_Content: left
             Gap: 4
-            Padding: <| {'left': 0, 'right': 0, 'top': 16 if (label != '' and not (label_placement == 'external' or (label_placement == 'external' or density in ('compact', 'dense')))) else 0, 'bottom': 0} |>
+            Padding: <| {'left': 0, 'right': 0, 'top': 16 if (label != '' and not (label_placement in ('external', 'hidden') or (label_placement in ('external', 'hidden') or density in ('compact', 'dense')))) else 0, 'bottom': 0} |>
           }
           Children {
             If <| prefix != '' |> {
@@ -213,7 +213,7 @@ Container {
             }
           }
         }
-        If <| label != '' and not (label_placement == 'external' or (label_placement == 'external' or density in ('compact', 'dense'))) |> {
+        If <| label != '' and not (label_placement in ('external', 'hidden') or (label_placement in ('external', 'hidden') or density in ('compact', 'dense'))) |> {
           Container {
             Name: label_box
             Style {
