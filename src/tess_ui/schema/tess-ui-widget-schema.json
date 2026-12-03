@@ -10272,6 +10272,21 @@
             ],
             "description": "What a screen reader calls the field, and its label."
           },
+          "variant": {
+            "anyOf": [
+              {
+                "enum": [
+                  "outlined",
+                  "boxed"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The field's look: `outlined` is the Text Field's outlined variant (the spec); `boxed` is the dark box of a window's own inputs (`surface`, 8 pixel corners), for a form whose other inputs are boxed."
+          },
           "show_label": {
             "anyOf": [
               {
@@ -10350,6 +10365,7 @@
             "value",
             "recording",
             "label",
+            "variant",
             "show_label",
             "placeholder",
             "disabled",
@@ -21062,7 +21078,8 @@
               {
                 "enum": [
                   "filled",
-                  "outlined"
+                  "outlined",
+                  "boxed"
                 ]
               },
               {
@@ -21070,7 +21087,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "filled has a fill and a line under it; outlined has a border."
+            "description": "filled has a fill and a line under it; outlined has a border; boxed is the dark box of a desktop window's own inputs (`surface`, 8 pixel corners), with the border only when focused or in error."
           },
           "label": {
             "anyOf": [

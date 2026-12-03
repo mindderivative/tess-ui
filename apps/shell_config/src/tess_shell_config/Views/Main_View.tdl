@@ -811,6 +811,7 @@ Container {
                                                   Value: <| draft |>
                                                   Label: <| item['label'] |>
                                                   Show_Label: false
+                                                  Variant: boxed
                                                   On_Change: "form_commit(cell['id'], {'text': draft})"
                                                 }
                                               }

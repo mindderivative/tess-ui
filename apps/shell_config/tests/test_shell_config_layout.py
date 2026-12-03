@@ -257,3 +257,5 @@ def test_a_shortcut_input_is_one_of_the_inputs_not_a_taller_box_with_a_label_of_
     assert field.get("layout_height") == 32.0 and record.get("layout_height") == 32.0 and neighbour.get("layout_height") <= 32.0
     assert field.get("layout_width") >= 150.0
     assert not [i for i, _ in named(w, "external_label") if "chord_field" in i.id], "no label of its own over the border"
+    box = next(n for i, n in named(w, "box") if "chord_field" in i.id)
+    assert box.get("corner_radius") == 8.0 and not box.get("stroke_width"), "the dark box of the other inputs (round 7), not an outlined rectangle"

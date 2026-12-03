@@ -41,6 +41,26 @@ Styles {
   Rule {
     Widget: TextField
     Part: box
+    Variant: boxed
+    Style { Background: surface, Corner_Radius: 8 }
+  }
+  Rule {
+    Widget: TextField
+    Part: box
+    Variant: boxed
+    State: focused
+    Style { Border_Width: 2, Border_Color: primary }
+  }
+  Rule {
+    Widget: TextField
+    Part: box
+    Variant: boxed
+    State: error
+    Style { Border_Width: 1, Border_Color: error }
+  }
+  Rule {
+    Widget: TextField
+    Part: box
     Variant: outlined
     State: hovered
     Style { Border_Color: on_surface }
@@ -190,6 +210,12 @@ Each rule names `Widget: TextField` and may add the properties the view declares
 | `Variant: outlined` | `Border_Width` | `1` | The width of its border, in pixels. |
 | `Variant: outlined` | `Border_Color` | `outline` | The colour of its border: a colour or a gradient. |
 | `Variant: outlined` | `Corner_Radius` | `4` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+| `Variant: boxed` | `Background` | `surface` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: boxed` | `Corner_Radius` | `8` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+| `Variant: boxed`, state `focused` | `Border_Width` | `2` | The width of its border, in pixels. |
+| `Variant: boxed`, state `focused` | `Border_Color` | `primary` | The colour of its border: a colour or a gradient. |
+| `Variant: boxed`, state `error` | `Border_Width` | `1` | The width of its border, in pixels. |
+| `Variant: boxed`, state `error` | `Border_Color` | `error` | The colour of its border: a colour or a gradient. |
 | `Variant: outlined`, state `hovered` | `Border_Color` | `on_surface` | The colour of its border: a colour or a gradient. |
 | `Variant: outlined`, state `focused` | `Border_Width` | `2` | The width of its border, in pixels. |
 | `Variant: outlined`, state `focused` | `Border_Color` | `primary` | The colour of its border: a colour or a gradient. |

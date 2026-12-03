@@ -650,6 +650,7 @@ def test_an_unreadable_folder_is_a_message_in_the_dialog_and_the_dialog_stays_us
     monkeypatch.setattr(filesystem, "_default", fake)
     view, vm = opened(tmp_path, 'Start: "/home"')
     assert shown_names(view) == ["gone", "locked", "f.txt"]
+    ctl(view).browser._clock = lambda: 0.0  # two presses are a double click by the browser's clock: not by how fast a loaded runner gets from one to the next (this test failed in CI at 0.4 s)
     pick(view, "locked")
     pick(view, "locked")
     assert ctl(view).folder.get() == "/home" and node(view, "message_text").get("text") == "Cannot open /home/locked: permission denied"

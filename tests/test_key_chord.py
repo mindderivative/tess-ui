@@ -441,3 +441,33 @@ def test_a_field_without_its_label_draws_none_and_still_has_a_floor_width_round_
     assert any(i.endswith("external_label") for i in shown._built.nodes) and not any(i.endswith("external_label") for i in hidden._built.nodes)
     assert hidden.node("root.kc.field").get("layout_width") >= 150.0
     assert hidden.node("root.kc.field").get("layout_y") == pytest.approx(hidden.node("root.kc.record").get("layout_y"), abs=1.0), "one row: field and button align"
+
+
+def role(view, name):
+    return tuple((view._scheme or tokens.BASELINE)[name])
+
+
+@pytest.mark.parametrize("density, height, leading, trailing, icon, gap", [("default", 40.0, 16.0, 24.0, 18.0, 8.0), ("compact", 32.0, 12.0, 16.0, 18.0, 8.0), ("dense", 28.0, 8.0, 12.0, 16.0, 4.0)])
+def test_the_record_button_is_the_outlined_button_of_the_spec_round_7(tmp_path, density, height, leading, trailing, icon, gap):
+    """Owner retest R6: the Record button did not follow the specification. Button.md, outlined: the density's height, a full corner (half the height), a 1 dp `outline` border, the label
+    and the icon in `primary`, the padding of a button with a leading icon, an icon of 18 (16 dense) and the density's icon-to-label gap."""
+    view, _ = opened(tmp_path, options=f", Density: {density}, Show_Label: false")
+    record = view.node("root.kc.record")
+    assert record.get("layout_height") == height and record.get("corner_radius") >= height / 2
+    assert record.get("stroke_width") == 1.0 and tuple(record.get("stroke_color"))[:3] == role(view, "outline")[:3]
+    assert (record.get("padding_left"), record.get("padding_right")) == (leading, trailing)
+    assert record.get("gap") == gap
+    text, glyph = view.node("root.kc.record.record_text"), view.node("root.kc.record.record_icon")
+    assert tuple(text.get("fill"))[:3] == role(view, "primary")[:3] and tuple(glyph.get("fill"))[:3] == role(view, "primary")[:3]
+    assert glyph.get("layout_width") == icon and glyph.get("layout_height") == icon
+
+
+def test_a_boxed_field_is_the_dark_box_of_the_windows_other_inputs_round_7(tmp_path):
+    """Owner retest R6: the Shortcut input was an outlined rectangle among filled dark boxes. `Variant: boxed` draws the box the window's own inputs have: the `surface` fill, 8 px corners,
+    no border at rest, the primary border when focused; the default stays the Text Field's outlined variant (4 px corners, an `outline` border)."""
+    outlined, _ = opened(tmp_path / "a", options=", Density: compact, Show_Label: false")
+    boxed, _ = opened(tmp_path / "b", options=", Density: compact, Show_Label: false, Variant: boxed")
+    plain, shaped = outlined.node("root.kc.field.box"), boxed.node("root.kc.field.box")
+    assert plain.get("corner_radius") == 4.0 and plain.get("stroke_width") == 1.0
+    assert shaped.get("corner_radius") == 8.0 and tuple(shaped.get("fill"))[:3] == role(boxed, "surface")[:3] and not shaped.get("stroke_width")
+    assert shaped.get("layout_height") == plain.get("layout_height") == 32.0, "the same height either way"

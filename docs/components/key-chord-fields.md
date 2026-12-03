@@ -8,7 +8,7 @@ Material Design 3 has no field for a keyboard shortcut. An app whose people set 
 
 ## In Tesserae
 
-`KeyChordField` is a view Tesserae ships (`KeyChordField_View.tdl`): an outlined text field that holds the chord as text, and a button beside it that records one. `ChordRecorder` is the The field and the record button are as tall as the density says (40, 32 or 28 pixels), the field is at least 150 pixels wide and fills what the button leaves, and the button's padding follows the density (16, 12, 8). `Show_Label: false` draws no label of its own (a form row's label names the field; the label still names it for a screen reader).
+`KeyChordField` is a view Tesserae ships (`KeyChordField_View.tdl`): an outlined text field that holds the chord as text, and a button beside it that records one. `ChordRecorder` is the The field and the record button are as tall as the density says (40, 32 or 28 pixels), the field is at least 150 pixels wide and fills what the button leaves, and the button's padding follows the density (16, 12, 8). The record button is the outlined Button of the spec (pill corner, `outline` border, `primary` label and icon, the padding of a button with a leading icon). `Variant: boxed` draws the field as the dark box of a window's own inputs (`surface`, 8 pixel corners) instead of the Text Field's outlined variant. `Show_Label: false` draws no label of its own (a form row's label names the field; the label still names it for a screen reader).
 control that draws nothing and is its mind (`tess_ui.chord_controls`), and `tess_ui.key_chords` has the rules for the text.
 
 The text is `Ctrl+Alt+Shift+Meta+Key`: the modifiers that are held, always in the order Ctrl, Alt, Shift, Meta, and then one key, last, the parts joined by `+`: `Ctrl+Shift+F1`, `Alt+Left`, `Meta+Space`. A named
@@ -43,6 +43,7 @@ A field for a keyboard shortcut: the chord as text in an outlined text field (`C
 | `Value` | `str` |  | The key chord, `Ctrl+Alt+Shift+Meta+Key`; empty is no shortcut. Two-way: give it a bare reference and the view writes it back. |
 | `Recording` | `bool` | `false` | Whether the next key press is recorded as the chord. The button sets it; a finished or cancelled recording writes false. Two-way: give it a bare reference and the view writes it back. |
 | `Label` | `str` | `Shortcut` | What a screen reader calls the field, and its label. |
+| `Variant` | `outlined` or `boxed` | `outlined` | The field's look: `outlined` is the Text Field's outlined variant (the spec); `boxed` is the dark box of a window's own inputs (`surface`, 8 pixel corners), for a form whose other inputs are boxed. |
 | `Show_Label` | `bool` | `true` | Whether the label is drawn. In a form row (the row's own label names the field) it is `false`: the label then only names the field for a screen reader. |
 | `Placeholder` | `str` | `"Not set"` | What the field says while it is empty and not being edited. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |

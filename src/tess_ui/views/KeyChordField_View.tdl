@@ -19,6 +19,7 @@ Container {
       Doc: "Whether the next key press is recorded as the chord. The button sets it; a finished or cancelled recording writes false."
     }
     Label { Type: str, Default: Shortcut, Doc: "What a screen reader calls the field, and its label." }
+    Variant { Type: enum, Choices: [outlined, boxed], Default: outlined, Doc: "The field's look: `outlined` is the Text Field's outlined variant (the spec); `boxed` is the dark box of a window's own inputs (`surface`, 8 pixel corners), for a form whose other inputs are boxed." }
     Show_Label { Type: bool, Default: true, Doc: "Whether the label is drawn. In a form row (the row's own label names the field) it is `false`: the label then only names the field for a screen reader." }
     Placeholder { Type: str, Default: "Not set", Doc: "What the field says while it is empty and not being edited." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable." }
@@ -44,7 +45,7 @@ Container {
     }
     TextField {
       Name: field
-      Variant: outlined
+      Variant: <| variant |>
       Label: <| label |>
       Label_Placement: <| 'auto' if show_label else 'hidden' |>
       Placeholder: <| placeholder |>
@@ -87,7 +88,7 @@ Container {
       Style {
         Flex_Direction: horizontal
         Align_Content: center
-        Gap: 8
+        Gap: <| density_token(density or 'default', 'icon_label_gap') |>
         Height: <| density_token(density or 'default', 'control_height') |>
         Background: <| 'primary_container' if recording else 'transparent' |>
       }
@@ -95,13 +96,13 @@ Container {
         Icon {
           Name: record_icon
           Icon: keyboard
-          Style { Width: <| 24 if density in ('', 'default') else 20 |>, Height: <| 24 if density in ('', 'default') else 20 |>, Foreground: <| 'on_primary_container' if recording else 'on_surface_variant' |> }
+          Style { Width: <| 16 if density == 'dense' else 18 |>, Height: <| 16 if density == 'dense' else 18 |>, Foreground: <| 'on_primary_container' if recording else 'primary' |> }
         }
         Text {
           Name: record_text
           Text: <| ('Press keys ' + preview if preview != '' else 'Press keys') if recording else 'Record' |>
           Typography_Role: label_large
-          Style { Foreground: <| 'on_primary_container' if recording else 'on_surface_variant' |> }
+          Style { Foreground: <| 'on_primary_container' if recording else 'primary' |> }
         }
       }
     }

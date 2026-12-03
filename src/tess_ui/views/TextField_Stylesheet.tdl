@@ -32,6 +32,26 @@ Styles {
   Rule {
     Widget: TextField
     Part: box
+    Variant: boxed
+    Style { Background: surface, Corner_Radius: 8 }
+  }
+  Rule {
+    Widget: TextField
+    Part: box
+    Variant: boxed
+    State: focused
+    Style { Border_Width: 2, Border_Color: primary }
+  }
+  Rule {
+    Widget: TextField
+    Part: box
+    Variant: boxed
+    State: error
+    Style { Border_Width: 1, Border_Color: error }
+  }
+  Rule {
+    Widget: TextField
+    Part: box
     Variant: outlined
     State: hovered
     Style { Border_Color: on_surface }
