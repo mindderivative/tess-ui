@@ -4078,3 +4078,6 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 ## 2026-12-03 Fix after the tree click model: a test that still asserted the old press, and press state shared between tests
 - `tests/test_tree_multiple.py` still asserted that a plain press on a branch opens it; it passed in the full run only because an earlier test pressed the same row within 0.4 s (`tel._last_press` is module state: a double click). The test now asserts the new contract; `tests/conftest.py` clears the remembered press before every test.
+
+## 2026-12-03 Engine pin 0.6.14 -> 0.6.15
+- `tesserae-engine==0.6.15` (pyproject, DEVELOPING, README, PLAN), the engine font checkout ref v0.6.15 in the Forgejo CI and `release.yml`, a changelog line under Unreleased. tre 0.6.15: no API change, pixels identical, the GPU time of shader fills/effects/video 0.6.14 added mostly returned. The dev kit no longer needs its engine override.

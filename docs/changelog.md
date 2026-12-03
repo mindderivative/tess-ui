@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **`tesserae-engine==0.6.15`** (was 0.6.14). The suite ran on 0.6.15. It gives back most of the GPU time 0.6.14 added to animated shader fills, shader effects and video frames, and fixes the shader-fill and image path; pixels are identical and nothing in an app changes.
+
 ## 0.6.4
 
 Tesserae 0.6.4 is built on `tesserae-engine` **0.6.14** (it was 0.6.13), is **Linux only for now** (Windows and macOS are paused until the framework is stable and mature), and brings the desktop density, the desktop components of the UX spec and the Configuration Application's toolkit needs.
