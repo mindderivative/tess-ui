@@ -36,7 +36,7 @@ DOCK_SIDES = ("left", "right", "top", "bottom", "center")
 _DOCK_KEYS = frozenset({"id", "kind", "style", "classes", "a11y", "children", "closed"})
 _PANEL_KEYS = frozenset({"id", "kind", "title", "closable", "style", "classes", "a11y", "children"})
 #: How wide a split's handle is across the split.
-SPLIT_SPAN = 24
+SPLIT_SPAN = 4  # the gutter between halves: the same 4 px as a zone handle (dockhost.HANDLE_SPAN)
 
 
 class DockError(ValueError):

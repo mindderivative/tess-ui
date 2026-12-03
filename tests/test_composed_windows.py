@@ -130,8 +130,8 @@ def test_dragging_a_docks_handle_resizes_its_zone(tmp_path):
     app, view = opened(tmp_path)
     host = view.dock_host("root.dock")
     handle = host._handles["left"].node
-    x, y = handle.get("layout_x") + 8, handle.get("layout_y") + 8
-    app.window.simulate("pointer_down", handle, x=8, y=8)
+    x, y = handle.get("layout_x") + 2, handle.get("layout_y") + 8
+    app.window.simulate("pointer_down", handle, x=2, y=8)
     app.window.simulate("pointer_move", x=x + 60, y=y)
     app.window.simulate("pointer_up", x=x + 60, y=y)
     app.window.advance(16)

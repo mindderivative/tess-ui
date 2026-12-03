@@ -135,7 +135,7 @@ def test_a_zone_is_as_big_as_its_panel_said_and_the_rest_is_the_centre():
     _, view = _view()
     assert view.node("files").get("layout_width") == 200.0
     editor = view.node("editor")
-    assert editor.get("layout_x") >= 200.0 + 24 and editor.get("layout_width") == pytest.approx(800 - 200 - 24, abs=1)
+    assert editor.get("layout_x") >= 200.0 + 4 and editor.get("layout_width") == pytest.approx(800 - 200 - 4, abs=1)
     assert view.node("left_half").get("layout_width") == 300.0
 
 
@@ -152,8 +152,8 @@ def test_dragging_a_zones_handle_resizes_it_and_the_keys_do_too():
     app, view = _view()
     host = view.dock_host("dock")
     handle = host._handles["left"].node
-    x, y = handle.get("layout_x") + 8, handle.get("layout_y") + 8
-    app.window.simulate("pointer_down", handle, x=8, y=8)
+    x, y = handle.get("layout_x") + 2, handle.get("layout_y") + 8
+    app.window.simulate("pointer_down", handle, x=2, y=8)
     app.window.simulate("pointer_move", x=x + 60, y=y)
     app.window.simulate("pointer_up", x=x + 60, y=y)
     app.window.advance(16)
@@ -186,8 +186,8 @@ def test_a_splits_handle_resizes_the_half_before_it():
     app, view = _view()
     host = view.dock_host("dock")
     handle = view.node("editor.split.0")
-    x, y = handle.get("layout_x") + 8, handle.get("layout_y") + 8
-    app.window.simulate("pointer_down", handle, x=8, y=8)
+    x, y = handle.get("layout_x") + 2, handle.get("layout_y") + 8
+    app.window.simulate("pointer_down", handle, x=2, y=8)
     app.window.simulate("pointer_move", x=x + 40, y=y)
     app.window.simulate("pointer_up", x=x + 40, y=y)
     app.window.advance(16)
@@ -207,7 +207,7 @@ def test_the_dock_follows_the_apps_theme():
     app.set_dark(False)
     app.window.advance(16)
     assert host._handles["left"].grip.get("fill") != before
-    assert host._handles["left"].grip.get("fill") == app.theme.role("outline")
+    assert tuple(host._handles["left"].grip.get("fill"))[:3] == tuple(app.theme.role("outline"))[:3]
 
 
 # -- reloads ----------------------------------------------------------------------------------
@@ -289,11 +289,43 @@ def test_a_dock_in_a_removed_view_is_disposed():
     assert not host._handles and not view._docks
 
 
-def test_a_zone_handle_is_24_across_and_spans_the_whole_zone_edge_with_the_role_separator_AC_DCK_2():
+def test_a_zone_handle_is_a_4_px_gutter_that_spans_the_whole_zone_edge_with_the_role_separator_round_6():
+    """The owner's desktop target (a deviation from AC-DCK-2's 24 px: the keyboard keeps the handle reachable)."""
     _, view = _view()
     host = view.dock_host("dock")
     handle = host._handles["left"]
     node = handle.node
     zone = view.node("files")
-    assert node.get("layout_width") >= 24.0 and node.get("role") == "separator"
+    assert node.get("layout_width") == 4.0 and node.get("role") == "separator"
     assert node.get("layout_height") >= zone.get("layout_height") - 1.0
+
+
+def test_the_grip_is_2_px_and_dims_until_the_pointer_or_the_focus_is_on_the_handle_round_6():
+    from tess_ui.dockhost import GRIP_DIM
+
+    app, view = _view()
+    host = view.dock_host("dock")
+    handle = host._handles["left"]
+    outline = tuple(app.theme.role("outline"))
+    assert handle.grip.get("layout_width") == 2.0 and handle.grip.get("layout_height") == 48.0
+    alpha = lambda: handle.grip.get("fill")[3]
+    assert alpha() == round(outline[3] * GRIP_DIM), "away from it the grip is dim"
+    app.window.simulate("pointer_enter", handle.node)
+    assert alpha() == outline[3]
+    app.window.simulate("pointer_leave", handle.node)
+    assert alpha() == round(outline[3] * GRIP_DIM)
+    handle.node.focus()
+    app.window.advance(16)
+    assert alpha() == outline[3], "the keyboard's handle shows in full"
+    other = host._handles["bottom"].node
+    other.focus()
+    app.window.advance(16)
+    assert alpha() == round(outline[3] * GRIP_DIM)
+    app.window.simulate("pointer_down", handle.node, x=2, y=8)
+    assert alpha() == outline[3], "while it is dragged"
+    app.window.simulate("pointer_up", x=2, y=8)
+    app.window.simulate("pointer_leave", handle.node)
+    assert alpha() == outline[3], "a press gives the handle the focus: it stays in full until the focus moves"
+    other.focus()
+    app.window.advance(16)
+    assert alpha() == round(outline[3] * GRIP_DIM), "released, away and unfocused"

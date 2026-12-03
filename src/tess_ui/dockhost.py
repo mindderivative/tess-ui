@@ -38,9 +38,12 @@ from tess_ui.theme import Theme
 
 __all__ = ["DockHost", "MIN_SPLIT", "MIN_ZONE"]
 
-#: A resize handle: a 24 px target (AC-DCK-2) holding a 4x48 grip (MD3's drag handle).
-HANDLE_SPAN = 24.0
-GRIP = (4.0, 48.0)
+#: A resize handle: a 4 px gutter that is also the target (the desktop's 4, 6 or 8 px; the owner chose 4, a deviation from AC-DCK-2's 24 px that the keyboard path makes
+#: acceptable: the arrow keys, Home and End on the focused handle) holding a 2x48 grip that is dimmed while the pointer is not over the gutter and the handle has no focus.
+HANDLE_SPAN = 4.0
+GRIP = (2.0, 48.0)
+#: How much of the grip's colour shows while the pointer is away.
+GRIP_DIM = 0.35
 #: A zone's smallest size and the share of the room it may take; a split half's smallest size; an arrow key's step.
 MIN_ZONE = 120.0
 MAX_SHARE = 0.7
@@ -67,8 +70,10 @@ class _Handle:
         a11y.describe(node, role="separator", label=label, value_step=STEP)
         self.interaction = Interaction(host.window, node, host._color("on_surface"), host._events.listen, host._color("secondary"))
         self._drag: Optional[tuple[float, float]] = None
+        self._over = self._focused = False
         for event, fn in (("pointer_down", self._down), ("pointer_move", self._move), ("pointer_up", self._up),
-                          ("pointer_cancel", self._up), ("key_down", self._key)):
+                          ("pointer_cancel", self._up), ("key_down", self._key), ("pointer_enter", self._enter), ("pointer_leave", self._leave),
+                          ("focus", self._focus_in), ("unfocus", self._focus_out)):
             host._events.listen(node, event, fn)
 
     def _at(self, event: Any) -> Optional[float]:
@@ -81,6 +86,7 @@ class _Handle:
         self._drag = (at, self.get())
         self.node.capture_pointer()
         self.interaction.set_dragged(True)
+        self.paint()
 
     def _move(self, event: Any) -> None:
         at = self._at(event)
@@ -94,6 +100,7 @@ class _Handle:
             self._drag = None
             self.node.release_pointer()
             self.interaction.set_dragged(False)
+            self.paint()
 
     def _key(self, event: Any) -> None:
         size = self.get()
@@ -112,8 +119,29 @@ class _Handle:
         self.node.set(value=size, value_min=low, value_max=high)
         return size
 
+    def lit(self) -> bool:
+        """Whether the grip shows in full: the pointer is over the gutter, the handle has the focus, or it is being dragged."""
+        return self._over or self._focused or self._drag is not None
+
+    def _enter(self, event: Any) -> None:
+        self._over = True
+        self.paint()
+
+    def _leave(self, event: Any) -> None:
+        self._over = False
+        self.paint()
+
+    def _focus_in(self, event: Any) -> None:
+        self._focused = True
+        self.paint()
+
+    def _focus_out(self, event: Any) -> None:
+        self._focused = False
+        self.paint()
+
     def paint(self) -> None:
-        self.grip.set(fill=self.host._color("outline"))
+        colour = tuple(self.host._color("outline"))
+        self.grip.set(fill=colour if self.lit() else (*colour[:3], round(colour[3] * GRIP_DIM)))
         self.interaction.retint(self.host._color("on_surface"), self.host._color("secondary"))
 
 
