@@ -16,6 +16,7 @@ Container {
     Branch { Type: bool, Default: false, Doc: "It has children: a chevron shows." }
     Expanded { Type: bool, Default: false, Doc: "For a branch: whether its children show." }
     Selected { Type: bool, Default: false, Doc: "Whether this is the chosen row." }
+    Selectable { Type: bool, Default: true, Doc: "Whether a press can choose the row (`false`: the label only opens or closes a branch)." }
     Compact { Type: bool, Default: false, Doc: "A 40 pixel row instead of 56 at density `default`." }
     Selection_Key { Type: any, Default: "", Doc: "What names the row in a `Tree`'s `Selection`; the tree sets it." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not pressable." }
@@ -23,7 +24,7 @@ Container {
   Interaction: true
   Disabled: <| disabled |>
   Selection_Key: <| selection_key |>
-  Item_Selectable: <| not disabled |>
+  Item_Selectable: <| selectable and not disabled |>
   A11y {
     Role: treeitem
     Label: <| label |>

@@ -72,13 +72,18 @@ def test_the_tree_is_one_tab_stop_held_by_the_chosen_row_and_it_follows_the_focu
     assert stops() == ["Pictures"]
 
 
-def test_pressing_a_leaf_chooses_it_and_a_branch_chooses_it_and_toggles_it(tree):
+def test_pressing_a_leaf_or_a_branch_chooses_it_and_a_chevron_or_a_double_press_toggles_it(tree):
+    """(Round 6: a press on a label chooses and only chooses; the click model is tested in test_tree.py.)"""
     view, vm = tree
     press(view, "Readme")
     assert vm.sel.get() == "readme" and vm.open.get() == ["docs"]
     press(view, "Pictures")
-    assert vm.sel.get() == "pics" and "pics" in vm.open.get() and labels(view)[-2:] == ["Holiday", "Readme"]
-    press(view, "Pictures")
+    assert vm.sel.get() == "pics" and "pics" not in vm.open.get()
+    view.window.simulate("click", node=row(view, "Pictures"), x=24.0, y=20.0)  # the chevron
+    settle(view, 6)
+    assert "pics" in vm.open.get() and labels(view)[-2:] == ["Holiday", "Readme"]
+    view.window.simulate("click", node=row(view, "Pictures"), x=24.0, y=20.0)
+    settle(view, 6)
     assert "pics" not in vm.open.get() and "Holiday" not in labels(view)
 
 

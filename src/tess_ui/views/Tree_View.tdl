@@ -5,17 +5,19 @@ Tesserae: "0.6"
 ---
 # A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one flat list: each open branch's children follow it, so a screen reader hears each row's level, `pos_in_set` and `set_size`, not nested groups). `nodes` is a list of {value, label} and
 # optionally {icon, children, disabled}, the children being the same shape. `expanded` is the list of values of the open branches and `selected` the value of the chosen row;
-# both are two-way. A press on a row chooses it, and on a branch opens or closes it too. One Tab stop; the up and down arrows move through the rows that show, Right opens a branch
+# both are two-way. A press on a row chooses it and nothing else; a press on a branch's chevron opens or closes it (and does not choose it); a double press on a branch's label opens or closes it. A node (or the whole tree, `Selectable: false`) that is not
+# selectable is not chosen by a press: a press on its label opens or closes it, as on an accordion's header. One Tab stop; the up and down arrows move through the rows that show, Right opens a branch
 # and Left closes one, and typing the start of a label jumps to a row.
 Container {
   Params {
-    Nodes { Type: list, Default: [], Doc: "The rows: {value, label} and optionally {icon, children, disabled}; children are the same shape." }
+    Nodes { Type: list, Default: [], Doc: "The rows: {value, label} and optionally {icon, children, disabled, selectable}; children are the same shape." }
     Expanded { Type: list, Default: [], Model: true, Doc: "The values of the branches that are open." }
     Selected { Type: any, Default: "", Model: true, Doc: "The value of the chosen row." }
     Selection { Type: list, Default: [], Model: true, Doc: "With `Multiple`: the values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it." }
     Multiple { Type: bool, Default: false, Doc: "Choose several rows: click chooses one, Ctrl+click toggles, Shift+click and Shift+Arrow choose a range, Space toggles, Ctrl+A chooses every row that shows (AC-SLT-7). `Selected` then follows the last row pressed." }
     Select_All_Key { Type: bool, Default: true, Doc: "With `Multiple`: whether Ctrl+A chooses every row that shows." }
     On_Change { Type: handler, Doc: "With `Multiple`: called after the chosen rows change, with `event.reason` (`pointer`, `keyboard` or `api`), `event.detail` (`select`, `toggle`, `range`, `all` or `clear`), `event.count`, `event.selection` (the chosen values) and `event.anchor`." }
+    Selectable { Type: bool, Default: true, Doc: "Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `selectable: false` for itself." }
     Compact { Type: bool, Default: false, Doc: "40 pixel rows instead of 56." }
     Label { Type: str, Default: "Tree", Doc: "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01)." }
   }
@@ -51,14 +53,15 @@ Container {
         Selection_Key: <| r['value'] |>
         Selected: <| (r['value'] in selection) if multiple else (r['value'] == selected) |>
         Compact: <| compact |>
+        Selectable: <| selectable and r['selectable'] |>
         Disabled: <| r['disabled'] |>
         Handlers {
           On_Focus_Enter { Set { Target: current, Value: <| r['value'] |> } }
           On_Click {
-            Set { Target: selected, Value: <| r['value'] |> }
+            Set { Target: selected, Value: <| r['value'] if (selectable and r['selectable'] and not chevron_hit(event.x, r['level'], density)) else selected |>  }
             Set {
               Target: expanded
-              Value: <| ([v for v in expanded if v != r['value']] if r['open'] else expanded + [r['value']]) if (r['branch'] and not (event.ctrl or event.shift)) else expanded |>
+              Value: <| ([v for v in expanded if v != r['value']] if r['open'] else expanded + [r['value']]) if (r['branch'] and not (event.ctrl or event.shift) and (event.x == None or chevron_hit(event.x, r['level'], density) or not (selectable and r['selectable']) or press_twice(r['value']))) else expanded |>
             }
           }
         }

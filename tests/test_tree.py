@@ -132,19 +132,93 @@ def test_pressing_a_leaf_chooses_it(tmp_path):
     assert vm.sel.get() == "readme" and vm.open.get() == ["docs"]
 
 
-def test_pressing_a_branch_chooses_it_and_opens_or_closes_it(tmp_path):
+def press(view, node, x):
+    """A pointer press at `x` pixels from the row's left edge: the pointer's own press (a key or an assistive technology presses a row with no position)."""
+    view.window.simulate("click", node=node, x=x, y=20.0)
+    settle(view, 6)
+
+
+LABEL, CHEVRON = 200.0, 24.0  # a row at level 0 has its chevron between 16 and 40 px from its left edge
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """The time the double click is measured by, moved by hand."""
+    now = [100.0]
+    monkeypatch.setattr("tess_ui.tel.time.monotonic", lambda: now[0])
+    return now
+
+
+def test_a_press_on_a_label_chooses_the_row_and_leaves_a_branch_as_it_is_round_6(tmp_path, clock):
     view, vm = opened(tmp_path)
-    view.window.simulate("click", node=row(view, "pics"))
-    settle(view, 6)
-    assert vm.sel.get() == "pics" and vm.open.get() == ["docs", "pics"] and "root.t.row[p]" in view._built.specs
-    view.window.simulate("click", node=row(view, "docs"))
-    settle(view, 6)
-    assert vm.open.get() == ["pics"] and "root.t.row[a]" not in view._built.specs
+    press(view, row(view, "pics"), LABEL)
+    assert vm.sel.get() == "pics" and vm.open.get() == ["docs"], "chosen, not opened: the row can be chosen and stay closed"
+    clock[0] += 5.0
+    press(view, row(view, "docs"), LABEL)
+    assert vm.sel.get() == "docs" and vm.open.get() == ["docs"], "an open branch that is chosen stays open"
+
+
+def test_a_double_press_on_a_branch_label_opens_or_closes_it_round_6(tmp_path, clock):
+    view, vm = opened(tmp_path)
+    press(view, row(view, "pics"), LABEL)
+    clock[0] += 0.2
+    press(view, row(view, "pics"), LABEL)
+    assert vm.sel.get() == "pics" and vm.open.get() == ["docs", "pics"]
+    clock[0] += 0.2
+    press(view, row(view, "pics"), LABEL)  # the pair is over: this press is a first one
+    assert vm.open.get() == ["docs", "pics"]
+    clock[0] += 0.2
+    press(view, row(view, "pics"), LABEL)
+    assert vm.open.get() == ["docs"], "a second double press closes it"
+    clock[0] += 5.0
+    press(view, row(view, "pics"), LABEL)
+    clock[0] += 5.0
+    press(view, row(view, "pics"), LABEL)
+    assert vm.open.get() == ["docs"], "two presses far apart are not a double press"
+    clock[0] += 0.2
+    press(view, row(view, "readme"), LABEL)
+    clock[0] += 0.1
+    press(view, row(view, "docs"), LABEL)
+    assert vm.open.get() == ["docs"], "two rows are not a double press"
+
+
+def test_a_press_on_the_chevron_opens_or_closes_a_branch_and_does_not_choose_it_round_6(tmp_path, clock):
+    view, vm = opened(tmp_path)
+    press(view, row(view, "pics"), CHEVRON)
+    assert vm.open.get() == ["docs", "pics"] and vm.sel.get() == "a", "opened, the chosen row is still the one that was"
+    clock[0] += 5.0
+    press(view, row(view, "pics"), CHEVRON)
+    assert vm.open.get() == ["docs"]
+    clock[0] += 5.0
+    press(view, row(view, "docs", "b"), 16.0 + 24.0 * 1 + 4.0)  # a row one level in has its chevron one indent further
+    assert vm.open.get() == ["docs", "b"]
+
+
+def test_a_tree_that_is_not_selectable_opens_and_closes_on_a_label_press_and_chooses_nothing_round_6(tmp_path, clock):
+    view, vm = opened(tmp_path, "Selectable: false")
+    press(view, row(view, "pics"), LABEL)
+    assert vm.open.get() == ["docs", "pics"] and vm.sel.get() == "a"
+    clock[0] += 5.0
+    press(view, row(view, "pics"), LABEL)
+    assert vm.open.get() == ["docs"]
+    clock[0] += 5.0
+    press(view, row(view, "readme"), LABEL)
+    assert vm.sel.get() == "a", "a leaf of a tree that is not selectable is not chosen either"
+
+
+def test_a_node_can_say_it_is_not_selectable_for_itself_round_6(tmp_path, clock):
+    from tess_ui import tel
+
+    rows = tel._tree_rows([{"value": "g", "label": "Group", "selectable": False, "children": [{"value": "x", "label": "X"}]}], ["g"])
+    assert [(r["value"], r["selectable"]) for r in rows] == [("g", False), ("x", True)]
+    view, vm = opened(tmp_path)
+    assert tel._chevron_hit(20, 0) and not tel._chevron_hit(200, 0) and not tel._chevron_hit(None, 0)
+    assert tel._chevron_hit(16 + 20 * 1 + 2, 1, "default") and not tel._chevron_hit(16 + 20 * 1 + 2, 1, "dense")
 
 
 def test_a_nested_branch_opens_inside_its_parent_and_deeper_rows_are_deeper(tmp_path):
     view, vm = opened(tmp_path)
-    view.window.simulate("click", node=row(view, "docs", "b"))
+    press(view, row(view, "docs", "b"), 16.0 + 24.0 + 4.0)
     settle(view, 6)
     assert vm.open.get() == ["docs", "b"]
     q = row(view, "docs", "b", "q")
@@ -231,9 +305,10 @@ Container {{
     view = app.open_view("Main")
     app.show("main")
     settle(view, 6)
-    view.window.simulate("click", node=row(view, "pics"))
-    settle(view, 6)
-    assert "root.t.row[p]" in view._built.specs and row(view, "pics").get("selected") is True
+    press(view, row(view, "pics"), CHEVRON)
+    assert "root.t.row[p]" in view._built.specs and row(view, "pics").get("selected") is not True, "the chevron opens it and does not choose it"
+    press(view, row(view, "readme"), LABEL)
+    assert row(view, "readme").get("selected") is True
 
 
 def focused_label(view):

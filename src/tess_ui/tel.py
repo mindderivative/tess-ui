@@ -23,6 +23,7 @@ What tess-ui adds to TEL, and nothing else:
 from __future__ import annotations
 
 import contextvars
+import time
 import datetime
 import decimal
 import enum
@@ -227,7 +228,7 @@ _app_density = _Held("")
 
 def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
     """The rows a tree shows, flat and in order: each open branch's children follow it. A row is `{value, label, icon, disabled, level, branch,
-    open, set_size, pos_in_set, siblings_branches}` where `level` counts from 0 and `set_size` and `pos_in_set` count the row's SIBLINGS (not every row that
+    open, set_size, pos_in_set, siblings_branches, selectable}` (`selectable` is the node's own, default true) where `level` counts from 0 and `set_size` and `pos_in_set` count the row's SIBLINGS (not every row that
     shows: what a screen reader says as "2 of 3"); `siblings_branches` is the values of the branches on the row's own level (what `*` opens)."""
     opened = set(expanded or ())
     rows: list[dict[str, Any]] = []
@@ -240,7 +241,7 @@ def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
             is_open = bool(children) and node["value"] in opened
             rows.append({"value": node["value"], "label": node.get("label", ""), "icon": node.get("icon", ""), "disabled": bool(node.get("disabled", False)),
                          "level": level, "branch": bool(children), "open": is_open, "set_size": len(listed), "pos_in_set": position,
-                         "siblings_branches": branches})
+                         "siblings_branches": branches, "selectable": bool(node.get("selectable", True))})
             if is_open:
                 walk(children, level + 1)
 
@@ -248,13 +249,39 @@ def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
     return rows
 
 
-_NO_ROW: dict[str, Any] = {"value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": []}
+_NO_ROW: dict[str, Any] = {"value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": [], "selectable": True}
 
 
 def _tree_row(nodes: Any, expanded: Any, value: Any) -> dict[str, Any]:
     """The row of `tree_rows(nodes, expanded)` whose value is `value`; a row with no value and no children when none shows (a tree's key handler asks
     about the row that has the focus, which can be one that has just closed)."""
     return next((row for row in _tree_rows(nodes, expanded) if row["value"] == value), _NO_ROW)
+
+
+#: How soon after a press on a tree row a second press on the same row is a double click (the splitter's and the file browser's own figure).
+DOUBLE_CLICK = 0.4
+_last_press: list[Any] = [None, 0.0]
+
+
+def _press_twice(key: Any) -> bool:
+    """Whether this press on the row `key` is the second of a double click: the same row pressed again within `DOUBLE_CLICK` seconds. A second press ends the pair (a third is a first again).
+    It remembers the press it is asked about, so a tree's click handler asks it once per press."""
+    now = time.monotonic()
+    twice = _last_press[0] == key and now - _last_press[1] <= DOUBLE_CLICK
+    _last_press[0], _last_press[1] = (None, 0.0) if twice else (key, now)
+    return twice
+
+
+def _chevron_hit(x: Any, level: Any, density: str = "") -> bool:
+    """Whether a press at `x` (pixels from the left edge of a tree row) is on the row's chevron: the box that `TreeNode_Stylesheet` puts after the indent of `level`."""
+    if x is None:
+        return False  # a key or an assistive technology pressed the row: there is no pointer
+    if density == "":
+        left, box = 16.0 + 24.0 * float(level), 24.0
+    else:
+        left = tokens.density_token(density, "row_padding_x") + tokens.density_token(density, "tree_indent") * float(level)
+        box = tokens.density_token(density, "chevron_box")
+    return left <= float(x) < left + box
 
 
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
@@ -269,6 +296,8 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "dense_text_size": tokens.dense_text_size,
     "tree_rows": _tree_rows,
     "tree_row": _tree_row,
+    "press_twice": _press_twice,
+    "chevron_hit": _chevron_hit,
 }
 
 

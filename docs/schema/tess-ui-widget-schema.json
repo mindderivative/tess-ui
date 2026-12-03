@@ -23951,7 +23951,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The rows: {value, label} and optionally {icon, children, disabled}; children are the same shape."
+            "description": "The rows: {value, label} and optionally {icon, children, disabled, selectable}; children are the same shape."
           },
           "expanded": {
             "anyOf": [
@@ -24016,6 +24016,18 @@
             ],
             "description": "With `Multiple`: called after the chosen rows change, with `event.reason` (`pointer`, `keyboard` or `api`), `event.detail` (`select`, `toggle`, `range`, `all` or `clear`), `event.count`, `event.selection` (the chosen values) and `event.anchor`."
           },
+          "selectable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `selectable: false` for itself."
+          },
           "compact": {
             "anyOf": [
               {
@@ -24074,6 +24086,7 @@
             "multiple",
             "select_all_key",
             "on_change",
+            "selectable",
             "compact",
             "label"
           ]
@@ -24285,6 +24298,18 @@
             ],
             "description": "Whether this is the chosen row."
           },
+          "selectable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether a press can choose the row (`false`: the label only opens or closes a branch)."
+          },
           "compact": {
             "anyOf": [
               {
@@ -24347,6 +24372,7 @@
             "branch",
             "expanded",
             "selected",
+            "selectable",
             "compact",
             "selection_key",
             "disabled"

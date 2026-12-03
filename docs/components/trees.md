@@ -12,11 +12,11 @@ that open.
 Views Tesserae ships: `Tree` (the whole tree from data), and `TreeNode` (one row, a branch with a chevron or a leaf). The rows are one flat list (`tree_rows(nodes, expanded)`):
 the children of an open branch follow it.
 
-The `Nodes` are rows, `{Value, Label}` and optionally `{Icon, children, Disabled}`, where `children` is a list of the same shape. `Expanded` (the values of the open branches)
+The `Nodes` are rows, `{Value, Label}` and optionally `{Icon, children, Disabled, Selectable}`, where `children` is a list of the same shape. `Expanded` (the values of the open branches)
 and `Selected` (the value of the chosen row) are two-way. Rows are 56 pixels tall, or 40 with `Compact`.
 
 A row is indented 16 pixels plus 24 for each level, has a 24 pixel chevron that turns a quarter when its branch opens (a leaf keeps the room), an optional icon and a `body_large`
-label; the chosen row is `secondary_container`. A press chooses a row and opens or closes a branch. One Tab stop; the up and down arrows move through the rows that show, Right
+label; the chosen row is `secondary_container`. A press on a row's label chooses it and nothing else (a chosen branch keeps its state); a press on a branch's chevron opens or closes it without choosing it; a double press on a branch's label opens or closes it; Enter on a row chooses it and toggles a branch. A node can say `Selectable: false` (so can the whole `Tree`): a press on its label then opens or closes the branch and chooses nothing, as an accordion header does. One Tab stop; the up and down arrows move through the rows that show, Right
 opens a branch and Left closes it, and typing the start of a label jumps to a row. A screen reader hears a tree whose items are flat rows with their level, their place among their siblings (`pos_in_set` of `set_size`)
 and, for a branch, whether it is expanded: there is no group around the children of an open branch. `TreeNode` can be used alone for a custom tree. `Multiple: true` chooses several rows (the engine's rules: click chooses one, Ctrl+click toggles, Shift+click and Shift+Arrow choose a range, Space toggles, Ctrl+A chooses the rows that show); `Selection` holds the chosen values, two-way, and a chosen row inside a closed branch stays chosen; `On_Change` is called after each change to them, with `event.reason` (`pointer`, `keyboard`, `api`), `event.detail` (`select`, `toggle`, `range`, `all`, `clear`), `event.count`, `event.selection` and `event.anchor`. Not built: loading children when a branch first opens, dragging to reorder, a context menu, and
 building only the rows in view for a very large tree.
@@ -27,17 +27,18 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `Tree`
 
-A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one flat list: each open branch's children follow it, so a screen reader hears each row's level, `Pos_In_Set` and `Set_Size`, not nested groups). `Nodes` is a list of {value, label} and optionally {icon, children, disabled}, the children being the same shape. `Expanded` is the list of values of the open branches and `Selected` the value of the chosen row; both are two-way. A press on a row chooses it, and on a branch opens or closes it too. One Tab stop; the up and down arrows move through the rows that show, Right opens a branch and Left closes one, and typing the start of a label jumps to a row.
+A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one flat list: each open branch's children follow it, so a screen reader hears each row's level, `Pos_In_Set` and `Set_Size`, not nested groups). `Nodes` is a list of {value, label} and optionally {icon, children, disabled}, the children being the same shape. `Expanded` is the list of values of the open branches and `Selected` the value of the chosen row; both are two-way. A press on a row chooses it and nothing else; a press on a branch's chevron opens or closes it (and does not choose it); a double press on a branch's label opens or closes it. A node (or the whole tree, `Selectable: false`) that is not selectable is not chosen by a press: a press on its label opens or closes it, as on an accordion's header. One Tab stop; the up and down arrows move through the rows that show, Right opens a branch and Left closes one, and typing the start of a label jumps to a row.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Nodes` | `list` | `[]` | The rows: {value, label} and optionally {icon, children, disabled}; children are the same shape. |
+| `Nodes` | `list` | `[]` | The rows: {value, label} and optionally {icon, children, disabled, selectable}; children are the same shape. |
 | `Expanded` | `list` | `[]` | The values of the branches that are open. Two-way: give it a bare reference and the view writes it back. |
 | `Selected` | `any` |  | The value of the chosen row. Two-way: give it a bare reference and the view writes it back. |
 | `Selection` | `list` | `[]` | With `Multiple`: the values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it. Two-way: give it a bare reference and the view writes it back. |
 | `Multiple` | `bool` | `false` | Choose several rows: click chooses one, Ctrl+click toggles, Shift+click and Shift+Arrow choose a range, Space toggles, Ctrl+A chooses every row that shows (AC-SLT-7). `Selected` then follows the last row pressed. |
 | `Select_All_Key` | `bool` | `true` | With `Multiple`: whether Ctrl+A chooses every row that shows. |
 | `On_Change` | `handler` |  | With `Multiple`: called after the chosen rows change, with `event.reason` (`pointer`, `keyboard` or `api`), `event.detail` (`select`, `Toggle`, `range`, `all` or `clear`), `event.count`, `event.selection` (the chosen values) and `event.anchor`. |
+| `Selectable` | `bool` | `true` | Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `Selectable: false` for itself. |
 | `Compact` | `bool` | `false` | 40 pixel rows instead of 56. |
 | `Label` | `str` | `Tree` | The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). |
 
@@ -57,6 +58,7 @@ One row of a tree: a leaf or a branch with a chevron that turns a quarter when i
 | `Branch` | `bool` | `false` | It has children: a chevron shows. |
 | `Expanded` | `bool` | `false` | For a branch: whether its children show. |
 | `Selected` | `bool` | `false` | Whether this is the chosen row. |
+| `Selectable` | `bool` | `true` | Whether a press can choose the row (`false`: the label only opens or closes a branch). |
 | `Compact` | `bool` | `false` | A 40 pixel row instead of 56 at density `default`. |
 | `Selection_Key` | `any` |  | What names the row in a `Tree`'s `Selection`; the tree sets it. |
 | `Disabled` | `bool` | `false` | Dimmed and not pressable. |

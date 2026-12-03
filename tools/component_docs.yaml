@@ -857,11 +857,11 @@ components:
       Views Tesserae ships: `Tree` (the whole tree from data), and `TreeNode` (one row, a branch with a chevron or a leaf). The rows are one flat list (`tree_rows(nodes, expanded)`):
       the children of an open branch follow it.
 
-      The `Nodes` are rows, `{Value, Label}` and optionally `{Icon, children, Disabled}`, where `children` is a list of the same shape. `Expanded` (the values of the open branches)
+      The `Nodes` are rows, `{Value, Label}` and optionally `{Icon, children, Disabled, Selectable}`, where `children` is a list of the same shape. `Expanded` (the values of the open branches)
       and `Selected` (the value of the chosen row) are two-way. Rows are 56 pixels tall, or 40 with `Compact`.
 
       A row is indented 16 pixels plus 24 for each level, has a 24 pixel chevron that turns a quarter when its branch opens (a leaf keeps the room), an optional icon and a `body_large`
-      label; the chosen row is `secondary_container`. A press chooses a row and opens or closes a branch. One Tab stop; the up and down arrows move through the rows that show, Right
+      label; the chosen row is `secondary_container`. A press on a row's label chooses it and nothing else (a chosen branch keeps its state); a press on a branch's chevron opens or closes it without choosing it; a double press on a branch's label opens or closes it; Enter on a row chooses it and toggles a branch. A node can say `Selectable: false` (so can the whole `Tree`): a press on its label then opens or closes the branch and chooses nothing, as an accordion header does. One Tab stop; the up and down arrows move through the rows that show, Right
       opens a branch and Left closes it, and typing the start of a label jumps to a row. A screen reader hears a tree whose items are flat rows with their level, their place among their siblings (`pos_in_set` of `set_size`)
       and, for a branch, whether it is expanded: there is no group around the children of an open branch. `TreeNode` can be used alone for a custom tree. `Multiple: true` chooses several rows (the engine's rules: click chooses one, Ctrl+click toggles, Shift+click and Shift+Arrow choose a range, Space toggles, Ctrl+A chooses the rows that show); `Selection` holds the chosen values, two-way, and a chosen row inside a closed branch stays chosen; `On_Change` is called after each change to them, with `event.reason` (`pointer`, `keyboard`, `api`), `event.detail` (`select`, `toggle`, `range`, `all`, `clear`), `event.count`, `event.selection` and `event.anchor`. Not built: loading children when a branch first opens, dragging to reorder, a context menu, and
       building only the rows in view for a very large tree.
