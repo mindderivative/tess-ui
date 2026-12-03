@@ -625,6 +625,16 @@ class DockHost:
         """The ids of the closable panels that are shut."""
         return list(self._closed)
 
+    def shown_panels(self) -> list[str]:
+        """The ids of the panels that show now: each zone's and each half's shown tab."""
+        nodes = [self.dock.shown(side) for side in (*self._handles, *(["center"] if "center" in self.dock._zones else []))]
+        nodes += [self.dock.half_state(name)[1] for name in self._halves]
+        return [panel_id for panel_id in self.panels if any(node is not None and self.view.node(panel_id) == node for node in nodes)]
+
+    def on_shown(self, fn: Callable[[list[str]], Any]) -> Callable[[], None]:
+        """Calls `fn(ids)`, the ids of the panels that show now (`shown_panels()`), when a tab is chosen or a panel moves so that what a zone shows changes. Returns the stopper."""
+        return self.dock.on_shown(lambda: fn(self.shown_panels()))
+
     def on_closed(self, fn: Callable[[list[str]], Any]) -> Callable[[], None]:
         """Calls `fn(ids)`, the ids of the panels that are shut, when a close button shuts one. Returns the stopper."""
         self._close_listeners.append(fn)

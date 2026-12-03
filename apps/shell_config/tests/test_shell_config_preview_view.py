@@ -306,13 +306,19 @@ def test_a_shell_whose_model_has_no_shells_list_has_no_dropdown_round_4(live, mo
     assert w.vm.has_view_shells.get() is False
 
 
-def test_the_dropdown_is_a_button_over_the_picture_that_opens_a_menu_of_the_files_round_4(shells_asked):
+def toolbar_node(w, tail):
+    """The node whose id ends with `tail` inside the toolbar, or None."""
+    found = [i for i in w.built.view._built.nodes if i.startswith("root.toolbar.") and i.endswith(tail)]
+    return w.built.view.node(found[0]) if found else None
+
+
+def test_the_dropdown_is_a_button_on_the_toolbar_that_opens_a_menu_of_the_files_round_4(shells_asked):
     w, asked = shells_asked
     w.vm.open_file("Shells/Bom_Shell.tdl")
     w.built.shortcuts.reveal("view_pane")  # the View is a tab of the centre zone
     w.settle(8)
-    button = w.built.view.node("root.dock.view_panel.view_pane.view_bar.shells_button")
-    assert button.get("label") == "Shells: Bom_Shell.tdl"
+    button = toolbar_node(w, ".shells_button")
+    assert button is not None and button.get("label") == "Shells: Bom_Shell.tdl"
     w.window.simulate("click", node=button)
     w.settle(6)
     assert w.vm.view_shells_open.get() is True and w.built.view._shown_layers
@@ -320,6 +326,27 @@ def test_the_dropdown_is_a_button_over_the_picture_that_opens_a_menu_of_the_file
     w.window.simulate("click", node=w.built.view.node(row))
     w.settle(6)
     assert asked[-1] == ["Shells/Bom_Shell.tdl", "Shells/Windows_Shell.tdl"] and w.vm.view_shells_open.get() is False
+
+
+def test_the_control_and_its_separator_are_on_the_toolbar_only_while_the_view_tab_shows_round_6(shells_asked):
+    w, _ = shells_asked
+    w.vm.open_file("Shells/Bom_Shell.tdl")
+    dock = w.built.view.dock_host("root.dock").dock
+    editor = w.built.view.node("root.dock.text_panel")
+    w.window.advance(16)
+    dock.show(editor)
+    w.settle(8)
+    assert w.vm.view_tab_shown.get() is False and toolbar_node(w, ".shells_button") is None and toolbar_node(w, ".shells_divider") is None, "the Editor tab shows: hidden, not greyed"
+    w.built.shortcuts.reveal("view_pane")
+    w.settle(8)
+    assert w.vm.view_tab_shown.get() is True
+    button, divider, apply = toolbar_node(w, ".shells_button"), toolbar_node(w, ".shells_divider"), [n for n in w.built.view._built.nodes if n.startswith("root.toolbar.") and n.endswith(".item")][-1]
+    assert button is not None and divider is not None
+    last_icon = w.built.view.node(apply)
+    assert divider.get("layout_x") > last_icon.get("layout_x") and button.get("layout_x") > divider.get("layout_x"), "to the right of the last icon (Apply as I edit), the separator between"
+    dock.show(editor)
+    w.settle(8)
+    assert toolbar_node(w, ".shells_button") is None and toolbar_node(w, ".shells_divider") is None
 
 
 def test_a_surface_is_labelled_the_way_the_model_names_it_round_4():

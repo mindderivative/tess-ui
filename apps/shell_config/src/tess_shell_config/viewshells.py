@@ -1,4 +1,4 @@
-"""Which shell files the View draws (owner item 33: a dropdown above the picture with a multi-select of the folder's shell files).
+"""Which shell files the View draws (owner item 33: a dropdown on the toolbar, shown while the View tab is with a multi-select of the folder's shell files).
 
 The shell's preview model (`tess_shell.preview.preview(..., shells=[...])`) draws the shell files it is told to, and says in its own `shells` list which files the folder has and which of them it drew. This
 holds what the person chose and what the dropdown shows:
@@ -31,7 +31,7 @@ def label_of(chosen: list[str], total: int) -> str:
 
 
 class ViewShells:
-    """The Signals the View's dropdown binds (`has_view_shells`, `view_shells_items`, `view_shells_label`, `view_shells_open`, `view_shells_chosen`) and the choice itself."""
+    """The Signals the View's dropdown binds (`has_view_shells`, `view_shells_items`, `view_shells_label`, `view_shells_open`, `view_shells_chosen`, and `view_tab_shown`: the toolbar shows the control while the View tab does) and the choice itself."""
 
     def __init__(self, services: Any) -> None:
         self.services = services
@@ -41,11 +41,12 @@ class ViewShells:
         self.label = Signal("Shells")
         self.menu_open = Signal(False)
         self.chosen = Signal("")
+        self.tab_shown = Signal(False)  # the View tab is the one the middle dock shows: the control is on the toolbar only then
         self._files: list[str] = []  # every shell file the model listed, in its order
         self._drawn: list[str] = []  # the ones it drew
         self._explicit: list[str] | None = None
         self._explicit_for: str | None = None
-        for name, signal in {"has_view_shells": self.available, "view_shells_items": self.items, "view_shells_label": self.label, "view_shells_open": self.menu_open, "view_shells_chosen": self.chosen}.items():
+        for name, signal in {"has_view_shells": self.available, "view_shells_items": self.items, "view_shells_label": self.label, "view_shells_open": self.menu_open, "view_shells_chosen": self.chosen, "view_tab_shown": self.tab_shown}.items():
             setattr(self.vm, name, signal)
         self.vm.view_shell_pick = self.pick
 

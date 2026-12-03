@@ -300,6 +300,25 @@ def test_a_zone_handle_is_a_4_px_gutter_that_spans_the_whole_zone_edge_with_the_
     assert node.get("layout_height") >= zone.get("layout_height") - 1.0
 
 
+def test_a_dock_says_when_the_panel_a_zone_shows_changes_round_6():
+    app, view = _view()
+    host = view.dock_host("dock")
+    heard = []
+    stop = host.on_shown(heard.append)
+    shown = host.shown_panels()
+    assert "files" in shown and "editor" in shown
+    outline = view.node("outline")
+    host.dock.show(outline)
+    app.window.advance(16)
+    assert heard and "outline" in heard[-1] and "files" not in heard[-1], "the left zone shows another tab: told once, with what shows now"
+    count = len(heard)
+    host.dock.show(outline)  # the same panel again: nothing changed
+    assert len(heard) == count
+    host.dock.show(view.node("files"))
+    assert "files" in heard[-1]
+    stop()
+    host.dock.show(outline)
+    assert "outline" not in heard[-1]
 def test_the_grip_is_2_px_and_dims_until_the_pointer_or_the_focus_is_on_the_handle_round_6():
     from tess_ui.dockhost import GRIP_DIM
 

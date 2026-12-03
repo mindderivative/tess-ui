@@ -118,6 +118,7 @@ class _Zone:
     tabs: list[_Tab] = field(default_factory=list)
     half: bool = False  # a half of a split, not one of `tess_re`'s zones: it shows its `active` panel itself
     active: Optional[_Panel] = None
+    announced: Any = None  # the panel `on_shown` last heard of as this zone's shown one
 
 
 class Dock:
@@ -135,6 +136,7 @@ class Dock:
         self._zones: dict[str, _Zone] = {}
         self._moves: list[Callable[[Any, str], Any]] = []
         self._closes: list[Callable[[Any], Any]] = []
+        self._shows: list[Callable[[], Any]] = []
         self._press: Optional[dict[str, Any]] = None
         self._dragging: Optional[_Panel] = None
         self._menu: Any = None
@@ -289,6 +291,11 @@ class Dock:
         """Calls `fn(node)` when a panel's close button closes it. Returns the stopper."""
         self._closes.append(fn)
         return lambda: self._closes.remove(fn) if fn in self._closes else None
+
+    def on_shown(self, fn: Callable[[], Any]) -> Callable[[], None]:
+        """Calls `fn()` after the panel a zone or half shows changes (a tab pressed, `show`, a panel closed, moved or dropped): ask `shown(side)` for what shows now. Returns the stopper."""
+        self._shows.append(fn)
+        return lambda: self._shows.remove(fn) if fn in self._shows else None
 
     def rename(self, panel: Any, title: str) -> None:
         """Gives `panel` a new title, on its tab."""
@@ -456,6 +463,10 @@ class Dock:
             tab.node.set(selected=on, focusable=entry.node == stop)
             tab.label.set(fill=self._color("on_surface" if on else "on_surface_variant"))
             tab.indicator.set(fill=self._color("primary"), visible=on)
+        if zone.announced is not shown:
+            zone.announced = shown
+            for fn in list(self._shows):
+                fn()
 
     def _key(self, event: Any, zone: _Zone, entry: _Panel) -> None:
         if event.key == "context_menu" or (event.key == "f10" and event.shift):

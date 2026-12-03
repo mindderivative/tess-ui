@@ -92,6 +92,12 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
             view.dock_host("root.dock").restore(settings.dock_layout)
     shortcuts.move_focus(1)  # (this shows the Files tab) a key press goes to the focused node, so the window starts with the focus in the Files area
     stage = view.node("root.dock.view_panel.view_pane.preview_stage")
+
+    def view_tab(ids: list[str]) -> None:
+        viewmodel.services.view_shells.tab_shown.set("root.dock.view_panel" in ids)
+
+    dock_host.on_shown(view_tab)
+    view_tab(dock_host.shown_panels())
     roles = view._scheme or tokens.BASELINE
     preview = PreviewPane(window, stage, tuple(roles["on_surface"]), tuple(roles["surface_container_high"]))
     drawn = [(0.0, 0.0)]

@@ -2496,6 +2496,7 @@ The docking of one window (see the module doc). `add_zone(side, size)` returns t
 - `on_half_drop(fn: Optional[Callable[[Any, str, str], Any]]) -> None`: Lets a dragged panel be dropped onto a half: `fn(panel_node, name, band)` is called with the panel already out of its zone or half, `band` being `left`, `right`, `top`, `bottom` (an edge: split the half there) or `middle` (the host docks it in the half, as a tab).
 - `on_half_empty(fn: Optional[Callable[[str], Any]]) -> None`: Calls `fn(name)` when a half with no content of its own has lost its last panel: the host collapses it.
 - `on_move(fn: Callable[[Any, str], Any]) -> Callable[[], None]`: Calls `fn(node, side)` when a panel moves zone.
+- `on_shown(fn: Callable[[], Any]) -> Callable[[], None]`: Calls `fn()` after the panel a zone or half shows changes (a tab pressed, `show`, a panel closed, moved or dropped): ask `shown(side)` for what shows now.
 - `panel(title: str) -> Optional[Any]`: The docked panel titled `title`, or `None` (for putting a saved layout back).
 - `panels(side: str) -> list[Any]`: `side`'s panels, in their tabs' order (not a half's own content).
 - `remove_half(name: str) -> None`: Stops the half being a zone: its tabs and strip go (the column and the body are the caller's; a panel docked in it is not moved).
