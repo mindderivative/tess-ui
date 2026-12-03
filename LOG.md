@@ -4089,3 +4089,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 ## 2026-12-03 test_file_dialog: the unreadable-folder test no longer depends on the speed of the runner
 - It failed in Forgejo CI on #448 (`KeyError: 'root.fd.panel.message_text'`): the test opens a folder with two presses on its row, a double click only if the second comes within `FileBrowser.DOUBLE_CLICK` (0.4 s) of the first, which a loaded runner can miss (the filesystem is a fake, so not a root/chmod matter). The test now gives the browser a fixed clock. Other tests that press one row twice share the risk; none has failed yet.
+
+## 2026-12-03 Release 0.6.5 and config app 0.1.1 prepared (no tag)
+- tesserae-ui 0.6.5 (pyproject, changelog: the Unreleased entry became `## 0.6.5` with the six feedback items, a migration note: a press on a tree label only chooses). Engine pin `==0.6.15` was already on main. Config app 0.1.1: version in pyproject and `__version__`, `tesserae-ui>=0.6.5`, `tesserae-shell>=0.3.0,<0.4` unchanged, a `## 0.1.1` section in its changelog; `config-release.yml` unchanged.
+- Order: tag `v0.6.5` first (the owner approves the pypi gate), and only when PyPI shows tesserae-ui 0.6.5 tag `config-v0.1.1`: its release build installs the wheel with its dependencies from PyPI.

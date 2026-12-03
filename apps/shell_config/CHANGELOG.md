@@ -2,6 +2,16 @@
 
 Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes of a release are its `## X.Y.Z` section here.
 
+## 0.1.1
+
+Fixes and changes from the first round of testing 0.1.0. It needs `tesserae-ui` 0.6.5 and `tesserae-shell` 0.3 (`>=0.3.0,<0.4`).
+
+- **Files and Structure: a click selects.** A single click on a folder or a block row selects it and leaves it open or closed as it was; a double click, or a click on its chevron, opens or closes it. Enter still selects and toggles.
+- **Slimmer dock gutters.** The gaps between the docks are 4 px with a thin handle that dims until the pointer is over it; the arrow keys, Home and End still resize a focused handle. The resize cursors point the way the handle moves.
+- **The Shells control is on the toolbar,** right of Apply as I edit after a separator, and only while the View tab shows.
+- **A Details pane under the Properties list** (about 150 px, resizable, remembered with the layout) says what the focused property is; the rows no longer shift when the focus moves.
+- **The Shortcut input** has the dark box of the other inputs and the Record button is the outlined button of the Button specification, at the height of the other controls (widen the Properties dock, or scroll sideways, to see the button beside the box).
+
 ## 0.1.0
 
 The first release of the Tesserae Shell configuration application: a graphical editor for the shell's `.tdl` files, built on Tesserae UI. Linux only for now (Windows and macOS are paused). It needs Python 3.14 and `tesserae-shell` 0.3 (installed with it from PyPI: `tesserae-shell>=0.3.0,<0.4`).

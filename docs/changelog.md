@@ -1,10 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.6.5
+
+Tesserae 0.6.5 is built on `tesserae-engine` **0.6.15** (it was 0.6.14: no API change, pixels identical, most of the GPU time 0.6.14 added to animated shader fills, shader effects and video frames given back, and the shader-fill and image path fixed). It is the toolkit side of the owner's feedback on the Configuration Application 0.1.0.
 
 ### Changed
 
-- **`tesserae-engine==0.6.15`** (was 0.6.14). The suite ran on 0.6.15. It gives back most of the GPU time 0.6.14 added to animated shader fills, shader effects and video frames, and fixes the shader-fill and image path; pixels are identical and nothing in an app changes.
+- **A tree press chooses; the chevron or a double press opens.** A press on a `Tree` row's label chooses it and nothing else, so a branch can be chosen and stay open or closed; a press on a branch's chevron opens or closes it (without choosing it); a double press on a branch's label opens or closes it; Enter still chooses and toggles. New `Selectable` (on the `Tree`, and `selectable` on a node): a row that is not selectable is not chosen by a press, and a press on its label opens or closes the branch, as on an accordion header. TEL gets `press_twice` and `chevron_hit`. **An app that relied on a press opening a branch now needs a double press or the chevron** (see the migration page).
+- **The dock's gutter is 4 px.** A zone handle and the gutter between split halves are a 4 px target (they were 24 px; the arrow keys, Home and End on the focused handle are unchanged, which is why the small target is acceptable); the grip is 2 px wide, the same length as before, and dims until the pointer is over the gutter, the handle has the focus or it is dragged.
+- **Resize cursors name the direction.** Dock handles and splitters ask for `ew_resize` and `ns_resize` instead of `col_resize` and `row_resize`: a cursor theme such as Oxygen draws `col-resize` the other way round.
+- **Key Chord Field follows its spec.** The record button is the outlined Button (the density's height, a pill corner, a `primary` label and icon, the padding of a button with a leading icon); the field and the button have the height of the density, the field is at least 150 px wide and fills what the button leaves, and the row wraps. New `Show_Label` (a form row's own label names the field) and `Variant: outlined | boxed` on `KeyChordField`; new `boxed` variant and `hidden` label placement on `TextField` (the dark box of a window's own inputs: `surface`, 8 px corners).
+- **`tesserae-engine==0.6.15`.**
+
+### Added
+
+- **`Dock.on_shown(fn)`** and **`DockHost.shown_panels()`**, **`DockHost.on_shown(fn)`**: called when the panel a zone or half shows changes (a tab pressed, `show`, a panel closed, moved or dropped).
+- **A `DockPanel` half with an empty `Title` has no tab strip.**
+
+### Configuration Application 0.1.1
+
+- Uses all of the above: a Shells control on the toolbar that shows with the View tab, a Details pane under the Properties list, a Shortcut input that matches the other inputs. See `apps/shell_config/CHANGELOG.md`.
 
 ## 0.6.4
 

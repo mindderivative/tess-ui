@@ -3,6 +3,10 @@
 What to change in an existing app when you upgrade. Each section is the release you are moving to; the
 [changelog](changelog.md) has everything else that changed.
 
+## To 0.6.5
+
+**A press on a tree row's label only chooses it.** It used to choose a branch and open or close it too. Now a press on the chevron, or a double press on the label, opens or closes a branch; Enter still does both. If your tree wants the old look (a label press that opens), give the `Tree` `Selectable: false` (or a node `selectable: false`): a press then opens or closes and chooses nothing. **The dock's resize handle is a 4 px gutter** and shows `ew_resize` and `ns_resize` cursors; code that sized things by the old 24 px handle (`dockhost.HANDLE_SPAN`) reads the new value. **The engine is 0.6.15.**
+
 ## To 0.6.4
 
 **`app_density()` is gone: a TEL expression reads the name `density`** (it holds the level in force at that node: `default`, `compact` or `dense`). A control built in Python that follows the density sets `DENSITY_AWARE` and is told the node's level. **Windows and macOS are paused:** nothing in an app changes, but CI, installers and releases no longer cover them. **The engine is 0.6.14:** `pip install -U tesserae-ui` takes it.
