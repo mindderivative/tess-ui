@@ -14,7 +14,7 @@ surface on the same monitor overlap, the later over the earlier. Opening another
 
 ### Real sizes
 
-With `tesserae-shell` 0.3.0 (the application's floor: preview model v2, `measure=`), the View asks the shell to lay every drawn surface out and draws each item at the place and width the shell gives it: a text in its colour, a module with the words the shell resolved (a sample such as the Clock's `12:34` is muted), a filled block as its box. The surface's name is under the picture's box. An older shell, or a surface the shell could not lay out (a `preview-measure-failed` warning in Problems), keeps the labelled chips of the declared sizes. The shell lays out in about 50 to 150 ms a surface, on the worker thread, once the edits rest. Pop-ups are not drawn yet.
+With `tesserae-shell` 0.3.3 (the application's floor: preview model v2, `measure=`), the View asks the shell to lay every drawn surface out and draws each item at the place and width the shell gives it: a text in its colour, a module with the words the shell resolved (a sample such as the Clock's `12:34` is muted), a filled block as its box. The surface's name is under the picture's box. An older shell, or a surface the shell could not lay out (a `preview-measure-failed` warning in Problems), keeps the labelled chips of the declared sizes. The shell lays out in about 50 to 150 ms a surface, on the worker thread, once the edits rest. Pop-ups are not drawn yet.
 
 ### The selected block and its Popup
 

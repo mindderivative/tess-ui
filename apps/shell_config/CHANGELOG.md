@@ -2,6 +2,10 @@
 
 Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes of a release are its `## X.Y.Z` section here.
 
+## Unreleased
+
+- Needs `tesserae-shell` 0.3.3 (schema 1.53): the module `Brightness_OSD`, the key `Tooltip_When_Cut` (State group) and `Class` on a module call appear in the module list and the Properties from the shell's own export.
+
 ## 0.1.1
 
 Fixes and changes from the first round of testing 0.1.0. It needs `tesserae-ui` 0.6.5 and `tesserae-shell` 0.3 (`>=0.3.0,<0.4`).
