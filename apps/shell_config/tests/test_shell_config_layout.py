@@ -47,28 +47,31 @@ def test_text_in_a_single_line_field_is_centred_vertically(w):
         assert node.get("vertical_align") in (None, "center")  # unset: the engine default is centred, and nothing here opts out with "start"
 
 
-def test_a_wrapped_doc_text_is_as_tall_as_its_lines_and_no_row_is_laid_over_it(tmp_path, schema):
-    """The owner's overlap: the doc paragraph under the focused row was laid out one line tall (the toolkit measured a `Width: 100%` text with nothing to wrap at) and painted
-    wrapped, so the rows below sat on top of it. Its height is its wrapped lines, and the next row starts below it."""
+def test_the_doc_of_the_focused_property_is_in_the_details_pane_and_no_row_moves_round_6(tmp_path, schema):
+    """The owner's request: the description of the focused input shows in a Details pane under the list, not under its label, so focusing an input shifts and redraws nothing (it used to push
+    every row below it down: round 2's overlap, round 6's shifting). The pane is below the list; the list scrolls by itself."""
     folder = tmp_path / "cfg"
     shutil.copytree(CONFIG, folder)
-    w = FormWindow(folder, tmp_path, schema, width=900, height=800)  # the owner's narrow window: the Form pane is about 210 px wide
+    w = FormWindow(folder, tmp_path, schema, width=900, height=800)
     w.open()
     w.select("Monitor  Primary")
     w.open_all_groups()
     view = w.built.view
     rows = [item for item in w.vm.form_items.get() if item["type"] == "row" and item.get("doc") and any(c.get("ui") == "field" for c in item["cells"])]
     longest = max(rows, key=lambda item: len(item["doc"]))
+    assert [n.get("text") for _, n in named(w, "details_text")] == ["Focus a property to see what it is."]
+    before = [n.get("layout_y") for _, n in named(w, "form_item")]
     key = longest["id"]
     field = next(i for i in view.handle.composition.walk() if f"form_item[{key}#" in i.id and i.id.endswith(".field_box.field") and f"cell[{key}|" in i.id)
     view.node(field.id).focus()
     w.settle(8)
-    (inst, doc), = [(i, n) for i, n in named(w, "doc_line") if f"form_item[{key}#" in i.id]
-    line = 16.0  # body_small: 12 px at 1.33
-    lines = doc.get("layout_height") / line
-    assert lines >= 2, f"the doc ({len(longest['doc'])} characters, {doc.get('layout_width')} px wide) is {lines} line(s) tall"
-    below = min(n.get("layout_y") for _, n in named(w, "form_item") if n.get("layout_y") > doc.get("layout_y"))
-    assert below >= doc.get("layout_y") + doc.get("layout_height") - 0.5, "the next row starts below the doc text"
+    (_, title), (_, text) = named(w, "details_title")[0], named(w, "details_text")[0]
+    assert title.get("text") == longest["label"] and longest["doc"] in text.get("text")
+    assert [n.get("layout_y") for _, n in named(w, "form_item")] == before, "focusing a property moves no row"
+    assert not named(w, "doc_line"), "no description is drawn under a row any more"
+    (_, pane), (_, scroll) = named(w, "details_pane")[0], named(w, "form_scroll")[0]
+    assert pane.get("layout_y") >= scroll.get("layout_y") + scroll.get("layout_height") - 0.5, "the Details pane is below the list"
+    assert 90 <= pane.get("layout_height") <= 200, "about 150 tall by default (less its tab)"
 
 
 def test_the_fields_of_the_properties_fill_the_dock_and_line_up_in_one_column(w):  # (a Monitor: its rows are short, so the widest row does not size the content)
@@ -76,7 +79,7 @@ def test_the_fields_of_the_properties_fill_the_dock_and_line_up_in_one_column(w)
     w.select("Monitor  Primary")
     w.open_all_groups()
     view = w.built.view
-    scroll = view._built.outer["root.dock.form_panel.form_pane.form_scroll"]
+    scroll = view._built.outer["root.dock.form_panel.props_half.form_pane.form_scroll"]
     boxes = [(n.get("layout_x"), n.get("layout_width")) for inst, n in named(w, "field_box")]
     assert boxes and len({round(x) for x, _ in boxes}) == 1, f"one column: {boxes}"
     assert min(width for _, width in boxes) >= scroll.get("layout_width") - 160 - 32 - 8 * 4 - 8, "wide enough to use the dock"

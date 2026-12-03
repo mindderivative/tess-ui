@@ -86,6 +86,8 @@ A right click in the Structure area opens the same menu. Every area, button, for
 
 ## The form
 
+The **Details** pane under the properties list (a split of the Properties dock: drag the 4 px gutter between them, about 150 px tall by default, its size is remembered with the layout) says what the property that has the focus is: its name, its description and the notes about it (set by a module, not built here, refused). The list scrolls by itself and focusing a property moves no row. Before any property has the focus it says so.
+
 Choosing a block (or a setting section, a module call, a theme token group) fills the Properties area with its keys, in the schema's groups. Each group is a header; the first group is open, and Enter on a header opens or closes it (the choice is remembered by group name from block to block). One key is one row: its name, the widget of its kind, then the shipped `TokenButton` (it shows the token the key holds with a swatch for a colour, and opens a searchable list of the theme tokens of the groups the key accepts, the schema's `preferred_tokens` first, each with its value; choosing one writes `$group.name`), a `{ }` button for a key that takes an expression (the widget is swapped for a field holding `<| ... |>`, written as it is) and a reset button (removes the property, so the shell's default applies; disabled while the key is absent). The schema's default is the placeholder; the doc is the row's tooltip and shows under the row that has the focus; a required key that is absent is marked.
 
 | Kind | Widget |

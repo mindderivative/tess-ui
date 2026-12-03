@@ -73,3 +73,26 @@ def test_the_arrangement_is_remembered_and_put_back_at_the_next_start(tmp_path, 
     again = second.built.view.dock_host("root.dock")
     assert again.size("right") == 400 and again.size("bottom") == 220
     assert again.dock.shown_title("left") == "Files", "a start always has the focus in the Files area, so its tab shows"
+
+
+def test_the_details_pane_is_a_split_of_the_properties_that_resizes_and_is_remembered_round_6(w):
+    host = dock(w)
+    key = "root.dock.form_panel.split.0"
+    from tess_ui.dockhost import HANDLE_SPAN
+
+    def slot(name):
+        node = host._slot(f"root.dock.form_panel.{name}")
+        return node.get("layout_y"), node.get("layout_height")
+
+    (props_y, props_h), (details_y, details_h) = slot("props_half"), slot("details_half")
+    assert details_y >= props_y + props_h - 0.5 and details_h == pytest.approx(150, abs=2), "Details sits below the properties, 150 tall by default"
+    assert w.built.view.node(key).get("layout_height") == HANDLE_SPAN, "between them is the gutter of every dock"
+    host._splits[key].set(300)
+    w.settle(6)
+    assert slot("props_half")[1] == 300.0 and host.layout()["splits"] == {"root.dock.form_panel.props_half": 300.0}
+    saved = host.layout()
+    host._splits[key].set(450)
+    w.settle(6)
+    host.restore(saved)
+    w.settle(6)
+    assert slot("props_half")[1] == 300.0, "the remembered layout puts the size back"

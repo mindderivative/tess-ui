@@ -27,6 +27,11 @@ _UP = {"arrowup", "up"}
 _DOWN = {"arrowdown", "down"}
 
 
+#: The Details pane before a property has the focus.
+DETAILS_TITLE = ""  # (the pane's own tab says Details; the line under it names the property)
+DETAILS_HINT = "Focus a property to see what it is."
+
+
 class FormController:
     """`viewmodel` is the window's ViewModel; its `session` has the schema (without one the form says so and stays empty)."""
 
@@ -37,6 +42,10 @@ class FormController:
         self.items = Signal([])
         self.notes = Signal([])
         self.title = Signal("")
+        self.details_title = Signal(DETAILS_TITLE)  # the Details pane under the Properties: what the focused property is
+        self.details_text = Signal(DETAILS_HINT)
+        self._details_key: str | None = None  # the row the pane describes
+        self._details_for: tuple[Any, ...] | None = None  # (file, selection) the form was last built for: a new one starts the pane over
         self.picker_open = Signal(False)
         self.picker_title = Signal("")
         self.picker_items = Signal([])
@@ -49,11 +58,23 @@ class FormController:
         self._busy = False
         self._hooks: dict[str, Any] = {}
         self._closing = Effect(self._chooser_closed)
-        for name, signal in {"form_items": self.items, "form_notes": self.notes, "form_title": self.title, "picker_open": self.picker_open, "picker_title": self.picker_title,
+        for name, signal in {"form_details_title": self.details_title, "form_details_text": self.details_text, "form_items": self.items, "form_notes": self.notes, "form_title": self.title, "picker_open": self.picker_open, "picker_title": self.picker_title,
                              "picker_items": self.picker_items, "picker_current": self.picker_current, "picker_chosen": self.picker_chosen, "picked_value": self.picked_value, "picker_anchor": self.picker_anchor}.items():
             setattr(viewmodel, name, signal)
-        for name in ("commit", "reset", "expression", "token", "pick_choice", "pick_unit", "pick_option", "browse", "colour", "key", "group", "block"):
+        for name in ("commit", "reset", "expression", "token", "pick_choice", "pick_unit", "pick_option", "browse", "colour", "key", "group", "block", "details"):
             setattr(viewmodel, ("form_" if name != "pick_option" else "") + name, getattr(self, name))
+
+    def details(self, key: str) -> None:
+        """The row `key` has the focus: the Details pane says what it is (its label, its description, and the notes about it: set by a module, not built, refused). The rows themselves do not change."""
+        item = next((i for i in self.items.get() if i.get("type") == "row" and i.get("key") == key), None)
+        if item is None:
+            return
+        self._details_key = key
+        lines = [str(item.get("doc") or "").strip()]
+        lines += [str(m) for m in item.get("markers") or []]
+        lines += [str(c["note"]) for c in item.get("cells") or [] if c.get("note")]
+        self.details_title.set(str(item.get("label") or DETAILS_TITLE))
+        self.details_text.set("\n".join(l for l in lines if l) or "This property has no description.")
 
     # -- publishing --------------------------------------------------------------------------------------------------------------
 
@@ -68,6 +89,13 @@ class FormController:
         self.form.schema = self.vm.session.schema or self.form.schema  # the schema with the user's own modules
         self.form.build(model, self.vm.session.folder)
         self._set_signals()
+        place = (model.relative, model.selection) if model is not None else None
+        if place != self._details_for:  # another block or file: nothing has the focus yet
+            self._details_for, self._details_key = place, None
+            self.details_title.set(DETAILS_TITLE)
+            self.details_text.set(DETAILS_HINT)
+        elif self._details_key is not None:  # the form was built again from an edit: the pane keeps describing the row that has the focus
+            self.details(self._details_key)
 
     def _set_signals(self) -> None:
         form = self.form

@@ -300,6 +300,16 @@ def test_a_zone_handle_is_a_4_px_gutter_that_spans_the_whole_zone_edge_with_the_
     assert node.get("layout_height") >= zone.get("layout_height") - 1.0
 
 
+def test_a_half_with_an_empty_title_has_no_tab_strip_round_6():
+    from tess_ui.docking import HALF
+
+    spec = copy.deepcopy(DOCK)
+    halves = spec["children"][0]["children"][2]["children"]
+    halves[0]["title"] = ""
+    _, view = _view(spec)
+    zones = view.dock_host("dock").dock._zones
+    assert zones[HALF + "left_half"].strip.get("visible") is False and zones[HALF + "left_half"].divider.get("visible") is False
+    assert zones[HALF + "right_half"].strip.get("visible") is not False, "a half with a title keeps its strip"
 def test_a_dock_says_when_the_panel_a_zone_shows_changes_round_6():
     app, view = _view()
     host = view.dock_host("dock")

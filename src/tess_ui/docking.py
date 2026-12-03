@@ -327,7 +327,8 @@ class Dock:
     def add_half(self, name: str, body: Any, title: Optional[str] = None) -> Any:
         """Makes `body`, a half of a split, a zone of the dock (key `HALF + name`): a column of a tab strip over `body`, put in
         `body`'s place in its parent with `body`'s size (`body` then fills the column). With a `title`, `body`'s content is the
-        half's first tab; without one the half has only what is docked in it (`add_panel(HALF + name, ...)`). Returns the column."""
+        half's first tab; without one the half has only what is docked in it (`add_panel(HALF + name, ...)`). An empty `title` is a half whose content is its own and that shows no tab strip
+        (a pane of a split, such as the part of the Properties above the Details pane, whose zone's tab already names it). Returns the column."""
         key = HALF + name
         if key in self._zones:
             raise ValueError(f"the dock already has a half named {name!r}")
@@ -351,6 +352,9 @@ class Dock:
             zone.active = entry
         self._rebuild(zone)
         self._paint_zone(zone)
+        if title == "":
+            strip.set(visible=False)
+            divider.set(visible=False)
         return node
 
     def remove_half(self, name: str) -> None:

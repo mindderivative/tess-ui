@@ -324,8 +324,13 @@ Container {
         DockPanel {
           Name: form_panel
           Title: Properties
-          Style { Zone: right, Width: 380 }
+          Style { Zone: right, Width: 380, Flex_Direction: vertical }
           Children {
+           DockPanel {
+            Name: props_half
+            Title: ""
+            Style { Min_Height: 0 }
+            Children {
             Container {
               Name: form_pane
               A11y {
@@ -363,7 +368,6 @@ Container {
                         For item In <| form_items |> Key <| item['key'] |> {
                           Container {
                             Name: form_item
-                            State { Active: false }
                             Style { Flex_Direction: vertical, Width: 100%, Gap: 2 }
                             Children {
                               If <| item['type'] == 'group' |> {
@@ -411,6 +415,7 @@ Container {
                                 Container {
                                   Name: row
                                   State { Add_N: 0 }
+                                  Handlers { On_Focus_Enter { Call { Action: "form_details", Args: [<| item['key'] |>] } } }
                                   Style { Flex_Direction: horizontal, Align_Content: left, Gap: 8, Width: 100% }
                                   Children {
                                     Container {
@@ -499,8 +504,6 @@ Container {
                                                   A11y { Label: <| item['label'] |>, Description: <| item['doc'] |> }
                                                   Handlers {
                                                     On_Change { Call { Action: "form_commit", Args: [<| cell['id'] |>, <| {'checked': on} |>] } }
-                                                    On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                    On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                   }
                                                 }
                                               }
@@ -514,8 +517,6 @@ Container {
                                                   Options: <| [{'value': c['value'], 'label': c['label'], 'hint': c['doc']} for c in cell['choices']] |>
                                                   On_Pick: "form_pick_choice(cell['id'], picked_value)"
                                                   Handlers {
-                                                    On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                    On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                   }
                                                 }
                                               }
@@ -529,8 +530,6 @@ Container {
                                                   Options: <| [{'value': c['value'], 'label': c['label'], 'hint': c['doc']} for c in cell['choices']] |>
                                                   On_Pick: "form_pick_choice(cell['id'], picked_value)"
                                                   Handlers {
-                                                    On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                    On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                   }
                                                 }
                                               }
@@ -561,9 +560,7 @@ Container {
                                                           }
                                                           On_Focus_Exit {
                                                             Call { Action: "form_commit", Args: [<| cell['id'] |>, <| {'text': draft, 'unit': unit} |>] }
-                                                            Set { Target: active, Value: <| False |> }
                                                           }
-                                                          On_Focus_Enter { Set { Target: active, Value: <| True |> } }
                                                           On_Key {
                                                             Set { Target: lastkey, Value: <| event.key |> }
                                                             Call {
@@ -592,8 +589,6 @@ Container {
                                                         Options: <| [{'value': u['value'], 'label': u['label']} for u in cell['units']] |>
                                                         On_Pick: "form_pick_unit(cell['id'], draft, picked_value)"
                                                         Handlers {
-                                                          On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                          On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                         }
                                                       }
                                                     }
@@ -605,8 +600,6 @@ Container {
                                                         Size: xs
                                                         Handlers {
                                                           On_Click { Call { Action: "form_browse", Args: [<| cell['id'] |>] } }
-                                                          On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                          On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                         }
                                                       }
                                                     }
@@ -643,9 +636,7 @@ Container {
                                                             Action: "form_commit"
                                                             Args: [<| cell['id'] |>, <| {'fields': [d0, d1, d2, d3], 'linked': linked} |>]
                                                           }
-                                                          Set { Target: active, Value: <| False |> }
                                                         }
-                                                        On_Focus_Enter { Set { Target: active, Value: <| True |> } }
                                                       }
                                                     }
                                                     If <| not linked |> {
@@ -674,9 +665,7 @@ Container {
                                                               Action: "form_commit"
                                                               Args: [<| cell['id'] |>, <| {'fields': [d0, d1, d2, d3], 'linked': linked} |>]
                                                             }
-                                                            Set { Target: active, Value: <| False |> }
                                                           }
-                                                          On_Focus_Enter { Set { Target: active, Value: <| True |> } }
                                                         }
                                                       }
                                                     }
@@ -706,9 +695,7 @@ Container {
                                                               Action: "form_commit"
                                                               Args: [<| cell['id'] |>, <| {'fields': [d0, d1, d2, d3], 'linked': linked} |>]
                                                             }
-                                                            Set { Target: active, Value: <| False |> }
                                                           }
-                                                          On_Focus_Enter { Set { Target: active, Value: <| True |> } }
                                                         }
                                                       }
                                                     }
@@ -738,9 +725,7 @@ Container {
                                                               Action: "form_commit"
                                                               Args: [<| cell['id'] |>, <| {'fields': [d0, d1, d2, d3], 'linked': linked} |>]
                                                             }
-                                                            Set { Target: active, Value: <| False |> }
                                                           }
-                                                          On_Focus_Enter { Set { Target: active, Value: <| True |> } }
                                                         }
                                                       }
                                                     }
@@ -776,8 +761,6 @@ Container {
                                                   A11y { Label: <| cell['label'] |>, Description: <| item['doc'] |> }
                                                   Handlers {
                                                     On_Click { Call { Action: "form_block", Args: [<| cell['id'] |>] } }
-                                                    On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                    On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                   }
                                                 }
                                               }
@@ -873,8 +856,6 @@ Container {
                                                   }
                                                   Handlers {
                                                     On_Click { Call { Action: "form_expression", Args: [<| cell['id'] |>] } }
-                                                    On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                    On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                   }
                                                 }
                                               }
@@ -886,8 +867,6 @@ Container {
                                                 Disabled: <| not cell['present'] |>
                                                 Handlers {
                                                   On_Click { Call { Action: "form_reset", Args: [<| cell['id'] |>] } }
-                                                  On_Focus_Enter { Set { Target: active, Value: <| True |> } }
-                                                  On_Focus_Exit { Set { Target: active, Value: <| False |> } }
                                                 }
                                               }
                                             }
@@ -907,14 +886,6 @@ Container {
                                   Style { Width: 100%, Foreground: error }
                                 }
                               }
-                              If <| item['type'] == 'row' and active and item['doc'] != '' |> {
-                                Text {
-                                  Name: doc_line
-                                  Text: <| item['doc'] |>
-                                  Typography_Role: body_small
-                                  Style { Width: 100%, Foreground: on_surface_variant }
-                                }
-                              }
                             }
                           }
                         }
@@ -924,6 +895,42 @@ Container {
                 }
               }
             }
+            }
+           }
+           DockPanel {
+            Name: details_half
+            Title: Details
+            Style { Height: 150 }
+            Children {
+             Container {
+              Name: details_pane
+              A11y { Role: group, Label: Details, Description: "What the focused property is: its description, and whether a module sets it." }
+              Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0, Gap: 4, Background: surface_container_low, Corner_Radius: 12, Padding: 8 }
+              Children {
+               Text {
+                Name: details_title
+                Text: <| form_details_title |>
+                Typography_Role: label_large
+                Max_Lines: 1
+                Overflow: ellipsis
+                Style { Width: 100%, Foreground: primary }
+               }
+               ScrollView {
+                Name: details_scroll
+                Style { Flex: expand_vertical, Width: 100%, Min_Height: 0 }
+                Children {
+                 Text {
+                  Name: details_text
+                  Text: <| form_details_text |>
+                  Typography_Role: body_medium
+                  Style { Width: 100%, Foreground: on_surface_variant }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
           }
         }
         DockPanel {
