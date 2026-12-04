@@ -4,6 +4,7 @@ Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes o
 
 ## Unreleased
 
+- Needs `tesserae-shell` 0.3.5 (schema 1.60): the modules `Notes`, `CPU`, `Memory`, `Disk`, `Monitor` and `Run_Button`, the Clock's `Calendar`, `Week_Start` (a dropdown) and `Show_Week_Numbers`, the `Terminal` block and the `Run` action's arguments appear in the form from the shell's own export.
 - Needs `tesserae-shell` 0.3.3 (schema 1.53): the module `Brightness_OSD`, the key `Tooltip_When_Cut` (State group) and `Class` on a module call appear in the module list and the Properties from the shell's own export.
 
 ## 0.1.1

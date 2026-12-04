@@ -1,6 +1,6 @@
 """Schema 1.56 (tess-shell main): the `Run` action (a list argument `Command`), the modules CPU, Memory, Disk and Monitor. The first tests add what the export adds to the recorded export and check the form: an
 action's arguments are rows of the event block, a module parameter with the name of a common key (`Label`) is one row, and `Monitor` is the module inside a block that takes calls and the shell's block
-elsewhere. The last test reads the REAL export and is skipped until the installed `tesserae-shell` exports 1.56, the way the 1.53 test was."""
+elsewhere. The last test reads the REAL export of the installed `tesserae-shell`."""
 
 import copy
 import json
@@ -88,11 +88,10 @@ def test_monitor_is_the_module_inside_a_block_that_takes_calls_and_the_shells_bl
 
 
 def real_export():
-    pytest.importorskip("tess_shell", reason="tesserae-shell is not installed in this job")
+    """The export of the installed `tesserae-shell` (0.3.5 is the application's floor: schema 1.60, which has all of this). Skipped only where the shell is not installed at all."""
+    pytest.importorskip("tess_shell", reason="tesserae-shell is not installed in this job (the shell-config job has it: the application depends on it)")
     out = subprocess.run([sys.executable, "-m", "tess_shell", "schema", "--json"], capture_output=True, text=True, timeout=60, check=True).stdout
-    major, minor = (int(p) for p in str(json.loads(out)["schema_version"]).split(".")[:2])
-    if (major, minor) < (1, 56):
-        pytest.skip(f"the installed tesserae-shell exports schema {major}.{minor}: 1.56 (Run, CPU, Memory, Disk, Monitor) needs a tesserae-shell that exports schema 1.56")
+    assert tuple(int(p) for p in str(json.loads(out)["schema_version"]).split(".")[:2]) >= (1, 56), "the application's floor is tesserae-shell 0.3.5 (schema 1.60)"
     return out
 
 
