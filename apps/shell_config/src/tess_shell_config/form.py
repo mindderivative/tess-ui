@@ -23,7 +23,7 @@ from tess_dl import Block, Document, For, If, Property, Slot, Value
 
 from tess_shell_config.model import DocumentModel, EditError, block_names
 from tess_shell_config.schema import BlockInfo, KeyInfo, ModuleInfo, ParamInfo, Schema, TokenInfo
-from tess_shell_config.tdl import IndexPath, child_named, properties_of
+from tess_shell_config.tdl import IndexPath, child_entries, child_named, properties_of
 from tess_shell_config.values import EXPRESSION_STUB, format_number, is_reference, key_problem, normal_colour, value_text
 from tess_shell_config.widgets import ADD_BLOCK, key_label, BlockWidget, Context, Incomplete, PathWidget, Refused, TdlWidget, Widget, WidgetRegistry, default_registry
 
@@ -33,6 +33,8 @@ NOT_BUILT = "Not built"
 NOT_IN_SCHEMA = "Not in the schema"
 PARAMS = "Parameters"
 COMMON = "Common to every module"
+EVENT = "Event"
+ACTION = "Action"
 
 
 @dataclass(frozen=True)
@@ -502,7 +504,12 @@ class Form:
                 return
         module = schema.modules.get(block.type)
         info = schema.block(block.type)
-        if module is not None and info is None:
+        event = schema.events.get(block.type)
+        if event is not None and info is None and module is None:  # `On_Click { Action: Run, Command: [...] }`: the action's own arguments, from the export
+            self._fill_keys(view, document, block, path, context, self._event_keys(document, block))
+            view.notes.append(event.doc)
+            return
+        if module is not None and (info is None or self._takes_module_calls(document, path)):  # `Monitor` is a shell block and, since schema 1.56, a module: it is the module inside a block that takes calls
             root_info = schema.block(module.root_block)
             self._fill_keys(view, document, block, path, context, self._module_keys(module), set(root_info.style) if root_info is not None else ())
             view.notes.append(module.doc)
@@ -582,11 +589,41 @@ class Form:
     def _has(block: Block, name: str) -> bool:
         return name in properties_of(block) or child_named(block, name) is not None
 
+    def _takes_module_calls(self, document: Document, path: IndexPath) -> bool:
+        """Whether the block at `path` stands where a module call does: the nearest block above it (not a `Children` holder, an `If` or a `For`) takes module calls (a Bar, a Panel, a layout block)."""
+        from tess_shell_config.blocks import HOLDER
+
+        parent = document.root
+        node: Any = document.root
+        for index in path[:-1]:
+            entries = child_entries(node)
+            if index >= len(entries):
+                return False
+            node = entries[index]
+            if isinstance(node, Block) and node.type != HOLDER:
+                parent = node
+        info = self.schema.block(parent.type) if isinstance(parent, Block) else None
+        return info is not None and info.module_calls
+
+    def _event_keys(self, document: Document, block: Block) -> list[KeyInfo]:
+        """The keys of an event block (`On_Click`): `Action`, one of the schema's actions, then the arguments of the action the block names (a list argument such as `Run`'s `Command` is a list editor)."""
+        names = tuple(action.name for action in self.schema.actions if action.built)
+        written = properties_of(block).get("Action")
+        word = value_text(document, written.value).strip() if written is not None and written.value is not None else ""
+        chosen = next((a for a in self.schema.actions if a.name == word), None)
+        keys = [KeyInfo("Action", "enum", chosen.doc if chosen is not None else "What the event does.", None, names, None, False, True, True, EVENT, (), ())]
+        if chosen is not None:
+            keys += [KeyInfo(arg.name, arg.kind, arg.doc, None, None, None, False, arg.required, True, ACTION, (), (), dict(arg.extra)) for arg in chosen.args]
+        return keys
+
     def _module_keys(self, module: ModuleInfo) -> list[KeyInfo]:
         keys = [key_of_param(p) for p in module.params.values()]
         root = self.schema.block(module.root_block)
         known = root.all_keys() if root is not None else {}
+        taken = {key.name for key in keys}
         for name in module.common_keys:
+            if name in taken:  # a parameter of the module with the name of a common key (the CPU, Memory and Disk modules have `Label`): it is one key, the parameter, not two rows with one id
+                continue
             found = known.get(name)
             keys.append(_regrouped(found, COMMON) if found is not None else KeyInfo(name, "", "", None, None, None, False, False, True, COMMON, (), ()))
         return keys

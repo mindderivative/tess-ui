@@ -302,6 +302,7 @@ class ActionArg:
     kind: str
     required: bool
     doc: str
+    extra: Mapping[str, Any] = field(default_factory=dict)  # what else the export says of the argument: a list's `item_kind`, `min_length`, `one_or_list`
 
 
 @dataclass(frozen=True)
@@ -314,7 +315,8 @@ class ActionInfo:
     @classmethod
     def read(cls, raw: Mapping[str, Any]) -> ActionInfo:
         raw = _mapping(raw, "action")
-        args = tuple(ActionArg(str(a.get("name", "")), str(a.get("kind", "string")), bool(a.get("required", False)), str(a.get("doc") or ""))
+        args = tuple(ActionArg(str(a.get("name", "")), str(a.get("kind", "string")), bool(a.get("required", False)), str(a.get("doc") or ""),
+                               {k: v for k, v in a.items() if k not in ("name", "kind", "required", "doc")})
                      for a in _tuple(raw.get("args")) if isinstance(a, Mapping))
         return cls(name=str(raw.get("name", "")), doc=str(raw.get("doc") or ""), args=args, built=bool(raw.get("built", True)))
 
