@@ -4113,3 +4113,6 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 ## 2026-12-04 The config app's shell floor is tesserae-shell 0.3.5
 - `tesserae-shell>=0.3.5,<0.4` (schema 1.60), README and the app changelog (Unreleased). The 1.56 real-export test no longer skips on an older shell (it asserts the export is at least 1.56) and the `shell-config` CI guard's allowance for that skip is gone; a new test builds the form from the real export for Run's Command, CPU, Memory, Disk, Monitor, Notes, Run_Button, Clock (Calendar, Week_Start dropdown) and Terminal: each is offered, nothing is "not in the schema", the enum params are dropdowns, Command is the list editor. Includes the #453 wording fix (no future minor version in text).
+
+## 2026-12-04 Configuration Application 0.1.2 prepared (no tag)
+- Patch release: config app 0.1.2 (pyproject, `__version__`, a `## 0.1.2` section made of the Unreleased lines of the schema follow-ups: new modules, Clock calendar, Terminal, action arguments, the Label crash). Floor `tesserae-shell>=0.3.5,<0.4` and `tesserae-ui>=0.6.5` unchanged. The toolkit has no change in `src/` since v0.6.5 (git diff v0.6.5..main -- src is empty), so there is no toolkit release. Tag `config-v0.1.2` waits for the owner's word.

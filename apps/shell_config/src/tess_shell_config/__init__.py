@@ -4,4 +4,4 @@ It edits the user's `.tdl` files in place and losslessly, builds its forms from 
 talks to the shell only through the `tesserae-shell` command and does not import `tess_shell`.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

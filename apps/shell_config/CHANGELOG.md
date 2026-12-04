@@ -2,10 +2,16 @@
 
 Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes of a release are its `## X.Y.Z` section here.
 
-## Unreleased
+## 0.1.2
 
-- Needs `tesserae-shell` 0.3.5 (schema 1.60): the modules `Notes`, `CPU`, `Memory`, `Disk`, `Monitor` and `Run_Button`, the Clock's `Calendar`, `Week_Start` (a dropdown) and `Show_Week_Numbers`, the `Terminal` block and the `Run` action's arguments appear in the form from the shell's own export.
-- Needs `tesserae-shell` 0.3.3 (schema 1.53): the module `Brightness_OSD`, the key `Tooltip_When_Cut` (State group) and `Class` on a module call appear in the module list and the Properties from the shell's own export.
+The Configuration Application follows the new modules of the shell. It needs `tesserae-shell` 0.3.5 (`>=0.3.5,<0.4`) and `tesserae-ui` 0.6.5; nothing else changed in the window.
+
+- **New modules in the module list and the Properties,** all read from the shell's own export: `Notes`, `CPU`, `Memory`, `Disk`, `Monitor`, `Run_Button` and `Brightness_OSD`, with their parameters as the right kind of row (numbers, switches, the icon picker, dropdowns such as `Display` and `Format`).
+- **The Clock's calendar:** `Calendar`, `Show_Week_Numbers` and `Week_Start` (a dropdown).
+- **The `Terminal` block** (Shell, Cols, Rows, Scrollback_Lines, Font_Family, Font_Size) is in the Add list and its Properties.
+- **Actions with arguments:** an event block such as `On_Click { Action: Run, ... }` has a row for the action and for its arguments; `Run`'s `Command` is a list editor.
+- **Common keys:** `Tooltip_When_Cut` (State group) and `Class` on a module call.
+- **Fixed:** a module with a parameter named like a common key (`Label` of CPU, Memory, Disk) made the Properties refuse to build; `Monitor` is the module inside a Bar or Panel and the shell's block elsewhere.
 
 ## 0.1.1
 
