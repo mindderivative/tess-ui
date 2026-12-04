@@ -1,6 +1,6 @@
-"""Schema 1.56 (tess-shell 0.4.0): the `Run` action (a list argument `Command`), the modules CPU, Memory, Disk and Monitor. The first tests add what the export adds to the recorded export and check the form: an
+"""Schema 1.56 (tess-shell main): the `Run` action (a list argument `Command`), the modules CPU, Memory, Disk and Monitor. The first tests add what the export adds to the recorded export and check the form: an
 action's arguments are rows of the event block, a module parameter with the name of a common key (`Label`) is one row, and `Monitor` is the module inside a block that takes calls and the shell's block
-elsewhere. The last test reads the REAL export and is skipped until the installed `tesserae-shell` exports 1.56 (0.4.0), the way the 1.53 test was."""
+elsewhere. The last test reads the REAL export and is skipped until the installed `tesserae-shell` exports 1.56, the way the 1.53 test was."""
 
 import copy
 import json
@@ -92,7 +92,7 @@ def real_export():
     out = subprocess.run([sys.executable, "-m", "tess_shell", "schema", "--json"], capture_output=True, text=True, timeout=60, check=True).stdout
     major, minor = (int(p) for p in str(json.loads(out)["schema_version"]).split(".")[:2])
     if (major, minor) < (1, 56):
-        pytest.skip(f"the installed tesserae-shell exports schema {major}.{minor}: 1.56 (Run, CPU, Memory, Disk, Monitor) needs tesserae-shell 0.4.0 or later")
+        pytest.skip(f"the installed tesserae-shell exports schema {major}.{minor}: 1.56 (Run, CPU, Memory, Disk, Monitor) needs a tesserae-shell that exports schema 1.56")
     return out
 
 
