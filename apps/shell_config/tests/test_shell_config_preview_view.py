@@ -726,3 +726,20 @@ def test_the_model_given_to_the_picture_is_not_changed_by_the_estimates_round_8(
     assert placed["surfaces"][0]["blocks"][0]["children"][1]["layout"]["width"] > 0 and bar["surfaces"][0]["blocks"][0]["children"][1]["layout"] is None
     unmeasured = measured_bar(measured=False)
     assert with_estimates(unmeasured) is unmeasured, "a surface that was not measured keeps its chips: nothing to estimate"
+
+def test_a_module_with_no_size_is_a_minimum_marker_and_is_outlined_when_selected_round_8():
+    """The shell gives a module that draws nothing where nothing runs (Workspaces, Tasks without a desktop) a zero-size layout: the picture draws a minimum marker (24 by 16) and the outline follows it."""
+    from tess_shell_config.viewfocus import Spotlight
+
+    bar = starter_bar()
+    for child in bar["surfaces"][0]["blocks"][0]["children"]:
+        if child.get("module") == "Workspaces":
+            child["layout"] = {"x": 200, "y": 18, "width": 0, "height": 0}
+    _, pane = drawn(bar, width=960, height=540)
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    scale = screen.get("layout_width") / 1920
+    word = box_at(pane, "Workspaces")
+    assert word.get("layout_x") - screen.get("layout_x") == pytest.approx((200 - 12) * scale, abs=4.0), "centered on its place, so it sits where a zero-size box would"
+    pane.set_focus(Spotlight("bar", "Top_Bar", (0, 1), "Workspaces", "", ()))
+    outlined = [n for n in pane.stage.children() if n.get("kind") == "box" and n.get("stroke_width") == 2.0]
+    assert outlined and outlined[-1].get("layout_width") >= 24.0 * scale and outlined[-1].get("layout_height") >= 16.0 * scale

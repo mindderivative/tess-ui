@@ -19,6 +19,8 @@ FALLBACK = {"color.surface": "#1a1626", "color.surface_raised": "#2a2438", "colo
             "color.primary": "#b392f0", "color.scrim": "#000000"}
 #: How much of the picture the dimming of an unavailable preview covers (the vault's Preview Pane: 38 percent).
 DIM = 0.38
+#: The smallest a module is drawn (surface px): a module that has no size where nothing runs is still a marker.
+MARKER = (24.0, 16.0)
 #: The smallest pane the picture is drawn in; a smaller one says so.
 MIN_WIDTH, MIN_HEIGHT = 160.0, 100.0
 
@@ -304,6 +306,9 @@ class PreviewPane:
             return
         bx, by = float(rect.get("x", 0)) + float(layout["x"]), float(rect.get("y", 0)) + float(layout["y"])
         bw, bh = float(layout["width"]), float(layout["height"])
+        if block.get("type") == "module" and (bw < MARKER[0] or bh < MARKER[1]):  # drawn as the minimum marker: the outline follows it
+            bx, by = bx - max(MARKER[0] - bw, 0.0) / 2, by - max(MARKER[1] - bh, 0.0) / 2
+            bw, bh = max(bw, MARKER[0]), max(bh, MARKER[1])
         self._box(self.stage, sx(bx) - 1.0, sy(by) - 1.0, bw * scale + 2.0, bh * scale + 2.0, None, 2.0, stroke_width=2.0, stroke_color=rgba(palette.color("color.primary"), dim))
         for popup in self._popups():
             size = popup.get("size") if isinstance(popup.get("size"), dict) else None
@@ -368,6 +373,9 @@ class PreviewPane:
             children = block.get("children", []) or []
             if isinstance(layout, dict) and kind in ("block", "module"):
                 x, y, w, h = (float(layout.get(k, 0.0)) * scale for k in ("x", "y", "width", "height"))
+                if kind == "module" and (w < MARKER[0] * scale or h < MARKER[1] * scale):  # a module that draws nothing here (Workspaces, Tasks: empty without a desktop) is a zero-size box: a minimum marker, so it is seen and can be outlined
+                    x, y = x - max(MARKER[0] * scale - w, 0.0) / 2, y - max(MARKER[1] * scale - h, 0.0) / 2
+                    w, h = max(w, MARKER[0] * scale), max(h, MARKER[1] * scale)
                 colors = block.get("colors") or {}
                 fill = colors.get("fill")
                 texts = [str(t) for t in (block.get("resolved") or {}).get("texts", [])] if kind == "module" else []
