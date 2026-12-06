@@ -45,4 +45,34 @@ def build_preview(folder: Path, overrides: dict[Path, str], shells: list[str] | 
             if not options:
                 raise
             options.popitem()
-    return model.to_dict()  # type: ignore[no-any-return]
+    data: dict[str, Any] = model.to_dict()
+    wanted = _outputs_for(data.get("monitors") or [], width, height, scale, VirtualOutput)
+    if wanted is not None:  # a Monitor names its screen (`Connector`, `Description`): the shell skipped it, as it matches no output called "Preview". Ask again with the screens the files name.
+        while True:
+            try:
+                return preview(Path(folder), overrides=overrides, outputs=wanted, **options).to_dict()  # type: ignore[no-any-return]
+            except TypeError:
+                if not options:
+                    raise
+                options.popitem()
+    return data
+
+
+def _outputs_for(monitors: list[dict[str, Any]], width: int, height: int, scale: float, make: Any) -> list[Any] | None:
+    """The virtual outputs the monitors of the model need, in the order of the monitors (the View draws the first), or `None` when every monitor found its output: a Monitor with a `Connector`
+    wants an output of that name, one with a `Description` an output with it, any other (an `Index`, the default) the plain "Preview" one."""
+    if not any(str(m.get("status", "")).startswith("skipped") and (m.get("connector") or m.get("description")) for m in monitors):
+        return None
+    outputs: list[Any] = []
+    names: set[str] = set()
+    for i, monitor in enumerate(monitors):
+        if monitor.get("connector"):
+            name, extra = str(monitor["connector"]), {}
+        elif monitor.get("description"):
+            name, extra = f"Output {i + 1}", {"description": str(monitor["description"])}
+        else:
+            name, extra = OUTPUT[0], {}
+        if name not in names:
+            names.add(name)
+            outputs.append(make(name, width, height, scale, **extra))
+    return outputs

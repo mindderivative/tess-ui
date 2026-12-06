@@ -4116,3 +4116,9 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 ## 2026-12-04 Configuration Application 0.1.2 prepared (no tag)
 - Patch release: config app 0.1.2 (pyproject, `__version__`, a `## 0.1.2` section made of the Unreleased lines of the schema follow-ups: new modules, Clock calendar, Terminal, action arguments, the Label crash). Floor `tesserae-shell>=0.3.5,<0.4` and `tesserae-ui>=0.6.5` unchanged. The toolkit has no change in `src/` since v0.6.5 (git diff v0.6.5..main -- src is empty), so there is no toolkit release. Tag `config-v0.1.2` waits for the owner's word.
+
+## 2026-12-05 The View draws a shell whose Monitor names its screen (starter kit H2)
+- Cause: the preview asked the shell for one virtual output called "Preview"; a `Monitor` with `Connector: HDMI-A-1` (the starter shell) matches no output, so the shell skipped it ("matches no output") and returned no surface and no finding: the View drew the desktop and nothing on it. Shipped so since the View (a shell with `Index: default`, as the seed, was never affected).
+- Fix: `build_preview` reads the model's monitors; when one was skipped for lack of an output it asks again with an output per monitor, named by its `Connector` (or with its `Description`), in the order of the monitors, "Preview" for the others. The View draws the first output, so a shell with monitors on several screens shows the first one (the same as before for Index monitors). The second call only happens when a monitor was skipped.
+- Tests: with the real shell a Connector monitor gets its surface and output (and `Index: default` still "Preview"); the choice of outputs by monitor, in order, and no second call when all matched. The first fails without the fix.
+- Seen on the starter and not mine: with measure the shell says "Top_Bar could not be laid out: SVG needs Source or Icon" (also the two OSD panels), so those surfaces fall back to the labelled chips; asked tess-shell.

@@ -638,3 +638,46 @@ def test_selecting_a_block_in_structure_points_the_picture_at_it_round_5(live):
     assert seen and seen[-1] is not None and (seen[-1].surface, seen[-1].popups) == ("Top_Bar", ("File_Menu",))
     w.select("Popup  File_Menu")
     assert seen[-1] is None, "a Popup is not a block of a surface: no focus"
+
+
+MONITOR_BY_CONNECTOR = """---
+TDL: 0.2
+Name: Main_Shell
+---
+Shell {
+    Monitor {
+        Name: Main
+        Connector: HDMI-A-1
+        Children { Bar { Name: Top_Bar, Edge: TOP, Width: EXPAND, Height: 32 } }
+    }
+}
+"""
+
+
+def test_a_monitor_that_names_its_screen_gets_a_picture_round_8(tmp_path):
+    """Starter kit H2: the View showed the desktop and no surface at all for a shell whose `Monitor` has `Connector: HDMI-A-1`. The preview's one virtual output was called "Preview", the shell
+    skipped the monitor ('matches no output') and the model had no surface and no finding. The output now takes the name the files give; a monitor chosen by `Index: default` still uses "Preview"."""
+    pytest.importorskip("tess_shell.preview", reason="tesserae-shell is not installed in this job")
+    from tess_shell_config.preview_source import build_preview
+
+    folder = tmp_path / "cfg"
+    (folder / "Shells").mkdir(parents=True)
+    (folder / "Shells" / "Main_Shell.tdl").write_text(MONITOR_BY_CONNECTOR)
+    (folder / "settings.tdl").write_text('---\nTDL: 0.2\nName: Settings\n---\nSettings { Main_Shell: "Main_Shell.tdl" }\n')
+    data = build_preview(folder, {})
+    assert [s["name"] for s in data["surfaces"]] == ["Top_Bar"] and data["surfaces"][0]["output"] == "HDMI-A-1"
+    assert data["outputs"][0]["name"] == "HDMI-A-1", "the picture draws the first output: the screen the monitor names"
+    (folder / "Shells" / "Main_Shell.tdl").write_text(MONITOR_BY_CONNECTOR.replace("Connector: HDMI-A-1", "Index: default"))
+    again = build_preview(folder, {})
+    assert [s["name"] for s in again["surfaces"]] == ["Top_Bar"] and again["outputs"][0]["name"] == "Preview"
+
+
+def test_the_outputs_the_monitors_need_are_in_their_order_and_only_asked_for_when_one_was_skipped_round_8():
+    from tess_shell_config.preview_source import _outputs_for
+
+    made = lambda name, w, h, s, **extra: (name, extra)
+    ok = {"status": "ok", "connector": None, "description": None}
+    assert _outputs_for([ok, ok], 1920, 1080, 1.0, made) is None, "every monitor found its output: no second call"
+    skipped = [{"status": "skipped: matches no output", "connector": "DP-1", "description": None}, {"status": "skipped: matches no output", "connector": None, "description": "Dell U2720Q"},
+               {"status": "ok", "connector": None, "description": None}, {"status": "skipped: matches no output", "connector": "DP-1", "description": None}]
+    assert _outputs_for(skipped, 1920, 1080, 1.0, made) == [("DP-1", {}), ("Output 2", {"description": "Dell U2720Q"}), ("Preview", {})]
