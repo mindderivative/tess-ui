@@ -1,5 +1,5 @@
 """The syntax colors of the text view: `tess_dl.tokenize` finds the pieces of a TDL text, and each kind has a code color (the Code Editor spec's roles,
-`tess_ui.tokens.SYNTAX_COLORS`). Without a `tess_dl` that can tokenize (before 0.2.1) the text stays one color."""
+`tess_ui.tokens.SYNTAX_COLORS`)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,10 @@ ROLES = {
     "slot_text": "syntax.expression", "error": "syntax.error",
 }
 
-AVAILABLE = hasattr(tess_dl, "tokenize")
-
 
 def spans(text: str) -> list[list]:
-    """`[start, end, role]` for each colored token of `text`, in characters (what a `TextInput`'s `Syntax_Spans` takes). Empty without `tokenize`."""
-    if not AVAILABLE or not text:
+    """`[start, end, role]` for each colored token of `text`, in characters (what a `TextInput`'s `Syntax_Spans` takes). Empty for an empty text."""
+    if not text:
         return []
     starts = [0]
     for line in text.split("\n"):

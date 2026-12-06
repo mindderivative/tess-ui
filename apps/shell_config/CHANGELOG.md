@@ -2,6 +2,10 @@
 
 Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes of a release are its `## X.Y.Z` section here.
 
+## Unreleased
+
+- **The Editor tab colors the TDL text** (block names, keys, keywords, strings, numbers, constants, comments, punctuation, slot expressions, errors); it needs `tesserae-dl>=0.2.1` (the floor was 0.2.0).
+
 ## 0.1.2
 
 The Configuration Application follows the new modules of the shell. It needs `tesserae-shell` 0.3.5 (`>=0.3.5,<0.4`) and `tesserae-ui` 0.6.5; nothing else changed in the window.
