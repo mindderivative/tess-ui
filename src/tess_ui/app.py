@@ -35,6 +35,7 @@ from tess_ui import focusring as _focusring, ripple as _ripple, tel
 from tess_ui.spec.window import window_of
 from tess_ui.window_view import Frame
 from tess_ui import tokens
+from tess_ui.typing_effects import BLINK_MS
 from tess_ui.reactive import Computed, Effect, Signal, batch
 from tess_ui.spec import load_stylesheet, load_theme
 from tess_ui.view import View as TesseraeView
@@ -194,8 +195,10 @@ def _set_up_window(window: Any) -> None:
     """What every window of the app is set to, once: the baseline look of its text (the engine's `set_defaults`): MD3's body medium, so a `text` or
     `text_input` the toolkit builds without a type role is in the type scale and not in the engine's own 16 px."""
     body = tokens.TYPE_SCALE["body_medium"]
-    window.set_defaults({kind: {"font_family": body.font_family, "font_weight": body.font_weight, "font_size": body.font_size}
-                         for kind in ("text", "text_input")})
+    look = {"font_family": body.font_family, "font_weight": body.font_weight, "font_size": body.font_size}
+    # a text input also shows the I-beam and its caret blinks while it has focus (the engine's is steady and the pointer an arrow; it keeps the caret steady under reduced motion)
+    window.set_defaults({"text": look, "text_input": {**look, "cursor": "text", "caret_blink": BLINK_MS}})
+    # a text input shows the I-beam and its caret blinks while it has focus (the engine's own is steady and the pointer an arrow); the engine keeps the caret steady under reduced motion
     # a press is a click until it has moved this far (the engine holds back the moves); a layer that flips or shifts keeps this far from the window's edges
     window.set(drag_start_px=tokens.DRAG_START_PX, layer_viewport_margin=tokens.LAYER_VIEWPORT_MARGIN, layer_flip_threshold=tokens.LAYER_FLIP_THRESHOLD)
 

@@ -72,3 +72,16 @@ def test_a_text_the_app_sets_still_reaches_the_input_and_puts_the_caret_at_the_e
     vm.text.set("another text")
     view.window.advance(16)
     assert field.get("text") == "another text"
+
+
+def test_a_text_input_shows_the_i_beam_and_blinks_its_caret_round_8():
+    """The owner's report: the pointer over a text input stayed an arrow and the caret never blinked. Every window's text input has both from the app's defaults."""
+    from tess_ui.app import App
+    from tess_ui.typing_effects import BLINK_MS
+
+    app = App(width=200, height=100)
+    window = app.window if hasattr(app, "window") else None
+    assert window is not None
+    node = window.create("text_input", text="abc")
+    assert node.get("cursor") == "text" and node.get("caret_blink") == BLINK_MS
+    assert window.create("text", text="abc").get("cursor") is None
