@@ -224,6 +224,30 @@ def color_scheme(seed: RGBA, dark: bool = False, contrast: float = 0.0) -> dict[
     return roles
 
 
+#: The code colors, Tesserae's extension of the MD3 roles (the Code Editor spec): each role's (dark, light, high contrast) color. A color in a style or a
+#: `syntax_spans` list says one as `syntax.block`; `syntax_color` picks the variant of the appearance in use.
+SYNTAX_COLORS: dict[str, tuple[str, str, str]] = {
+    "syntax.block": ("#7FB6E8", "#1F5F99", "#8CC4F2"),
+    "syntax.key": ("#E4A0B8", "#A3365F", "#FFB3D0"),
+    "syntax.string": ("#8CCB9A", "#2E6B34", "#8CCB9A"),
+    "syntax.number": ("#E6BB6A", "#8A5A00", "#FFD27F"),
+    "syntax.constant": ("#C3A6F0", "#6A3FB0", "#D9C2FF"),
+    "syntax.comment": ("#8E9EB0", "#56646F", "#C0C8D0"),
+    "syntax.punctuation": ("#B4C0CD", "#3E4C59", "#FFFFFF"),
+    "syntax.error": ("#F2958C", "#B3261E", "#F2958C"),
+    "syntax.keyword": ("#F0A27A", "#A0480F", "#FFB38A"),
+    "syntax.expression": ("#7FD0D0", "#0B6E6E", "#8FE3E3"),
+}
+
+
+def syntax_color(role: str, dark: bool, high_contrast: bool = False) -> RGBA:
+    """The color of a `syntax.*` role for the appearance in use (high contrast is its own variant). Raises `ValueError` for another name."""
+    if role not in SYNTAX_COLORS:
+        raise ValueError(f"{role!r} is not a code color; they are {', '.join(SYNTAX_COLORS)}")
+    dark_hex, light_hex, contrast_hex = SYNTAX_COLORS[role]
+    return parse_color(contrast_hex if high_contrast else dark_hex if dark else light_hex)
+
+
 _ALPHA = re.compile(r"^(?P<base>.+?)\s*@\s*(?P<pct>\d+(?:\.\d+)?)\s*%$")
 
 

@@ -1,0 +1,32 @@
+"""The syntax colors of the text view: `tess_dl.tokenize` finds the pieces of a TDL text, and each kind has a code color (the Code Editor spec's roles,
+`tess_ui.tokens.SYNTAX_COLORS`). Without a `tess_dl` that can tokenize (before 0.2.1) the text stays one color."""
+
+from __future__ import annotations
+
+import tess_dl
+
+#: A token kind -> its role; a kind not here (an identifier, a word of text, a function name) keeps the text color.
+ROLES = {
+    "block_name": "syntax.block", "key": "syntax.key", "keyword": "syntax.keyword", "string": "syntax.string", "number": "syntax.number",
+    "constant": "syntax.constant", "comment": "syntax.comment", "punctuation": "syntax.punctuation", "slot_delimiter": "syntax.punctuation",
+    "slot_text": "syntax.expression", "error": "syntax.error",
+}
+
+AVAILABLE = hasattr(tess_dl, "tokenize")
+
+
+def spans(text: str) -> list[list]:
+    """`[start, end, role]` for each colored token of `text`, in characters (what a `TextInput`'s `Syntax_Spans` takes). Empty without `tokenize`."""
+    if not AVAILABLE or not text:
+        return []
+    starts = [0]
+    for line in text.split("\n"):
+        starts.append(starts[-1] + len(line) + 1)
+    found = []
+    for token in tess_dl.tokenize(text):
+        role = ROLES.get(str(getattr(token.kind, "value", token.kind)))
+        if role is None or not 1 <= token.line <= len(starts) - 1:
+            continue
+        base = starts[token.line - 1]
+        found.append([base + token.start_col - 1, base + token.end_col - 1, role])
+    return found

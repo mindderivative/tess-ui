@@ -72,6 +72,7 @@ declare("TextInput", {
                       doc="`glide` draws the caret itself and eases it to each new place; it blinks, solid while typing. The engine's caret is hidden meanwhile."),
     "glide_duration": P("float", minimum=0, doc="How long the caret takes to reach its new place, in milliseconds: 120 when left out; 0 makes it jump."),
     "caret_blink": P("float", minimum=0, doc="The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid."),
+    "syntax_spans": P("list", doc="Colors for parts of the text, for a code view: a list of `[start, end, color]`, `start` and `end` counted in characters (`end` not included) and `color` a theme role, a color (`primary@50%` works) or a code color (`syntax.block`, `syntax.key`, `syntax.keyword`, `syntax.string`, `syntax.number`, `syntax.constant`, `syntax.expression`, `syntax.comment`, `syntax.punctuation`, `syntax.error`; light, dark and high contrast variants). Drawn by the engine under the caret and the selection; later spans win where they overlap. The text is not changed. Set again whenever the text changes: the ranges do not move with it."),
     "typography_role": P("str"), "font_family": P("str"), "font_size": P("float"), "font_weight": P("any"), "disabled": P("bool"),
 }, extras=("foreground",), doc="A bare text input (the part of a TextField that takes the typing).")
 declare("Image", {
