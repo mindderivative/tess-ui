@@ -390,3 +390,18 @@ def test_a_popover_re_coloured_keeps_its_wrapped_text():
     assert p.node.get("fill") == dark.role("surface_container")
     assert p.widget.part("text").get("fill") == dark.role("on_surface_variant")
     assert p.widget.part("text").get("height") == height
+
+
+@pytest.mark.parametrize("text", ["", "   ", "\t\n", "\u00a0 \u2003"])
+def test_a_python_tooltip_with_no_text_never_opens_AC_TIP_24(text):
+    """Owner rule: an empty or whitespace-only tooltip is not rendered: attaching it does nothing (no listeners, no label on the anchor), and opening it by hand does not show it."""
+    window, anchor = _window()
+    t = Tooltip(window, text)
+    undo = t.attach(anchor)
+    assert not anchor.get("label")
+    window.simulate("pointer_move", x=50, y=20)
+    _frames(window, 800)
+    assert not t.is_open
+    t.open(anchor)
+    assert not t.is_open
+    undo()

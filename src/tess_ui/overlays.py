@@ -358,6 +358,8 @@ class Tooltip(Overlay):
     def attach(self, anchor: Any) -> Callable[[], None]:
         """Shows it for `anchor` on hover and keyboard focus. Returns the
         function that detaches it."""
+        if not str(self.text or "").strip():  # an empty or whitespace-only text is no tooltip: nothing is attached, nothing shows
+            return lambda: None
         if not anchor.get("label"):
             a11y.describe(anchor, label=self.text)
         listen = self.widget.view._listen
@@ -369,6 +371,11 @@ class Tooltip(Overlay):
             listen(anchor, "pointer_down", lambda e: self._hide()),
         ]
         return lambda: [u() for u in undo]
+
+    def open(self, anchor: Any = None, placement: str = "below") -> None:
+        """As `Overlay.open`, except that a tooltip whose text is empty or only whitespace never opens."""
+        if str(self.text or "").strip():
+            super().open(anchor, placement)
 
     def _hide(self) -> None:
         self._timer.cancel()

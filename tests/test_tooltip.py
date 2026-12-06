@@ -627,3 +627,47 @@ def test_the_tip_layer_has_the_role_tooltip_and_stays_hidden_from_assistive_tech
     run(view, 600)
     layer = next(iter(view._tips.values()))[0]
     assert layer.get("role") == "tooltip" and layer.get("a11y_hidden") is True
+
+
+BLANKS = [("empty", 'Tooltip: ""'), ("spaces", 'Tooltip: "   "'), ("tabs and newlines", 'Tooltip: "\\t\\n \\n\\t"'), ("non-breaking spaces", 'Tooltip: "\\u00a0\\u00a0 \\u2003"')]
+
+
+@pytest.mark.parametrize("name, tdl", BLANKS, ids=[b[0] for b in BLANKS])
+def test_a_tooltip_with_no_text_is_never_shown_AC_TIP_24(tmp_path, monkeypatch, name, tdl):
+    """AC-TIP-24 (the vault: tess-ux #83), owner rule: a tooltip whose text is empty or only whitespace is not rendered: no hover wait, no layer, no accessible description. Hover, keyboard focus and a long press all do nothing."""
+    seen = []
+    monkeypatch.setattr(a11y, "apply_extras", lambda node, props: seen.append(props))
+    view, _ = opened(tmp_path, tdl)
+    hover(view)
+    assert not any(name.startswith("tip:") for name in view.timers._timers), "no timer waits to show it"
+    run(view, 1000)
+    assert not view._tips, "no card after the delay"
+    view.node("root.b").focus()
+    view.window.simulate("key_down", key="tab")
+    run(view, 100)
+    view._show_tip(next(i for i in view.handle.composition.walk() if i.name == "b"), "pointer", "long_press")
+    assert not view._tips
+    assert not [p for p in seen if p.get("description", "").strip() == "" and "description" in p], "no empty description reaches the node"
+
+
+def test_a_real_text_with_spaces_around_it_still_shows_AC_TIP_24(tmp_path):
+    """AC-TIP-24: a real text (the vault's 'Save') still shows."""
+    view, _ = opened(tmp_path, 'Tooltip: "  Delete \\n"')
+    hover(view)
+    run(view, 700)
+    assert [t.strip() for t in texts(view)] == ["Delete"]
+
+
+def test_a_text_that_becomes_blank_is_not_shown_and_one_that_stops_being_blank_is_AC_TIP_24(tmp_path):
+    view, vm = opened(tmp_path, "Tooltip: <| hint |>")
+    vm.hint.set("   ")
+    view.window.advance(16)
+    hover(view)
+    run(view, 700)
+    assert not view._tips
+    view.window.simulate("pointer_move", x=250, y=190)
+    run(view, 50)
+    vm.hint.set("Go")
+    hover(view)
+    run(view, 700)
+    assert texts(view) == ["Go"]

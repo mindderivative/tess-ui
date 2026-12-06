@@ -774,6 +774,11 @@ class ComposedView(View):
         held = inst.tooltip.get(name, default)
         return held.get() if hasattr(held, "get") else held
 
+    def _tip_shown_text(self, inst: Instance) -> str:
+        """The text the tooltip would show, trimmed: `""` when it is empty or only whitespace (spaces, tabs, newlines, non-breaking spaces). Such a tooltip is not a tooltip: no hover timer, no layer, no description."""
+        text = self._tip_value(inst, "text")
+        return "" if text is None else str(text).strip()
+
     def _wire_tooltips(self) -> None:
         """A node's `tooltip:` shows in a layer next to it when the pointer rests on it for `delay` (500 ms) or at once when keyboard focus lands on
         it, and goes when the pointer leaves, it is pressed, focus leaves, or Escape is pressed. The text also goes to the node as its accessibility
@@ -789,10 +794,12 @@ class ComposedView(View):
                 continue
             live.add(inst.id)
             node = self._built.outer[inst.id]
-            if "description" not in inst.a11y and self._tip_value(inst, "text"):
-                a11y_module.apply_extras(node, {"description": str(self._tip_value(inst, "text"))})
+            if "description" not in inst.a11y and self._tip_shown_text(inst):
+                a11y_module.apply_extras(node, {"description": self._tip_shown_text(inst)})
 
             def start(event: Any = None, inst: Instance = inst) -> None:
+                if not self._tip_shown_text(inst):  # blank: nothing to wait for (the text may be an expression that is blank now and not later: it is asked again at the next hover)
+                    return
                 if inst.id in self._tips:  # back on the trigger while it is open (or closing after the grace): it stays
                     self.timers.cancel(f"tipclose:{inst.id}")
                     return
@@ -800,7 +807,7 @@ class ComposedView(View):
                                   name=f"tip:{inst.id}")
 
             def now(event: Any = None, inst: Instance = inst) -> None:
-                if getattr(event, "focus_visible", True):  # a mouse click that focuses it is not a reason to show it
+                if getattr(event, "focus_visible", True) and self._tip_shown_text(inst):  # a mouse click that focuses it is not a reason to show it
                     self._show_tip(inst, "keyboard", "focus")
 
             def held(event: Any = None, inst: Instance = inst) -> None:
@@ -868,8 +875,7 @@ class ComposedView(View):
                 listener(done)
 
     def _show_tip(self, inst: Instance, reason: str = "api", detail: str = "") -> None:
-        text = self._tip_value(inst, "text")
-        if inst.id in self._tips or not text or not str(text).strip() or inst.id not in self._built.outer:
+        if inst.id in self._tips or not self._tip_shown_text(inst) or inst.id not in self._built.outer:
             return
         self._tip_gate(True, inst.id, reason, detail, lambda: self._open_tip(inst))
 

@@ -2019,6 +2019,7 @@ MD3's plain tooltip (from its fragment): 24 px of `inverse_surface` with `body_s
 Also has everything `Overlay` has.
 
 - `attach(anchor: Any) -> Callable[[], None]`: Shows it for `anchor` on hover and keyboard focus.
+- `open(anchor: Any = None, placement: str = 'below') -> None`: As `Overlay.open`, except that a tooltip whose text is empty or only whitespace never opens.
 
 ### `dismiss_surface`
 
