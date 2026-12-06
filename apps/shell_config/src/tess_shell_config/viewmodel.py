@@ -34,6 +34,10 @@ GROUP = "g:"
 MANY_FILES = 12
 
 
+#: How long the text rests before it is colored and its blocks are found again, in milliseconds.
+TOKEN_REST_MS = 80
+
+
 class ShellConfigViewModel(ViewModel):
     """Serves the `main` view. `session` is the configuration folder's session; nothing here runs a command or touches a file except through it."""
 
@@ -50,8 +54,10 @@ class ShellConfigViewModel(ViewModel):
         self.focus_sink: Callable[[Spotlight | None], None] | None = None  # set by `build`: told which block the picture is to point at (the selected one), or none
         self.structure_expanded = Signal([])
         self.text = Signal("")
-        self.syntax_spans = Computed(lambda: syntax_spans(self.text.get()))  # the colors of the text view
-        self.fold_ranges = Computed(lambda: fold_ranges(self.text.get()))  # the blocks of the text view that can fold
+        self.syntax_spans = Signal([])  # the colors of the text view and the blocks that can fold: found from the text once it has rested (`_tokens_of`)
+        self.fold_ranges = Signal([])
+        self._putting = False  # the text is being set by the program (a file opened, an undo), not typed
+        self._rest = 0  # how many times the text has changed while it was typed: only the last of a run of keys is looked at
         self.has_file = Signal(False)
         self.has_tree = Signal(False)
         self.read_only = Signal(False)
@@ -71,7 +77,7 @@ class ShellConfigViewModel(ViewModel):
         self.file_actions = FileActions(self)  # the Files area's actions (`file_*`, `can_file_*`, the name prompt)
         self.services = Services(self)  # check and the problems list, status, reload, Apply as I edit, the file watch (`problems`, `check_run`, `shell_state`, `disk_*`, ...)
         self.commands = Commands(self)  # the one table the menu bar, the toolbar and the keyboard map read (`menu_bar`, `tool_items`, `run_command`)
-        self._effects = [Effect(self._file_picked), Effect(self._structure_picked)]
+        self._effects = [Effect(self._file_picked), Effect(self._structure_picked), Effect(self._tokens_of)]  # the last reads the form's timer: after the form
         self.refresh_files()
 
     # -- the Files area ----------------------------------------------------------------------------------------------------------
@@ -121,7 +127,7 @@ class ShellConfigViewModel(ViewModel):
     def _close_view_now(self) -> None:
         self.has_file.set(False)
         self.has_tree.set(False)
-        self.text.set("")
+        self._put_text("")
         self.read_only.set(False)
         self.error_rows.set([])
         self.structure_nodes.set([])
@@ -175,6 +181,31 @@ class ShellConfigViewModel(ViewModel):
 
     # -- the Text area -----------------------------------------------------------------------------------------------------------
 
+    def _tokens_of(self) -> None:
+        """The colors and the foldable blocks follow the text. A text the program sets is looked at at once; a text being typed is looked at 80 ms after the last key
+        (each key restarts the wait), so a key costs the edit and not the tokenizer."""
+        text = self.text.get()
+        timer = self.form.timer
+        if self._putting or timer is None:
+            self._rest += 1
+            self._set_tokens(text)
+            return
+        self._rest += 1
+        mark = self._rest
+        timer(TOKEN_REST_MS, lambda: self._rest == mark and self._set_tokens(self.text.get()))
+
+    def _set_tokens(self, text: str) -> None:
+        with_spans = syntax_spans(text)
+        batch(lambda: (self.syntax_spans.set(with_spans), self.fold_ranges.set(fold_ranges(text))))
+
+    def _put_text(self, text: str) -> None:
+        """Sets the text view's text from the program."""
+        self._putting = True
+        try:
+            self.text.set(text)
+        finally:
+            self._putting = False
+
     def text_edited(self) -> None:
         """The text view changed the text (the handler of the editor's edits): the model reparses, and the structure follows when it parses."""
         model = self.session.model
@@ -184,7 +215,7 @@ class ShellConfigViewModel(ViewModel):
             model.set_text(self.text.get())
         except EditError as error:
             self._say(str(error), error=True)
-            self.text.set(model.display_text)
+            self._put_text(model.display_text)
             return
         self._show(model, new_file=False)
         self.services.edited(typing=True)
@@ -254,7 +285,7 @@ class ShellConfigViewModel(ViewModel):
 
     def _show_now(self, model: DocumentModel, *, new_file: bool, set_text: bool | None, refresh_form: bool) -> None:
         if new_file or set_text:
-            self.text.set(model.display_text)
+            self._put_text(model.display_text)
         if model.relative.startswith("Modules/"):  # a module's params are what the Add menu and the forms of its calls say
             self.session.update_modules()
         self.has_file.set(True)

@@ -29,6 +29,10 @@ class CodeGutter:
         self.window, self.outer, self.node, self.numbers, self.band, self.folding = window, outer, node, numbers, band, folding
         self._scheme, self._listen, self._on_folds, self._write_text = scheme, listen, on_folds, write_text
         self.fold_bytes: list[tuple[int, int]] = []  # what the engine hides now, as byte ranges
+        self._drawn: Any = None  # what the numbers were last drawn from (`refresh`), and where the caret was then
+        self._caret: Any = None
+        self._current = -1
+        self._line_label: dict[int, Any] = {}
         self._swallow: Optional[str] = None  # the character a fold chord is about to type, to be taken out of the text
         self._arrow_lines: dict[int, int] = {}  # an arrow's number -> the first line of the block it folds
         self._labels: list[Any] = []
@@ -63,14 +67,9 @@ class CodeGutter:
         self.refresh()
 
     def _current_line(self) -> int:
-        """The line the caret is on: the one whose rows hold the caret's top edge."""
-        _x, y, _w, h = self.node.caret_rect()
-        middle = y + h / 2
-        for line in range(self.node.get("line_count")):
-            rect = self.node.line_rect(line)
-            if rect is not None and rect[0] <= middle < rect[0] + rect[1]:
-                return line
-        return -1
+        """The line the caret is on: the lines before it are the newlines before its byte offset (no scan of the lines: this runs on every key)."""
+        data = (self.node.get("text") or "").encode()
+        return data.count(b"\n", 0, min(int(self.node.get("selection")[1]), len(data)))
 
     def _label(self, index: int) -> Any:
         while len(self._labels) <= index:
@@ -175,12 +174,21 @@ class CodeGutter:
         start_of = self._arrow_lines
         return self._listen(arrow, "click", lambda _e: self.toggle(start_of.get(index, 0)))
 
-    def refresh(self) -> None:
-        """Puts the numbers where the lines are now, and the band's color where the theme has it."""
+    def refresh(self, force: bool = False) -> None:
+        """Puts the numbers where the lines are now, and the band's color where the theme has it. It does nothing when what it draws from (the text, the caret, how
+        far the text is scrolled, the folds and the colors) is what it drew from last time: a key sends a change and a caret move, and each would draw the same."""
         try:
-            self.node.get("line_count")
+            base = (self.node.get("text"), tuple(self.node.get("text_scroll")), self.node.get("layout_width"), self.node.get("layout_height"), self.node.get("wrap"),
+                    tuple(self._scheme().get(name) for name in ("on_surface", "on_surface_variant")), tuple(self.folded), len(self.ranges))
+            caret = (tuple(self.node.get("selection")), self.node.get("focused"))
         except ValueError:  # the node is gone
             return
+        if base == self._drawn and not force:
+            if caret != self._caret:  # only the caret moved (a key, a selection being dragged): the numbers stay, one of them is brighter
+                self._caret = caret
+                self._recolor()
+            return
+        self._drawn, self._caret = base, caret
         if self.band:
             self.node.set(current_line_fill=self._band_color())
         if self.box is None:
@@ -195,12 +203,14 @@ class CodeGutter:
             self.box.set(width=width)
         top = float(self.node.get("layout_y")) - float(self.box.get("layout_y"))
         current = self._current_line() if self.node.get("focused") else -1
+        self._current, self._line_label = current, {}
         used = 0
         for line in range(int(self.node.get("first_visible_line")), min(count, int(self.node.get("last_visible_line")) + 1)):
             rect = self.node.line_rect(line)
             if rect is None:
                 continue
             label = self._label(used)
+            self._line_label[line] = label
             label.set(text=str(line + 1), x=0.0, y=top + rect[0], width=width - PAD - (ARROW if self.folding else 0.0), visible=True,
                       fill=self._color(CURRENT_NUMBER_COLOR if line == current else NUMBER_COLOR))
             used += 1
@@ -209,6 +219,17 @@ class CodeGutter:
         self._shown = used
         if self.folding:
             self._draw_arrows(top, first=int(self.node.get("first_visible_line")), last=min(count, int(self.node.get("last_visible_line")) + 1), width=width)
+
+    def _recolor(self) -> None:
+        """The number of the line the caret is on is the bright one: the one that was and the one that is now are set again, and nothing else."""
+        current = self._current_line() if self.node.get("focused") else -1
+        if current == self._current:
+            return
+        for line, color in ((self._current, NUMBER_COLOR), (current, CURRENT_NUMBER_COLOR)):
+            label = self._line_label.get(line)
+            if label is not None:
+                label.set(fill=self._color(color))
+        self._current = current
 
     def _draw_arrows(self, top: float, first: int, last: int, width: float) -> None:
         text_lines = (self.node.get("text") or "").split("\n")

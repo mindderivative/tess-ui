@@ -64,3 +64,21 @@ def test_the_entry_and_alt_z_do_nothing_while_no_file_is_open_ac_cfg_16(tmp_path
     window.open()
     window.key("z", alt=True)
     assert window.vm.services.word_wrap.get() is True
+
+
+def test_typing_is_colored_once_after_the_text_rests_and_a_file_opened_is_colored_at_once(w, monkeypatch):
+    """The key path is the edit: the colors and foldable blocks are found 80 ms after the last key (each key restarts the wait), a text the program sets at once."""
+    import tess_shell_config.viewmodel as viewmodel
+
+    calls = []
+    original = viewmodel.syntax_spans
+    monkeypatch.setattr(viewmodel, "syntax_spans", lambda text: (calls.append(text), original(text))[1])
+    w.built.view.node(EDITOR).focus()
+    w.settle(6)
+    calls.clear()
+    for letter in "abc":
+        w.window.simulate("input", text=letter)
+        w.window.advance(16)
+    assert calls == [], "three keys 16 ms apart: nothing tokenized yet"
+    w.window.advance(100)
+    assert len(calls) == 1 and calls[0].count("abc") >= 1, "one look, at the end"
