@@ -21782,6 +21782,30 @@
             ],
             "description": "With `multiline`: a subtle band behind the whole line the caret is on, while the input has the focus."
           },
+          "folding": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `line_numbers`: an arrow in the gutter on the first line of each block in `fold_ranges` folds it to `{ ...` and unfolds it; Ctrl+Shift+[ folds the block the caret is in and Ctrl+Shift+] unfolds it. What is folded is view state: the text is not changed."
+          },
+          "fold_ranges": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The blocks that can fold, each `[first line, last line]` counted from 1; the lines between them are what folds. Set again whenever the text changes: the ranges do not move with it."
+          },
           "syntax_spans": {
             "anyOf": [
               {
@@ -21881,6 +21905,8 @@
             "caret_blink",
             "line_numbers",
             "highlight_current_line",
+            "folding",
+            "fold_ranges",
             "syntax_spans",
             "typography_role",
             "font_family",

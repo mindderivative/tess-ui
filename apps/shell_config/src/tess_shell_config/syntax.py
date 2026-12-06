@@ -28,3 +28,8 @@ def spans(text: str) -> list[list]:
         base = starts[token.line - 1]
         found.append([base + token.start_col - 1, base + token.end_col - 1, role])
     return found
+
+
+def fold_ranges(text: str) -> list[list[int]]:
+    """`[first line, last line]` (counted from 1) of every braced body that spans lines: what the Editor can fold."""
+    return [[start, end] for start, end in tess_dl.fold_ranges(text)] if text else []

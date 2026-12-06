@@ -20,7 +20,7 @@ from tess_shell_config.formcontrol import FormController
 from tess_shell_config.model import DocumentModel, EditError
 from tess_shell_config.services import Services
 from tess_shell_config.session import ConfigSession
-from tess_shell_config.syntax import spans as syntax_spans
+from tess_shell_config.syntax import fold_ranges, spans as syntax_spans
 from tess_shell_config.structure import ancestors, label_of, nodes_for, path_of, value_of
 from tess_shell_config.tdl import Node
 from tess_shell_config.viewfocus import Spotlight, focus_of
@@ -51,6 +51,7 @@ class ShellConfigViewModel(ViewModel):
         self.structure_expanded = Signal([])
         self.text = Signal("")
         self.syntax_spans = Computed(lambda: syntax_spans(self.text.get()))  # the colors of the text view
+        self.fold_ranges = Computed(lambda: fold_ranges(self.text.get()))  # the blocks of the text view that can fold
         self.has_file = Signal(False)
         self.has_tree = Signal(False)
         self.read_only = Signal(False)

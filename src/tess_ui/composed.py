@@ -1605,19 +1605,21 @@ class ComposedView(View):
         node change."""
         if inst.widget != "TextInput":
             return
-        numbers, band = bool(inst.value("line_numbers")), bool(inst.value("highlight_current_line"))
+        numbers, band, folding = bool(inst.value("line_numbers")), bool(inst.value("highlight_current_line")), bool(inst.value("folding"))
         held = self._gutters.get(inst.id)
         if not numbers and not band:
             return
         self._gutters_wired.add(inst.id)
-        if held is not None and held[0] == (numbers, band) and held[1] == node:
+        if held is not None and held[0] == (numbers, band, folding) and held[1] == node:
+            held[2].set_folds(inst.value("fold_ranges") or [])
             held[2].refresh()
             return
         if held is not None:
             held[2].detach()
-        gutter = CodeGutter(self.window, self._built.outer[inst.id], node, numbers=numbers, band=band,
+        gutter = CodeGutter(self.window, self._built.outer[inst.id], node, numbers=numbers, band=band, folding=folding,
                             scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen)
-        self._gutters[inst.id] = ((numbers, band), node, gutter)
+        gutter.set_folds(inst.value("fold_ranges") or [])
+        self._gutters[inst.id] = ((numbers, band, folding), node, gutter)
 
     def _prune_gutters(self) -> None:
         for inst_id in [i for i in self._gutters if i not in self._gutters_wired]:

@@ -963,6 +963,8 @@ Container {
                   Syntax_Spans: <| syntax_spans |>
                   Line_Numbers: true
                   Highlight_Current_Line: true
+                  Folding: true
+                  Fold_Ranges: <| fold_ranges |>
                   Read_Only: <| read_only or not has_file |>
                   Typography_Role: body_medium
                   Handlers {

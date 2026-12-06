@@ -4127,6 +4127,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - Tests: with the real shell a Connector monitor gets its surface and output (and `Index: default` still "Preview"); the choice of outputs by monitor, in order, and no second call when all matched. The first fails without the fix.
 - Seen on the starter and not mine: with measure the shell says "Top_Bar could not be laid out: SVG needs Source or Icon" (also the two OSD panels), so those surfaces fall back to the labelled chips; asked tess-shell.
 
+## 2026-12-07 Folding in the Editor (Folding, Fold_Ranges)
+
+- A multi-line `TextInput` with `Line_Numbers` takes `Folding: true` and `Fold_Ranges` (`[first line, last line]` from 1). `CodeGutter` draws an arrow in the gutter on the first line of each block (a path node, a button named like "Fold Monitor, 2 lines" with `expanded` set, not a Tab stop) and keeps what is folded as view state (never written to the text). A fold hands the engine's `folded_ranges` the bytes from the end of the block's first line to the end of the line before its last, so the line ends in the marker ` ...` and the closing line stays; a block inside a folded one is left out (already hidden); the engine snaps the caret out of a fold. Ctrl+Shift+[ folds the innermost block the caret is in, Ctrl+Shift+] unfolds it. The app gives the ranges again after every edit (the engine does not move them); a fold whose block is gone is dropped. Config app: `syntax.fold_ranges` (`tess_dl.fold_ranges`) feeds `ViewModel.fold_ranges`. Tests: `tests/test_code_gutter.py`, `test_shell_config_syntax.py`. Not yet: the error underline, indent guides, bracket colors; folded lines keep no memory across an edit above them (the fold is by first line number).
+
 ## 2026-12-07 The engine pin is tesserae-engine==0.6.17
 
 - Bumped from 0.6.15 in pyproject, README, DEVELOPING, PLAN, the CI font checkout (both jobs) and release.yml, with a changelog Unreleased line. 0.6.17 adds the code-editor hooks of the text input (`style_spans`, `current_line_fill`, `line_fills`, `fold_marker`, `line_rect`, `text_scroll`, line metrics). No toolkit or config version change.

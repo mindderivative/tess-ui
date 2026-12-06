@@ -9,9 +9,12 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from tess_ui import tokens
+from tess_ui.icons import icon_path, icon_view_box
 
 DIGITS = 3  # the gutter is as wide as three digits at least (the Code Editor spec)
 PAD = 8.0
+ARROW = 16.0  # the column of fold arrows, right of the numbers
+FOLD_MARKER = " ..."
 BAND_COLOR = "on_surface@8%"
 NUMBER_COLOR = "on_surface_variant"
 CURRENT_NUMBER_COLOR = "on_surface"
@@ -21,18 +24,24 @@ class CodeGutter:
     """The line numbers and the current-line band of one text input `node` that sits in `outer` (the box that holds it). `scheme` gives the colors
     (asked each time, so a theme change is followed); `listen` is the shared `Listeners.listen`. `detach()` takes it all away."""
 
-    def __init__(self, window: Any, outer: Any, node: Any, *, numbers: bool, band: bool, scheme: Callable[[], dict[str, Any]],
+    def __init__(self, window: Any, outer: Any, node: Any, *, numbers: bool, band: bool, folding: bool = False, scheme: Callable[[], dict[str, Any]],
                  listen: Callable[[Any, str, Callable[[Any], None]], Callable[[], None]]) -> None:
-        self.window, self.outer, self.node, self.numbers, self.band = window, outer, node, numbers, band
-        self._scheme = scheme
+        self.window, self.outer, self.node, self.numbers, self.band, self.folding = window, outer, node, numbers, band, folding
+        self._scheme, self._listen = scheme, listen
+        self._arrow_lines: dict[int, int] = {}  # an arrow's number -> the first line of the block it folds
         self._labels: list[Any] = []
         self._shown = 0  # how many of `_labels` are in use
         self._width = 0.0
         self._undos: list[Callable[[], None]] = []
         self.box: Optional[Any] = None
+        self.ranges: list[tuple[int, int]] = []  # the blocks that can fold, as (first line, last line), counted from 1
+        self.folded: set[int] = set()  # the first lines of the blocks that are folded: view state, never written to the text
+        self._arrows: list[Any] = []
         if numbers:
             self.box = window.create("box", flex_shrink=0.0, align_self="stretch", clip_children=True, width=0.0, hit_testable=False, a11y_hidden=True)
             outer.insert_child(0, self.box)
+        if folding:
+            self._undos.append(listen(node, "key_down", self._key))
         for event in ("change", "caret_move", "text_scroll", "focus", "unfocus"):
             self._undos.append(listen(node, event, self._changed))
         if band:
@@ -69,6 +78,77 @@ class CodeGutter:
             self._labels.append(label)
         return self._labels[index]
 
+    # -- folding ----------------------------------------------------------------------------------------------------------------
+
+    def set_folds(self, ranges: list[Any]) -> None:
+        """The blocks that can fold now (the app gives them again after every edit; the engine does not move them). A block that is folded and no longer starts a
+        range is unfolded."""
+        found = sorted({(int(r[0]), int(r[1])) for r in ranges or [] if int(r[1]) > int(r[0])})
+        if found == self.ranges:
+            return
+        self.ranges = found
+        self.folded &= {start for start, _ in found}
+        self._apply_folds()
+        self.refresh()
+
+    def _apply_folds(self) -> None:
+        """Hands the engine the byte ranges of the folded blocks: from the end of the block's first line to the end of the line before its last, so the closing line stays
+        and the first line ends in the marker."""
+        text = self.node.get("text") or ""
+        lines = text.split("\n")
+        ends, at = [], 0
+        for line in lines:
+            at += len(line.encode())
+            ends.append(at)  # the byte offset of the end of each line
+            at += 1
+        spans = []
+        for start, last in self.ranges:
+            if start in self.folded and last <= len(lines):
+                spans.append((ends[start - 1], ends[last - 2]))
+        spans = [span for i, span in enumerate(spans) if not any(o[0] <= span[0] and span[1] <= o[1] and o != span for o in spans)]  # a block inside a folded one is already hidden
+        self.node.set(folded_ranges=spans, fold_marker=FOLD_MARKER if spans else None)
+
+    def toggle(self, start: int) -> None:
+        if start in self.folded:
+            self.folded.discard(start)
+        elif any(first == start for first, _ in self.ranges):
+            self.folded.add(start)
+        self._apply_folds()
+        self.refresh()
+
+    def _line_of_caret(self) -> int:
+        return self._current_line() + 1
+
+    def _key(self, event: Any) -> None:
+        """Ctrl+Shift+[ folds the innermost block the caret is in, Ctrl+Shift+] unfolds the block the caret is in or on."""
+        if not (event.ctrl and event.shift):
+            return
+        line = self._line_of_caret()
+        inside = sorted((r for r in self.ranges if r[0] <= line <= r[1]), key=lambda r: r[1] - r[0])
+        if event.key in ("[", "{", "bracket_left"):
+            for start, _ in inside:
+                if start not in self.folded:
+                    self.toggle(start)
+                    return
+        elif event.key in ("]", "}", "bracket_right"):
+            for start, _ in inside:
+                if start in self.folded:
+                    self.toggle(start)
+                    return
+
+    def _arrow(self, index: int) -> Any:
+        while len(self._arrows) <= index:
+            arrow = self.window.create("path", position="absolute", x=0.0, y=0.0, width=ARROW, height=ARROW, view_box=icon_view_box("chevron_right"),
+                                       data=icon_path("chevron_right"), cursor="pointer", role="button", focusable=False, visible=False)
+            self.box.add_child(arrow)  # type: ignore[union-attr]
+            self._undos.append(self._on_arrow(arrow, index))
+            self._arrows.append(arrow)
+        return self._arrows[index]
+
+    def _on_arrow(self, arrow: Any, index: int) -> Callable[[], None]:
+        start_of = self._arrow_lines
+        return self._listen(arrow, "click", lambda _e: self.toggle(start_of.get(index, 0)))
+
     def refresh(self) -> None:
         """Puts the numbers where the lines are now, and the band's color where the theme has it."""
         try:
@@ -83,7 +163,7 @@ class CodeGutter:
         digits = max(DIGITS, len(str(count)))
         width, _ = self.window.measure_text("0" * digits, font_family=self.node.get("font_family"), font_size=self.node.get("font_size"),
                                             font_weight=self.node.get("font_weight"))
-        width = float(int(width) + 1) + 2 * PAD
+        width = float(int(width) + 1) + 2 * PAD + (ARROW if self.folding else 0.0)
         if width != self._width:
             self._width = width
             self.box.set(width=width)
@@ -95,12 +175,33 @@ class CodeGutter:
             if rect is None:
                 continue
             label = self._label(used)
-            label.set(text=str(line + 1), x=0.0, y=top + rect[0], width=width - PAD, visible=True,
+            label.set(text=str(line + 1), x=0.0, y=top + rect[0], width=width - PAD - (ARROW if self.folding else 0.0), visible=True,
                       fill=self._color(CURRENT_NUMBER_COLOR if line == current else NUMBER_COLOR))
             used += 1
         for label in self._labels[used:self._shown]:
             label.set(visible=False)
         self._shown = used
+        if self.folding:
+            self._draw_arrows(top, first=int(self.node.get("first_visible_line")), last=min(count, int(self.node.get("last_visible_line")) + 1), width=width)
+
+    def _draw_arrows(self, top: float, first: int, last: int, width: float) -> None:
+        text_lines = (self.node.get("text") or "").split("\n")
+        used = 0
+        for start, end in self.ranges:
+            if not first <= start - 1 < last:
+                continue
+            rect = self.node.line_rect(start - 1)
+            if rect is None:
+                continue
+            arrow = self._arrow(used)
+            self._arrow_lines[used] = start
+            closed = start in self.folded
+            name = (text_lines[start - 1].split("{")[0].strip().split(" ")[0] or "block") if start - 1 < len(text_lines) else "block"
+            arrow.set(x=width - ARROW, y=top + rect[0] + max(0.0, (rect[1] - ARROW) / 2), visible=True, fill=self._color(NUMBER_COLOR),
+                      data=icon_path("chevron_right" if closed else "expand_more"), label=f"{'Unfold' if closed else 'Fold'} {name}, {end - start} lines", expanded=not closed)
+            used += 1
+        for arrow in self._arrows[used:]:
+            arrow.set(visible=False)
 
     def detach(self) -> None:
         for undo in self._undos:

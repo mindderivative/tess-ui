@@ -76,3 +76,62 @@ def test_the_gutter_grows_with_the_lines_and_follows_an_edit():
 def test_the_band_is_the_engines_current_line_fill():
     view, vm, field = rig()
     assert field.get("current_line_fill") is not None
+
+
+FOLD_VIEW = VIEW.replace("      Highlight_Current_Line: true\n", "      Highlight_Current_Line: true\n      Folding: true\n      Fold_Ranges: <| ranges |>\n")
+
+
+class FoldVM(DemoVM):
+    views = "demo"
+
+    def __init__(self):
+        super().__init__()
+        self.text = Signal("Shell {\n  Monitor {\n    A: 1\n  }\n}\nLast")
+        self.ranges = Signal([[1, 5], [2, 4]])
+
+
+def fold_rig():
+    bindings = Bindings()
+    bindings.bind(FoldVM)
+    view = open_composed(parse_view(FOLD_VIEW, "Demo_View.tdl"), bindings, None, theme_seed=(103, 80, 164, 255))
+    view.window.advance(16)
+    return view, view.handle.viewmodel, view.node("root.f")
+
+
+def arrows(view):
+    gutter = view._built.outer["root.f"].children()[0]
+    return [c for c in gutter.children() if c.get("kind") == "path" and c.get("visible")]
+
+
+def test_a_block_that_can_fold_has_an_arrow_and_a_press_folds_it_to_the_marker_without_changing_the_text():
+    view, vm, field = fold_rig()
+    found = arrows(view)
+    assert len(found) == 2 and all(a.get("expanded") is True for a in found)
+    assert found[0].get("label").startswith("Fold Shell") and found[1].get("label").startswith("Fold Monitor")
+    text = field.get("text")
+    view.window.simulate("click", x=found[0].get("layout_x") + 3, y=found[0].get("layout_y") + 3)
+    view.window.advance(16)
+    assert field.get("text") == text == vm.text.get(), "folding is view state: the text is the same"
+    assert field.get("folded_ranges") == [(7, 32)] and field.get("fold_marker") == " ..."
+    assert arrows(view)[0].get("expanded") is False and arrows(view)[0].get("label").startswith("Unfold Shell")
+
+
+def test_ctrl_shift_brackets_fold_and_unfold_the_block_the_caret_is_in():
+    view, vm, field = fold_rig()
+    field.focus()
+    view.window.simulate("key_down", key="home", ctrl=True)  # the caret to the first line, which only the outer block holds
+    view.window.advance(16)
+    view.window.simulate("key_down", key="[", ctrl=True, shift=True)
+    assert field.get("folded_ranges") == [(7, 32)]
+    view.window.simulate("key_down", key="]", ctrl=True, shift=True)
+    assert field.get("folded_ranges") == []
+
+
+def test_a_fold_whose_block_is_gone_after_an_edit_is_unfolded():
+    view, vm, field = fold_rig()
+    gutter = next(g for _, _, g in view._gutters.values())
+    gutter.toggle(1)
+    assert field.get("folded_ranges") == [(7, 32)]
+    vm.ranges.set([[2, 4]])
+    view.window.advance(16)
+    assert field.get("folded_ranges") == []

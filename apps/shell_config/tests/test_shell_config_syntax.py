@@ -20,3 +20,8 @@ def test_each_token_has_its_code_color_and_the_offsets_count_characters():
 def test_a_text_with_an_error_colors_it_and_never_raises():
     assert any(role == "syntax.error" for _, role in colored('Shell { Name: "open\n'))
     assert syntax.spans("") == []
+
+
+def test_every_body_that_spans_lines_can_fold():
+    assert syntax.fold_ranges("Shell {\n  Monitor {\n    A: 1\n  }\n}\n") == [[1, 5], [2, 4]]
+    assert syntax.fold_ranges("Shell { }\n") == [] and syntax.fold_ranges("") == []
