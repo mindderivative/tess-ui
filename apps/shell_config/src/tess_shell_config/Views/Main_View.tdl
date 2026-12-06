@@ -961,6 +961,8 @@ Container {
                   Text: <| text |>
                   Multiline: true
                   Syntax_Spans: <| syntax_spans |>
+                  Line_Numbers: true
+                  Highlight_Current_Line: true
                   Read_Only: <| read_only or not has_file |>
                   Typography_Role: body_medium
                   Handlers {
