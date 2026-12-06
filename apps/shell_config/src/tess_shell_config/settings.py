@@ -24,13 +24,15 @@ class Settings:
 
     def __init__(self, folder: str | Path) -> None:
         self.path = Path(folder) / FILE_NAME
-        self.values: dict[str, Any] = {"apply_as_i_edit": False, "theme": "system", "dock_layout": None}
+        self.values: dict[str, Any] = {"apply_as_i_edit": False, "theme": "system", "dock_layout": None, "word_wrap": False}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
         if isinstance(data, dict) and isinstance(data.get("apply_as_i_edit"), bool):
             self.values["apply_as_i_edit"] = data["apply_as_i_edit"]
+        if isinstance(data, dict) and isinstance(data.get("word_wrap"), bool):
+            self.values["word_wrap"] = data["word_wrap"]
         if isinstance(data, dict) and data.get("theme") in THEMES:
             self.values["theme"] = data["theme"]
         if isinstance(data, dict) and isinstance(data.get("dock_layout"), dict):
@@ -39,6 +41,16 @@ class Settings:
     @property
     def apply_as_i_edit(self) -> bool:
         return bool(self.values["apply_as_i_edit"])
+
+    @property
+    def word_wrap(self) -> bool:
+        """Whether the Editor wraps long lines (off until the person turns it on)."""
+        return bool(self.values["word_wrap"])
+
+    def set_word_wrap(self, on: bool) -> None:
+        """Remember the choice. Raises `SaveError` when the state folder cannot be written."""
+        self.values["word_wrap"] = bool(on)
+        self._write()
 
     @property
     def theme(self) -> str:

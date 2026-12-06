@@ -444,6 +444,7 @@ class ComposedView(View):
             self._enforce_input(inst, node)
             self._wire_typing(inst, node)
             self._wire_syntax(inst, node)
+            self._wire_wrap(inst, node)
             self._wire_gutter(inst, node)
             # the bound Signal is written before a handler runs, so a handler reads what the user just did
             for prop, (name, scope) in inst.models.items():
@@ -1631,6 +1632,14 @@ class ComposedView(View):
                                 reduced=reduced, listen=self._listen, options=options)
         self._typing[inst.id] = (key, node, effects)
 
+    def _wire_wrap(self, inst: Instance, node: Any) -> None:
+        """A multi-line `TextInput`'s `wrap`: `word` or `none`, the engine's own."""
+        if inst.widget != "TextInput" or not inst.value("multiline"):
+            return
+        wanted = inst.value("wrap") or "none"
+        if node.get("wrap") != wanted:
+            node.set(wrap=wanted)
+
     def _wire_gutter(self, inst: Instance, node: Any) -> None:
         """A `TextInput`'s `line_numbers` and `highlight_current_line` (`CodeGutter`): kept between wiring runs, made again only when the settings or the
         node change."""
@@ -1649,7 +1658,8 @@ class ComposedView(View):
             held[2].detach()
         gutter = CodeGutter(self.window, self._built.outer[inst.id], node, numbers=numbers, band=band, folding=folding,
                             scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen,
-                            on_folds=lambda: self._wire_syntax(inst, node))  # the colors are given again whenever what is hidden changes
+                            on_folds=lambda: self._wire_syntax(inst, node),
+                            write_text=(lambda text: inst.models["text"][1].assign(inst.models["text"][0], text)) if "text" in inst.models else None)  # the colors are given again whenever what is hidden changes
         gutter.set_folds(inst.value("fold_ranges") or [])
         self._gutters[inst.id] = ((numbers, band, folding), node, gutter)
 

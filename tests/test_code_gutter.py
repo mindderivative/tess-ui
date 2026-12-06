@@ -185,3 +185,47 @@ def test_no_empty_or_overlapping_run_and_none_inside_or_across_a_fold_ever_reach
     view.window.advance(16)
     assert field.get("folded_ranges") == [] and len(field.get("syntax_spans")) >= 4, "unfolded, the colors are back"
     assert_runs_are_sound(field)
+
+
+def test_the_brace_a_fold_chord_types_is_taken_out_of_the_text_again():
+    """Owner run 2: Ctrl+Shift+[ folded and also typed a `{` (a key event cannot be cancelled in the engine): the text was changed and went out of syntax."""
+    view, vm, field = fold_rig()
+    field.focus()
+    view.window.simulate("key_down", key="home", ctrl=True)
+    view.window.advance(16)
+    before = field.get("text")
+    view.window.simulate("key_down", key="{", ctrl=True, shift=True)
+    view.window.simulate("input", text="{")
+    view.window.advance(16)
+    assert field.get("text") == before == vm.text.get() and field.get("folded_ranges") == [(7, 32)]
+    view.window.simulate("key_down", key="}", ctrl=True, shift=True)
+    view.window.simulate("input", text="}")
+    view.window.advance(16)
+    assert field.get("text") == before and field.get("folded_ranges") == []
+    view.window.simulate("key_down", key="a")  # an ordinary key after the chord is typed as always
+    view.window.simulate("input", text="x")
+    view.window.advance(16)
+    assert "x" in field.get("text")
+
+
+WRAP_VIEW = VIEW.replace("      Line_Numbers: true\n", "      Wrap: word\n      Line_Numbers: true\n")
+
+
+def test_wrap_word_wraps_a_long_line_and_the_line_has_one_number():
+    class LongVM(DemoVM):
+        views = "demo"
+
+        def __init__(self):
+            super().__init__()
+            self.text = Signal("short\n" + "word " * 60 + "\nlast")
+
+    bindings = Bindings()
+    bindings.bind(LongVM)
+    view = open_composed(parse_view(WRAP_VIEW, "Demo_View.tdl"), bindings, None, theme_seed=(103, 80, 164, 255))
+    view.window.advance(16)
+    field = view.node("root.f")
+    assert field.get("wrap") == "word"
+    rows = field.line_rect(1)[1]
+    assert rows > 2 * field.line_rect(0)[1], "the long line takes several rows"
+    gutter, shown = numbers(view)
+    assert [t for _, t in shown][:2] == ["1", "2"], "it has one number, the next line the next number (line 3 is below the view)"

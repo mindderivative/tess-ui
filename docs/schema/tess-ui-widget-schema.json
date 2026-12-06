@@ -21758,6 +21758,21 @@
             ],
             "description": "The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid."
           },
+          "wrap": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "word"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `multiline`: `word` wraps a long line at the width of the input (no horizontal scroll bar); `none` keeps each line whole and scrolls sideways."
+          },
           "line_numbers": {
             "anyOf": [
               {
@@ -21903,6 +21918,7 @@
             "caret_effect",
             "glide_duration",
             "caret_blink",
+            "wrap",
             "line_numbers",
             "highlight_current_line",
             "folding",

@@ -107,6 +107,7 @@ A bare text input (the part of a TextField that takes the typing).
 | `Caret_Effect` | `none` or `glide` | `none` | `glide` draws the caret itself and eases it to each new place; it blinks, solid while typing. The engine's caret is hidden meanwhile. |
 | `Glide_Duration` | `float`, 0 or more |  | How long the caret takes to reach its new place, in milliseconds: 120 when left out; 0 makes it jump. |
 | `Caret_Blink` | `float`, 0 or more |  | The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid. |
+| `Wrap` | `none` or `word` | `none` | With `Multiline`: `word` wraps a long line at the width of the input (no horizontal scroll bar); `none` keeps each line whole and scrolls sideways. |
 | `Line_Numbers` | `bool` |  | With `Multiline`: a gutter on the left with the number of each line (a wrapped line has one number, on its first row), at least three digits wide. |
 | `Highlight_Current_Line` | `bool` |  | With `Multiline`: a subtle band behind the whole line the caret is on, while the input has the focus. |
 | `Folding` | `bool` |  | With `Line_Numbers`: an arrow in the gutter on the first line of each block in `Fold_Ranges` folds it to `{ ...` and unfolds it; Ctrl+Shift+[ folds the block the caret is in and Ctrl+Shift+] unfolds it. What is folded is view state: the text is not changed. |

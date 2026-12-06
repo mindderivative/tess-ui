@@ -24,11 +24,12 @@ class CodeGutter:
     """The line numbers and the current-line band of one text input `node` that sits in `outer` (the box that holds it). `scheme` gives the colors
     (asked each time, so a theme change is followed); `listen` is the shared `Listeners.listen`. `detach()` takes it all away."""
 
-    def __init__(self, window: Any, outer: Any, node: Any, *, numbers: bool, band: bool, folding: bool = False, on_folds: Optional[Callable[[], None]] = None, scheme: Callable[[], dict[str, Any]],
+    def __init__(self, window: Any, outer: Any, node: Any, *, numbers: bool, band: bool, folding: bool = False, on_folds: Optional[Callable[[], None]] = None, write_text: Optional[Callable[[str], None]] = None, scheme: Callable[[], dict[str, Any]],
                  listen: Callable[[Any, str, Callable[[Any], None]], Callable[[], None]]) -> None:
         self.window, self.outer, self.node, self.numbers, self.band, self.folding = window, outer, node, numbers, band, folding
-        self._scheme, self._listen, self._on_folds = scheme, listen, on_folds
+        self._scheme, self._listen, self._on_folds, self._write_text = scheme, listen, on_folds, write_text
         self.fold_bytes: list[tuple[int, int]] = []  # what the engine hides now, as byte ranges
+        self._swallow: Optional[str] = None  # the character a fold chord is about to type, to be taken out of the text
         self._arrow_lines: dict[int, int] = {}  # an arrow's number -> the first line of the block it folds
         self._labels: list[Any] = []
         self._shown = 0  # how many of `_labels` are in use
@@ -43,6 +44,7 @@ class CodeGutter:
             outer.insert_child(0, self.box)
         if folding:
             self._undos.append(listen(node, "key_down", self._key))
+            self._undos.append(listen(node, "caret_move", self._typed))
         for event in ("change", "caret_move", "text_scroll", "focus", "unfocus"):
             self._undos.append(listen(node, event, self._changed))
         if band:
@@ -125,9 +127,13 @@ class CodeGutter:
         return self._current_line() + 1
 
     def _key(self, event: Any) -> None:
-        """Ctrl+Shift+[ folds the innermost block the caret is in, Ctrl+Shift+] unfolds the block the caret is in or on."""
+        """Ctrl+Shift+[ folds the innermost block the caret is in, Ctrl+Shift+] unfolds the block the caret is in or on. The engine types the brace of the chord into
+        the text after the key (a key event cannot be cancelled): `_swallow` takes it out again when it arrives."""
+        self._swallow = None
         if not (event.ctrl and event.shift):
             return
+        if event.key in ("[", "{", "bracket_left", "]", "}", "bracket_right"):
+            self._swallow = "{" if event.key in ("[", "{", "bracket_left") else "}"
         line = self._line_of_caret()
         inside = sorted((r for r in self.ranges if r[0] <= line <= r[1]), key=lambda r: r[1] - r[0])
         if event.key in ("[", "{", "bracket_left"):
@@ -140,6 +146,21 @@ class CodeGutter:
                 if start in self.folded:
                     self.toggle(start)
                     return
+
+    def _typed(self, event: Any) -> None:
+        """An edit that is the brace of a fold chord is put back: the text without it, the caret where it was."""
+        if self._swallow is None or event.inserted is None:  # a move of the caret (the fold may have moved it out of the fold) is not the character
+            return
+        char, self._swallow = self._swallow, None
+        start, end = event.inserted
+        data = (self.node.get("text") or "").encode()
+        if data[start:end].decode("utf-8", "replace") != char:
+            return
+        text = (data[:start] + data[end:]).decode()
+        self.node.set(text=text)
+        self.node.set(selection=(start, start))
+        if self._write_text is not None:  # a text the program sets sends no change: what the view bound the text to has the brace in it already
+            self._write_text(text)
 
     def _arrow(self, index: int) -> Any:
         while len(self._arrows) <= index:

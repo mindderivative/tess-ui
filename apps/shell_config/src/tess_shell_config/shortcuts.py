@@ -19,6 +19,7 @@ focus is; the text editor takes Tab and the arrow keys itself, so a shortcut is 
 | Delete (in the Files area) | Delete the file: it moves to the trash folder of the state folder |
 | Ctrl+Shift+N | Add a child to the selected block (a list of the blocks the schema lets it hold) |
 | Delete (in the Structure tree), Ctrl+Shift+Delete | Remove the selected block |
+| Alt+Z | Word wrap on or off in the Editor (remembered) |
 | Alt+Up, Alt+Down | Move the selected block up or down among its siblings |
 | Ctrl+Shift+M | Move the selected block into another block, chosen from a list |
 | Ctrl+Shift+D | Duplicate the selected block (a `Name:` becomes a name no other block has) |
@@ -107,6 +108,10 @@ class Shortcuts:
         return True
 
     def _alt(self, key: str, ctrl: bool, shift: bool) -> bool:
+        if not ctrl and not shift and key == "z":
+            if self.viewmodel.has_file.get():  # like the menu entry, which is disabled while no file is open
+                self.viewmodel.services.wrap_changed(not self.viewmodel.services.word_wrap.get())
+            return True
         if ctrl or shift or key not in ("arrowup", "up", "arrowdown", "down"):
             return False
         (self.viewmodel.structure_actions.move_up if key.endswith("up") else self.viewmodel.structure_actions.move_down)()

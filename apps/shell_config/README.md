@@ -77,6 +77,7 @@ The toolbar has Save, Undo, Redo, Format file (formatting is never done unless y
 | Delete (in the Files area) | Delete the file: it moves to the trash folder of the state folder |
 | Ctrl+Shift+N | Add a child to the selected block (a list of the blocks the schema lets it hold) |
 | Delete (in the Structure tree), Ctrl+Shift+Delete | Remove the selected block |
+| Alt+Z | Word wrap on or off in the Editor (remembered) |
 | Alt+Up, Alt+Down | Move the selected block up or down among its siblings |
 | Ctrl+Shift+M | Move the selected block into another block, chosen from a list |
 | Ctrl+Shift+D | Duplicate the selected block (a `Name:` becomes a name no other block has) |

@@ -58,6 +58,7 @@ class Services:
         self.shell_state = Signal("Shell: not asked yet")
         self.shell_running = Signal(False)
         self.apply_on_edit = Signal(self.settings.apply_as_i_edit)
+        self.word_wrap = Signal(self.settings.word_wrap)
         self.theme_mode = Signal(self.settings.theme)
         self.theme_label = Signal(THEME_LABELS[self.settings.theme])
         self.theme_setter: Callable[[str], None] | None = None  # set by `build`: tells the App
@@ -76,10 +77,10 @@ class Services:
         self._pending_disk: dict[str, bytes] = {}
         self._findings: list[Any] = []
         for name, signal in {"problems": self.problems, "problems_title": self.problems_title, "has_problems": self.has_problems, "checking": self.checking, "shell_state": self.shell_state,
-                             "shell_running": self.shell_running, "apply_on_edit": self.apply_on_edit, "theme_label": self.theme_label, "disk_message": self.disk_message, "has_disk_change": self.has_disk_change}.items():
+                             "shell_running": self.shell_running, "apply_on_edit": self.apply_on_edit, "word_wrap": self.word_wrap, "theme_label": self.theme_label, "disk_message": self.disk_message, "has_disk_change": self.has_disk_change}.items():
             setattr(viewmodel, name, signal)
         for name, handler in {"check_run": self.request_check, "problem_pick": self.pick_problem, "shell_reload": self.reload_shell, "disk_reload": self.disk_reload, "disk_keep": self.disk_keep,
-                              "apply_changed": self.apply_changed, "theme_cycle": self.theme_cycle}.items():
+                              "apply_changed": self.apply_changed, "wrap_changed": self.wrap_changed, "theme_cycle": self.theme_cycle}.items():
             setattr(viewmodel, name, handler)
 
     # -- starting and stopping ---------------------------------------------------------------------------------------------------
@@ -345,6 +346,18 @@ class Services:
                 self.vm._say(f"{error} The choice holds for this session only.", error=True)
                 return
             self.vm._say(f"{THEME_LABELS[mode]}.")
+
+    def wrap_changed(self, on: Any) -> None:
+        """The "Word wrap" switch of the Editor: remembered in the state folder like the other choices."""
+        on = bool(on)
+        if on != self.word_wrap.get():
+            self.word_wrap.set(on)
+        try:
+            self.settings.set_word_wrap(on)
+        except SaveError as error:
+            self.vm._say(f"{error} The choice holds for this session only.", error=True)
+            return
+        self.vm._say("Word wrap is on." if on else "Word wrap is off.")
 
     def apply_changed(self, on: Any) -> None:
         """The "Apply as I edit" switch: remembered in the state folder. Switching it on writes what is unsaved at once."""

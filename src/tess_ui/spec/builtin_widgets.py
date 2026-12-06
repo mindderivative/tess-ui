@@ -72,6 +72,7 @@ declare("TextInput", {
                       doc="`glide` draws the caret itself and eases it to each new place; it blinks, solid while typing. The engine's caret is hidden meanwhile."),
     "glide_duration": P("float", minimum=0, doc="How long the caret takes to reach its new place, in milliseconds: 120 when left out; 0 makes it jump."),
     "caret_blink": P("float", minimum=0, doc="The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid."),
+    "wrap": P("enum", choices=("none", "word"), default="none", doc="With `multiline`: `word` wraps a long line at the width of the input (no horizontal scroll bar); `none` keeps each line whole and scrolls sideways."),
     "line_numbers": P("bool", doc="With `multiline`: a gutter on the left with the number of each line (a wrapped line has one number, on its first row), at least three digits wide."),
     "highlight_current_line": P("bool", doc="With `multiline`: a subtle band behind the whole line the caret is on, while the input has the focus."),
     "folding": P("bool", doc="With `line_numbers`: an arrow in the gutter on the first line of each block in `fold_ranges` folds it to `{ ...` and unfolds it; Ctrl+Shift+[ folds the block the caret is in and Ctrl+Shift+] unfolds it. What is folded is view state: the text is not changed."),

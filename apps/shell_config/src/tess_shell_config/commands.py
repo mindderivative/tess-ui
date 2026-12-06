@@ -107,6 +107,7 @@ class Commands:
         add(Command("reset_layout", "Reset layout", self._hook("reset_layout")))
         add(Command("check", "Check", services.request_check, "F5", "check_circle", lambda: not services.checking.get()))
         add(Command("reload_shell", "Reload shell", services.reload_shell, "Ctrl+Shift+R", "refresh", lambda: bool(services.shell_running.get())))
+        add(Command("word_wrap", "Word wrap", lambda: services.wrap_changed(not services.word_wrap.get()), "Alt+Z", enabled=lambda: bool(vm.has_file.get()), checked=lambda: bool(services.word_wrap.get()), toggle=True))  # AC-CFG-16: off while no file is open
         add(Command("apply", "Apply as I edit", lambda: services.apply_changed(not services.apply_on_edit.get()), "Ctrl+Shift+A", "sync",
                     checked=lambda: bool(services.apply_on_edit.get()), toggle=True))
 
@@ -127,7 +128,7 @@ class Commands:
         return [
             {"label": "&File", "items": [e("new_file"), e("save"), divider, e("rename_file"), e("duplicate_file"), e("delete_file"), divider, e("disk_reload"), e("disk_keep"), divider, e("quit")]},
             {"label": "&Edit", "items": [e("undo"), e("redo"), divider, e("format"), divider, {"label": "Structure", "submenu": [e(f"structure_{name}") for name, _, _ in _STRUCTURE]}]},
-            {"label": "&View", "items": [{"label": "Theme", "submenu": [e(i) for i, _, _ in _THEMES]}, {"label": "Go to", "submenu": [e(i) for i, _, _ in GO_TO]}, divider, e("reset_layout")]},
+            {"label": "&View", "items": [{"label": "Theme", "submenu": [e(i) for i, _, _ in _THEMES]}, {"label": "Go to", "submenu": [e(i) for i, _, _ in GO_TO]}, divider, e("word_wrap"), e("reset_layout")]},
             {"label": "&Shell", "items": [e("check"), e("reload_shell"), divider, e("apply")]},
         ]
 

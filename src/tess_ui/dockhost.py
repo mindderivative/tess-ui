@@ -49,6 +49,8 @@ MIN_ZONE = 120.0
 MAX_SHARE = 0.7
 MIN_SPLIT = 48.0
 STEP = 16.0
+#: A resize handle is painted and hit above everything else in its dock.
+HANDLE_Z = 50
 DEFAULT_SIZE = {"left": 240.0, "right": 240.0, "top": 180.0, "bottom": 180.0}
 _EDGE = ("left", "right", "top", "bottom")
 
@@ -63,7 +65,7 @@ class _Handle:
         self.get, self.put, self.bounds = get, put, bounds
         horizontal = axis == "x"
         node.set(focusable=True, cursor="ew_resize" if horizontal else "ns_resize", align_items="center",
-                 justify_content="center")
+                 justify_content="center", z_index=HANDLE_Z)  # above the content next to it: a panel scrolled sideways must not cover the handle
         grip_w, grip_h = GRIP if horizontal else GRIP[::-1]
         self.grip = host.window.create("box", width=grip_w, height=grip_h, corner_radius=2.0, hit_testable=False, a11y_hidden=True)
         node.add_child(self.grip)
