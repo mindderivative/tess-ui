@@ -9,6 +9,7 @@ not interactive: one region named "Shell preview" with a text alternative, and n
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -98,7 +99,27 @@ def _estimated(surface: dict[str, Any]) -> dict[str, Any]:
     rect = found.get("rect") or {}
     root = {"layout": {"x": 0, "y": 0, "width": rect.get("width", 0), "height": rect.get("height", 0)}, "children": found.get("blocks") or [], "props": {}}
     _place(root)
+    _expand_markers(root)
     return found
+
+
+def _expand_markers(parent: dict[str, Any]) -> None:
+    """A module that has no size here (Workspaces, Tasks: nothing to show without a desktop) is a chip with its name, so it can be seen and found: as wide as the name, centered on the place the shell
+    gives it, and not on top of the zero-size module before it (two of them have the same place, give or take a gap)."""
+    right = -1.0e9
+    for child in parent.get("children") or []:
+        box = child.get("layout")
+        if child.get("type") == "module" and isinstance(box, dict) and (float(box.get("width", 0)) < MARKER[0] or float(box.get("height", 0)) < MARKER[1]):
+            icon, words = module_face(child)
+            if icon is None:  # nothing of its own to show: a chip with its name
+                width, height = max(MARKER[0], 10.5 * len(_chip_label(child)) + 12.0), 20.0
+                x = max(float(box["x"]), right + 8.0)
+                child["layout"] = {"x": x, "y": float(box["y"]) + float(box.get("height", 0)) / 2 - height / 2, "width": width, "height": height}
+                child["placeholder"] = True
+                right = x + width
+        elif child.get("type") == "module" and isinstance(box, dict):
+            right = max(right, float(box["x"]) + float(box.get("width", 0)))
+        _expand_markers(child)
 
 
 def _chip_label(block: dict[str, Any]) -> str:
@@ -140,6 +161,54 @@ def _place(parent: dict[str, Any]) -> None:
                     ex += width + gap
     for child in children:
         _place(child)
+
+
+#: Two generic glyphs (24 by 24): a page, and a grid of four squares.
+_PAGE = "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM13 9V3.5L18.5 9z"
+_GRID = "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"
+_SVG_BOX = re.compile(r'viewBox="([^"]+)"')
+_SVG_PATH = re.compile(r'<path[^>]*?\sd="([^"]+)"')
+
+
+def svg_icon(source: Any) -> tuple[str, tuple[float, float, float, float]] | None:
+    """The path data and view box of an inline `<svg>` (what the shell resolves a module's icon to), or of a built-in icon name (`mdi:note-text-outline`, `search`); `None` for anything else."""
+    from tess_ui.icons import icon_path, icon_view_box
+
+    text = str(source or "").strip()
+    if text.startswith("<svg"):
+        paths = _SVG_PATH.findall(text)
+        box = _SVG_BOX.search(text)
+        if not paths:
+            return None
+        try:
+            numbers = tuple(float(v) for v in (box.group(1).replace(",", " ").split() if box else ()))
+        except ValueError:
+            numbers = ()
+        return " ".join(paths), numbers if len(numbers) == 4 else (0.0, 0.0, 24.0, 24.0)  # type: ignore[return-value]
+    for name in (text, text.split(":", 1)[-1].replace("-", "_")):  # `mdi:volume-high` is `volume_high` here
+        data = icon_path(name) if name else None
+        if data:
+            return data, icon_view_box(name)
+    if text:  # a name the toolkit has no glyph for (a Material Design Icon it does not ship): a generic glyph, a page for a note, else four squares
+        return (_PAGE if "note" in text.lower() else _GRID), (0.0, 0.0, 24.0, 24.0)
+    return None
+
+
+def module_face(block: dict[str, Any]) -> tuple[tuple[str, tuple[float, float, float, float]] | None, str]:
+    """What a module slot shows in the picture, as (icon, words): the icon the shell resolved for it (else the `Icon` the file gives it); the words are the `Label` the file gives it (CPU, Memory
+    and Disk say 'CPU', 'Memory', 'Disk', not the dash of the sample; a button its label), else the words the shell resolved (the same word once: Battery has it three times; a sample dash is not a
+    word), else, for a module with no icon, its name (Workspaces, Tasks: nothing to show without a desktop, but a name to find them by)."""
+    resolved = block.get("resolved") or {}
+    params = block.get("params") or {}
+    named = {key: value for key, value in params.items() if key[:1].isupper()}  # a parameter the file writes (`Label`, `Icon`); the module's own are lower case (Workspaces' `label` is a mode word, `name`)
+    icon = next((found for found in (svg_icon(i) for i in [*(resolved.get("icons") or []), *(v for k, v in named.items() if k.lower() == "icon")]) if found), None)
+    label = next((str(v).strip() for k, v in named.items() if k.lower() == "label" and isinstance(v, str)), "")
+    if label:
+        return icon, label
+    words = " ".join(dict.fromkeys(t for t in (str(x).strip() for x in resolved.get("texts") or []) if t and t not in ("–", "-")))
+    if words:
+        return icon, words
+    return icon, "" if icon else _chip_label(block)
 
 
 def chips(blocks: list[dict[str, Any]]) -> list[str]:
@@ -341,7 +410,9 @@ class PreviewPane:
             box.set(clip_children=True)
             self._measured(palette, box, surface.get("blocks", []) or [], scale, dim)
             if h >= 6:
-                self._text(self.stage, str(surface.get("label") or surface.get("name", "")), x, y + h + 1.0, 8.0, rgba(palette.color("color.on_surface_muted"), dim), max(w, 40.0))
+                screen_h = float(((self.model or {}).get("outputs") or [{}])[0].get("height") or 0.0)
+                at_bottom = screen_h > 0 and float(rect.get("y", 0)) + float(rect.get("height", 0)) >= screen_h - 1.0
+                self._text(self.stage, str(surface.get("label") or surface.get("name", "")), x, y - 10.0 if at_bottom else y + h + 1.0, 8.0, rgba(palette.color("color.on_surface_muted"), dim), max(w, 40.0))
             return
         labels = chips(surface.get("blocks", []))
         small = 10.0
@@ -385,12 +456,26 @@ class PreviewPane:
                 if fill or (leaf_shape and w >= 1.0 and h >= 1.0):
                     self._box(parent, x, y, w, h, rgba(str(fill), dim) if fill else None, 2.0 if fill else 0.0,
                               **({} if fill else {"stroke_width": 1.0, "stroke_color": rgba(palette.color("color.outline"), 0.8 * dim)}))
-                words = " ".join(texts) or ((_chip_label(block) if block.get("estimated") else module_label(block)) if kind == "module" and not children else "")
-                if words and h >= 3.0:
-                    sample = bool(block.get("placeholder")) or bool((block.get("resolved") or {}).get("placeholder"))
-                    ink = colors.get("foreground") or palette.color("color.on_surface_muted" if sample else "color.on_surface")
-                    size = max(min(h * 0.8, 14.0), 4.0)
-                    self._text(parent, words, x + 1.0, y + max((h - size) / 2.0 - 1.0, 0.0), size, rgba(str(ink), dim), max(w - 2.0, 1.0))
+                icon, words = module_face(block) if kind == "module" and not children else (None, " ".join(texts))
+                if kind == "module" and block.get("estimated"):
+                    words = _chip_label(block)
+                sample = bool(block.get("placeholder")) or bool((block.get("resolved") or {}).get("placeholder"))
+                ink = rgba(str(colors.get("foreground") or palette.color("color.on_surface_muted" if sample else "color.on_surface")), dim)
+                size = max(min(h * 0.7, max(7.0, 14.0 * scale)), 4.0)  # about 14 px at full size, never less than 7: legible at the picture's scale, not wider than the box
+                left = x + 1.0
+                if icon is not None and words and w - min(h * 0.8, 24.0 * max(scale, 0.5)) - 4.0 < 0.55 * size * len(words):
+                    if w <= h * 1.3:
+                        words = ""  # an icon-sized button: the icon names it
+                    else:
+                        icon = None  # the words do not fit beside the icon: they are what names the module
+                if icon is not None and h >= 6.0:
+                    side = min(h * 0.8, max(w - 2.0, 1.0), 24.0 * max(scale, 0.5))
+                    self._add(parent, "path", position="absolute", x=left + 1.0, y=y + (h - side) / 2.0, width=side, height=side, data=icon[0], view_box=icon[1], fill=ink)
+                    left += side + 3.0
+                    if not words and w > 60.0 * scale:  # room beside the icon: the module's name
+                        words = _chip_label(block)
+                if words and h >= 3.0 and x + w - left > 4.0:
+                    self._text(parent, words, left, y + max((h - size) / 2.0 - 1.0, 0.0), size, ink, max(x + w - left - 1.0, 1.0))
             if children and not (kind == "module" and not isinstance(layout, dict)):
                 self._measured(palette, parent, children, scale, dim)
 

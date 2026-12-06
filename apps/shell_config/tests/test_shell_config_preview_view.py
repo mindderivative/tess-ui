@@ -727,19 +727,80 @@ def test_the_model_given_to_the_picture_is_not_changed_by_the_estimates_round_8(
     unmeasured = measured_bar(measured=False)
     assert with_estimates(unmeasured) is unmeasured, "a surface that was not measured keeps its chips: nothing to estimate"
 
-def test_a_module_with_no_size_is_a_minimum_marker_and_is_outlined_when_selected_round_8():
-    """The shell gives a module that draws nothing where nothing runs (Workspaces, Tasks without a desktop) a zero-size layout: the picture draws a minimum marker (24 by 16) and the outline follows it."""
+
+def test_a_module_with_no_size_is_a_chip_with_its_name_and_is_outlined_when_selected_round_8():
+    """The shell gives a module that draws nothing where nothing runs (Workspaces, Tasks without a desktop) a zero-size layout. Owner retest: an empty gap where they should be. They are chips with
+    their names (not on top of each other: both have the same place), and the outline of a selected one follows."""
     from tess_shell_config.viewfocus import Spotlight
 
     bar = starter_bar()
-    for child in bar["surfaces"][0]["blocks"][0]["children"]:
+    children = bar["surfaces"][0]["blocks"][0]["children"]
+    for child in children:
         if child.get("module") == "Workspaces":
             child["layout"] = {"x": 200, "y": 18, "width": 0, "height": 0}
+    children.insert(2, {"type": "module", "module": "Tasks", "name": None, "label": None, "density": "compact", "layout": {"x": 210, "y": 18, "width": 0, "height": 0}, "resolved": None, "children": []})
     _, pane = drawn(bar, width=960, height=540)
-    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
-    scale = screen.get("layout_width") / 1920
-    word = box_at(pane, "Workspaces")
-    assert word.get("layout_x") - screen.get("layout_x") == pytest.approx((200 - 12) * scale, abs=4.0), "centered on its place, so it sits where a zero-size box would"
+    first, second = box_at(pane, "Workspaces"), box_at(pane, "Tasks")
+    assert first.get("layout_x") + first.get("layout_width") <= second.get("layout_x") + 1.0, "the second chip starts after the first"
+    first_width = first.get("layout_width")
     pane.set_focus(Spotlight("bar", "Top_Bar", (0, 1), "Workspaces", "", ()))
     outlined = [n for n in pane.stage.children() if n.get("kind") == "box" and n.get("stroke_width") == 2.0]
-    assert outlined and outlined[-1].get("layout_width") >= 24.0 * scale and outlined[-1].get("layout_height") >= 16.0 * scale
+    assert outlined and outlined[-1].get("layout_width") >= first_width - 2.0
+
+
+def resolved_bar():
+    """A measured bar with real layouts the way tess-shell's preview now sends them, modules with `params.Label`, resolved icons (inline svg) and sample texts."""
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>'
+
+    def module(name, x, w, texts=(), icons=(), **params):
+        return {"type": "module", "module": name, "name": None, "label": name, "density": "compact", "layout": {"x": x, "y": 2, "width": w, "height": 32},
+                "resolved": {"texts": list(texts), "icons": list(icons), "placeholder": False}, "params": params, "children": []}
+
+    box = {"type": "block", "kind": "FlexBox", "layout": {"x": 0, "y": 0, "width": 1920, "height": 36}, "colors": {}, "text": None, "props": {}, "children": [
+        module("CPU", 100, 120, ["–"], [svg, svg], Label="CPU"), module("Audio", 300, 52, [], [svg]), module("Battery", 400, 187, ["100%", "100%", "100%"]),
+        module("Notes", 700, 32, [], [], Icon="mdi:note-text-outline"), module("Clock", 800, 80, ["12:34"])]}
+    return measured_bar(blocks=[box])
+
+
+def test_a_module_says_its_label_not_the_dash_and_shows_its_icon_round_8():
+    """Owner retest: CPU, Memory and Disk drew a dash ('Why not use the Label?'); Audio, Network and Notes drew a tiny 'A..' ('why not a placeholder icon?'). The label the file gives the module is
+    its words, the same sample word once (Battery had '100%' three times), and the icon the shell resolved (or the file's `Icon`, or a generic glyph) is drawn."""
+    _, pane = drawn(resolved_bar(), width=1400, height=540)
+    words = texts(pane.stage)
+    assert "CPU" in words and "–" not in words, words
+    assert "100%" in words and "100% 100% 100%" not in words and "12:34" in words
+    paths = []
+    stack = list(pane.stage.children())
+    while stack:
+        node = stack.pop()
+        if node.get("kind") == "path":
+            paths.append(node)
+        stack += node.children()
+    assert len(paths) >= 3, "an icon for the CPU, the Audio and the Notes (its `mdi:` name has no glyph here: a generic one)"
+    assert "Audio" not in words, "an icon-sized module is named by its icon, not by a letter and dots"
+
+
+def test_the_surface_name_of_a_bar_at_the_bottom_is_above_it_not_over_the_captions_round_8():
+    """Owner retest, 'text drawing error' at the bottom of the View: the Bottom_Bar's name was drawn under the bar, i.e. on the output's caption and the selected block's note. A surface that
+    touches the bottom of the screen has its name above it."""
+    bar = measured_bar(name="Bottom_Bar", label="Bar (Bottom_Bar)", rect={"x": 0, "y": 1048, "width": 1920, "height": 32})
+    bar["outputs"][0]["height"] = 1080
+    _, pane = drawn(bar, width=960, height=540)
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    label = box_at(pane, "Bar (Bottom_Bar)")
+    assert label.get("layout_y") < screen.get("layout_y") + screen.get("layout_height"), "inside the picture, above the bar's bottom edge"
+    top = measured_bar()
+    _, pane = drawn(top, width=960, height=540)
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    assert box_at(pane, "Bar (Top_Bar)").get("layout_y") > screen.get("layout_y"), "a bar at the top keeps its name under it"
+
+
+def test_an_icon_the_shell_names_with_hyphens_is_found_round_8():
+    """tess-shell's placeholder icons are MDI names (`mdi:volume-high`); the toolkit writes them `volume_high`. A name with no glyph is a generic one, never nothing."""
+    from tess_shell_config.preview_view import svg_icon
+
+    for name in ("mdi:volume-high", "mdi:wifi", "mdi:note-text-outline"):
+        found = svg_icon(name)
+        assert found and found[1] == (0.0, 0.0, 24.0, 24.0)
+    assert svg_icon("mdi:volume-high") == svg_icon("volume_high") and svg_icon("mdi:no-such-glyph-anywhere")
+    assert svg_icon("") is None
