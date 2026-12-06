@@ -223,6 +223,7 @@ def test_escape_closes_the_view_and_deactivates_the_bar(tmp_path):
 
 def test_no_results_for_a_query_says_so(tmp_path):
     view, _ = opened(tmp_path)
+    activate(view)  # the view builds its content when it is first shown: the test used to look into a popup that was never opened
     type_text(view, "zzz")
     assert view.node("root.sv.panel.none").get("text") == "No results" and "root.sv.panel.rows" not in view._built.specs
 

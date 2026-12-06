@@ -25,7 +25,7 @@ from tess_ui import a11y as a11y_module, behavior, tokens, urls
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
-from tess_ui.reactive import Computed, Effect, Signal, untrack
+from tess_ui.reactive import Computed, Effect, Signal, batch, untrack
 from tess_ui.selection import InputNote
 from tess_ui.typeahead import TypeAhead
 from tess_ui.tel import compile_statements, is_action_name
@@ -531,8 +531,7 @@ class ComposedView(View):
                 values = {"scroll_offset": offset, "at_top": at_top, "at_end": at_end, "scroll_direction": last["direction"]}
 
                 def write(values: dict = values, outputs: dict = outputs) -> None:
-                    for prop, (name, scope) in outputs.items():
-                        scope.assign(name, values[prop])
+                    batch(lambda: [scope.assign(name, values[prop]) for prop, (name, scope) in outputs.items()])
 
                 if self._syncing:  # the offset came from the Signal it is bound to, still notifying: writing it back now would be a write inside its own notification
                     self.timers.after(0, write, name=f"scrolled:{inst.id}")
@@ -658,13 +657,15 @@ class ComposedView(View):
             return
 
         def report(event: Any = None) -> None:
+            writes = []
             for inst, prop, name, scope in measured:
                 if inst.disposed or inst.id not in self._built.nodes:
                     continue
                 size = float(self._built.nodes[inst.id].get("layout_width" if prop == "measured_width" else "layout_height") or 0.0)
                 held = scope.lookup(name)
                 if (held.get() if isinstance(held, Signal) else held) != size:
-                    scope.assign(name, size)
+                    writes.append((scope, name, size))
+            batch(lambda: [scope.assign(name, size) for scope, name, size in writes])  # one change of the view for all of them, not one per size
 
         self.timers.after(0, report, name="measure")
         self._measure_undo = listen_window(self.window, "resize", lambda event: self.timers.after(0, report, name="measure"))
@@ -1142,19 +1143,30 @@ class ComposedView(View):
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
         if inst.value("focus_first") is True:
-            self._focus_into(inst)
+            if not self._focus_into(inst) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
+                self._focus_when_ready(inst, 8)
         self._start_layer_timeout(inst, layer)
         if inst.value("modal"):  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
 
-    def _focus_into(self, inst: Instance) -> None:
-        """Moves the focus to the first thing under `inst`: the first item of its first focus group, else the first focusable node."""
+    def _focus_when_ready(self, inst: Instance, tries: int) -> None:
+        def look() -> None:
+            if inst.disposed or inst.id not in self._shown_layers:
+                return
+            if not self._focus_into(inst) and tries > 1:
+                self._focus_when_ready(inst, tries - 1)
+
+        self.timers.after(0, look, name=f"focus_first:{inst.id}")
+
+    def _focus_into(self, inst: Instance) -> bool:
+        """Moves the focus to the first thing under `inst`: the first item of its first focus group, else the first focusable node. False when there is none."""
         groups = [g for g in inst.walk() if g.focus_group is not None]
         items = self._focus_items(groups[0]) if groups else []
         if not items:
             items = [(c, n) for c in inst.walk() if c is not inst and (n := self._focus_node(c)) is not None and n.get("focusable") and not n.get("disabled")]
         if items:
             items[0][1].focus()
+        return bool(items)
 
     def _start_layer_timeout(self, inst: Instance, layer: Any) -> None:
         """An `Overlay` with a `timeout` closes itself that long after it opens; the pointer on it holds the time off until it leaves."""

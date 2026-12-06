@@ -163,8 +163,11 @@ def _lower(inst: Instance) -> dict[str, Any]:
         node["window_region"] = inst.window_region
     if widget == "Splitter":
         _split(inst, node, values)
-    elif inst.children:
-        node["children"] = [lower(child) for child in inst.children]
+    else:
+        for gate in inst.gates:
+            gate.ensure()
+        if inst.children:
+            node["children"] = [lower(child) for child in inst.children]
     if widget in ("Checkbox", "RadioButton", "Switch") and values.get("label"):
         return _field(inst, node, str(values["label"]))
     return node

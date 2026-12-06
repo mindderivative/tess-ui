@@ -251,6 +251,7 @@ def test_escape_cancels_once(tmp_path):
 def test_a_double_press_on_a_file_accepts_it_and_on_a_folder_goes_in(tmp_path):
     base = tree(tmp_path)
     view, vm = opened(tmp_path, f'Start: "{base}"')
+    ctl(view).browser._clock = lambda: 0.0  # two presses are a double click by the browser's clock, not by how fast a loaded runner gets from one to the next
     pick(view, "Alpha")
     pick(view, "Alpha")
     assert ctl(view).folder.get() == str(base / "Alpha") and shown_names(view) == ["deeper", "inner.txt"] and vm.shown.get()

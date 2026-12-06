@@ -298,6 +298,7 @@ class Instance:
         self.virtual: Optional[Virtual] = None
         self.virtual_index: Optional[Signal] = None
         self._observers: list[Callable[["Instance", list["Instance"], list["Instance"]], None]] = []
+        self.gates: list[Any] = []  # an Overlay's content, made when it is first open (`_Gate`)
         self._release: list[Callable[[], None]] = []
         #: What `lower` made of this node and everything under it, kept while nothing it read has changed (the dirty flag of a lowering: `None` is dirty). `_lower_deps` are the signals it read, which call `_invalidate`.
         self._lowered: Optional[dict[str, Any]] = None
@@ -528,6 +529,37 @@ class _If(_Region):
         if self._effect is not None:
             self._effect.dispose()
         super().dispose()
+
+
+class _Gate(_Region):
+    """The content of an `Overlay`, made the first time the overlay is open and kept after that: a popup that has not been opened builds nothing (a form of 20 token
+    buttons built 20 search fields and lists, and the rows of each, only to show none of them)."""
+
+    def __init__(self, notify: Callable[[], None], is_open: Callable[[], bool], make: Callable[[Callable[[], None]], _Region]) -> None:
+        super().__init__(notify)
+        self._is_open, self._make = is_open, make
+        self._sub: Optional[_Region] = None
+        self._effect = Effect(self._run)
+
+    def _run(self) -> None:
+        self.ensure()
+
+    def ensure(self) -> None:
+        """Makes the content if the overlay is open and it is not made yet. `lower` asks before it reads the overlay's children, so the content is in the same
+        sync that shows the layer (the effect alone would make it a wave later). What a control inside it fills in on its first turn is later still: `_show_layer`
+        looks again for something to focus."""
+        if self._sub is None and self._is_open():
+            self._sub = untrack(lambda: self._make(self._refresh))
+            self._refresh()
+
+    def _refresh(self) -> None:
+        self._set(list(self._sub.instances) if self._sub is not None else [])
+
+    def dispose(self) -> None:
+        self._effect.dispose()
+        if self._sub is not None:
+            self._sub.dispose()
+        self._sub, self.instances = None, []
 
 
 class _Element:
@@ -1072,7 +1104,15 @@ class Composer:
                                  "write the row once: children: [{for: row in rows, key: row.id, widget: ...}]")
             virtual = inst.virtual = Virtual(lambda: float(inst.value("item_height")), lambda: int(inst.value("overscan")))
         for index, child in enumerate(node.children):
-            inst._regions.append(self._region(child, f"children[{index}]", iid, inner, ctx, inst._refresh, virtual=virtual))
+            def make(changed: Callable[[], None], child: Node = child, index: int = index) -> _Region:
+                return self._region(child, f"children[{index}]", iid, inner, ctx, changed, virtual=virtual)
+
+            if node.widget == "Overlay":  # a popup builds its content when it is first opened
+                gate = _Gate(inst._refresh, lambda: bool(inst.value("open")), make)
+                inst.gates.append(gate)
+                inst._regions.append(gate)
+            else:
+                inst._regions.append(make(inst._refresh))
         inst._refresh()
         self._install_rules(inst)
         return inst

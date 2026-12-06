@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import gc
 import sys
 from collections.abc import Sequence
 
@@ -54,6 +55,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     modes: dict[str | None, bool | str | None] = {None: None, "system": "system", "light": False, "dark": True}
     built = build(session, live=True, dark=modes[args.theme])
+    # opening a group of 40 rows builds a thousand nodes: with the default thresholds the cyclic collector ran a third of that time; a larger first generation keeps it out of the build
+    gc.set_threshold(50000, 20, 100)
     try:
         built.app.run()
     finally:

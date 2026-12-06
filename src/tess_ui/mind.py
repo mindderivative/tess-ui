@@ -41,6 +41,15 @@ def control_class(kind: str) -> type[Mind]:
     return getattr(importlib.import_module(module), name)
 
 
+#: The controls that asked for a flush on a window's next turn, by window.
+_QUEUES: dict[int, list[Any]] = {}
+
+
+def _flush_all(key: int) -> None:
+    controls = _QUEUES.pop(key, [])
+    batch(lambda: [control._tell() for control in controls])
+
+
 class Mind:
     """See the module's note. Subclasses set `TWO_WAY` and write `_follow` (the edits the view made), `_run` (a command), `_begin` (it has become active) and `_sync`
     (copy what they know to the signals). `values` are the node's properties."""
@@ -146,15 +155,26 @@ class Mind:
         self._flush_soon()
 
     def _flush_soon(self) -> None:
+        """Asks for the flush on the window's next turn. Every control of the window that asks before that turn is flushed in the same `batch`: a form of 40 of them
+        (the config app's Properties) wrote its bound names in 40 batches, and the view reconciled after each one."""
         if self._pending or self._dead:
             return
         self._pending = True
-        self.window.after(0, self._flush)
+        queue = _QUEUES.setdefault(id(self.window), [])
+        queue.append(self)
+        if len(queue) == 1:
+            key = id(self.window)
+            self.window.after(0, lambda: _flush_all(key))
 
     def _flush(self) -> None:
+        """Tells the listeners, in a batch of its own (when nothing else is flushing with it)."""
+        batch(self._tell)
+
+    def _tell(self) -> None:
         self._pending = False
         if self._dead:
             return
         finished, result, self._finished, self._finishing = self._finished, self._finishing, False, None
         listeners = [*self._changes, *(self._live if finished else [])]
-        batch(lambda: [fn(result) for fn in list(listeners)])
+        for fn in list(listeners):
+            fn(result)
