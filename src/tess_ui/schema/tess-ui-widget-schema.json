@@ -21758,6 +21758,30 @@
             ],
             "description": "The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid."
           },
+          "line_numbers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `multiline`: a gutter on the left with the number of each line (a wrapped line has one number, on its first row), at least three digits wide."
+          },
+          "highlight_current_line": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `multiline`: a subtle band behind the whole line the caret is on, while the input has the focus."
+          },
           "syntax_spans": {
             "anyOf": [
               {
@@ -21855,6 +21879,8 @@
             "caret_effect",
             "glide_duration",
             "caret_blink",
+            "line_numbers",
+            "highlight_current_line",
             "syntax_spans",
             "typography_role",
             "font_family",

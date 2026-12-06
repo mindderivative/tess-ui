@@ -31,6 +31,7 @@ from tess_ui.typeahead import TypeAhead
 from tess_ui.tel import compile_statements, is_action_name
 from tess_ui.spec.compose import Composer, Instance
 from tess_ui.timers import Timers
+from tess_ui.code_gutter import CodeGutter
 from tess_ui.typing_effects import OPTIONS, TypingEffects
 from tess_ui.spec.images import extract_images
 from tess_ui.spec.lower import SPLIT_HANDLE, lower
@@ -217,6 +218,8 @@ class ComposedView(View):
         self.handle = handle
         self._base_dir = Path(base_dir) if base_dir is not None else Path.cwd()
         self._handler_undos: list[Callable[[], None]] = []
+        self._gutters: dict[str, tuple[tuple, Any, Any]] = {}  # an input's id -> its settings, node and gutter
+        self._gutters_wired: set[str] = set()
         self._syntax: dict[str, tuple[Any, list]] = {}  # an input's id -> its node and the spans it was given
         self._typing: dict[str, tuple[tuple, Any, TypingEffects]] = {}  # an input's id -> its effects: they outlive a re-wire (the caret has to remember where it was)
         self._typing_wired: set[str] = set()
@@ -413,6 +416,7 @@ class ComposedView(View):
             undo()
         self._handler_undos = []
         self._typing_wired = set()
+        self._gutters_wired = set()
         for inst in self.handle.composition.walk():
             if inst.id not in self._built.nodes:
                 continue
@@ -421,6 +425,7 @@ class ComposedView(View):
             self._enforce_input(inst, node)
             self._wire_typing(inst, node)
             self._wire_syntax(inst, node)
+            self._wire_gutter(inst, node)
             # the bound Signal is written before a handler runs, so a handler reads what the user just did
             for prop, (name, scope) in inst.models.items():
                 if inst.widget in ("ScrollView", "VirtualList") and prop in _SCROLL_OUTPUTS:
@@ -476,6 +481,7 @@ class ComposedView(View):
                 else:
                     self._handler_undos.append(self._listen(node, tre_event, call))
         self._prune_typing()
+        self._prune_gutters()
 
     def _fit_scroll(self, inst: Instance) -> None:
         """A ScrollView with a `max_height` (a `max_width` when horizontal) and no size of its own is as long as its content, up to that limit: the
@@ -1594,6 +1600,29 @@ class ComposedView(View):
                                 reduced=reduced, listen=self._listen, options=options)
         self._typing[inst.id] = (key, node, effects)
 
+    def _wire_gutter(self, inst: Instance, node: Any) -> None:
+        """A `TextInput`'s `line_numbers` and `highlight_current_line` (`CodeGutter`): kept between wiring runs, made again only when the settings or the
+        node change."""
+        if inst.widget != "TextInput":
+            return
+        numbers, band = bool(inst.value("line_numbers")), bool(inst.value("highlight_current_line"))
+        held = self._gutters.get(inst.id)
+        if not numbers and not band:
+            return
+        self._gutters_wired.add(inst.id)
+        if held is not None and held[0] == (numbers, band) and held[1] == node:
+            held[2].refresh()
+            return
+        if held is not None:
+            held[2].detach()
+        gutter = CodeGutter(self.window, self._built.outer[inst.id], node, numbers=numbers, band=band,
+                            scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen)
+        self._gutters[inst.id] = ((numbers, band), node, gutter)
+
+    def _prune_gutters(self) -> None:
+        for inst_id in [i for i in self._gutters if i not in self._gutters_wired]:
+            self._gutters.pop(inst_id)[2].detach()
+
     def _high_contrast(self) -> bool:
         app = app_of(self.window)
         return bool(app is not None and app.high_contrast)
@@ -1647,7 +1676,9 @@ class ComposedView(View):
             undo()
         self._handler_undos, self._state_undos, self._group_undos = [], [], []
         self._typing_wired = set()
+        self._gutters_wired = set()
         self._prune_typing()
+        self._prune_gutters()
         self.handle.close()
 
 
