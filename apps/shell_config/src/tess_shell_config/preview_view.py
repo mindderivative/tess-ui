@@ -77,6 +77,69 @@ def module_label(block: dict[str, Any]) -> str:
     return str(block.get("name") or block.get("label") or block.get("module") or "module")
 
 
+def with_estimates(model: dict[str, Any]) -> dict[str, Any]:
+    """The model with a place for every block of a measured surface the shell could not size. The shell lays out the blocks of a file, not a module (a clock or a task list is drawn by a process
+    that is not running here), so a module call of a measured surface has no `layout`; it would be neither drawn nor outlined when selected. Each such block gets an estimated `layout` (and `estimated:
+    true`): a chip as wide as its name, in the order of the file inside its parent's box, after a `Spacer` at the far end. The model given is not changed."""
+    surfaces = model.get("surfaces") or []
+    if not any(s.get("measured") is True for s in surfaces):
+        return model
+    copy_ = dict(model)
+    copy_["surfaces"] = [_estimated(s) if s.get("measured") is True else s for s in surfaces]
+    return copy_
+
+
+def _estimated(surface: dict[str, Any]) -> dict[str, Any]:
+    import copy
+
+    found = copy.deepcopy(surface)
+    rect = found.get("rect") or {}
+    root = {"layout": {"x": 0, "y": 0, "width": rect.get("width", 0), "height": rect.get("height", 0)}, "children": found.get("blocks") or [], "props": {}}
+    _place(root)
+    return found
+
+
+def _chip_label(block: dict[str, Any]) -> str:
+    """What an estimated chip says: the module's own name (its parameters' words, `label: name`, are not what the file author calls it)."""
+    return str(block.get("name") or block.get("label") or block.get("module") or block.get("kind") or "module")
+
+
+def _place(parent: dict[str, Any]) -> None:
+    box, children = parent.get("layout"), parent.get("children") or []
+    if isinstance(box, dict):
+        todo = [c for c in children if not isinstance(c.get("layout"), dict) and c.get("kind") != "Spacer"]
+        if todo:
+            vertical = str((parent.get("props") or {}).get("Flex", "")).lower() == "vertical"
+            gap, pad = 8.0, 12.0
+            widths = [max(28.0, 10.5 * len(_chip_label(c)) + 12.0) for c in todo]  # (the words are drawn at 80 percent of the chip's height: about 10 px a letter at 24)
+            height = min(24.0, max(float(box["height"]) - 8.0, 8.0))
+            far = False  # after a Spacer the rest sits at the far end
+            queue: list[tuple[dict[str, Any], float, bool]] = []
+            for child in children:
+                if child.get("kind") == "Spacer":
+                    far = True
+                elif child in todo:
+                    queue.append((child, widths[todo.index(child)], far))
+            near = [q for q in queue if not q[2]]
+            end = [q for q in queue if q[2]]
+            cx = float(box["x"]) + pad
+            cy = float(box["y"]) + pad
+            for child, width, _ in near:
+                child["layout"] = ({"x": float(box["x"]) + pad, "y": cy, "width": min(width, float(box["width"]) - 2 * pad), "height": height} if vertical
+                                   else {"x": cx, "y": float(box["y"]) + (float(box["height"]) - height) / 2, "width": width, "height": height})
+                child["estimated"] = True
+                cx, cy = cx + width + gap, cy + height + gap
+            if end:
+                total = sum(w for _, w, _ in end) + gap * (len(end) - 1)
+                ex = float(box["x"]) + float(box["width"]) - pad - total
+                for child, width, _ in end:
+                    child["layout"] = {"x": ex, "y": float(box["y"]) + (float(box["height"]) - height) / 2, "width": width, "height": height}
+                    child["estimated"] = True
+                    ex += width + gap
+    for child in children:
+        _place(child)
+
+
 def chips(blocks: list[dict[str, Any]]) -> list[str]:
     """The labels of what a surface shows, in order: each module by its name (or label), each other block by its kind; containers are looked through."""
     labels: list[str] = []
@@ -113,7 +176,7 @@ class PreviewPane:
         self.reason = reason  # why there is no model (a missing preview module, a failed run), said in place of the picture
         usable = model is not None and (model.get("surfaces") or not any(f.get("severity") == "error" for f in model.get("findings", [])))
         if usable:
-            self.model = model
+            self.model = with_estimates(model)
             self.unavailable = False
         else:
             self.unavailable = True
@@ -314,7 +377,7 @@ class PreviewPane:
                 if fill or (leaf_shape and w >= 1.0 and h >= 1.0):
                     self._box(parent, x, y, w, h, rgba(str(fill), dim) if fill else None, 2.0 if fill else 0.0,
                               **({} if fill else {"stroke_width": 1.0, "stroke_color": rgba(palette.color("color.outline"), 0.8 * dim)}))
-                words = " ".join(texts) or (module_label(block) if kind == "module" and not children else "")
+                words = " ".join(texts) or ((_chip_label(block) if block.get("estimated") else module_label(block)) if kind == "module" and not children else "")
                 if words and h >= 3.0:
                     sample = bool(block.get("placeholder")) or bool((block.get("resolved") or {}).get("placeholder"))
                     ink = colors.get("foreground") or palette.color("color.on_surface_muted" if sample else "color.on_surface")

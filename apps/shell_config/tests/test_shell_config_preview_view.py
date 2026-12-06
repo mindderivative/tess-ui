@@ -681,3 +681,48 @@ def test_the_outputs_the_monitors_need_are_in_their_order_and_only_asked_for_whe
     skipped = [{"status": "skipped: matches no output", "connector": "DP-1", "description": None}, {"status": "skipped: matches no output", "connector": None, "description": "Dell U2720Q"},
                {"status": "ok", "connector": None, "description": None}, {"status": "skipped: matches no output", "connector": "DP-1", "description": None}]
     assert _outputs_for(skipped, 1920, 1080, 1.0, made) == [("DP-1", {}), ("Output 2", {"description": "Dell U2720Q"}), ("Preview", {})]
+
+
+def starter_bar():
+    """A measured bar the way the shell's own measure leaves a bar of modules (starter kit R3): the file's FlexBox has its layout, the module calls have none (their process is not running here)."""
+    def module(name, **extra):
+        return {"type": "module", "module": name, "name": None, "label": None, "density": "compact", "layout": None, "resolved": None, "children": [], **extra}
+
+    box = {"type": "block", "kind": "FlexBox", "layout": {"x": 0, "y": 0, "width": 1920, "height": 36}, "colors": {}, "text": None, "props": {"Flex": "horizontal"}, "children": [
+        module("Button", label="Applications"), module("Workspaces"), {"type": "block", "kind": "Spacer", "layout": None, "children": []}, module("CPU"), module("Clock")]}
+    return measured_bar(blocks=[box])
+
+
+def test_the_modules_of_a_measured_bar_the_shell_could_not_size_are_drawn_as_chips_round_8():
+    """Starter kit R3: 'the Top_Bar modules do not show up at all, just the Bar'. The surface was measured, so the chip path was off, and a module call with no `layout` was skipped: nothing was
+    drawn or could be outlined. Each such block now has an estimated place (a chip in the file's order, after a Spacer at the far end)."""
+    _, pane = drawn(starter_bar(), width=960, height=540)
+    words = texts(pane.stage)
+    assert {"Applications", "Workspaces", "CPU", "Clock"} <= set(words), words
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    x = {w: box_at(pane, w).get("layout_x") - screen.get("layout_x") for w in ("Applications", "Workspaces", "CPU", "Clock")}
+    assert x["Applications"] < x["Workspaces"] < screen.get("layout_width") / 4, "before the Spacer: from the near end, in the file's order"
+    assert screen.get("layout_width") * 0.75 < x["CPU"] < x["Clock"], "after the Spacer: at the far end"
+
+
+def test_a_module_the_shell_could_not_size_is_outlined_when_it_is_selected_round_8():
+    from tess_shell_config.viewfocus import Spotlight
+
+    _, pane = drawn(starter_bar(), width=960, height=540)
+    before = len(list(pane.stage.children()))
+    pane.set_focus(Spotlight("bar", "Top_Bar", (0, 4), "Clock", "", ()))
+    assert len(list(pane.stage.children())) > before, "an outline was added around the chip"
+    assert pane.note().startswith("Clock: compact, ") and "not measured" not in pane.note()
+    outlined = [n for n in pane.stage.children() if n.get("kind") == "box" and n.get("stroke_width") == 2.0]
+    clock = box_at(pane, "Clock")
+    assert outlined and abs(outlined[-1].get("layout_x") - clock.get("layout_x")) < 6.0
+
+
+def test_the_model_given_to_the_picture_is_not_changed_by_the_estimates_round_8():
+    from tess_shell_config.preview_view import with_estimates
+
+    bar = starter_bar()
+    placed = with_estimates(bar)
+    assert placed["surfaces"][0]["blocks"][0]["children"][1]["layout"]["width"] > 0 and bar["surfaces"][0]["blocks"][0]["children"][1]["layout"] is None
+    unmeasured = measured_bar(measured=False)
+    assert with_estimates(unmeasured) is unmeasured, "a surface that was not measured keeps its chips: nothing to estimate"
