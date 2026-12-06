@@ -1,0 +1,1496 @@
+{
+ "preview_version": "1",
+ "findings": [],
+ "outputs": [
+  {
+   "name": "HDMI-A-1",
+   "width": 1920,
+   "height": 1080,
+   "scale": 1.0,
+   "description": ""
+  }
+ ],
+ "appearance": {
+  "scheme": "default",
+  "density": "compact",
+  "theme": null,
+  "stylesheets": [
+   "Default"
+  ]
+ },
+ "tokens": {
+  "color.accent": "#4682B4",
+  "color.error": "#F2958C",
+  "color.inverse_on_surface": "#12171D",
+  "color.inverse_surface": "#E4EAF1",
+  "color.on_primary": "#08121C",
+  "color.on_surface": "#E4EAF1",
+  "color.on_surface_muted": "#9FAEBF",
+  "color.outline": "#5F7188",
+  "color.primary": "#5B97C9",
+  "color.scrim": "#000000",
+  "color.success": "#8CCB9A",
+  "color.surface": "#12171D",
+  "color.surface_raised": "#1B222B",
+  "color.warning": "#E6BB6A",
+  "density.chevron_box": 20,
+  "density.control_height": 32,
+  "density.field_padding": [
+   8,
+   8,
+   8,
+   8
+  ],
+  "density.icon_label_gap": 8,
+  "density.icon_size": 20,
+  "density.item_icon_size": 18,
+  "density.item_size": 24,
+  "density.menu_item_height": 32,
+  "density.row_height": 32,
+  "density.row_padding_x": 8,
+  "density.tree_indent": 16,
+  "elevation.reach": 64,
+  "motion.caret_blink": 530,
+  "motion.duration.long": 400,
+  "motion.duration.medium": 200,
+  "motion.duration.short": 100,
+  "motion.easing.emphasized": "emphasized",
+  "motion.easing.standard": "standard",
+  "scrollbar.gutter": 12,
+  "scrollbar.hit_width": 12,
+  "scrollbar.key_line": 40,
+  "scrollbar.margin": 2,
+  "scrollbar.min_length": 32,
+  "scrollbar.opacity": 0.7,
+  "scrollbar.opacity_drag": 1,
+  "scrollbar.opacity_hover": 0.8,
+  "scrollbar.page_fraction": 0.9,
+  "scrollbar.radius": 4,
+  "scrollbar.wheel_notch": 40,
+  "scrollbar.width": 8,
+  "shape.extra_large": 28,
+  "shape.full": 999,
+  "shape.large": 16,
+  "shape.medium": 8,
+  "shape.medium_large": 12,
+  "shape.none": 0,
+  "shape.small": 4,
+  "space.focus_ring_offset": 2,
+  "space.focus_ring_width": 3,
+  "space.step_1": 2,
+  "space.step_2": 4,
+  "space.step_3": 8,
+  "space.step_4": 12,
+  "space.step_5": 16,
+  "space.step_6": 24,
+  "space.step_7": 32,
+  "space.step_8": 48,
+  "state.dragged": 0.16,
+  "state.focus": 0.1,
+  "state.focus_ms": 150,
+  "state.hover": 0.08,
+  "state.hover_ms": 15,
+  "state.pressed": 0.1,
+  "state.pressed_ms": 105,
+  "type.body.font_size": 14,
+  "type.body.font_weight": 400,
+  "type.body.line_height": 20,
+  "type.caption.font_size": 12,
+  "type.caption.font_weight": 400,
+  "type.caption.line_height": 16,
+  "type.display.font_size": 28,
+  "type.display.font_weight": 400,
+  "type.display.line_height": 36,
+  "type.label.font_size": 13,
+  "type.label.font_weight": 500,
+  "type.label.line_height": 18,
+  "type.system.font_family": "Roboto",
+  "type.title.font_size": 18,
+  "type.title.font_weight": 500,
+  "type.title.line_height": 24
+ },
+ "shell": {
+  "name": "Main_Shell",
+  "file": "Shells/Main_Shell.tdl"
+ },
+ "monitors": [
+  {
+   "name": "Main",
+   "index": null,
+   "connector": "HDMI-A-1",
+   "description": null,
+   "outputs": [
+    "HDMI-A-1"
+   ],
+   "status": "ok",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  }
+ ],
+ "surfaces": [
+  {
+   "kind": "bar",
+   "name": "Top_Bar",
+   "label": "Bar (Top_Bar)",
+   "monitor": "Main",
+   "output": "HDMI-A-1",
+   "status": "ok",
+   "visible": true,
+   "layer": "top",
+   "anchor": [
+    "left",
+    "right",
+    "top"
+   ],
+   "size": [
+    0,
+    36
+   ],
+   "margin": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "exclusive_zone": 36,
+   "exclusive_edge": null,
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 1920,
+    "height": 36
+   },
+   "content_sized": [
+    false,
+    false
+   ],
+   "measured": true,
+   "density": "compact",
+   "warnings": [],
+   "style": {
+    "Background": {
+     "token": "color.surface",
+     "value": "#12171D"
+    }
+   },
+   "blocks": [
+    {
+     "type": "block",
+     "kind": "FlexBox",
+     "name": null,
+     "classes": [],
+     "part": null,
+     "density": "compact",
+     "layout": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 36
+     },
+     "text": null,
+     "placeholder": false,
+     "colors": {},
+     "props": {
+      "Align_Items": "center",
+      "Flex": "horizontal",
+      "Padding": {
+       "left": 12,
+       "top": 0,
+       "right": 12,
+       "bottom": 0
+      },
+      "Spacing": 10,
+      "Width": "expand"
+     },
+     "style": {},
+     "tooltip": null,
+     "source": {
+      "file": "Shells/Main_Shell.tdl",
+      "line": 31,
+      "column": 21,
+      "path": [
+       0,
+       2,
+       0,
+       6,
+       0
+      ]
+     },
+     "opens": [],
+     "children": [
+      {
+       "type": "module",
+       "module": "Button",
+       "name": null,
+       "label": "Applications",
+       "density": "compact",
+       "layout": {
+        "x": 12,
+        "y": 2,
+        "width": 32,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [],
+        "icons": [
+         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path fill=\"currentColor\" d=\"M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5l-1.5 1.5l-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16A6.5 6.5 0 0 1 3 9.5A6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14S14 12 14 9.5S12 5 9.5 5\"/></svg>"
+        ],
+        "placeholder": true
+       },
+       "params": {
+        "Expandable": false,
+        "Expanded": false,
+        "Icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path fill=\"currentColor\" d=\"M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5l-1.5 1.5l-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16A6.5 6.5 0 0 1 3 9.5A6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14S14 12 14 9.5S12 5 9.5 5\"/></svg>",
+        "Icon_Position": "START",
+        "Label": "Applications",
+        "Text": ""
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 38,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         0
+        ]
+       },
+       "opens": [
+        "Launcher"
+       ],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Workspaces",
+       "name": null,
+       "label": "Workspaces",
+       "density": "compact",
+       "layout": {
+        "x": 54,
+        "y": 18,
+        "width": 0,
+        "height": 0
+       },
+       "resolved": {
+        "texts": [
+         "Workspaces"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "label": "name"
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 39,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         1
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Tasks",
+       "name": null,
+       "label": "Tasks",
+       "density": "compact",
+       "layout": {
+        "x": 64,
+        "y": 18,
+        "width": 0,
+        "height": 0
+       },
+       "resolved": {
+        "texts": [
+         "Tasks"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "announce": false,
+        "desktop": "CURRENT",
+        "icon_size": 0,
+        "max_width": 160,
+        "monitor": "THIS",
+        "show_empty": false,
+        "show_title": true
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 40,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         2
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "block",
+       "kind": "Spacer",
+       "name": null,
+       "classes": [],
+       "part": null,
+       "density": "compact",
+       "layout": {
+        "x": 74,
+        "y": 18,
+        "width": 1405,
+        "height": 0
+       },
+       "text": null,
+       "placeholder": false,
+       "colors": {},
+       "props": {},
+       "style": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 41,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         3
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "CPU",
+       "name": null,
+       "label": "CPU",
+       "density": "compact",
+       "layout": {
+        "x": 1489,
+        "y": 2,
+        "width": 58,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "CPU"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "Critical_At": 90,
+        "Display": "TEXT",
+        "Interval": 2,
+        "Label": "CPU",
+        "Warn_At": 75
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 42,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         4
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Memory",
+       "name": null,
+       "label": "Memory",
+       "density": "compact",
+       "layout": {
+        "x": 1557,
+        "y": 2,
+        "width": 58,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "Memory"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "Critical_At": 90,
+        "Display": "TEXT",
+        "Interval": 2,
+        "Label": "Memory",
+        "Warn_At": 75
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 43,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         5
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Disk",
+       "name": null,
+       "label": "Disk",
+       "density": "compact",
+       "layout": {
+        "x": 1625,
+        "y": 2,
+        "width": 58,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "Disk"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "Critical_At": 90,
+        "Display": "TEXT",
+        "Interval": 2,
+        "Label": "Disk",
+        "Mount": "/",
+        "Warn_At": 75
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 44,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         6
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Audio",
+       "name": null,
+       "label": "Audio",
+       "density": "compact",
+       "layout": {
+        "x": 1693,
+        "y": 2,
+        "width": 32,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [],
+        "icons": [
+         "mdi:volume-high"
+        ],
+        "placeholder": true
+       },
+       "params": {
+        "announce": false,
+        "show_mic": true,
+        "show_percent": false,
+        "show_slider": false,
+        "step": 5
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 45,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         7
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Network",
+       "name": null,
+       "label": "Network",
+       "density": "compact",
+       "layout": {
+        "x": 1735,
+        "y": 10,
+        "width": 16,
+        "height": 16
+       },
+       "resolved": {
+        "texts": [],
+        "icons": [
+         "mdi:wifi"
+        ],
+        "placeholder": true
+       },
+       "params": {
+        "show_name": false,
+        "show_vpn": true
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 46,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         8
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Battery",
+       "name": null,
+       "label": "Battery",
+       "density": "compact",
+       "layout": {
+        "x": 1761,
+        "y": 10,
+        "width": 57,
+        "height": 16
+       },
+       "resolved": {
+        "texts": [
+         "100%"
+        ],
+        "icons": [
+         "mdi:battery"
+        ],
+        "placeholder": true
+       },
+       "params": {
+        "show_percent": true
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 47,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         9
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Notes",
+       "name": null,
+       "label": "Notes",
+       "density": "compact",
+       "layout": {
+        "x": 1828,
+        "y": 2,
+        "width": 32,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [],
+        "icons": [
+         "mdi:note-text-outline"
+        ],
+        "placeholder": true
+       },
+       "params": {
+        "Autosave_Ms": 1000,
+        "Icon": "mdi:note-text-outline",
+        "Max_Length": 0,
+        "Placeholder": "Write a note",
+        "Title": "Notes"
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 48,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         10
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Clock",
+       "name": null,
+       "label": "Clock",
+       "density": "compact",
+       "layout": {
+        "x": 1870,
+        "y": 10,
+        "width": 38,
+        "height": 16
+       },
+       "resolved": {
+        "texts": [
+         "12:34"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "Calendar": true,
+        "Show_Week_Numbers": false,
+        "Week_Start": "AUTO",
+        "format": "",
+        "hour_cycle": "desktop",
+        "locale": "",
+        "timezone": "",
+        "tooltip_format": "%A, %d %B %Y"
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 49,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         0,
+         6,
+         0,
+         5,
+         11
+        ]
+       },
+       "opens": [],
+       "children": []
+      }
+     ]
+    }
+   ],
+   "edge": "top",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  },
+  {
+   "kind": "bar",
+   "name": "Bottom_Bar",
+   "label": "Bar (Bottom_Bar)",
+   "monitor": "Main",
+   "output": "HDMI-A-1",
+   "status": "ok",
+   "visible": true,
+   "layer": "top",
+   "anchor": [
+    "bottom",
+    "left",
+    "right"
+   ],
+   "size": [
+    0,
+    32
+   ],
+   "margin": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "exclusive_zone": 32,
+   "exclusive_edge": null,
+   "rect": {
+    "x": 0,
+    "y": 1048,
+    "width": 1920,
+    "height": 32
+   },
+   "content_sized": [
+    false,
+    false
+   ],
+   "measured": true,
+   "density": "compact",
+   "warnings": [],
+   "style": {
+    "Background": {
+     "token": "color.surface",
+     "value": "#12171D"
+    }
+   },
+   "blocks": [
+    {
+     "type": "block",
+     "kind": "FlexBox",
+     "name": null,
+     "classes": [],
+     "part": null,
+     "density": "compact",
+     "layout": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 32
+     },
+     "text": null,
+     "placeholder": false,
+     "colors": {},
+     "props": {
+      "Align_Items": "center",
+      "Flex": "horizontal",
+      "Padding": {
+       "left": 12,
+       "top": 0,
+       "right": 12,
+       "bottom": 0
+      },
+      "Spacing": 8,
+      "Width": "expand"
+     },
+     "style": {},
+     "tooltip": null,
+     "source": {
+      "file": "Shells/Main_Shell.tdl",
+      "line": 62,
+      "column": 21,
+      "path": [
+       0,
+       2,
+       1,
+       6,
+       0
+      ]
+     },
+     "opens": [],
+     "children": [
+      {
+       "type": "module",
+       "module": "Button",
+       "name": null,
+       "label": "Terminal",
+       "density": "compact",
+       "layout": {
+        "x": 12,
+        "y": 0,
+        "width": 81,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "Terminal"
+        ],
+        "icons": [],
+        "placeholder": false
+       },
+       "params": {
+        "Expandable": false,
+        "Expanded": false,
+        "Icon": "",
+        "Icon_Position": "START",
+        "Label": "",
+        "Text": "Terminal"
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 69,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         1,
+         6,
+         0,
+         5,
+         0
+        ]
+       },
+       "opens": [
+        "Terminal_Drop"
+       ],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Run_Button",
+       "name": null,
+       "label": "Hello",
+       "density": "compact",
+       "layout": {
+        "x": 101,
+        "y": 0,
+        "width": 59,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "Hello"
+        ],
+        "icons": [],
+        "placeholder": false
+       },
+       "params": {
+        "Command": "notify-send Tesserae 'Hello from your own shell'",
+        "Confirm": false,
+        "Confirm_Text": "Run this command?",
+        "Label": "Hello"
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 70,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         1,
+         6,
+         0,
+         5,
+         1
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "block",
+       "kind": "Spacer",
+       "name": null,
+       "classes": [],
+       "part": null,
+       "density": "compact",
+       "layout": {
+        "x": 168,
+        "y": 16,
+        "width": 1622,
+        "height": 0
+       },
+       "text": null,
+       "placeholder": false,
+       "colors": {},
+       "props": {},
+       "style": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 71,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         1,
+         6,
+         0,
+         5,
+         2
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Monitor",
+       "name": null,
+       "label": "Server CPU",
+       "density": "compact",
+       "layout": {
+        "x": 1798,
+        "y": 0,
+        "width": 51,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "Server CPU"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "Decimals": -1,
+        "Divisor": 1,
+        "False_Text": "No",
+        "Format": "AUTO",
+        "Interval": 15,
+        "Label": "Server CPU",
+        "Source": "http://192.168.4.202:9100/status.json",
+        "Source_Path": "/cpu/percent",
+        "Stale_After_Ms": 30000,
+        "True_Text": "Yes",
+        "Unit": "%"
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 72,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         1,
+         6,
+         0,
+         5,
+         3
+        ]
+       },
+       "opens": [],
+       "children": []
+      },
+      {
+       "type": "module",
+       "module": "Monitor",
+       "name": null,
+       "label": "Forgejo",
+       "density": "compact",
+       "layout": {
+        "x": 1857,
+        "y": 0,
+        "width": 51,
+        "height": 32
+       },
+       "resolved": {
+        "texts": [
+         "Forgejo"
+        ],
+        "icons": [],
+        "placeholder": true
+       },
+       "params": {
+        "Decimals": -1,
+        "Divisor": 1,
+        "False_Text": "down",
+        "Format": "AUTO",
+        "Interval": 15,
+        "Label": "Forgejo",
+        "Source": "http://192.168.4.202:9100/forgejo.json",
+        "Source_Path": "/forgejo_up",
+        "Stale_After_Ms": 30000,
+        "True_Text": "up",
+        "Unit": ""
+       },
+       "common": {},
+       "tooltip": null,
+       "source": {
+        "file": "Shells/Main_Shell.tdl",
+        "line": 73,
+        "column": 29,
+        "path": [
+         0,
+         2,
+         1,
+         6,
+         0,
+         5,
+         4
+        ]
+       },
+       "opens": [],
+       "children": []
+      }
+     ]
+    }
+   ],
+   "edge": "bottom",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  },
+  {
+   "kind": "panel",
+   "name": "Volume_Panel",
+   "label": "Panel (Volume_Panel)",
+   "monitor": "Main",
+   "output": "HDMI-A-1",
+   "status": "ok",
+   "visible": false,
+   "layer": "overlay",
+   "anchor": [
+    "bottom"
+   ],
+   "size": [
+    322,
+    86
+   ],
+   "margin": [
+    0,
+    0,
+    66,
+    0
+   ],
+   "exclusive_zone": -1,
+   "exclusive_edge": null,
+   "rect": {
+    "x": 810,
+    "y": 936,
+    "width": 300,
+    "height": 64
+   },
+   "content_sized": [
+    false,
+    false
+   ],
+   "measured": true,
+   "density": "compact",
+   "warnings": [],
+   "style": {
+    "Background": {
+     "token": "color.surface_raised",
+     "value": "#1B222B"
+    },
+    "Corner_Radius": 12,
+    "Elevation": "20%"
+   },
+   "blocks": [
+    {
+     "type": "module",
+     "module": "Volume_OSD",
+     "name": null,
+     "label": "Volume_OSD",
+     "density": "compact",
+     "layout": {
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "height": 64
+     },
+     "resolved": {
+      "texts": [
+       "Volume_OSD",
+       "Volume_OSD"
+      ],
+      "icons": [
+       "mdi:volume-high"
+      ],
+      "placeholder": true
+     },
+     "params": {
+      "duration": 1500,
+      "show_name": true
+     },
+     "common": {},
+     "tooltip": null,
+     "source": {
+      "file": "Shells/Main_Shell.tdl",
+      "line": 89,
+      "column": 28,
+      "path": [
+       0,
+       2,
+       2,
+       10,
+       0
+      ]
+     },
+     "opens": [],
+     "children": []
+    }
+   ],
+   "attach_to": null,
+   "meld": false,
+   "movable": false,
+   "animation": "none",
+   "hide_after": null,
+   "keyboard": "none",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  },
+  {
+   "kind": "panel",
+   "name": "Brightness_Panel",
+   "label": "Panel (Brightness_Panel)",
+   "monitor": "Main",
+   "output": "HDMI-A-1",
+   "status": "ok",
+   "visible": false,
+   "layer": "overlay",
+   "anchor": [
+    "bottom"
+   ],
+   "size": [
+    322,
+    86
+   ],
+   "margin": [
+    0,
+    0,
+    146,
+    0
+   ],
+   "exclusive_zone": -1,
+   "exclusive_edge": null,
+   "rect": {
+    "x": 810,
+    "y": 856,
+    "width": 300,
+    "height": 64
+   },
+   "content_sized": [
+    false,
+    false
+   ],
+   "measured": true,
+   "density": "compact",
+   "warnings": [],
+   "style": {
+    "Background": {
+     "token": "color.surface_raised",
+     "value": "#1B222B"
+    },
+    "Corner_Radius": 12,
+    "Elevation": "20%"
+   },
+   "blocks": [
+    {
+     "type": "module",
+     "module": "Brightness_OSD",
+     "name": null,
+     "label": "Brightness_OSD",
+     "density": "compact",
+     "layout": {
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "height": 64
+     },
+     "resolved": {
+      "texts": [
+       "Brightness_OSD"
+      ],
+      "icons": [
+       "mdi:brightness-6"
+      ],
+      "placeholder": true
+     },
+     "params": {
+      "duration": 1500
+     },
+     "common": {},
+     "tooltip": null,
+     "source": {
+      "file": "Shells/Main_Shell.tdl",
+      "line": 102,
+      "column": 28,
+      "path": [
+       0,
+       2,
+       3,
+       10,
+       0
+      ]
+     },
+     "opens": [],
+     "children": []
+    }
+   ],
+   "attach_to": null,
+   "meld": false,
+   "movable": false,
+   "animation": "none",
+   "hide_after": null,
+   "keyboard": "none",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  },
+  {
+   "kind": "panel",
+   "name": "Terminal_Drop",
+   "label": "Panel (Terminal_Drop)",
+   "monitor": "Main",
+   "output": "HDMI-A-1",
+   "status": "ok",
+   "visible": false,
+   "layer": "overlay",
+   "anchor": [
+    "top"
+   ],
+   "size": [
+    1011,
+    391
+   ],
+   "margin": [
+    36,
+    0,
+    0,
+    0
+   ],
+   "exclusive_zone": -1,
+   "exclusive_edge": null,
+   "rect": {
+    "x": 454.5,
+    "y": 36,
+    "width": 1011,
+    "height": 391
+   },
+   "content_sized": [
+    true,
+    true
+   ],
+   "measured": true,
+   "density": "compact",
+   "warnings": [],
+   "style": {
+    "Background": {
+     "token": "color.surface",
+     "value": "#12171D"
+    }
+   },
+   "blocks": [
+    {
+     "type": "block",
+     "kind": "Terminal",
+     "name": null,
+     "classes": [],
+     "part": null,
+     "density": "compact",
+     "layout": {
+      "x": 0,
+      "y": 0,
+      "width": 1011,
+      "height": 391
+     },
+     "text": null,
+     "placeholder": false,
+     "colors": {},
+     "props": {
+      "Cols": 120,
+      "Rows": 24,
+      "Scrollback_Lines": 5000
+     },
+     "style": {},
+     "tooltip": null,
+     "source": {
+      "file": "Shells/Main_Shell.tdl",
+      "line": 115,
+      "column": 21,
+      "path": [
+       0,
+       2,
+       4,
+       9,
+       0
+      ]
+     },
+     "opens": [],
+     "children": []
+    }
+   ],
+   "attach_to": null,
+   "meld": false,
+   "movable": false,
+   "animation": "none",
+   "hide_after": null,
+   "keyboard": "exclusive",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  },
+  {
+   "kind": "panel",
+   "name": "Launcher",
+   "label": "Panel (Launcher)",
+   "monitor": "Main",
+   "output": "HDMI-A-1",
+   "status": "ok",
+   "visible": false,
+   "layer": "overlay",
+   "anchor": [],
+   "size": [
+    502,
+    84
+   ],
+   "margin": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "exclusive_zone": -1,
+   "exclusive_edge": null,
+   "rect": {
+    "x": 720,
+    "y": 512,
+    "width": 480,
+    "height": 56
+   },
+   "content_sized": [
+    false,
+    true
+   ],
+   "measured": true,
+   "density": "compact",
+   "warnings": [],
+   "style": {
+    "Background": {
+     "token": "color.surface_raised",
+     "value": "#1B222B"
+    },
+    "Corner_Radius": 12,
+    "Elevation": "20%"
+   },
+   "blocks": [
+    {
+     "type": "module",
+     "module": "Applications",
+     "name": null,
+     "label": "Applications",
+     "density": "compact",
+     "layout": {
+      "x": 0,
+      "y": 0,
+      "width": 480,
+      "height": 56
+     },
+     "resolved": {
+      "texts": [],
+      "icons": [],
+      "placeholder": false
+     },
+     "params": {
+      "icon_size": 24,
+      "max_results": 8,
+      "placeholder": "Search applications",
+      "show_comment": true
+     },
+     "common": {},
+     "tooltip": null,
+     "source": null,
+     "opens": [],
+     "children": []
+    }
+   ],
+   "attach_to": null,
+   "meld": false,
+   "movable": false,
+   "animation": "none",
+   "hide_after": null,
+   "keyboard": "exclusive",
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   }
+  }
+ ],
+ "popups": [],
+ "desktop": [
+  {
+   "shell": {
+    "name": "Main_Shell",
+    "file": "Shells/Main_Shell.tdl"
+   },
+   "output": "HDMI-A-1",
+   "x": 0,
+   "y": 36,
+   "width": 1920,
+   "height": 1012
+  }
+ ],
+ "shells": [
+  {
+   "file": "Shells/Main_Shell.tdl",
+   "name": "Main_Shell",
+   "main": true,
+   "surfaces_only": false,
+   "monitors": 1,
+   "selected": true
+  }
+ ]
+}

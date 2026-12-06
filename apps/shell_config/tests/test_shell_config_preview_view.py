@@ -804,3 +804,66 @@ def test_an_icon_the_shell_names_with_hyphens_is_found_round_8():
         assert found and found[1] == (0.0, 0.0, 24.0, 24.0)
     assert svg_icon("mdi:volume-high") == svg_icon("volume_high") and svg_icon("mdi:no-such-glyph-anywhere")
     assert svg_icon("") is None
+
+
+def _rect(node):
+    return node.get("layout_x"), node.get("layout_y"), node.get("layout_width"), node.get("layout_height")
+
+
+def _all(node):
+    """Every node under `node` with its rectangle in the window (a node's `layout_x` and `layout_y` are the window's): (node, x, y, w, h)."""
+    out = []
+    for child in node.children():
+        out.append((child, *_rect(child)))
+        out += _all(child)
+    return out
+
+
+def _overlap(a, b):
+    return a[0] < b[0] + b[2] - 0.5 and b[0] < a[0] + a[2] - 0.5 and a[1] < b[1] + b[3] - 0.5 and b[1] < a[1] + a[3] - 0.5
+
+
+def _words(node):
+    return str(node.get("text")) if node.get("kind") == "text" else ""
+
+
+def test_the_starters_module_chips_never_overlap_and_the_icons_are_drawn_round_8():
+    """Owner retest 2 of the starter: no icon showed, Workspaces and Tasks were drawn on top of each other. The real model of the starter (a shell with the placeholders): the modules of the
+    Top_Bar are boxes of their own, none over another, and each module that names an icon draws a glyph."""
+    data = json.loads((FIXTURES / "preview_starter.json").read_text())
+    window, pane = drawn(data, width=1920, height=1000)
+    nodes = _all(pane.stage)
+    screen = max((n for n in pane.stage.children() if n.get("kind") == "box"), key=lambda n: n.get("layout_height"))
+    sx, sy, sw, _ = _rect(screen)
+    scale = sw / 1920
+    glyphs = [(x + w / 2, y + h / 2) for n, x, y, w, h in nodes if n.get("kind") == "path"]
+    top = next(s_ for s_ in data["surfaces"] if s_["name"] == "Top_Bar")
+    modules = [b for b in _walk(top["blocks"]) if b.get("type") == "module"]
+    iconic = [m for m in modules if m["resolved"].get("icons")]
+    assert {m["module"] for m in iconic} >= {"Button", "Audio", "Network", "Battery", "Notes"}
+    for m in iconic:
+        lay = m["layout"]
+        left, upper = sx + lay["x"] * scale, sy + lay["y"] * scale
+        right, lower = left + max(lay["width"], 1) * scale, upper + max(lay["height"], 1) * scale
+        assert any(left - 1 <= gx <= right + 1 and upper - 1 <= gy <= lower + 1 for gx, gy in glyphs), f"{m['module']} names an icon and no glyph is drawn in its place"
+    assert not any(_words(n) in ("Network", "Audio", "Notes", "Applications") for n, *_ in nodes if _rect(n)[1] < sy + 40 * scale), "a module with an icon is not named by a chip"
+    leaves = [(n, x, y, w, h) for n, x, y, w, h in nodes if n.get("kind") == "box" and w > 6 and 5 < h < 40 and y < sy + 40 * scale
+              and any(c.get("kind") in ("text", "path") for c in n.children())]
+    for i, a in enumerate(leaves):
+        for b in leaves[i + 1:]:
+            assert not _overlap(a[1:], b[1:]), f"two modules of the bar overlap: {a[1:]} and {b[1:]}"
+
+
+def test_the_captions_below_the_picture_are_rows_of_their_own_round_8():
+    """Owner retest 2: the bottom bar's name, the output line and the selected block's note were drawn over each other."""
+    data = json.loads((FIXTURES / "preview_starter.json").read_text())
+    window, pane = drawn(data, width=1920, height=1000)
+    nodes = _all(pane.stage)
+    line = next(_rect(n) for n, *_ in nodes if _words(n).startswith("Preview") or _words(n).startswith("HDMI"))
+    rows = [(x, y, w, h) for n, x, y, w, h in nodes if _words(n).startswith(("Bar (", "Panel ("))]
+    assert len(rows) >= 4
+    for row in rows:
+        assert not _overlap(row, line), f"a surface's name {row} is drawn over the output line {line}"
+    for i, a in enumerate(rows):
+        for b in rows[i + 1:]:
+            assert not _overlap(a, b), f"two surface names overlap: {a} and {b}"

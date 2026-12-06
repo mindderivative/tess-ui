@@ -237,6 +237,8 @@ class PreviewPane:
         self.model: dict[str, Any] | None = None
         self._nodes: list[Any] = []
         self.unavailable = False
+        self._captions: list[tuple[float, float, float, float]] = []  # where this paint put the surface names
+        self._rects: list[tuple[float, float, float, float, int]] = []  # the surfaces' places on the picture, and which is whose
         self.reason = ""
         self.focus: Spotlight | None = None  # the block selected in Structure: outlined in the picture, with a note and the Popup it opens beside it
 
@@ -322,6 +324,9 @@ class PreviewPane:
         def sy(v: float) -> float:
             return oy + v * scale
 
+        self._captions = []
+        self._rects = [(sx(r["x"]), sy(r["y"]), r["width"] * scale, r["height"] * scale, id(surf)) for surf in (self.model or {}).get("surfaces", [])
+                       if surf.get("kind") != "frame" and surf.get("status") == "ok" and (r := surf.get("rect")) and surf.get("output") in (None, name)]
         screen = self._box(self.stage, ox, oy, ow * scale, oh * scale, rgba("#0b0a10", dim), 4.0)
         screen.set(clip_children=True)
         for area in self.model.get("desktop", []) if self.model else []:
@@ -399,6 +404,12 @@ class PreviewPane:
             card.set(clip_children=True)
             self._measured(palette, card, popup.get("blocks", []) or [], scale, dim)
 
+    def _crowded(self, rect: tuple[float, float, float, float], skip: int) -> bool:
+        """Whether a caption at `rect` would be drawn over another surface (not the one with key `skip`) or over another caption."""
+        x, y, w, h = rect
+        others = [r[:4] for r in self._rects if r[4] != skip] + self._captions
+        return any(x < ox + ow and ox < x + w and y < oy + oh and oy < y + h for ox, oy, ow, oh in others)
+
     def _surface(self, palette: Palette, surface: dict[str, Any], sx: Callable[[float], float], sy: Callable[[float], float], scale: float, dim: float, ghost: bool = False) -> None:
         """A surface that is not visible now (a panel that opens on a key) is drawn faint, as a ghost."""
         rect = surface["rect"]
@@ -412,7 +423,13 @@ class PreviewPane:
             if h >= 6:
                 screen_h = float(((self.model or {}).get("outputs") or [{}])[0].get("height") or 0.0)
                 at_bottom = screen_h > 0 and float(rect.get("y", 0)) + float(rect.get("height", 0)) >= screen_h - 1.0
-                self._text(self.stage, str(surface.get("label") or surface.get("name", "")), x, y - 10.0 if at_bottom else y + h + 1.0, 8.0, rgba(palette.color("color.on_surface_muted"), dim), max(w, 40.0))
+                caption = str(surface.get("label") or surface.get("name", ""))
+                text_w = max(w, 40.0)
+                below, above = y + h + 1.0, y - 10.0
+                spots = (above, below, y + 1.0) if at_bottom else (below, above, y + 1.0)
+                top = next((t for t in spots if not self._crowded((x, t, text_w, 9.0), id(surface))), spots[-1])  # under the surface, else over it, else inside its top
+                self._captions.append((x, top, text_w, 9.0))
+                self._text(self.stage, caption, x, top, 8.0, rgba(palette.color("color.on_surface_muted"), dim), text_w)
             return
         labels = chips(surface.get("blocks", []))
         small = 10.0
