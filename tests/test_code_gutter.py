@@ -135,3 +135,53 @@ def test_a_fold_whose_block_is_gone_after_an_edit_is_unfolded():
     vm.ranges.set([[2, 4]])
     view.window.advance(16)
     assert field.get("folded_ranges") == []
+
+
+SPAN_VIEW = FOLD_VIEW.replace("      Fold_Ranges: <| ranges |>\n", "      Fold_Ranges: <| ranges |>\n      Syntax_Spans: <| spans |>\n")
+
+
+class SpanVM(FoldVM):
+    views = "demo"
+
+    def __init__(self):
+        super().__init__()
+        # characters: "Shell {\\n  Monitor {\\n    A: 1\\n  }\\n}\\nLast": the fold of Monitor hides characters 17 to 30 (from after its brace to the end of "    A: 1")
+        self.spans = Signal([[0, 5, "syntax.block"], [10, 17, "syntax.block"], [22, 23, "syntax.key"], [25, 26, "syntax.number"], [15, 20, "syntax.string"],
+                             [16, 40, "syntax.comment"], [17, 17, "syntax.key"], [31, 32, "syntax.punctuation"], [33, 33, "syntax.key"], [40, 99, "syntax.key"]])
+
+
+def span_rig():
+    bindings = Bindings()
+    bindings.bind(SpanVM)
+    view = open_composed(parse_view(SPAN_VIEW, "Demo_View.tdl"), bindings, None, theme_seed=(103, 80, 164, 255))
+    view.window.advance(16)
+    return view, view.handle.viewmodel, view.node("root.f")
+
+
+def assert_runs_are_sound(field):
+    runs = field.get("syntax_spans")
+    size = len(field.get("text").encode())
+    folds = field.get("folded_ranges")
+    assert runs == sorted(runs), "in order"
+    for start, end, _ in runs:
+        assert 0 <= start < end <= size, f"a run {start, end} is empty or outside the text ({size} bytes)"
+        assert not any(start < fold_end and fold_start < end for fold_start, fold_end in folds), f"a run {start, end} lies in or across a fold {folds}"
+    for (_, end, _), (start, _, _) in zip(runs, runs[1:]):
+        assert end <= start, "runs do not overlap"
+
+
+def test_no_empty_or_overlapping_run_and_none_inside_or_across_a_fold_ever_reaches_the_engine():
+    """The owner's crash (a panic in the text shaper: a run of no length) came on pressing a fold arrow: runs that lay in the hidden text, or ended at its edge, were
+    empty after the engine mapped them through the fold. The spans of the tokens include empty ones and ones past the end of the text here, on purpose."""
+    view, vm, field = span_rig()
+    assert_runs_are_sound(field)
+    gutter = next(g for _, _, g in view._gutters.values())
+    for start in (2, 1, 2):  # the inner block, the outer one (which holds it), the inner again
+        gutter.toggle(start)
+        view.window.advance(16)
+        assert_runs_are_sound(field)
+    assert field.get("folded_ranges") != []
+    gutter.toggle(1)  # the outer one is the only one left folded
+    view.window.advance(16)
+    assert field.get("folded_ranges") == [] and len(field.get("syntax_spans")) >= 4, "unfolded, the colors are back"
+    assert_runs_are_sound(field)

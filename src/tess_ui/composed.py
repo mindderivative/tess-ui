@@ -181,14 +181,33 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
 
 
 
+def _outside(spans: list[tuple], folds: list[tuple[int, int]]) -> list[tuple]:
+    """`spans` (start, end, color) with the parts inside `folds` (byte ranges) taken out: a span in a fold is dropped, one across a boundary is cut to what is outside,
+    one across a whole fold is split in two. No span in the result is empty."""
+    out = []
+    for start, end, color in spans:
+        pieces = [(start, end)]
+        for fold_start, fold_end in folds:
+            cut = []
+            for a, b in pieces:
+                if b <= fold_start or a >= fold_end:
+                    cut.append((a, b))
+                    continue
+                if a < fold_start:
+                    cut.append((a, fold_start))
+                if b > fold_end:
+                    cut.append((fold_end, b))
+            pieces = cut
+        out += [(a, b, color) for a, b in pieces if a < b]
+    return out
+
+
 def _byte_offsets(text: str, positions: list[int]) -> list[int]:
-    """The UTF-8 byte offset of each character position in `positions` (clamped to the text), in the order given."""
+    """The UTF-8 byte offset of each character position in `positions`, in the order given; a position outside the text is put at its start or end."""
     if text.isascii():
         return [min(max(p, 0), len(text)) for p in positions]
-    out = []
-    for p in positions:
-        out.append(len(text[:max(p, 0)].encode()))
-    return out
+    return [len(text[:min(max(p, 0), len(text))].encode()) for p in positions]
+
 
 class _SpecTip:
     """The tooltip of a node the language did not write (a title bar's buttons), in the shape `_wire_tooltips` reads."""
@@ -1629,7 +1648,8 @@ class ComposedView(View):
         if held is not None:
             held[2].detach()
         gutter = CodeGutter(self.window, self._built.outer[inst.id], node, numbers=numbers, band=band, folding=folding,
-                            scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen)
+                            scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen,
+                            on_folds=lambda: self._wire_syntax(inst, node))  # the colors are given again whenever what is hidden changes
         gutter.set_folds(inst.value("fold_ranges") or [])
         self._gutters[inst.id] = ((numbers, band, folding), node, gutter)
 
@@ -1652,12 +1672,19 @@ class ComposedView(View):
         if spans:
             text = inst.value("text") or ""
             offsets = _byte_offsets(text, [i for span in spans for i in (int(span[0]), int(span[1]))])
+            floor = 0
             for n, span in enumerate(spans):
                 start, end = offsets[2 * n], offsets[2 * n + 1]
-                if end > start:
+                if start < floor:  # spans are set in order and do not overlap: one that starts inside the one before is cut to start where it ends
+                    start = floor
+                if end > start:  # an empty run is a panic in the engine's text shaper: none is ever given
+                    floor = end
                     name = str(span[2])
                     resolved.append((start, end, tuple(tokens.syntax_color(name, bool(self._theme["dark"]), self._high_contrast())) if name.startswith("syntax.")
                                      else tuple(tokens.resolve_color(name, scheme))))
+        held = self._gutters.get(inst.id)
+        if held is not None and held[2].fold_bytes:  # no run lies in, or across, the text a fold hides: the engine maps offsets through the fold and an empty run panics
+            resolved = _outside(resolved, held[2].fold_bytes)
         if self._syntax.get(inst.id) == (node, resolved):
             return
         node.set(syntax_spans=resolved)

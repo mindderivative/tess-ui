@@ -24,10 +24,11 @@ class CodeGutter:
     """The line numbers and the current-line band of one text input `node` that sits in `outer` (the box that holds it). `scheme` gives the colors
     (asked each time, so a theme change is followed); `listen` is the shared `Listeners.listen`. `detach()` takes it all away."""
 
-    def __init__(self, window: Any, outer: Any, node: Any, *, numbers: bool, band: bool, folding: bool = False, scheme: Callable[[], dict[str, Any]],
+    def __init__(self, window: Any, outer: Any, node: Any, *, numbers: bool, band: bool, folding: bool = False, on_folds: Optional[Callable[[], None]] = None, scheme: Callable[[], dict[str, Any]],
                  listen: Callable[[Any, str, Callable[[Any], None]], Callable[[], None]]) -> None:
         self.window, self.outer, self.node, self.numbers, self.band, self.folding = window, outer, node, numbers, band, folding
-        self._scheme, self._listen = scheme, listen
+        self._scheme, self._listen, self._on_folds = scheme, listen, on_folds
+        self.fold_bytes: list[tuple[int, int]] = []  # what the engine hides now, as byte ranges
         self._arrow_lines: dict[int, int] = {}  # an arrow's number -> the first line of the block it folds
         self._labels: list[Any] = []
         self._shown = 0  # how many of `_labels` are in use
@@ -83,7 +84,7 @@ class CodeGutter:
     def set_folds(self, ranges: list[Any]) -> None:
         """The blocks that can fold now (the app gives them again after every edit; the engine does not move them). A block that is folded and no longer starts a
         range is unfolded."""
-        found = sorted({(int(r[0]), int(r[1])) for r in ranges or [] if int(r[1]) > int(r[0])})
+        found = sorted({(int(r[0]), int(r[1])) for r in ranges or [] if int(r[1]) - int(r[0]) >= 2})  # a block of two lines (`X {` and `}`) has nothing between them to hide
         if found == self.ranges:
             return
         self.ranges = found
@@ -105,8 +106,12 @@ class CodeGutter:
         for start, last in self.ranges:
             if start in self.folded and last <= len(lines):
                 spans.append((ends[start - 1], ends[last - 2]))
+        spans = [span for span in spans if span[0] < span[1]]  # the engine's text shaper asserts that a run is not empty: a fold of nothing is none
         spans = [span for i, span in enumerate(spans) if not any(o[0] <= span[0] and span[1] <= o[1] and o != span for o in spans)]  # a block inside a folded one is already hidden
         self.node.set(folded_ranges=spans, fold_marker=FOLD_MARKER if spans else None)
+        self.fold_bytes = spans
+        if self._on_folds is not None:
+            self._on_folds()
 
     def toggle(self, start: int) -> None:
         if start in self.folded:
