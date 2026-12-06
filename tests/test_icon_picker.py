@@ -302,11 +302,13 @@ def test_inline_it_shows_the_grid_at_the_value_and_the_view_matches_its_viewmode
 def test_a_press_picks_an_icon_writes_value_and_calls_on_change(tmp_path):
     view, vm = opened(tmp_path)
     control = ctl(view)
-    index = control.browser.index_of("search")
-    assert index >= 0
+    prefix = f"{panel_of(view, False)}.list_group.list_box.list.row["
+    built = sorted(int(k.rsplit(".cell[", 1)[1].rstrip("]")) for k in view._built.nodes if k.startswith(prefix) and ".cell[" in k and k.endswith("]"))
+    index = built[len(built) // 2]  # a cell that is built: only the rows in view are, and which they are depends on how many icons the toolkit ships
+    name = control.browser.results[index].name
     press(view, cell(view, index))
-    assert vm.icon.get() == "search" and vm.log == ["search"]
-    assert control.value.get() == "search" and control.cursor.get() == index
+    assert vm.icon.get() == name and vm.log == [name]
+    assert control.value.get() == name and control.cursor.get() == index
 
 
 def test_a_value_set_from_the_viewmodel_moves_the_selection_and_the_cursor(tmp_path):

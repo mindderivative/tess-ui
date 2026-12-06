@@ -52,3 +52,12 @@ def test_a_wrong_icon_names_the_widget(icon, message):
 def test_a_bad_path_is_the_engines_message_naming_the_widget():
     with pytest.raises(SpecBuildError, match='widget "i"'):
         icon_view({"path": "not a path", "view_box": [0, 0, 24, 24]})
+
+
+def test_the_mdi_icons_the_shells_preview_and_modules_name_are_in_the_set_round_8():
+    """The Notes module's default `Icon` is `mdi:note-text-outline`, and tess-shell's preview names `battery`, `music`, `apps`, `brightness-6` and `shape-outline` for the modules it samples:
+    each is a glyph here (MDI's 24 by 24 box), so the config View draws them as themselves, not a generic glyph."""
+    from tess_ui.icons import icon_path, icon_view_box
+
+    for name in ("note_text_outline", "battery", "music", "apps", "brightness_6", "shape_outline"):
+        assert icon_path(name) and icon_view_box(name) == (0.0, 0.0, 24.0, 24.0), name
