@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The engine pin is `tesserae-engine==0.6.17`** (it was 0.6.15). It adds what a code editor needs of a text input: `style_spans`, `current_line_fill`, `line_fills`, `fold_marker`, `line_rect`, `text_scroll` and the line metrics (the toolkit uses them in the config app's Editor).
+
 ## 0.6.5
 
 Tesserae 0.6.5 is built on `tesserae-engine` **0.6.15** (it was 0.6.14: no API change, pixels identical, most of the GPU time 0.6.14 added to animated shader fills, shader effects and video frames given back, and the shader-fill and image path fixed). It is the toolkit side of the owner's feedback on the Configuration Application 0.1.0.

@@ -30,11 +30,11 @@ jobs:
       - name: Hand the workspace to the unprivileged user
         shell: bash
         run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
-      - name: The engine's font file (tess-re v0.6.15, public GitHub repo)
+      - name: The engine's font file (tess-re v0.6.17, public GitHub repo)
         run: |
           git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
           git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
-          git -C /home/ubuntu/tess-re checkout -q v0.6.15
+          git -C /home/ubuntu/tess-re checkout -q v0.6.17
       - name: Install tesserae and the docs build
         run: |
           uv venv --python 3.14 .venv
@@ -57,11 +57,11 @@ jobs:
       - name: Hand the workspace to the unprivileged user
         shell: bash
         run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
-      - name: The engine's font file (tess-re v0.6.15, public GitHub repo)
+      - name: The engine's font file (tess-re v0.6.17, public GitHub repo)
         run: |
           git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
           git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
-          git -C /home/ubuntu/tess-re checkout -q v0.6.15
+          git -C /home/ubuntu/tess-re checkout -q v0.6.17
       - name: Install tesserae (editable, dev extras)
         run: |
           uv venv --python 3.14 .venv

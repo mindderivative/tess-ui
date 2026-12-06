@@ -4127,6 +4127,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - Tests: with the real shell a Connector monitor gets its surface and output (and `Index: default` still "Preview"); the choice of outputs by monitor, in order, and no second call when all matched. The first fails without the fix.
 - Seen on the starter and not mine: with measure the shell says "Top_Bar could not be laid out: SVG needs Source or Icon" (also the two OSD panels), so those surfaces fall back to the labelled chips; asked tess-shell.
 
+## 2026-12-07 The engine pin is tesserae-engine==0.6.17
+
+- Bumped from 0.6.15 in pyproject, README, DEVELOPING, PLAN, the CI font checkout (both jobs) and release.yml, with a changelog Unreleased line. 0.6.17 adds the code-editor hooks of the text input (`style_spans`, `current_line_fill`, `line_fills`, `fold_marker`, `line_rect`, `text_scroll`, line metrics). No toolkit or config version change.
+
 ## 2026-12-07 tesserae-dl 0.2.1 is the floor: the Editor's colors always run
 
 - The config app needs `tesserae-dl>=0.2.1,<0.3` (pyproject, README, config changelog Unreleased). The CI guard no longer allows the two syntax-test skips, and the tests run in CI. The import guard in `syntax.py` (`AVAILABLE`, plain text without `tokenize`) and its test are gone: with the floor raised the fallback could not be reached, and a guard nothing can trip hides a broken install. No config release, no toolkit change.
