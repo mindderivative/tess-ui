@@ -960,6 +960,7 @@ Container {
                   Name: editor
                   Text: <| text |>
                   Multiline: true
+                  Syntax_Spans: <| syntax_spans |>
                   Read_Only: <| read_only or not has_file |>
                   Typography_Role: body_medium
                   Handlers {

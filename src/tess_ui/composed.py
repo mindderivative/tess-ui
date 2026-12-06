@@ -179,6 +179,16 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     return resolve
 
 
+
+def _byte_offsets(text: str, positions: list[int]) -> list[int]:
+    """The UTF-8 byte offset of each character position in `positions` (clamped to the text), in the order given."""
+    if text.isascii():
+        return [min(max(p, 0), len(text)) for p in positions]
+    out = []
+    for p in positions:
+        out.append(len(text[:max(p, 0)].encode()))
+    return out
+
 class _SpecTip:
     """The tooltip of a node the language did not write (a title bar's buttons), in the shape `_wire_tooltips` reads."""
 
@@ -207,6 +217,7 @@ class ComposedView(View):
         self.handle = handle
         self._base_dir = Path(base_dir) if base_dir is not None else Path.cwd()
         self._handler_undos: list[Callable[[], None]] = []
+        self._syntax: dict[str, tuple[Any, list]] = {}  # an input's id -> its node and the spans it was given
         self._typing: dict[str, tuple[tuple, Any, TypingEffects]] = {}  # an input's id -> its effects: they outlive a re-wire (the caret has to remember where it was)
         self._typing_wired: set[str] = set()
         self._state_undos: list[Callable[[], None]] = []
@@ -409,6 +420,7 @@ class ComposedView(View):
             control = self._built.controls.get(inst.id)
             self._enforce_input(inst, node)
             self._wire_typing(inst, node)
+            self._wire_syntax(inst, node)
             # the bound Signal is written before a handler runs, so a handler reads what the user just did
             for prop, (name, scope) in inst.models.items():
                 if inst.widget in ("ScrollView", "VirtualList") and prop in _SCROLL_OUTPUTS:
@@ -1581,6 +1593,32 @@ class ComposedView(View):
         effects = TypingEffects(self.window, node, typing=typing, caret=caret, scheme=lambda: self._scheme or tokens.baseline_scheme(),
                                 reduced=reduced, listen=self._listen, options=options)
         self._typing[inst.id] = (key, node, effects)
+
+    def _high_contrast(self) -> bool:
+        app = app_of(self.window)
+        return bool(app is not None and app.high_contrast)
+
+    def _wire_syntax(self, inst: Instance, node: Any) -> None:
+        """A `TextInput`'s `syntax_spans`: `[start, end, color]` in characters, handed to the engine as colored byte ranges. Wiring runs after every
+        change of the composition, so the spans are set only when they, or the colors the theme gives them, are not what the node has."""
+        if inst.widget != "TextInput":
+            return
+        spans = inst.value("syntax_spans")
+        scheme = self._scheme or tokens.baseline_scheme()
+        resolved = []
+        if spans:
+            text = inst.value("text") or ""
+            offsets = _byte_offsets(text, [i for span in spans for i in (int(span[0]), int(span[1]))])
+            for n, span in enumerate(spans):
+                start, end = offsets[2 * n], offsets[2 * n + 1]
+                if end > start:
+                    name = str(span[2])
+                    resolved.append((start, end, tuple(tokens.syntax_color(name, bool(self._theme["dark"]), self._high_contrast())) if name.startswith("syntax.")
+                                     else tuple(tokens.resolve_color(name, scheme))))
+        if self._syntax.get(inst.id) == (node, resolved):
+            return
+        node.set(syntax_spans=resolved)
+        self._syntax[inst.id] = (node, resolved)
 
     def _prune_typing(self) -> None:
         """Takes the effects of an input that is no longer there, or no longer asks for any."""

@@ -107,6 +107,7 @@ A bare text input (the part of a TextField that takes the typing).
 | `Caret_Effect` | `none` or `glide` | `none` | `glide` draws the caret itself and eases it to each new place; it blinks, solid while typing. The engine's caret is hidden meanwhile. |
 | `Glide_Duration` | `float`, 0 or more |  | How long the caret takes to reach its new place, in milliseconds: 120 when left out; 0 makes it jump. |
 | `Caret_Blink` | `float`, 0 or more |  | The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid. |
+| `Syntax_Spans` | `list` |  | Colors for parts of the text, for a code view: a list of `[Start, end, color]`, `Start` and `end` counted in characters (`end` not included) and `color` a theme role, a color (`primary@50%` works) or a code color (`syntax.block`, `syntax.key`, `syntax.keyword`, `syntax.string`, `syntax.number`, `syntax.constant`, `syntax.expression`, `syntax.comment`, `syntax.punctuation`, `syntax.error`; light, dark and high contrast variants). Drawn by the engine under the caret and the selection; later spans win where they overlap. The text is not changed. Set again whenever the text changes: the ranges do not move with it. |
 | `Typography_Role` | `str` |  |  |
 | `Font_Family` | `str` |  |  |
 | `Font_Size` | `float` |  |  |

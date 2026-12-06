@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from tess_ui import Effect, Signal, ViewModel, batch, untrack
+from tess_ui import Computed, Effect, Signal, ViewModel, batch, untrack
 
 from tess_shell_config.commands import Commands
 from tess_shell_config.fileactions import FileActions
@@ -20,6 +20,7 @@ from tess_shell_config.formcontrol import FormController
 from tess_shell_config.model import DocumentModel, EditError
 from tess_shell_config.services import Services
 from tess_shell_config.session import ConfigSession
+from tess_shell_config.syntax import spans as syntax_spans
 from tess_shell_config.structure import ancestors, label_of, nodes_for, path_of, value_of
 from tess_shell_config.tdl import Node
 from tess_shell_config.viewfocus import Spotlight, focus_of
@@ -49,6 +50,7 @@ class ShellConfigViewModel(ViewModel):
         self.focus_sink: Callable[[Spotlight | None], None] | None = None  # set by `build`: told which block the picture is to point at (the selected one), or none
         self.structure_expanded = Signal([])
         self.text = Signal("")
+        self.syntax_spans = Computed(lambda: syntax_spans(self.text.get()))  # the colors of the text view
         self.has_file = Signal(False)
         self.has_tree = Signal(False)
         self.read_only = Signal(False)
