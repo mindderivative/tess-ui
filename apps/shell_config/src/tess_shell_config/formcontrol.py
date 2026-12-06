@@ -8,6 +8,7 @@ when the document changed so the text and the structure follow, and open the lis
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,23 @@ _DOWN = {"arrowdown", "down"}
 #: The Details pane before a property has the focus.
 DETAILS_TITLE = ""  # (the pane's own tab says Details; the line under it names the property)
 DETAILS_HINT = "Focus a property to see what it is."
+
+
+#: A group of more rows than this is shown in steps: the first rows at once, then this many more on each turn (opening 37 rows built them all in one turn).
+REVEAL_FIRST = 10
+REVEAL_STEP = 10
+REVEAL_DELAY_MS = 16  # a frame: a step on each
+
+
+def _rows_of(items: list[dict[str, Any]], group: str) -> int:
+    """How many rows `group` has among `items` (0 when it is closed or not there)."""
+    count, inside = 0, False
+    for item in items:
+        if item["type"] == "group":
+            inside = item["id"] == group
+        elif inside:
+            count += 1
+    return count
 
 
 class FormController:
@@ -56,6 +74,8 @@ class FormController:
         self.files = FileDialogRequest(viewmodel)
         self._picking: str | None = None  # which command chooser is open
         self._busy = False
+        self.timer: Callable[[int, Callable[[], None]], Any] | None = None  # `window.after(ms, fn)`, set once the window exists
+        self._reveal: dict[str, int] = {}  # a group that was just opened -> how many of its rows are shown so far (a long group is built in steps)
         self._hooks: dict[str, Any] = {}
         self._closing = Effect(self._chooser_closed)
         for name, signal in {"form_details_title": self.details_title, "form_details_text": self.details_text, "form_items": self.items, "form_notes": self.notes, "form_title": self.title, "picker_open": self.picker_open, "picker_title": self.picker_title,
@@ -105,7 +125,36 @@ class FormController:
         self.title.set(view.title)
         if view.notes != self.notes.get():
             self.notes.set(list(view.notes))
-        self.items.set(view.items)
+        self.items.set(self._revealed(view.items))
+
+    def _revealed(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The items with the rows of a group that is being revealed cut to what is shown so far (the group header, then its rows, up to the next header)."""
+        if not self._reveal:
+            return items
+        shown: list[dict[str, Any]] = []
+        group: str | None = None
+        rows = 0
+        for item in items:
+            if item["type"] == "group":
+                group, rows = item["id"], 0
+            elif group in self._reveal:
+                rows += 1
+                if rows > self._reveal[group]:
+                    continue
+            shown.append(item)
+        return shown
+
+    def _reveal_more(self, group: str) -> None:
+        """One step further in revealing `group`: the next rows, on the window's next turn, so a long group does not hold the window for one long build."""
+        if group not in self._reveal or self.form is None:
+            return
+        total = _rows_of(self.form.view.items, group)
+        self._reveal[group] += REVEAL_STEP
+        if self._reveal[group] >= total:
+            del self._reveal[group]
+        else:
+            self.timer(REVEAL_DELAY_MS, lambda: self._reveal_more(group))  # type: ignore[misc]
+        batch(self._set_signals)
 
     def _restore(self, held: str | None) -> None:
         """The row being edited was built again from the file (so what it shows is what the file has): put the focus back on the same widget of the new row."""
@@ -182,6 +231,12 @@ class FormController:
             return
         held = self._focused()
         self.form.toggle_group(str(name))
+        group = f"g:{name}"
+        self._reveal.pop(group, None)
+        timer = self.timer
+        if timer is not None and _rows_of(self.form.view.items, group) > REVEAL_FIRST:
+            self._reveal[group] = REVEAL_FIRST
+            timer(REVEAL_DELAY_MS, lambda: self._reveal_more(group))
         batch(self._set_signals)
         self._restore(held)
 

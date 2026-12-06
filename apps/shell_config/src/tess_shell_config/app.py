@@ -71,6 +71,7 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
     view = app.open_view("Main")
     window = app.show("main")
     viewmodel.shortcuts = shortcuts = Shortcuts(view, viewmodel)
+    viewmodel.form.timer = lambda ms, fn: window.after(ms, fn)  # a long group of the form is built in steps, a turn apart
     # a right click anywhere in the Structure area opens the Structure menu (the Menu key and Shift+F10 do too: see `shortcuts.py`)
     view._listen(view.node("root.dock.structure_panel.structure_pane"), "secondary_click", handled(lambda event: viewmodel.structure_actions.open_menu()))
     if live:
