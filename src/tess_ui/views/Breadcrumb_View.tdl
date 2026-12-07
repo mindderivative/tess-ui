@@ -1,0 +1,143 @@
+---
+TDL: 0.2
+Name: Breadcrumb
+Tesserae: "0.6"
+---
+# A one-line trail of the places that lead to the current one (a folder path, a settings path): each ancestor a link, the last item the current place (plain text, not a link,
+# not a Tab stop). `items` is a list of {name, value}, root first, and optionally {disabled}; a press (or Enter or Space) on a link writes the item's `value` and its place in the list
+# to `value` and `index`, then calls `on_navigate`. When the trail does not fit its width the first and the last item stay and an overflow item "…" after the first hides the items
+# that follow it, one at a time, until the rest fits; it opens a menu of the hidden ones. A label wider than `max_item_width` ends with "…" and has a tooltip with the whole label.
+# `variant: PATH` separates with "/" and shows no separator after a root "/". The widths are measured: see `tess_ui/breadcrumb.py`.
+# Role: navigation, with a list of listitems; a link is a `link`; the last item is the listitem with `current: page`.
+Container {
+  Params {
+    Items { Type: list, Default: [], Doc: "The trail, root first: each {name, value} and optionally {disabled}. The last item is the current place." }
+    Variant { Type: enum, Choices: [TRAIL, PATH], Default: TRAIL, Doc: "TRAIL separates with a chevron icon; PATH with the character /, for file system paths." }
+    Label { Type: str, Default: Breadcrumb, Doc: "The trail's accessible name." }
+    Max_Item_Width { Type: float, Default: 160, Doc: "The widest an item is, in dp: a longer label ends with an ellipsis and has a tooltip." }
+    Overflow_Label { Type: str, Default: "More items", Doc: "The accessible name and tooltip of the overflow item." }
+    Value { Type: any, Default: "", Model: true, Doc: "The value of the item last chosen, written before `on_navigate` is called." }
+    Index { Type: int, Default: -1, Model: true, Doc: "The place in `items` of the item last chosen, from 0, written before `on_navigate` is called." }
+    On_Navigate { Type: handler, Doc: "Called once for each item the user chooses (`value` and `index` hold it)." }
+  }
+  State { Avail: 0, Menu_Open: false, Keyed: false, Picked: -1 }
+  Measured_Width: <| avail |>
+  A11y { Role: navigation, Label: <| label |> }
+  Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0 }
+  Children {
+    Container {
+      Name: trail
+      A11y { Role: list }
+      Style { Flex_Direction: horizontal, Align_Content: left }
+      Children {
+        For row In <| breadcrumb_rows(items, avail, variant, max_item_width, density, overflow_label) |> Key <| row['key'] |> {
+          Container {
+            Name: entry
+            A11y { Role: listitem, Label: <| row['name'] if row['kind'] == 'current' else '' |>, Current: <| 'page' if row['kind'] == 'current' else False |> }
+            Style { Flex_Direction: horizontal, Align_Content: left }
+            Children {
+              If <| row['separator'] == 'icon' |> {
+                Icon {
+                  Name: separator_icon
+                  Icon: chevron_right
+                  A11y { Hidden: true }
+                }
+              }
+              If <| row['separator'] == 'text' |> {
+                Text {
+                  Name: separator_text
+                  Text: "/"
+                  Typography_Role: body_medium
+                  Font_Size: <| dense_text_size(density) |>
+                  A11y { Hidden: true }
+                }
+              }
+              If <| row['kind'] == 'link' |> {
+                Container {
+                  Name: link
+                  Interaction: true
+                  Disabled: <| row['disabled'] |>
+                  Tooltip: <| row['tooltip'] |>
+                  A11y { Role: link, Label: <| row['name'] |> }
+                  Style { Flex_Direction: horizontal, Align_Content: center, Width: <| row['width'] if row['truncated'] else 'auto' |> }
+                  Handlers {
+                    On_Click {
+                      Set { Target: value, Value: <| row['value'] |> }
+                      Set { Target: index, Value: <| row['index'] |> }
+                      Call { Action: "crumb_refocus", Args: [<| row['index'] |>] }
+                      Call { Action: "on_navigate" }
+                    }
+                  }
+                  Children {
+                    Text {
+                      Name: link_text
+                      Text: <| row['name'] |>
+                      Typography_Role: body_medium
+                      Font_Size: <| dense_text_size(density) |>
+                      Max_Lines: 1
+                      Overflow: ellipsis
+                      Style { Flex: expand_horizontal, Min_Width: 0 }
+                    }
+                  }
+                }
+              }
+              If <| row['kind'] == 'current' |> {
+                Container {
+                  Name: current
+                  Tooltip: <| row['tooltip'] |>
+                  Style { Flex_Direction: horizontal, Align_Content: center, Width: <| row['width'] if row['truncated'] else 'auto' |> }
+                  Children {
+                    Text {
+                      Name: current_text
+                      Text: <| row['name'] |>
+                      Typography_Role: label_large
+                      Font_Size: <| dense_text_size(density) |>
+                      Max_Lines: 1
+                      Overflow: ellipsis
+                      Style { Flex: expand_horizontal, Min_Width: 0 }
+                    }
+                  }
+                }
+              }
+              If <| row['kind'] == 'overflow' |> {
+                Container {
+                  Name: more
+                  Interaction: true
+                  Tooltip: <| row['tooltip'] |>
+                  A11y { Role: button, Label: <| overflow_label |>, Description: <| row['description'] |>, Expanded: <| menu_open |> }
+                  Style { Flex_Direction: horizontal, Align_Content: center }
+                  Handlers {
+                    On_Press { Set { Target: keyed, Value: <| False |> } }
+                    On_Click { Set { Target: menu_open, Value: <| not menu_open |> } }
+                    On_Key {
+                      Set { Target: keyed, Value: <| True if event.key in ('arrow_down', 'enter', 'space', ' ') else keyed |> }
+                      Set { Target: menu_open, Value: <| True if event.key == 'arrow_down' else menu_open |> }
+                    }
+                  }
+                  Children {
+                    Text {
+                      Name: more_text
+                      Text: "…"
+                      Typography_Role: body_medium
+                      Font_Size: <| dense_text_size(density) |>
+                    }
+                    Menu {
+                      Name: menu
+                      Open: <| menu_open |>
+                      Focus_First: <| keyed |>
+                      Anchor: parent
+                      Placement: below
+                      Items: <| breadcrumb_hidden(items, avail, variant, max_item_width, density) |>
+                      Chosen: <| picked |>
+                      On_Pick: "index = picked; value = items[picked]['value']; menu_open = False; crumb_refocus(picked, True); on_navigate()"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

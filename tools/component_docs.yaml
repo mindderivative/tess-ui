@@ -2562,6 +2562,48 @@ components:
       pages = pagination(app.window, 10, current=0)
 
   # -- Beyond MD3 --------------------------------------------------------------------------------
+  - slug: breadcrumb
+    title: Breadcrumb
+    group: Beyond MD3
+    views: [Breadcrumb]
+    md3: |
+      Material Design 3 has no breadcrumb. This is a one-line trail of the places that lead to the current one, drawn from its text button and its menu.
+    built: |
+      `Breadcrumb` is a view Tesserae ships (`Breadcrumb_View.tdl`): each ancestor is a link, the last item is the current place, and a chevron icon (or the character `/` for `Variant: PATH`) stands between them.
+
+      `Items` is the trail, root first, each `{name, value}` (and optionally `{disabled: true}`). Choosing a link, by pointer, Enter or Space, writes the item's `Value` and its place in the list to `Index` and calls `On_Navigate`
+      once; the host rebuilds the trail. The current item is plain text in the prominent weight: it takes no pointer, is not a Tab stop and is the `listitem` that marks `current` as `page`. The links and the overflow item
+      are Tab stops, in trail order. A `PATH` trail whose first item is named `/` has no separator after it. `Max_Item_Width` (160) is the widest an item is: a longer label ends with an ellipsis and has a tooltip with the whole label.
+
+      When the trail does not fit its width, the first and the last item stay and an overflow item `…` after the first hides the items that follow it, one at a time, until the rest fits. It opens a menu of the hidden items
+      (Enter, Space, Down Arrow or a press), and choosing one calls `On_Navigate` like a link. If even those three do not fit, the last item truncates first and then the first, to a label of at least 48 pixels, and below
+      that the trail is clipped at its end edge. The widths are measured with the engine's own text measuring in the font each item is drawn in, once the trail has been laid out; a trail that has not been laid out yet (its
+      width is 0) shows whole, and where no window exists to measure with, an estimate of 0.55 em per character stands in for the measuring. The trail is as high as a button of the density (40, 32 or 28 pixels) and its items are padded 12 (8 at compact and dense) pixels.
+
+      After a choice the focus does not get lost: if the item that had it is the current item now, or the host removed it, it moves to the nearest link before it, and when there is none to the next control after the trail.
+      The trail is a `navigation` (named by `Label`, "Breadcrumb" if left out) with a `list`; the overflow item is a button named by `Overflow_Label` ("More items") and described by how many items it hides. Not built:
+      editing the path, drag and drop onto an item, a context menu on an item, a trail that mirrors in a right-to-left layout, and larger hit areas for touch.
+    usage_view: |
+      Container {
+        Name: page
+        Style { Flex_Direction: vertical, Gap: 12, Width: 480, Height: 160 }
+        Children {
+          Breadcrumb {
+            Items: <| trail |>
+            Value: <| where |>
+            Index: <| place |>
+            On_Navigate: go_to
+          }
+          Breadcrumb {
+            Variant: PATH
+            Items: <| folders |>
+            Value: <| where |>
+            On_Navigate: open_folder
+          }
+        }
+      }
+    see: [guide/bindings.md]
+
   - slug: status-bar
     title: Status bar
     group: Beyond MD3

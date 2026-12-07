@@ -145,6 +145,7 @@ nav:
           - Carousel: components/carousel.md
           - Pagination: components/pagination.md
       - Beyond MD3:
+          - Breadcrumb: components/breadcrumb.md
           - Status bar: components/status-bar.md
           - Node graph: components/node-graph.md
           - Splitter: components/splitter.md
@@ -248,6 +249,8 @@ nav:
           - Pagination:
               - Pagination: stylesheets/pagination/pagination.md
       - Beyond MD3:
+          - Breadcrumb:
+              - Breadcrumb: stylesheets/breadcrumb/breadcrumb.md
           - Status bar:
               - StatusBar: stylesheets/status-bar/status-bar.md
   # <<< components

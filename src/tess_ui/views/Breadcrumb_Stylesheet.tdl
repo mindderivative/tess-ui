@@ -1,0 +1,56 @@
+---
+TDL: 0.2
+Name: Breadcrumb
+Tesserae: "0.6"
+---
+# The look of Breadcrumb: the trail is as tall as a button (40, 32, 28 dp at default, compact, dense). A link is a text button with a pill shape: `primary` text in the body role,
+# 12 dp of padding (8 at compact and dense), at least 24 dp wide. The current item has the same padding, `on_surface` text in the prominent weight, no state layer. The separator
+# (a chevron icon of 18 dp, 16 at dense, or the character /) is `on_surface_variant`; 2 dp separate every part. A link that is disabled is dimmed to 38 percent.
+Styles {
+  Rule { Widget: Breadcrumb, Style { Height: <| 40 if density == '' else density_token(density, 'control_height') |>, Clip_Children: true } }
+  Rule { Widget: Breadcrumb, Part: trail, Style { Gap: 2 } }
+  Rule { Widget: Breadcrumb, Part: entry, Style { Gap: 2 } }
+  Rule {
+    Widget: Breadcrumb
+    Part: link
+    Style {
+      Height: <| 40 if density == '' else density_token(density, 'control_height') |>
+      Min_Width: 24
+      Corner_Radius: full
+      Padding: <| {'left': density_token(density or 'default', 'crumb_padding_x'), 'right': density_token(density or 'default', 'crumb_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
+  }
+  Rule {
+    Widget: Breadcrumb
+    Part: current
+    Style {
+      Height: <| 40 if density == '' else density_token(density, 'control_height') |>
+      Min_Width: 24
+      Padding: <| {'left': density_token(density or 'default', 'crumb_padding_x'), 'right': density_token(density or 'default', 'crumb_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
+  }
+  Rule {
+    Widget: Breadcrumb
+    Part: more
+    Style {
+      Height: <| 40 if density == '' else density_token(density, 'control_height') |>
+      Min_Width: <| 40 if density == '' else density_token(density, 'control_height') |>
+      Corner_Radius: full
+      Padding: <| {'left': density_token(density or 'default', 'crumb_padding_x'), 'right': density_token(density or 'default', 'crumb_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
+  }
+  Rule { Widget: Breadcrumb, Part: link_text, Style { Foreground: primary } }
+  Rule { Widget: Breadcrumb, Part: more_text, Style { Foreground: primary } }
+  Rule { Widget: Breadcrumb, Part: current_text, Style { Foreground: on_surface } }
+  Rule { Widget: Breadcrumb, Part: separator_text, Style { Foreground: on_surface_variant } }
+  Rule {
+    Widget: Breadcrumb
+    Part: separator_icon
+    Style {
+      Foreground: on_surface_variant
+      Width: <| density_token(density or 'default', 'crumb_icon') |>
+      Height: <| density_token(density or 'default', 'crumb_icon') |>
+    }
+  }
+  Rule { Widget: Breadcrumb, Part: link, State: disabled, Style { Opacity: 0.38 } }
+}

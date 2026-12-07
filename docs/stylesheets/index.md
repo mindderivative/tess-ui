@@ -91,4 +91,5 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 
 ## Beyond MD3
 
+- **Breadcrumb**: [`Breadcrumb`](breadcrumb/breadcrumb.md)
 - **Status bar**: [`StatusBar`](status-bar/status-bar.md)

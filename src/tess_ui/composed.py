@@ -15,13 +15,14 @@
 from __future__ import annotations
 
 import difflib
+import re
 import time
 import weakref
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, behavior, tokens, urls
+from tess_ui import a11y as a11y_module, behavior, breadcrumb, tokens, urls
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -113,6 +114,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda name: view.focus(scope, name)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
+        if path == "crumb_refocus":
+            return lambda index, had_focus=None: view.breadcrumb_refocus(scope, int(index), had_focus)
         if path == "open_url":
             return lambda url: urls.open_url(url)
         if path == "copy":
@@ -175,7 +178,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "tree_focus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "tree_focus", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route")  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -286,6 +289,7 @@ class ComposedView(View):
         spec, frames = self._lowered()
         super().__init__(spec, window=window, frames=frames, **kwargs)
         handle.window = self.window  # the ViewModel finds its app through the view's window
+        breadcrumb.measure_with(self.window)  # a Breadcrumb measures its labels with the engine
         handle.view = self
         self._effect = Effect(self._sync, deferred=True)
         self._synced = True
@@ -1284,6 +1288,40 @@ class ComposedView(View):
                 node.focus()
                 return
         raise ValueError(f"focus({name!r}): no node by that name in this view")
+
+    def breadcrumb_refocus(self, scope: Any, index: int, had_focus: Optional[bool]) -> None:
+        """`crumb_refocus(index[, had_focus])` in a Breadcrumb's handler, after the item `index` has been chosen: its host rebuilds the trail, and if the item that had the focus is gone
+        (it is the current item now, or was removed) the focus would be lost to the window. Once the trail is rebuilt it moves to the nearest link before `index` and, when there is
+        none, to the next focusable control after the trail. Nothing moves when the focus is somewhere (or was not on the item: `had_focus`, which is the firing node's focus unless given)."""
+        origin = scope.nearest_instance() if scope is not None else None
+        root = origin.view_root if origin is not None else None
+        if had_focus is None:
+            had_focus = self.firing_node("crumb_refocus").get("focused") is True
+        if root is None or not had_focus:
+            return
+
+        def repair() -> None:
+            if self.handle.closed or root.disposed or any(n.get("focused") is True for n in self._built.nodes.values()):
+                return
+            links = []
+            for inst in root.walk():
+                match = re.search(r"entry\[link(\d+)\]\.link$", inst.id)
+                node = self._focus_node(inst)
+                if match is not None and node is not None and node.get("focusable") and not node.get("disabled") and int(match[1]) < index:
+                    links.append((int(match[1]), node))
+            if links:
+                max(links, key=lambda held: held[0])[1].focus()
+                return
+            inside = {id(inst) for inst in root.walk()}
+            seen_trail = False
+            for inst in self.handle.composition.walk():
+                if id(inst) in inside:
+                    seen_trail = True
+                elif seen_trail and (node := self._focus_node(inst)) is not None and node.get("focusable") and not node.get("disabled"):
+                    node.focus()
+                    return
+
+        self.timers.after(0, repair, name=f"crumb_refocus:{root.id}")
 
     def tree_focus(self, key: str, is_open: bool, is_branch: bool, level: int) -> None:
         """The tree's arrow keys that move the focus (the Tree note): Right on an open branch goes to its first child, Left on a leaf or a closed branch that is not a root goes

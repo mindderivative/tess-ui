@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The engine pin is `tesserae-engine==0.6.17`** (it was 0.6.15). It adds what a code editor needs of a text input: `style_spans`, `current_line_fill`, `line_fills`, `fold_marker`, `line_rect`, `text_scroll` and the line metrics (the toolkit uses them in the config app's Editor).
+- **`Breadcrumb`** is a shipped view: a one-line trail of links to the places above the current one (`Items` of `{name, value}`, root first; `Variant` `TRAIL` or `PATH`; `Label`; `Max_Item_Width`; `Overflow_Label`), with `On_Navigate` called once per chosen item and the item's `Value` and `Index` written first. When the trail does not fit, an overflow item after the first hides the items that follow it, one at a time, and opens a menu of them; a label wider than its item ends with an ellipsis and has a tooltip. After a choice that removes the focused item the focus moves to the nearest link before it. The widths come from the engine's text measuring (`tess_ui.breadcrumb`), the expression functions `breadcrumb_rows` and `breadcrumb_hidden`, the density tokens `crumb_padding_x` and `crumb_icon`, and the handler action `crumb_refocus`.
 
 ## 0.6.5
 

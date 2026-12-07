@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import tokens
+from tess_ui import breadcrumb, tokens
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -294,6 +294,8 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "mnemonic_of": tokens.mnemonic_of,
     "mnemonic_runs": tokens.mnemonic_runs,
     "dense_text_size": tokens.dense_text_size,
+    "breadcrumb_rows": breadcrumb.rows,
+    "breadcrumb_hidden": breadcrumb.hidden_items,
     "tree_rows": _tree_rows,
     "tree_row": _tree_row,
     "press_twice": _press_twice,
