@@ -29,8 +29,31 @@ def run(*args):
     return subprocess.run([PY, *args], cwd=ROOT, capture_output=True, text=True)
 
 
+def workflow_problems():
+    """The workflow files that are not valid YAML. An invalid workflow runs NO job at all (the pull request shows two failed statuses named after the commit), so
+    this has to be caught before the push: a test in a job that never starts cannot."""
+    import yaml
+
+    problems = []
+    for path in sorted([*(ROOT / ".forgejo" / "workflows").glob("*.y*ml"), *(ROOT / ".github" / "workflows").glob("*.y*ml")]):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            problems.append(f"{path.relative_to(ROOT)}: {str(error).splitlines()[0]} {str(error).splitlines()[-1].strip()}")
+            continue
+        for name, job in (data.get("jobs") or {}).items():
+            if "runs-on" not in job:
+                problems.append(f"{path.relative_to(ROOT)}: job {name} has no runs-on")
+    return problems
+
+
 def main(argv):
     failed = False
+    bad_workflows = workflow_problems()
+    print("workflows: " + ("ok" if not bad_workflows else f"{len(bad_workflows)} problem(s)"))
+    for line in bad_workflows:
+        print("  ", line)
+    failed |= bool(bad_workflows)
     if "--docs" not in argv:
         types = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "mypy_ratchet.py")], cwd=ROOT, capture_output=True, text=True)
         print("types: " + (types.stdout.strip().splitlines() or ["no output"])[0] if types.returncode == 0 else "types: " + types.stdout.strip())

@@ -53,6 +53,9 @@ nav:
   - Getting Started: getting-started.md
   - Tutorial (Flat Files): tutorial.md
   - Tutorial (A Project): tutorial-project.md
+  - 'Tutorial: Build a Code Editor':
+      - Outline: code-editor-tutorial/index.md
+      - '1. A first window': code-editor-tutorial/s01-first-window.md
   - Guide:
       - Projects: guide/projects.md
       - Apps & Screens: guide/apps-and-screens.md

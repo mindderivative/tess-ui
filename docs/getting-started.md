@@ -19,7 +19,7 @@ source .venv/bin/activate     # fish: source .venv/bin/activate.fish
 pip install tesserae-ui
 ```
 
-`tesserae-ui` is the name on PyPI; you import `tesserae`. Everything below goes
+`tesserae-ui` is the name on PyPI; you import `tess_ui`. Everything below goes
 in the `counter` folder, with the environment active.
 
 ## 1. A window
