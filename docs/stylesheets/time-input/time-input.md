@@ -28,7 +28,7 @@ Each rule names `Widget: TimeInput` and may add the properties the view declares
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

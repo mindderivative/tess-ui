@@ -187,6 +187,21 @@
       "signature": "sorted(items)",
       "doc": "A new list of the items in order."
     },
+    "stepper_form": {
+      "type": "function",
+      "signature": "stepper_form(steps, current, orientation, compact, width, density)",
+      "doc": "`full`, `ellipsis`, `current` or `compact`: the form the steps take at `width` (0: not laid out yet, so `full`)."
+    },
+    "stepper_info": {
+      "type": "function",
+      "signature": "stepper_info(steps, current)",
+      "doc": "The compact form and the announcements: `text` (\"Step 2 of 5\"), `label` (the current label), `name` (\"Step 2 of 5: Network\"), `value` (the bar: 2 over 5), `current` (what is announced when `Current` changes) and `errors` (what is announced when a step is, or steps are, in error)."
+    },
+    "stepper_rows": {
+      "type": "function",
+      "signature": "stepper_rows(steps, current, linear, orientation, compact, width, density)",
+      "doc": "What the view draws for each step, as plain mappings: `index` (from 1), `label`, `state`, `name`, `description`, `glyph` (`number`, `check`, `alert`, `minus` or an icon name), `selectable` (a step that cannot be chosen is shown disabled, which the toolkit dims to 38 percent), `current`, `invalid`, `show_label`, `text_width` (the box of the label and description, 0 when it sizes itself), `tooltip` (the whole text when a label or description is cut or hidden, else empty), `height`, `connector` and `before` (the color roles of the line after the step and of the one before it), `last`, and the color roles `fill`, `ring`, `mark`, `label_color`."
+    },
     "str": {
       "type": "function",
       "signature": "str(x)",
@@ -317,6 +332,8 @@
         "SplitButton",
         "Splitter",
         "StatusBar",
+        "Stepper",
+        "StepperStep",
         "Svg",
         "Switch",
         "Tabs",
@@ -400,7 +417,9 @@
       "enum": [
         "horizontal",
         "vertical",
-        "both"
+        "both",
+        "horizontal_stop",
+        "vertical_stop"
       ]
     },
     "tooltip": {
@@ -505,7 +524,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -718,7 +739,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -908,7 +931,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -1229,7 +1254,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -1452,7 +1479,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -1747,7 +1776,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -2102,7 +2133,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -2407,7 +2440,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -2553,7 +2588,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -2879,7 +2916,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -3125,7 +3164,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -3309,7 +3350,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -3653,7 +3696,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -3929,7 +3974,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -4208,7 +4255,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -4444,7 +4493,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -4642,7 +4693,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -4826,7 +4879,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -5016,7 +5071,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -5283,7 +5340,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -5518,7 +5577,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -5718,7 +5779,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -5902,7 +5965,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -6194,7 +6259,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -6446,7 +6513,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -6716,7 +6785,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -6948,7 +7019,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -7261,7 +7334,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -7464,7 +7539,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -7617,7 +7694,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -7783,7 +7862,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -8042,7 +8123,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -8582,7 +8665,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -9009,7 +9094,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -9314,7 +9401,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -9651,7 +9740,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -9962,7 +10053,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -10138,7 +10231,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -10310,7 +10405,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -10628,7 +10725,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -11004,7 +11103,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -11351,7 +11452,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -11676,7 +11779,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -11856,7 +11961,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -12168,7 +12275,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -12405,7 +12514,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -12719,7 +12830,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -13154,7 +13267,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -13612,7 +13727,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -14024,7 +14141,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -14377,7 +14496,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -14536,7 +14657,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -14884,7 +15007,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -15140,7 +15265,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -15398,7 +15525,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -15621,7 +15750,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -15844,7 +15975,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -16067,7 +16200,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -16271,7 +16406,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -16449,7 +16586,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -16676,7 +16815,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -16917,7 +17058,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -17140,7 +17283,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -17340,7 +17485,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -17532,7 +17679,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -17799,7 +17948,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -18013,7 +18164,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -18211,7 +18364,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -18407,7 +18562,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -18699,7 +18856,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -18852,7 +19011,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -19079,7 +19240,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -19452,7 +19615,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -19765,7 +19930,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -19970,7 +20137,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -20219,7 +20388,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -20507,7 +20678,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -20760,7 +20933,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -21039,7 +21214,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -21172,7 +21349,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -21492,7 +21671,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -21715,7 +21896,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -21973,7 +22156,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -22328,7 +22513,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -22624,7 +22811,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -22845,7 +23034,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -22992,6 +23183,470 @@
       "if": {
         "properties": {
           "widget": {
+            "const": "Stepper"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The steps, in order: each {label, description, icon, state, error_text, optional}."
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The place of the step in progress, from 1. Only the host writes it."
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HORIZONTAL",
+                  "VERTICAL"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "HORIZONTAL: markers in a row with the connectors between them; VERTICAL: in a column, the connector below the marker."
+          },
+          "linear": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "True: only the steps before the current one and the current one can be chosen. False: every step but a DISABLED one."
+          },
+          "compact": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Show the compact form, \"Step 2 of 5\" with the current label and a bar, whatever the width."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the list of steps."
+          },
+          "on_select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user chooses a step, with its place (from 1) as `event`: `On_Select: \"go_to(event)\"`. The host writes `Current` and the states."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "steps",
+            "current",
+            "orientation",
+            "linear",
+            "compact",
+            "label",
+            "on_select"
+          ]
+        },
+        "x-names": {
+          "steps": {
+            "type": "array",
+            "doc": "The steps, in order: each {label, description, icon, state, error_text, optional}.",
+            "default": []
+          },
+          "current": {
+            "type": "number",
+            "doc": "The place of the step in progress, from 1. Only the host writes it.",
+            "default": 1
+          },
+          "orientation": {
+            "type": "string",
+            "doc": "HORIZONTAL: markers in a row with the connectors between them; VERTICAL: in a column, the connector below the marker.",
+            "default": "HORIZONTAL"
+          },
+          "linear": {
+            "type": "boolean",
+            "doc": "True: only the steps before the current one and the current one can be chosen. False: every step but a DISABLED one.",
+            "default": true
+          },
+          "compact": {
+            "type": "boolean",
+            "doc": "Show the compact form, \"Step 2 of 5\" with the current label and a bar, whatever the width.",
+            "default": false
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the list of steps.",
+            "default": "Steps"
+          },
+          "on_select": {
+            "type": "any",
+            "doc": "Called when the user chooses a step, with its place (from 1) as `event`: `On_Select: \"go_to(event)\"`. The host writes `Current` and the states."
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "StepperStep"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "row": {
+            "description": "The step as `stepper_rows` gives it: index, label, state, name, description, glyph, selectable, current, invalid, show_label, text_width, tooltip and the color roles."
+          },
+          "vertical": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A vertical stepper: the text takes the room beside the marker and ends with an ellipsis."
+          },
+          "on_select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called with the step's place (from 1) when the user chooses it."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "row",
+            "vertical",
+            "on_select"
+          ]
+        },
+        "x-names": {
+          "row": {
+            "type": "any",
+            "doc": "The step as `stepper_rows` gives it: index, label, state, name, description, glyph, selectable, current, invalid, show_label, text_width, tooltip and the color roles."
+          },
+          "vertical": {
+            "type": "boolean",
+            "doc": "A vertical stepper: the text takes the room beside the marker and ends with an ellipsis.",
+            "default": false
+          },
+          "on_select": {
+            "type": "any",
+            "doc": "Called with the step's place (from 1) when the user chooses it."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
             "const": "Svg"
           }
         },
@@ -23066,7 +23721,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -23238,7 +23895,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -23421,7 +24080,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -23629,7 +24290,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -23926,7 +24589,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -24580,7 +25245,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -25051,7 +25718,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -25277,7 +25946,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -25526,7 +26197,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -25727,7 +26400,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -25903,7 +26578,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -26296,7 +26973,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -26614,7 +27293,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -27045,7 +27726,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -27362,7 +28045,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -27678,7 +28363,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -28027,7 +28714,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -28379,7 +29068,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -28598,7 +29289,9 @@
             "enum": [
               "horizontal",
               "vertical",
-              "both"
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
             ]
           },
           "tooltip": {
@@ -28853,7 +29546,7 @@
           "type": "string"
         }
       ],
-      "description": "A theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, a CSS colour name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: `primary@12%`."
+      "description": "A theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, a CSS color name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: `primary@12%`."
     },
     "fill": {
       "anyOf": [
@@ -28884,7 +29577,7 @@
                 "stops": {
                   "type": "array",
                   "minItems": 2,
-                  "description": "Colours, or `[place, colour]` pairs with places from 0 to 1."
+                  "description": "Colors, or `[place, color]` pairs with places from 0 to 1."
                 },
                 "angle": {
                   "type": "number",
@@ -28906,10 +29599,10 @@
               }
             }
           ],
-          "description": "A CSS-like `linear-gradient(...)`, `radial-gradient(...)` or `conic-gradient(...)` whose stops are theme roles or colours, or a mapping with `gradient: linear|radial|sweep` and `stops`."
+          "description": "A CSS-like `linear-gradient(...)`, `radial-gradient(...)` or `conic-gradient(...)` whose stops are theme roles or colors, or a mapping with `gradient: linear|radial|sweep` and `stops`."
         }
       ],
-      "description": "A colour (a theme role, a hex or a CSS colour) or a gradient."
+      "description": "A color (a theme role, a hex or a CSS color) or a gradient."
     },
     "style": {
       "type": "object",
@@ -29069,7 +29762,7 @@
           ]
         },
         "background": {
-          "description": "Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. (Paint and effects.)",
+          "description": "Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. (Paint and effects.)",
           "x-group": "Paint and effects",
           "anyOf": [
             {
@@ -29126,7 +29819,7 @@
           ]
         },
         "border_color": {
-          "description": "The colour of its border: a colour or a gradient. (Paint and effects.)",
+          "description": "The color of its border: a color or a gradient. (Paint and effects.)",
           "x-group": "Paint and effects",
           "anyOf": [
             {
@@ -29523,7 +30216,7 @@
           ]
         },
         "filter": {
-          "description": "Colour filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` (`hue_rotate` is in degrees). (Paint and effects.)",
+          "description": "Color filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` (`hue_rotate` is in degrees). (Paint and effects.)",
           "x-group": "Paint and effects",
           "anyOf": [
             {
@@ -29617,7 +30310,7 @@
           ]
         },
         "foreground": {
-          "description": "Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. (Paint and effects.)",
+          "description": "Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. (Paint and effects.)",
           "x-group": "Paint and effects",
           "anyOf": [
             {

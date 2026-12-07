@@ -36,7 +36,7 @@ Each rule names `Widget: SideSheetModal` and may add the properties the view dec
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `surface_container_low` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `surface_container_low` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Elevation` | `1` | A shadow level, 0 to 5. |
 | always | `Corner_Radius` | `<\| {'top_left': 16, 'bottom_left': 16, 'top_right': 0, 'bottom_right': 0} if side == 'end' else {'top_right':…` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 

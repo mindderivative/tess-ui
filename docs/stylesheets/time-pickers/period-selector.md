@@ -34,7 +34,7 @@ Each rule names `Widget: PeriodSelector` and may add the properties the view dec
 | --- | --- | --- | --- |
 | always | `Corner_Radius` | `8` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Border_Width` | `1` | The width of its border, in pixels. |
-| always | `Border_Color` | `outline` | The colour of its border: a colour or a gradient. |
+| always | `Border_Color` | `outline` | The color of its border: a color or a gradient. |
 
 ## Changing it
 

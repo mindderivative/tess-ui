@@ -1,0 +1,87 @@
+---
+TDL: 0.2
+Name: StepperStep
+Tesserae: "0.6"
+---
+# One step of a Stepper: a marker (the number, an icon, a check, an alert glyph or a dash) and, unless the form shows markers only, a label with an optional description line. `row` is
+# one entry of `stepper_rows` (see `tess_ui/stepper.py`); the Stepper makes the rows and the view only draws one. The whole step is one button: the hit area with the state layer, with
+# `current: step` on the current step, `invalid` on an error step and `disabled` on one that cannot be chosen. A press, Enter or Space on a step calls `on_select` once with its place (from 1); the Stepper gives the
+# current step no `on_select`, so choosing it does nothing, and a step that cannot be chosen is disabled. Sizes and colors are in StepperStep_Stylesheet.tdl.
+Container {
+  Params {
+    Row { Type: any, Default: null, Doc: "The step as `stepper_rows` gives it: index, label, state, name, description, glyph, selectable, current, invalid, show_label, text_width, tooltip and the color roles." }
+    Vertical { Type: bool, Default: false, Doc: "A vertical stepper: the text takes the room beside the marker and ends with an ellipsis." }
+    On_Select { Type: handler, Doc: "Called with the step's place (from 1) when the user chooses it." }
+  }
+  Interaction: on_surface
+  Disabled: <| not row['selectable'] |>
+  Tooltip: <| row['tooltip'] |>
+  A11y {
+    Role: button
+    Label: <| row['name'] |>
+    Current: <| 'step' if row['current'] else False |>
+    Invalid: <| row['invalid'] |>
+    Description: <| row['description'] |>
+  }
+  Handlers {
+    On_Click { Call { Action: "on_select", Args: [<| row['index'] |>] } }
+  }
+  Style {
+    Flex_Direction: horizontal
+    Align_Content: left
+  }
+  Children {
+    Container {
+      Name: marker
+      A11y { Hidden: true }
+      Style { Align_Content: center }
+      Children {
+        If <| row['glyph'] == 'number' |> {
+          Text {
+            Name: number
+            Text: <| str(row['index']) |>
+            Typography_Role: label_medium
+            Font_Size: <| 11 if density == 'dense' else None |>
+            A11y { Hidden: true }
+          }
+        }
+        If <| row['glyph'] != 'number' |> {
+          Icon {
+            Name: glyph
+            Icon: <| row['glyph'] |>
+            A11y { Hidden: true }
+          }
+        }
+      }
+    }
+    If <| row['show_label'] |> {
+      Container {
+        Name: text
+        A11y { Hidden: true }
+        Style { Flex_Direction: vertical, Align_Content: left }
+        Children {
+          Text {
+            Name: label
+            Text: <| row['label'] |>
+            Typography_Role: label_large
+            Font_Size: <| dense_text_size(density) |>
+            Font_Weight: <| row['weight'] |>
+            Max_Lines: 1
+            Overflow: ellipsis
+            A11y { Hidden: true }
+          }
+          If <| row['description'] != '' |> {
+            Text {
+              Name: description
+              Text: <| row['description'] |>
+              Typography_Role: body_small
+              Max_Lines: 1
+              Overflow: ellipsis
+              A11y { Hidden: true }
+            }
+          }
+        }
+      }
+    }
+  }
+}

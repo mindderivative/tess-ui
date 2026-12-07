@@ -41,7 +41,7 @@ Each rule names `Widget: SideSheetPanel` and may add the properties the view dec
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `actions` (Container)
 

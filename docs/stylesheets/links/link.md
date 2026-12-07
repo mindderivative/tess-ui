@@ -42,9 +42,9 @@ Each rule names `Widget: Link` and may add the properties the view declares (a `
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `primary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| state `visited` | `Foreground` | `secondary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| state `disabled` | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| state `visited` | `Foreground` | `secondary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| state `disabled` | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | state `disabled` | `Opacity` | `0.38` | From 0 (clear) to 1 (opaque). |
 
 ## Changing it

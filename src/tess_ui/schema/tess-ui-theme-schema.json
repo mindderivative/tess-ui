@@ -82,7 +82,7 @@
           "type": "string"
         }
       ],
-      "description": "A theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, a CSS colour name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: `primary@12%`."
+      "description": "A theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, a CSS color name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: `primary@12%`."
     },
     "fill": {
       "anyOf": [
@@ -113,7 +113,7 @@
                 "stops": {
                   "type": "array",
                   "minItems": 2,
-                  "description": "Colours, or `[place, colour]` pairs with places from 0 to 1."
+                  "description": "Colors, or `[place, color]` pairs with places from 0 to 1."
                 },
                 "angle": {
                   "type": "number",
@@ -135,10 +135,10 @@
               }
             }
           ],
-          "description": "A CSS-like `linear-gradient(...)`, `radial-gradient(...)` or `conic-gradient(...)` whose stops are theme roles or colours, or a mapping with `gradient: linear|radial|sweep` and `stops`."
+          "description": "A CSS-like `linear-gradient(...)`, `radial-gradient(...)` or `conic-gradient(...)` whose stops are theme roles or colors, or a mapping with `gradient: linear|radial|sweep` and `stops`."
         }
       ],
-      "description": "A colour (a theme role, a hex or a CSS colour) or a gradient."
+      "description": "A color (a theme role, a hex or a CSS color) or a gradient."
     },
     "style": {
       "type": "object",
@@ -325,7 +325,7 @@
               "$ref": "#/definitions/conditional"
             }
           ],
-          "description": "Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. (Paint and effects.)",
+          "description": "Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. (Paint and effects.)",
           "x-group": "Paint and effects"
         },
         "blend_mode": {
@@ -388,7 +388,7 @@
               "$ref": "#/definitions/conditional"
             }
           ],
-          "description": "The colour of its border: a colour or a gradient. (Paint and effects.)",
+          "description": "The color of its border: a color or a gradient. (Paint and effects.)",
           "x-group": "Paint and effects"
         },
         "border_width": {
@@ -834,7 +834,7 @@
               "$ref": "#/definitions/conditional"
             }
           ],
-          "description": "Colour filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` (`hue_rotate` is in degrees). (Paint and effects.)",
+          "description": "Color filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` (`hue_rotate` is in degrees). (Paint and effects.)",
           "x-group": "Paint and effects"
         },
         "flex": {
@@ -905,7 +905,7 @@
               "$ref": "#/definitions/conditional"
             }
           ],
-          "description": "Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. (Paint and effects.)",
+          "description": "Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. (Paint and effects.)",
           "x-group": "Paint and effects"
         },
         "gap": {
@@ -2935,7 +2935,7 @@
   "properties": {
     "seed": {
       "$ref": "#/definitions/color",
-      "description": "The colour the theme's palette is made from."
+      "description": "The color the theme's palette is made from."
     },
     "dark": {
       "type": "boolean",
@@ -2943,203 +2943,203 @@
     },
     "colors": {
       "type": "object",
-      "description": "Colour roles to replace: a role name and a colour.",
+      "description": "Color roles to replace: a role name and a color.",
       "properties": {
         "background": {
           "$ref": "#/definitions/color",
-          "description": "The `background` colour."
+          "description": "The `background` color."
         },
         "error": {
           "$ref": "#/definitions/color",
-          "description": "The `error` colour."
+          "description": "The `error` color."
         },
         "error_container": {
           "$ref": "#/definitions/color",
-          "description": "The `error_container` colour."
+          "description": "The `error_container` color."
         },
         "inverse_on_surface": {
           "$ref": "#/definitions/color",
-          "description": "The `inverse_on_surface` colour."
+          "description": "The `inverse_on_surface` color."
         },
         "inverse_primary": {
           "$ref": "#/definitions/color",
-          "description": "The `inverse_primary` colour."
+          "description": "The `inverse_primary` color."
         },
         "inverse_surface": {
           "$ref": "#/definitions/color",
-          "description": "The `inverse_surface` colour."
+          "description": "The `inverse_surface` color."
         },
         "on_background": {
           "$ref": "#/definitions/color",
-          "description": "The `on_background` colour."
+          "description": "The `on_background` color."
         },
         "on_error": {
           "$ref": "#/definitions/color",
-          "description": "The `on_error` colour."
+          "description": "The `on_error` color."
         },
         "on_error_container": {
           "$ref": "#/definitions/color",
-          "description": "The `on_error_container` colour."
+          "description": "The `on_error_container` color."
         },
         "on_primary": {
           "$ref": "#/definitions/color",
-          "description": "The `on_primary` colour."
+          "description": "The `on_primary` color."
         },
         "on_primary_container": {
           "$ref": "#/definitions/color",
-          "description": "The `on_primary_container` colour."
+          "description": "The `on_primary_container` color."
         },
         "on_primary_fixed": {
           "$ref": "#/definitions/color",
-          "description": "The `on_primary_fixed` colour."
+          "description": "The `on_primary_fixed` color."
         },
         "on_primary_fixed_variant": {
           "$ref": "#/definitions/color",
-          "description": "The `on_primary_fixed_variant` colour."
+          "description": "The `on_primary_fixed_variant` color."
         },
         "on_secondary": {
           "$ref": "#/definitions/color",
-          "description": "The `on_secondary` colour."
+          "description": "The `on_secondary` color."
         },
         "on_secondary_container": {
           "$ref": "#/definitions/color",
-          "description": "The `on_secondary_container` colour."
+          "description": "The `on_secondary_container` color."
         },
         "on_secondary_fixed": {
           "$ref": "#/definitions/color",
-          "description": "The `on_secondary_fixed` colour."
+          "description": "The `on_secondary_fixed` color."
         },
         "on_secondary_fixed_variant": {
           "$ref": "#/definitions/color",
-          "description": "The `on_secondary_fixed_variant` colour."
+          "description": "The `on_secondary_fixed_variant` color."
         },
         "on_surface": {
           "$ref": "#/definitions/color",
-          "description": "The `on_surface` colour."
+          "description": "The `on_surface` color."
         },
         "on_surface_variant": {
           "$ref": "#/definitions/color",
-          "description": "The `on_surface_variant` colour."
+          "description": "The `on_surface_variant` color."
         },
         "on_tertiary": {
           "$ref": "#/definitions/color",
-          "description": "The `on_tertiary` colour."
+          "description": "The `on_tertiary` color."
         },
         "on_tertiary_container": {
           "$ref": "#/definitions/color",
-          "description": "The `on_tertiary_container` colour."
+          "description": "The `on_tertiary_container` color."
         },
         "on_tertiary_fixed": {
           "$ref": "#/definitions/color",
-          "description": "The `on_tertiary_fixed` colour."
+          "description": "The `on_tertiary_fixed` color."
         },
         "on_tertiary_fixed_variant": {
           "$ref": "#/definitions/color",
-          "description": "The `on_tertiary_fixed_variant` colour."
+          "description": "The `on_tertiary_fixed_variant` color."
         },
         "outline": {
           "$ref": "#/definitions/color",
-          "description": "The `outline` colour."
+          "description": "The `outline` color."
         },
         "outline_variant": {
           "$ref": "#/definitions/color",
-          "description": "The `outline_variant` colour."
+          "description": "The `outline_variant` color."
         },
         "primary": {
           "$ref": "#/definitions/color",
-          "description": "The `primary` colour."
+          "description": "The `primary` color."
         },
         "primary_container": {
           "$ref": "#/definitions/color",
-          "description": "The `primary_container` colour."
+          "description": "The `primary_container` color."
         },
         "primary_fixed": {
           "$ref": "#/definitions/color",
-          "description": "The `primary_fixed` colour."
+          "description": "The `primary_fixed` color."
         },
         "primary_fixed_dim": {
           "$ref": "#/definitions/color",
-          "description": "The `primary_fixed_dim` colour."
+          "description": "The `primary_fixed_dim` color."
         },
         "scrim": {
           "$ref": "#/definitions/color",
-          "description": "The `scrim` colour."
+          "description": "The `scrim` color."
         },
         "secondary": {
           "$ref": "#/definitions/color",
-          "description": "The `secondary` colour."
+          "description": "The `secondary` color."
         },
         "secondary_container": {
           "$ref": "#/definitions/color",
-          "description": "The `secondary_container` colour."
+          "description": "The `secondary_container` color."
         },
         "secondary_fixed": {
           "$ref": "#/definitions/color",
-          "description": "The `secondary_fixed` colour."
+          "description": "The `secondary_fixed` color."
         },
         "secondary_fixed_dim": {
           "$ref": "#/definitions/color",
-          "description": "The `secondary_fixed_dim` colour."
+          "description": "The `secondary_fixed_dim` color."
         },
         "shadow": {
           "$ref": "#/definitions/color",
-          "description": "The `shadow` colour."
+          "description": "The `shadow` color."
         },
         "surface": {
           "$ref": "#/definitions/color",
-          "description": "The `surface` colour."
+          "description": "The `surface` color."
         },
         "surface_bright": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_bright` colour."
+          "description": "The `surface_bright` color."
         },
         "surface_container": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_container` colour."
+          "description": "The `surface_container` color."
         },
         "surface_container_high": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_container_high` colour."
+          "description": "The `surface_container_high` color."
         },
         "surface_container_highest": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_container_highest` colour."
+          "description": "The `surface_container_highest` color."
         },
         "surface_container_low": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_container_low` colour."
+          "description": "The `surface_container_low` color."
         },
         "surface_container_lowest": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_container_lowest` colour."
+          "description": "The `surface_container_lowest` color."
         },
         "surface_dim": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_dim` colour."
+          "description": "The `surface_dim` color."
         },
         "surface_tint": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_tint` colour."
+          "description": "The `surface_tint` color."
         },
         "surface_variant": {
           "$ref": "#/definitions/color",
-          "description": "The `surface_variant` colour."
+          "description": "The `surface_variant` color."
         },
         "tertiary": {
           "$ref": "#/definitions/color",
-          "description": "The `tertiary` colour."
+          "description": "The `tertiary` color."
         },
         "tertiary_container": {
           "$ref": "#/definitions/color",
-          "description": "The `tertiary_container` colour."
+          "description": "The `tertiary_container` color."
         },
         "tertiary_fixed": {
           "$ref": "#/definitions/color",
-          "description": "The `tertiary_fixed` colour."
+          "description": "The `tertiary_fixed` color."
         },
         "tertiary_fixed_dim": {
           "$ref": "#/definitions/color",
-          "description": "The `tertiary_fixed_dim` colour."
+          "description": "The `tertiary_fixed_dim` color."
         }
       },
       "additionalProperties": false

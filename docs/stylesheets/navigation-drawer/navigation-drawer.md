@@ -34,7 +34,7 @@ Each rule names `Widget: NavigationDrawer` and may add the properties the view d
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `<\| 'surface@72%' if frosted else 'surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `<\| 'surface@72%' if frosted else 'surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Backdrop_Blur` | `<\| 20 if frosted else 0 \|>` | Blurs what is behind it, by this many pixels: with a translucent `Background`, a frosted surface. |
 
 ## Changing it

@@ -1,0 +1,33 @@
+---
+TDL: 0.2
+Name: Stepper
+Tesserae: "0.6"
+---
+# The look of Stepper: a connector is a line of 2 dp (1 at dense) that is at least 16 dp long (12 at dense), 8 dp (4 at dense) from the steps beside it, `primary` after a completed step and before the
+# current one and `outline_variant` otherwise. Horizontally the connectors share the room the steps leave, and meet the markers' center line; vertically a connector hangs below a marker on its center line.
+Styles {
+  Rule { Widget: Stepper, Part: list, Style { Gap: <| density_token(density or 'default', 'icon_label_gap') |> } }
+  Rule { Widget: Stepper, Part: item, Style { Gap: <| density_token(density or 'default', 'icon_label_gap') |> } }
+  Rule { Widget: Stepper, Part: summary, Style { Gap: <| 2 if density == 'dense' else 4 |> } }
+  Rule { Widget: Stepper, Part: announce_current, Style { Foreground: on_surface } }
+  Rule { Widget: Stepper, Part: announce_errors, Style { Foreground: error } }
+  Rule { Widget: Stepper, Part: summary_text, Style { Foreground: on_surface } }
+  Rule { Widget: Stepper, Part: summary_label, Style { Foreground: on_surface_variant } }
+  Rule {
+    Widget: Stepper
+    Part: connector
+    Style {
+      Height: <| density_token(density or 'default', 'stepper_connector') |>
+      Min_Width: <| density_token(density or 'default', 'stepper_connector_min') |>
+    }
+  }
+  Rule {
+    Widget: Stepper
+    Part: vconnector
+    Style {
+      Width: <| density_token(density or 'default', 'stepper_connector') |>
+      Height: <| density_token(density or 'default', 'stepper_connector_min') |>
+      Margin: <| {'left': density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'stepper_marker') - density_token(density or 'default', 'stepper_connector')) / 2} |>
+    }
+  }
+}

@@ -42,7 +42,7 @@ Each rule names `Widget: DatePicker` and may add the properties the view declare
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `surface_container_high` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `surface_container_high` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Corner_Radius` | `28` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Padding` | `24` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Elevation` | `3` | A shadow level, 0 to 5. |
@@ -51,25 +51,25 @@ Each rule names `Widget: DatePicker` and may add the properties the view declare
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `chosen` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `month` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `initial` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

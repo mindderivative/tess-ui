@@ -39,7 +39,7 @@ Each rule names `Widget: TopAppBar` and may add the properties the view declares
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `<\| ('surface_container' if scrolled else 'surface') + ('@72%' if frosted else '') \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `<\| ('surface_container' if scrolled else 'surface') + ('@72%' if frosted else '') \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Backdrop_Blur` | `<\| 20 if frosted else 0 \|>` | Blurs what is behind it, by this many pixels: with a translucent `Background`, a frosted surface. |
 | always | `Padding` | `{ Left: 4, Right: 4, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Clip_Children` | `true` | Whether children are cut off at its edge. |
@@ -48,13 +48,13 @@ Each rule names `Widget: TopAppBar` and may add the properties the view declares
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `big_title` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Padding` | `{ Left: 12, Right: 12, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ## Changing it

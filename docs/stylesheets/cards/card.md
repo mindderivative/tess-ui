@@ -58,13 +58,13 @@ Each rule names `Widget: Card` and may add the properties the view declares (a `
 | --- | --- | --- | --- |
 | always | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Transition` | `{ Elevation: 200, Background: 150 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
-| `Variant: elevated` | `Background` | `<\| 'secondary_container' if selected else 'surface_container_low' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: elevated` | `Background` | `<\| 'secondary_container' if selected else 'surface_container_low' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: elevated` | `Elevation` | `1` | A shadow level, 0 to 5. |
 | `Variant: elevated`, state `hovered` | `Elevation` | `<\| 2 if actionable else 1 \|>` | A shadow level, 0 to 5. |
-| `Variant: filled` | `Background` | `<\| 'secondary_container' if selected else 'surface_container_highest' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
-| `Variant: outlined` | `Background` | `surface` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: filled` | `Background` | `<\| 'secondary_container' if selected else 'surface_container_highest' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: outlined` | `Background` | `surface` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: outlined` | `Border_Width` | `1` | The width of its border, in pixels. |
-| `Variant: outlined` | `Border_Color` | `<\| 'outline' if selected else 'outline_variant' \|>` | The colour of its border: a colour or a gradient. |
+| `Variant: outlined` | `Border_Color` | `<\| 'outline' if selected else 'outline_variant' \|>` | The color of its border: a color or a gradient. |
 
 ### `body` (Container)
 
@@ -77,19 +77,19 @@ Each rule names `Widget: Card` and may add the properties the view declares (a `
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `subhead` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `text` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

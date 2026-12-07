@@ -52,7 +52,7 @@ A view is one block headed by a widget, with its children inside it. A node is a
 | `Visible` | `true` or `false`, or text | `false` hides a built node: it takes no room and no pointer, but stays in the tree with its state. An expression is allowed. |
 | `Window_Region` | `drag` or `none` | `drag`: a press here moves the window (a title bar); `none`: it does not. |
 | `Route` | text | On a view call inside the window view: makes it a screen of the app; its route, such as `""`, `settings` or `notes/{id}`. |
-| `Focus_Group` | `horizontal`, `vertical` or `both` | The focusable nodes under it share one Tab stop, and the arrow keys move among them. |
+| `Focus_Group` | `horizontal`, `vertical`, `both`, `horizontal_stop` or `vertical_stop` | The focusable nodes under it share one Tab stop, and the arrow keys move among them; with `_stop` they stop at the ends instead of wrapping, and typed letters do not move the focus. |
 | `Tooltip` | text or a block | A tooltip: plain text, or a block with a title, text, delay and up to two actions. |
 | `Params` | a `Params` block | On the root of a view file: the parameters the view takes, each with a `Type`, a `Default`, `Choices`, `Min`, `Max`, `Required`, `Model` and `Doc`. |
 | `Expects` | a block | On the root of a view file: the names, actions and types the view expects of its ViewModel (checked by `app.check()`). |
@@ -166,6 +166,8 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`SplitButton`](../components/split-buttons.md) | The Material 3 split button: a main action and, 2 pixels beside it, a menu button whose chevron turns over while its menu is open. |
 | [`Splitter`](../components/splitter.md) | Two panes with a draggable, keyboard-operable handle between them. |
 | [`StatusBar`](../components/status-bar.md) | A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, centre and right. |
+| [`Stepper`](../components/stepper.md) | Where the user is in an ordered sequence of steps (a setup flow, a wizard): a marker and a label for each step, connectors between them, a state for… |
+| [`StepperStep`](../components/stepper.md) | One step of a Stepper: a marker (the number, an icon, a check, an alert glyph or a dash) and, unless the form shows markers only, a label with an opt… |
 | [`Svg`](../components/svg.md) | A vector picture. |
 | [`Switch`](../components/switches.md) | A toggle. |
 | [`Tabs`](../components/tabs.md) | The Material 3 tab bar: a row of tabs over a divider, an indicator under the selected one that slides to the next. |
@@ -288,10 +290,10 @@ A node's `Style` block is a mapping of these fields. The same fields go in a sty
 | Field | Values | What it does |
 | --- | --- | --- |
 | `Backdrop_Blur` | a number | Blurs what is behind it, by this many pixels: with a translucent `Background`, a frosted surface. |
-| `Background` | a color or a gradient | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Background` | a color or a gradient | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Blend_Mode` | one of 16 names | How it is drawn over what is behind it, as CSS `mix-blend-mode`. |
 | `Blur` | a number | Blurs the node and what it draws, by this many pixels. |
-| `Border_Color` | a color or a gradient | The colour of its border: a colour or a gradient. |
+| `Border_Color` | a color or a gradient | The color of its border: a color or a gradient. |
 | `Border_Width` | a number | The width of its border, in pixels. |
 | `Clip_Children` | `true` or `false` | Whether children are cut off at its edge. |
 | `Corner_Radius` | a number or `extra_large` \| `extra_small` \| `large` \| `medium` \| `none` \| `small` \| `full` or a list or a block | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
@@ -307,7 +309,7 @@ A node's `Style` block is a mapping of these fields. The same fields go in a sty
 | `Cursor.Src` *(required)* | text | A PNG, JPEG, GIF or WebP picture next to the view. |
 | `Cursor.Hotspot` | a list | `[X, Y]`: the pixel that is the pointer's place. |
 | `Elevation` | a number or `level_0` \| `level_1` \| `level_2` \| `level_3` \| `level_4` \| `level_5` | A shadow level, 0 to 5. |
-| `Filter` | a block | Colour filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` (`hue_rotate` is in degrees). |
+| `Filter` | a block | Color filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` (`hue_rotate` is in degrees). |
 | `Filter.Saturate` | a number | 1 is unchanged, 0 grey, above 1 more vivid. |
 | `Filter.Brightness` | a number | 1 is unchanged, 0 black, above 1 brighter. |
 | `Filter.Contrast` | a number | 1 is unchanged, 0 flat grey, above 1 harder. |
@@ -315,14 +317,14 @@ A node's `Style` block is a mapping of these fields. The same fields go in a sty
 | `Filter.Hue_Rotate` | a number | Turns the hues, in degrees. |
 | `Filter.Invert` | a number | 0 is unchanged, 1 inverted. |
 | `Filter.Sepia` | a number | 0 is unchanged, 1 fully sepia. |
-| `Foreground` | a color or a gradient | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Foreground` | a color or a gradient | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | `Opacity` | a number | From 0 (clear) to 1 (opaque). |
 | `Overflow` | `hidden` \| `visible` | `Hidden` cuts what is inside to the node's own box, `Visible` lets it spill out: the same as `Clip_Children: true` and `false`, which it is another way to write (a node that says both must agree). It does not scroll: use a ScrollView for that. |
 | `Pointer_Events` | `auto` \| `none` | `none` lets the pointer through the node itself: a click on it goes to whatever is under it, and it is not hovered or pressed. What is inside it keeps its own (a child with `auto` is still hit). `auto`, the default, is the usual. |
 
 ## Colors
 
-Any field that takes a color takes a theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, a CSS colour name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: `primary@12%`.
+Any field that takes a color takes a theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, a CSS color name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: `primary@12%`.
 
 ## Gradients
 
@@ -445,9 +447,9 @@ Theme {
 
 | Key | Values | What it does |
 | --- | --- | --- |
-| `Seed` | a color | The colour the theme's palette is made from. |
+| `Seed` | a color | The color the theme's palette is made from. |
 | `Dark` | `true` or `false` | Whether it is the dark scheme. |
-| `Colors` | a block | Colour roles to replace: a role name and a colour. |
+| `Colors` | a block | Color roles to replace: a role name and a color. |
 | `Colors.<Name>` | a color | One for each of 49 names, such as `Background`, `Error`, `Error_Container`, `Inverse_On_Surface`. |
 | `Typography` | a block | Changes to Material 3's type styles, by role. |
 | `Typography.<Name>` | a block | One for each of 15 names, such as `Body_Large`, `Body_Medium`, `Body_Small`, `Display_Large`. |

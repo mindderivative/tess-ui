@@ -46,8 +46,8 @@ EVENTS = ("on_click", "on_hover_enter", "on_hover_exit", "on_change", "on_focus_
 A11Y_FIELDS = ("label", "role", "hidden", "live", "level", "set_size", "pos_in_set", "expanded", "selected", "checked", "value", "value_min", "value_max", "value_step", "focusable",
                "pressed", "invalid", "description", "describedby", "controls", "current", "value_now", "value_text", "busy")
 WINDOW_REGIONS = ("drag", "none")
-#: How arrow keys move focus among a `focus_group`'s items: along one axis, or both.
-FOCUS_GROUPS = ("horizontal", "vertical", "both")
+#: How arrow keys move focus among a `focus_group`'s items: along one axis, or both. The `_stop` modes do not wrap past the ends and ignore typed letters.
+FOCUS_GROUPS = ("horizontal", "vertical", "both", "horizontal_stop", "vertical_stop")
 #: 0.4.x keys that no longer exist, and what to write.
 OLD_KEYS = {
     "kind": "write 'widget: X'", "component": "write 'widget: X'", "view": "write 'widget: X' (a view is called by its name)",

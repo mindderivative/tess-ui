@@ -40,7 +40,7 @@ Each rule names `Widget: MenuBar` and may add the properties the view declares (
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `surface` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `surface` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Padding` | `<\| {'left': 4, 'right': 4, 'top': 0, 'bottom': 0} \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ### `title` (Container)
@@ -56,7 +56,7 @@ Each rule names `Widget: MenuBar` and may add the properties the view declares (
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

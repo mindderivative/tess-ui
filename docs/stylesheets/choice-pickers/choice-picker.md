@@ -47,7 +47,7 @@ Each rule names `Widget: ChoicePicker` and may add the properties the view decla
 | always | `Flex_Direction` | `horizontal` | How its children are laid out: `horizontal` (the default) or `Vertical`. |
 | always | `Align_Content` | `left` | Where its children sit: `top_left`, `Top`, `top_right`, `Left`, `center`, `Right`, `bottom_left`, `Bottom` or `bottom_right`. Not set, they fill the space across the layout. |
 | always | `Border_Width` | `1` | The width of its border, in pixels. |
-| always | `Border_Color` | `outline` | The colour of its border: a colour or a gradient. |
+| always | `Border_Color` | `outline` | The color of its border: a color or a gradient. |
 | always | `Corner_Radius` | `<\| 20 if density == '' else density_token(density, 'control_height') / 2 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Padding` | `<\| {'left': 16 if density in ('', 'default') else (12 if density == 'compact' else 8), 'right': 12 if density…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Gap` | `<\| 8 if density in ('', 'default', 'compact') else 4 \|>` | Space between its children. |
@@ -58,7 +58,7 @@ Each rule names `Widget: ChoicePicker` and may add the properties the view decla
 | --- | --- | --- | --- |
 | always | `Width` | `20` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `20` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

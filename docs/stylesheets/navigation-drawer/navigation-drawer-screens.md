@@ -32,7 +32,7 @@ Each rule names `Widget: NavigationDrawerScreens` and may add the properties the
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Padding` | `{ Left: 16, Right: 16, Top: 18, Bottom: 18 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ## Changing it

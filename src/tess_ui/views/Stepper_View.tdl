@@ -1,0 +1,162 @@
+---
+TDL: 0.2
+Name: Stepper
+Tesserae: "0.6"
+---
+# Where the user is in an ordered sequence of steps (a setup flow, a wizard): a marker and a label for each step, connectors between them, a state for each step. `steps` is a list of
+# `{label, description, icon, state, error_text, optional}` (lowercase keys; `state` is `NOT_STARTED`, `CURRENT`, `COMPLETED`, `ERROR`, `DISABLED` or `SKIPPED`), `current` the place of the step in
+# progress (from 1). The stepper never changes `current` or a state itself: `on_select` is a request with the place of the step chosen, and the host answers by writing them. With `linear` the steps
+# that can be chosen are the ones before the current step and the current one (not a `DISABLED` step); without it every step but a `DISABLED` one. The steps are one Tab stop: Tab enters on the current
+# step, the arrow keys along the orientation, Home and End move among the steps that can be chosen without wrapping, Enter and Space choose one. When the steps do not fit the width, labels end with
+# an ellipsis (none under 72 dp), then only the current step keeps its label, then the compact form shows (also when `compact`): "Step 2 of 5", the current label and a bar. Back, Next and
+# Finish are the host's buttons. Role: a `list` of `listitem`s, each holding a `button`; the widths are measured (see `tess_ui/stepper.py`).
+Container {
+  Params {
+    Steps { Type: list, Default: [], Doc: "The steps, in order: each {label, description, icon, state, error_text, optional}." }
+    Current { Type: int, Default: 1, Min: 1, Doc: "The place of the step in progress, from 1. Only the host writes it." }
+    Orientation { Type: enum, Choices: [HORIZONTAL, VERTICAL], Default: HORIZONTAL, Doc: "HORIZONTAL: markers in a row with the connectors between them; VERTICAL: in a column, the connector below the marker." }
+    Linear { Type: bool, Default: true, Doc: "True: only the steps before the current one and the current one can be chosen. False: every step but a DISABLED one." }
+    Compact { Type: bool, Default: false, Doc: "Show the compact form, \"Step 2 of 5\" with the current label and a bar, whatever the width." }
+    Label { Type: str, Default: Steps, Doc: "The accessible name of the list of steps." }
+    On_Select { Type: handler, Doc: "Called when the user chooses a step, with its place (from 1) as `event`: `On_Select: \"go_to(event)\"`. The host writes `Current` and the states." }
+  }
+  State { Avail: 0 }
+  Measured_Width: <| avail |>
+  Style { Flex_Direction: vertical, Align_Content: left, Width: 100%, Min_Width: 0 }
+  Children {
+    If <| stepper_form(steps, current, orientation, compact, avail, density or 'default') == 'compact' |> {
+      Container {
+        Name: summary
+        A11y { Role: status, Live: polite, Label: <| stepper_info(steps, current)['name'] |> }
+        Style { Flex_Direction: vertical, Align_Content: left }
+        Children {
+          Text {
+            Name: summary_text
+            Text: <| stepper_info(steps, current)['text'] |>
+            Typography_Role: label_large
+            Font_Size: <| dense_text_size(density) |>
+            A11y { Hidden: true }
+          }
+          Text {
+            Name: summary_label
+            Text: <| stepper_info(steps, current)['label'] |>
+            Typography_Role: body_small
+            Max_Lines: 1
+            Overflow: ellipsis
+            A11y { Hidden: true }
+          }
+          LinearProgress {
+            Name: summary_bar
+            Value: <| stepper_info(steps, current)['value'] |>
+            A11y { Hidden: true }
+            Style { Height: 4, Flex: expand_horizontal }
+          }
+        }
+      }
+    }
+    If <| stepper_form(steps, current, orientation, compact, avail, density or 'default') != 'compact' and orientation == 'HORIZONTAL' |> {
+      Container {
+        Name: list
+        Focus_Group: horizontal_stop
+        A11y { Role: list, Label: <| label |> }
+        Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true }
+        Children {
+          For row In <| stepper_rows(steps, current, linear, orientation, compact, avail, density or 'default') |> Key <| row['index'] |> {
+            Container {
+              Name: item
+              A11y { Role: listitem }
+              Style { Flex_Direction: horizontal, Align_Content: left, Flex: <| 'expand_horizontal' if row['index'] > 1 else 'none' |> }
+              Children {
+                If <| row['index'] > 1 |> {
+                  Container {
+                    Name: connector
+                    A11y { Hidden: true }
+                    Style { Flex: expand_horizontal, Background: <| row['before'] |> }
+                  }
+                }
+                If <| row['current'] |> {
+                  StepperStep {
+                    Name: cstep
+                    Row: <| row |>
+                    Vertical: false
+                  }
+                }
+                If <| not row['current'] |> {
+                  StepperStep {
+                    Name: step
+                    Row: <| row |>
+                    Vertical: false
+                    On_Select: "on_select(event)"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    If <| stepper_form(steps, current, orientation, compact, avail, density or 'default') != 'compact' and orientation == 'VERTICAL' |> {
+      Container {
+        Name: vlist
+        Focus_Group: vertical_stop
+        A11y { Role: list, Label: <| label |> }
+        Style { Flex_Direction: vertical, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true }
+        Children {
+          For row In <| stepper_rows(steps, current, linear, orientation, compact, avail, density or 'default') |> Key <| row['index'] |> {
+            Container {
+              Name: vitem
+              A11y { Role: listitem }
+              Style { Flex_Direction: vertical, Align_Content: left, Width: 100%, Min_Width: 0 }
+              Children {
+                If <| row['current'] |> {
+                  StepperStep {
+                    Name: vcstep
+                    Row: <| row |>
+                    Vertical: true
+                  }
+                }
+                If <| not row['current'] |> {
+                  StepperStep {
+                    Name: vstep
+                    Row: <| row |>
+                    Vertical: true
+                    On_Select: "on_select(event)"
+                  }
+                }
+                If <| not row['last'] |> {
+                  Container {
+                    Name: vconnector
+                    A11y { Hidden: true }
+                    Style { Background: <| row['connector'] |> }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    If <| stepper_form(steps, current, orientation, compact, avail, density or 'default') != 'compact' |> {
+      Container {
+        Name: announce
+        Style { Position: absolute, X: 0, Y: 0, Width: 1, Height: 1 }
+        Children {
+          Text {
+            Name: announce_current
+            Text: <| stepper_info(steps, current)['current'] |>
+            Typography_Role: body_small
+            A11y { Live: polite }
+            Style { Opacity: 0 }
+          }
+          Text {
+            Name: announce_errors
+            Text: <| stepper_info(steps, current)['errors'] |>
+            Typography_Role: body_small
+            A11y { Live: polite }
+            Style { Opacity: 0 }
+          }
+        }
+      }
+    }
+  }
+}

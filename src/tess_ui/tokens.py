@@ -81,6 +81,12 @@ DENSITY: dict[str, tuple[float, float, float]] = {
     "chip_gap": (8.0, 8.0, 4.0),
     "dock_tab_height": (48.0, 32.0, 28.0),
     "dock_tab_padding": (16.0, 12.0, 8.0),
+    "stepper_height_description": (40.0, 36.0, 34.0),
+    "stepper_marker": (28.0, 24.0, 20.0),
+    "stepper_glyph": (18.0, 16.0, 16.0),
+    "stepper_connector": (2.0, 2.0, 1.0),
+    "stepper_connector_min": (16.0, 16.0, 12.0),
+    "stepper_pad_x": (8.0, 8.0, 4.0),
     "crumb_padding_x": (12.0, 8.0, 8.0),
     "crumb_icon": (18.0, 18.0, 16.0),
 }

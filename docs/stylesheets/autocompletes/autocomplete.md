@@ -30,7 +30,7 @@ Each rule names `Widget: Autocomplete` and may add the properties the view decla
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `surface_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `surface_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Corner_Radius` | `4` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Elevation` | `2` | A shadow level, 0 to 5. |
 | always | `Padding` | `<\| {'left': 0, 'right': 0, 'top': 8 if density in ('', 'default') else 4, 'bottom': 8 if density in ('', 'def…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |

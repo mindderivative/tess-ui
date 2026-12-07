@@ -42,15 +42,15 @@ Each rule names `Widget: DatePickerDay` and may add the properties the view decl
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `<\| 'primary' if selected else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `<\| 'primary' if selected else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Border_Width` | `<\| 1 if (today and not selected) else 0 \|>` | The width of its border, in pixels. |
-| always | `Border_Color` | `primary` | The colour of its border: a colour or a gradient. |
+| always | `Border_Color` | `primary` | The color of its border: a color or a gradient. |
 
 ### `number` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `<\| 'on_primary' if selected else ('primary' if today else ('on_surface_variant' if outside else 'on_surface')…` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `<\| 'on_primary' if selected else ('primary' if today else ('on_surface_variant' if outside else 'on_surface')…` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

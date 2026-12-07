@@ -37,7 +37,7 @@ Each rule names `Widget: NavigationRail` and may add the properties the view dec
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `<\| 'surface@72%' if frosted else 'surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `<\| 'surface@72%' if frosted else 'surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Backdrop_Blur` | `<\| 20 if frosted else 0 \|>` | Blurs what is behind it, by this many pixels: with a translucent `Background`, a frosted surface. |
 | always | `Padding` | `<\| {'left': 20, 'right': 20, 'top': 44, 'bottom': 56} if expanded else {'left': 0, 'right': 0, 'top': 44, 'bo…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Gap` | `12` | Space between its children. |

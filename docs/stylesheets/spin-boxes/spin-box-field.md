@@ -30,14 +30,14 @@ Each rule names `Widget: SpinBoxField` and may add the properties the view decla
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `<\| 'error' if error != '' else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `<\| 'error' if error != '' else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Margin` | `{ Left: 4 }` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ### `help` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `<\| 'error' if error != '' else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `<\| 'error' if error != '' else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Margin` | `{ Left: 4 }` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ## Changing it

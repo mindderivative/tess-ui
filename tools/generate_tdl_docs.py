@@ -40,7 +40,7 @@ NODE_KEYS = (
     ("visible", "`true` or `false`, or text", "`false` hides a built node: it takes no room and no pointer, but stays in the tree with its state. An expression is allowed."),
     ("window_region", "`drag` or `none`", "`drag`: a press here moves the window (a title bar); `none`: it does not."),
     ("route", "text", "On a view call inside the window view: makes it a screen of the app; its route, such as `\"\"`, `settings` or `notes/{id}`."),
-    ("focus_group", "`horizontal`, `vertical` or `both`", "The focusable nodes under it share one Tab stop, and the arrow keys move among them."),
+    ("focus_group", "`horizontal`, `vertical`, `both`, `horizontal_stop` or `vertical_stop`", "The focusable nodes under it share one Tab stop, and the arrow keys move among them; with `_stop` they stop at the ends instead of wrapping, and typed letters do not move the focus."),
     ("tooltip", "text or a block", "A tooltip: plain text, or a block with a title, text, delay and up to two actions."),
     ("params", "a `Params` block", "On the root of a view file: the parameters the view takes, each with a `Type`, a `Default`, `Choices`, `Min`, `Max`, `Required`, `Model` and `Doc`."),
     ("expects", "a block", "On the root of a view file: the names, actions and types the view expects of its ViewModel (checked by `app.check()`)."),

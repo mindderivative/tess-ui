@@ -206,14 +206,14 @@ Each rule names `Widget: Button` and may add the properties the view declares (a
 | `Shape: round`, state `selected` | `Corner_Radius` | `<\| {'xs': 12, 's': 12, 'm': 16, 'l': 28, 'xl': 28}[size] \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | `Shape: square`, state `selected` | `Corner_Radius` | `full` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | `Shape: round`, state `pressed` | `Corner_Radius` | `<\| {'xs': 12, 's': 12, 'm': 16, 'l': 28, 'xl': 28}[size] \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| `Variant: filled` | `Background` | `<\| 'primary' if (not toggle or selected) else 'surface_container_highest' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
-| `Variant: tonal` | `Background` | `<\| 'secondary_container' if (not toggle or not selected) else 'secondary' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
-| `Variant: elevated` | `Background` | `<\| 'surface_container_low' if (not toggle or not selected) else 'primary' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: filled` | `Background` | `<\| 'primary' if (not toggle or selected) else 'surface_container_highest' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: tonal` | `Background` | `<\| 'secondary_container' if (not toggle or not selected) else 'secondary' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: elevated` | `Background` | `<\| 'surface_container_low' if (not toggle or not selected) else 'primary' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: elevated` | `Elevation` | `1` | A shadow level, 0 to 5. |
-| `Variant: outlined` | `Background` | `<\| 'transparent' if (not toggle or not selected) else 'inverse_surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: outlined` | `Background` | `<\| 'transparent' if (not toggle or not selected) else 'inverse_surface' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: outlined` | `Border_Width` | `<\| 1 if (not toggle or not selected) else 0 \|>` | The width of its border, in pixels. |
-| `Variant: outlined` | `Border_Color` | `outline` | The colour of its border: a colour or a gradient. |
-| `Variant: text` | `Background` | `transparent` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: outlined` | `Border_Color` | `outline` | The color of its border: a color or a gradient. |
+| `Variant: text` | `Background` | `transparent` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: filled`, state `hovered` | `Elevation` | `1` | A shadow level, 0 to 5. |
 | `Variant: tonal`, state `hovered` | `Elevation` | `1` | A shadow level, 0 to 5. |
 | `Variant: elevated`, state `hovered` | `Elevation` | `2` | A shadow level, 0 to 5. |
@@ -223,21 +223,21 @@ Each rule names `Widget: Button` and may add the properties the view declares (a
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: elevated` | `Foreground` | `<\| 'primary' if (not toggle or not selected) else 'on_primary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: outlined` | `Foreground` | `<\| 'primary' if not toggle else ('inverse_on_surface' if selected else 'on_surface_variant') \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: text` | `Foreground` | `primary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: elevated` | `Foreground` | `<\| 'primary' if (not toggle or not selected) else 'on_primary' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: outlined` | `Foreground` | `<\| 'primary' if not toggle else ('inverse_on_surface' if selected else 'on_surface_variant') \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: text` | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `icon` (Icon)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: elevated` | `Foreground` | `<\| 'primary' if (not toggle or not selected) else 'on_primary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: outlined` | `Foreground` | `<\| 'primary' if not toggle else ('inverse_on_surface' if selected else 'on_surface_variant') \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: text` | `Foreground` | `primary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: elevated` | `Foreground` | `<\| 'primary' if (not toggle or not selected) else 'on_primary' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: outlined` | `Foreground` | `<\| 'primary' if not toggle else ('inverse_on_surface' if selected else 'on_surface_variant') \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: text` | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Width` | `<\| {'xs': 20, 's': 18, 'm': 24, 'l': 32, 'xl': 40}[size] \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| {'xs': 20, 's': 18, 'm': 24, 'l': 32, 'xl': 40}[size] \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
@@ -245,11 +245,11 @@ Each rule names `Widget: Button` and may add the properties the view declares (a
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: elevated` | `Foreground` | `<\| 'primary' if (not toggle or not selected) else 'on_primary' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: outlined` | `Foreground` | `<\| 'primary' if not toggle else ('inverse_on_surface' if selected else 'on_surface_variant') \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: text` | `Foreground` | `primary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Variant: filled` | `Foreground` | `<\| 'on_primary' if (not toggle or selected) else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: tonal` | `Foreground` | `<\| 'on_secondary_container' if (not toggle or not selected) else 'on_secondary' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: elevated` | `Foreground` | `<\| 'primary' if (not toggle or not selected) else 'on_primary' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: outlined` | `Foreground` | `<\| 'primary' if not toggle else ('inverse_on_surface' if selected else 'on_surface_variant') \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: text` | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Width` | `<\| {'xs': 20, 's': 18, 'm': 24, 'l': 32, 'xl': 40}[size] \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| {'xs': 20, 's': 18, 'm': 24, 'l': 32, 'xl': 40}[size] \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 

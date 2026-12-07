@@ -64,7 +64,7 @@ is written for ([the metadata](naming-convention.md#the-metadata-block)). The ro
 | `Visible` | `false` hides the node and takes it out of layout, `true` shows it; an expression is allowed. A widget or view that declares a `Visible` property of its own keeps it |
 | `Window_Region` | `drag` or `none`, for a custom title bar |
 | `Route` | on a view call inside a window: makes it a screen |
-| `Focus_Group` | `horizontal`, `vertical` or `both`: the focusable nodes under it share one tab stop and the arrow keys move among them |
+| `Focus_Group` | `horizontal`, `vertical`, `both`, `horizontal_stop` or `vertical_stop`: the focusable nodes under it share one tab stop and the arrow keys move among them (`_stop`: they do not wrap) |
 | `Density` | `default`, `compact` or `dense`: the sizes of this node and of everything inside it, unless something inside says another; a node that says nothing takes its nearest ancestor's, at the top the app's (`App(density=)`). A stylesheet rule may say it too (`Rule { Classes: [tight], Density: dense }`). A number written on a node (`Height: 50`) is over any density. In an expression the resolved level is the name `density` (`""` when no density is asked) |
 | `Children` | child nodes |
 | anything else | a **property** of the widget |
@@ -548,7 +548,7 @@ the one it calls). `On_Press` with `Call { Action: focus, Args: [<| 'input' |>] 
 A `Focus_Group` makes a toolbar, a tab strip, a menu or a radio set behave as one control: Tab visits **one** of its items (the one that last had
 the focus), the arrow keys of its axis move the focus to the next and the previous item (wrapping), `Home` and `End` go to the first and last, and typing
 the start of an item's name jumps to it (the same letter again goes on to the next item that starts with it; a pause of a second starts a new search; typing in
-a text field inside the group is the field's). Disabled items are skipped, and a group inside a group looks after its own items.
+a text field inside the group is the field's). Disabled items are skipped, and a group inside a group looks after its own items. `horizontal_stop` and `vertical_stop` are `horizontal` and `vertical` with the ends held: the arrow keys do not wrap past the first and the last item, and typing a letter moves nothing (the `Stepper` is one).
 
 ## Two-way properties
 

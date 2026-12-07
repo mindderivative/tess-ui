@@ -1,0 +1,58 @@
+---
+TDL: 0.2
+Name: StepperStep
+Tesserae: "0.6"
+---
+# The look of a Stepper step: as tall as a control (40, 32, 28 dp at default, compact, dense; 40, 36, 34 with a description line), a pill for the state layer, at least 24 dp each way, padded
+# 8 dp (4 at dense) at each side, and a marker, a circle of 28, 24, 20 dp, 8 dp (4 at dense) before the text. A current, completed or error marker is filled `primary`, `primary` or `error` with the
+# content in `on_primary` or `on_error`; a step not started or skipped has a 1 dp `outline` ring and `on_surface_variant` content; a step that cannot be chosen (a DISABLED one, or a later one of a linear stepper) is disabled, and the toolkit shows a disabled node at 38 percent. The label is
+# `on_surface_variant` (not started, skipped), `on_surface` (current, completed) or `error`, 700 weight on the current step; the error text under it is `error`.
+Styles {
+  Rule {
+    Widget: StepperStep
+    Style {
+      Height: <| row['height'] |>
+      Min_Width: 24
+      Min_Height: 24
+      Corner_Radius: full
+      Gap: <| density_token(density or 'default', 'icon_label_gap') |>
+      Padding: <| {'left': density_token(density or 'default', 'stepper_pad_x'), 'right': density_token(density or 'default', 'stepper_pad_x'), 'top': 0, 'bottom': 0} |>
+      Width: <| '100%' if vertical else 'auto' |>
+    }
+  }
+  Rule {
+    Widget: StepperStep
+    Part: marker
+    Style {
+      Width: <| density_token(density or 'default', 'stepper_marker') |>
+      Height: <| density_token(density or 'default', 'stepper_marker') |>
+      Min_Width: <| density_token(density or 'default', 'stepper_marker') |>
+      Corner_Radius: full
+      Transition { Background: 150 }
+      Background: <| row['fill'] or 'transparent' |>
+      Border_Width: <| 0 if row['fill'] else 1 |>
+      Border_Color: outline
+    }
+  }
+  Rule {
+    Widget: StepperStep
+    Part: glyph
+    Style {
+      Width: <| density_token(density or 'default', 'stepper_glyph') |>
+      Height: <| density_token(density or 'default', 'stepper_glyph') |>
+      Foreground: <| row['mark'] |>
+    }
+  }
+  Rule { Widget: StepperStep, Part: number, Style { Foreground: <| row['mark'] |> } }
+  Rule {
+    Widget: StepperStep
+    Part: text
+    Style {
+      Flex: <| 'expand_horizontal' if vertical else 'none' |>
+      Min_Width: 0
+      Width: <| 'auto' if (vertical or row['text_width'] <= 0) else row['text_width'] |>
+    }
+  }
+  Rule { Widget: StepperStep, Part: label, Style { Foreground: <| row['label_color'] |>, Min_Width: 0, Width: <| '100%' if vertical else 'auto' |> } }
+  Rule { Widget: StepperStep, Part: description, Style { Foreground: <| 'error' if row['invalid'] else 'on_surface_variant' |>, Min_Width: 0, Width: <| '100%' if vertical else 'auto' |> } }
+}

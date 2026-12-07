@@ -37,7 +37,7 @@ Each rule names `Widget: Toolbar` and may add the properties the view declares (
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Background` | `<\| 'primary_container' if vibrant else 'surface_container' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `<\| 'primary_container' if vibrant else 'surface_container' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | `Variant: docked` | `Padding` | `<\| {'left': 16 if density in ('', 'default') else 8, 'right': 16 if density in ('', 'default') else 8, 'top':…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | `Variant: docked` | `Gap` | `<\| 4 if density == 'dense' else 8 \|>` | Space between its children. |
 | `Variant: floating` | `Padding` | `<\| 8 if density in ('', 'default') else 4 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |

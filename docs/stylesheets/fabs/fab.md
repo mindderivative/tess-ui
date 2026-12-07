@@ -86,19 +86,19 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 | always | `Gap` | `8` | Space between its children. |
 | state `hovered` | `Elevation` | `4` | A shadow level, 0 to 5. |
 | state `pressed` | `Elevation` | `3` | A shadow level, 0 to 5. |
-| `Variant: primary` | `Background` | `primary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
-| `Variant: secondary` | `Background` | `secondary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
-| `Variant: tertiary` | `Background` | `tertiary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
-| `Variant: surface` | `Background` | `surface_container_high` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: primary` | `Background` | `primary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: secondary` | `Background` | `secondary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: tertiary` | `Background` | `tertiary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| `Variant: surface` | `Background` | `surface_container_high` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 
 ### `icon` (Icon)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| `Variant: primary` | `Foreground` | `on_primary_container` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: secondary` | `Foreground` | `on_secondary_container` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: tertiary` | `Foreground` | `on_tertiary_container` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: surface` | `Foreground` | `primary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Variant: primary` | `Foreground` | `on_primary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: secondary` | `Foreground` | `on_secondary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: tertiary` | `Foreground` | `on_tertiary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: surface` | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Width` | `<\| 36 if size == 'large' else 24 \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| 36 if size == 'large' else 24 \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
@@ -106,10 +106,10 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| `Variant: primary` | `Foreground` | `on_primary_container` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: secondary` | `Foreground` | `on_secondary_container` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: tertiary` | `Foreground` | `on_tertiary_container` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
-| `Variant: surface` | `Foreground` | `primary` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| `Variant: primary` | `Foreground` | `on_primary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: secondary` | `Foreground` | `on_secondary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: tertiary` | `Foreground` | `on_tertiary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| `Variant: surface` | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 

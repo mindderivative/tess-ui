@@ -208,6 +208,25 @@ def test_a_group_has_one_tab_stop_and_the_arrow_keys_move_it_along_the_axis():
     assert len(seen) == count and tab_stops(view) == [-1, 0, -1, -1]
 
 
+@pytest.mark.parametrize("mode, along, across", [("horizontal_stop", ("arrow_left", "arrow_right"), ("arrow_up", "arrow_down")), ("vertical_stop", ("arrow_up", "arrow_down"), ("arrow_left", "arrow_right"))])
+def test_a_stop_group_holds_at_its_ends_ignores_the_other_axis_and_typing(mode, along, across):
+    view, _ = render(group(mode))
+    seen = watch(view, *ids(4))
+    view.node(ids(4)[0]).focus()
+    key(view, along[0])  # no wrap before the first
+    assert seen == ["root.g.i0"]
+    for _ in range(5):
+        key(view, along[1])
+    assert seen[-1] == "root.g.i3" and tab_stops(view) == [-1, -1, -1, 0]  # and none past the last
+    count = len(seen)
+    for name in (*across, "o"):  # the other axis, and the start of an item's name ("one")
+        key(view, name)
+    assert len(seen) == count
+    key(view, "home")
+    key(view, "end")
+    assert seen[-2:] == ["root.g.i0", "root.g.i3"]
+
+
 def test_the_arrows_wrap_and_home_and_end_go_to_the_ends():
     view, _ = render(group("both"))
     seen = watch(view, *ids(4))
@@ -365,6 +384,7 @@ def test_the_widget_schema_knows_focus_group():
 
     validator = jsonschema.Draft7Validator(widgets.json_schema())
     assert not list(validator.iter_errors({"widget": "Container", "focus_group": "both", "children": []}))
+    assert not list(validator.iter_errors({"widget": "Container", "focus_group": "horizontal_stop", "children": []}))
     assert list(validator.iter_errors({"widget": "Container", "focus_group": "sideways"}))
     with pytest.raises(ValueError, match="'focus_group'"):
         widgets.declare("Clash", {"focus_group": widgets.Property("str")})

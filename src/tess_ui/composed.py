@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, behavior, breadcrumb, tokens, urls
+from tess_ui import a11y as a11y_module, behavior, breadcrumb, stepper, tokens, urls
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -48,7 +48,8 @@ from tess_ui.view import _EVENTS, SURFACE_ACTIONS, WINDOW_ACTIONS, View
 _KEY_EVENTS = {"on_input": "input_value", "on_key": "key_down", "on_submit": "key_down", "on_press": "pointer_down", "on_move": "pointer_move", "on_release": "pointer_up"}
 #: The keys that move focus in a `focus_group`, by its mode, as (previous, next).
 _GROUP_KEYS = {"horizontal": (("arrow_left",), ("arrow_right",)), "vertical": (("arrow_up",), ("arrow_down",)),
-               "both": (("arrow_left", "arrow_up"), ("arrow_right", "arrow_down"))}
+               "both": (("arrow_left", "arrow_up"), ("arrow_right", "arrow_down")),
+               "horizontal_stop": (("arrow_left",), ("arrow_right",)), "vertical_stop": (("arrow_up",), ("arrow_down",))}
 #: The ScrollView properties the renderer writes (the caller binds a Signal or a state name to read them), and how near an edge counts as at it.
 _MEASURED = ("measured_width", "measured_height")
 _SCROLL_OUTPUTS = frozenset({"scroll_offset", "at_top", "at_end", "scroll_direction"})
@@ -289,6 +290,7 @@ class ComposedView(View):
         spec, frames = self._lowered()
         super().__init__(spec, window=window, frames=frames, **kwargs)
         handle.window = self.window  # the ViewModel finds its app through the view's window
+        stepper.measure_with(self.window)  # a Stepper measures its labels with the engine
         breadcrumb.measure_with(self.window)  # a Breadcrumb measures its labels with the engine
         handle.view = self
         self._effect = Effect(self._sync, deferred=True)
@@ -1416,15 +1418,16 @@ class ComposedView(View):
                 if current is None:
                     return
                 before, after = _GROUP_KEYS[group.focus_group]  # type: ignore[index]
+                stops = (group.focus_group or "").endswith("_stop")  # the ends hold: no wrap, no typing
                 if key in before:
-                    target = (current - 1) % len(items)
+                    target = max(current - 1, 0) if stops else (current - 1) % len(items)
                 elif key in after:
-                    target = (current + 1) % len(items)
+                    target = min(current + 1, len(items) - 1) if stops else (current + 1) % len(items)
                 elif key == "home":
                     target = 0
                 elif key == "end":
                     target = len(items) - 1
-                elif len(key) == 1 and key.isprintable() and not _is_text_input(event.target):
+                elif len(key) == 1 and key.isprintable() and not stops and not _is_text_input(event.target):
                     found = self._typeahead(key, current, items)
                     if found is None:
                         return

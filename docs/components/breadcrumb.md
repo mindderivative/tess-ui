@@ -88,6 +88,5 @@ See [Component stylesheets](../stylesheets/index.md).
 
 ## See also
 
-- [Bindings](../guide/bindings.md)
 - [Python API reference](../api/python.md)
 - [TDL reference](../api/tdl.md)

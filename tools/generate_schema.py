@@ -9,7 +9,7 @@ Three JSON Schema draft-07 files, each for one kind of file Tesserae reads. They
 - `tess-ui-theme-schema.json`       a theme, `*_Theme.tdl`
 
 They are built from Tesserae's own code, so a new widget, style field or token can't be left out by accident: the widgets and their properties, style
-fields, the colour, type and shape tokens, the icons, the accessibility roles and the handlers. The layout enums (`flex_direction`, `align_items`, ...)
+fields, the color, type and shape tokens, the icons, the accessibility roles and the handlers. The layout enums (`flex_direction`, `align_items`, ...)
 are asked of `tess_re`, whose error for a bad value lists the good ones. `tests/test_schema.py` and `tests/test_widget_schema.py` check every `.tdl`
 file of the repository against them and that the committed files match what this writes. `tools/generate_tdl_docs.py` writes the reference page from them.
 
@@ -176,11 +176,11 @@ def _definitions(fragment: bool) -> dict[str, Any]:
         "display": (enums["display"], "`flex` (the default) or `grid`."),
         "grid_auto_flow": (enums["grid_auto_flow"], "How grid children fill the cells."),
         "background": ({"$ref": "#/definitions/fill"},
-                       "Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as "
+                       "Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as "
                        "`linear-gradient(90deg, primary, tertiary)`."),
         "foreground": ({"$ref": "#/definitions/fill"},
-                       "Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient."),
-        "border_color": ({"$ref": "#/definitions/fill"}, "The colour of its border: a colour or a gradient."),
+                       "Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient."),
+        "border_color": ({"$ref": "#/definitions/fill"}, "The color of its border: a color or a gradient."),
         "blur": ({"type": "number", "minimum": 0}, "Blurs the node and what it draws, by this many pixels."),
         "backdrop_blur": ({"type": "number", "minimum": 0},
                           "Blurs what is behind it, by this many pixels: with a translucent `background`, a frosted surface."),
@@ -197,7 +197,7 @@ def _definitions(fragment: bool) -> dict[str, Any]:
                         ("hue_rotate", "Turns the hues, in degrees."),
                         ("invert", "0 is unchanged, 1 inverted."),
                         ("sepia", "0 is unchanged, 1 fully sepia."))}},
-                   "Colour filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` "
+                   "Color filters over it and its children, as in CSS: `{grayscale: 1}`, `{saturate: 0.4, brightness: 0.9}` "
                    "(`hue_rotate` is in degrees)."),
         "sticky": ({"type": "number"}, "In a scroll view, it sticks this many pixels from the top edge as its siblings scroll past."),
         "snap_align": ({"enum": ["none", "start", "center", "end"]}, "In a scroll view that has `snap`, this node is a place it settles on, with this edge of the node at the same edge of the view."),
@@ -319,21 +319,21 @@ def _definitions(fragment: bool) -> dict[str, Any]:
                    "additionalProperties": False}
     color = {"anyOf": [{"enum": roles}, {"type": "string"}],
              "description": "A theme role (such as `surface` or `on_primary`), `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`, "
-                            "a CSS colour name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: "
+                            "a CSS color name, or a CSS function such as `rgb(...)` or `oklch(...)`. End any of them with `@N%` to scale its alpha: "
                             "`primary@12%`."}
     gradient = {"anyOf": [{"type": "string", "pattern": r"^\s*(linear|radial|conic)-gradient\("},
                           {"type": "object", "required": ["gradient", "stops"], "additionalProperties": False,
                            "properties": {"gradient": {"enum": ["linear", "radial", "sweep"]},
                                           "stops": {"type": "array", "minItems": 2,
-                                                    "description": "Colours, or `[place, colour]` pairs with places from 0 to 1."},
+                                                    "description": "Colors, or `[place, color]` pairs with places from 0 to 1."},
                                           "angle": {"type": "number", "description": "Degrees: 0 up, 90 right, 180 down."},
                                           "center": {"type": "array", "items": {"type": "number"},
                                                      "description": "`[x, y]`, as fractions of the box."},
                                           "radius": {"type": "number"}, "start": {"type": "number"}}}],
                 "description": "A CSS-like `linear-gradient(...)`, `radial-gradient(...)` or `conic-gradient(...)` whose stops are "
-                               "theme roles or colours, or a mapping with `gradient: linear|radial|sweep` and `stops`."}
+                               "theme roles or colors, or a mapping with `gradient: linear|radial|sweep` and `stops`."}
     fill = {"anyOf": [{"$ref": "#/definitions/color"}, gradient],
-            "description": "A colour (a theme role, a hex or a CSS colour) or a gradient."}
+            "description": "A color (a theme role, a hex or a CSS color) or a gradient."}
     extra = {"parameter": param, "conditional": conditional} if fragment else {}
     return {**extra, "color": color, "fill": fill, "style": style, "handlers": handlers, "a11y": a11y_schema}
 
@@ -385,14 +385,14 @@ def _theme() -> dict[str, Any]:
                               "additionalProperties": False}
                        for role in sorted(tokens.TYPE_SCALE)},
         "additionalProperties": False}
-    colors = {"type": "object", "description": "Colour roles to replace: a role name and a colour.",
-              "properties": {role: {"$ref": "#/definitions/color", "description": f"The `{role}` colour."}
+    colors = {"type": "object", "description": "Color roles to replace: a role name and a color.",
+              "properties": {role: {"$ref": "#/definitions/color", "description": f"The `{role}` color."}
                              for role in sorted(tokens.color_scheme((0x67, 0x50, 0xA4, 0xFF)))},
               "additionalProperties": False}
     return _root("tess-ui-theme-schema.json", "Tesserae theme or stylesheet",
                  "A theme file as the TDL front end reads it (`<Name>_Theme.tdl`): `styles` rules, a `seed`, `dark`, `colors`, `typography` and `components`.",
                  defs, {"type": "object", "additionalProperties": False, "properties": {
-                     "seed": {"$ref": "#/definitions/color", "description": "The colour the theme's palette is made from."},
+                     "seed": {"$ref": "#/definitions/color", "description": "The color the theme's palette is made from."},
                      "dark": {"type": "boolean", "description": "Whether it is the dark scheme."},
                      "colors": colors, "typography": typography,
                      "components": {"type": "object", "description": "Per-component shape and elevation."},

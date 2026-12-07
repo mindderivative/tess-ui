@@ -47,7 +47,7 @@ Each rule names `Widget: TreeNode` and may add the properties the view declares 
 | --- | --- | --- | --- |
 | always | `Padding` | `<\| {'left': (16 + 24 * level) if density == '' else density_token(density, 'row_padding_x') + density_token(d…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Gap` | `<\| 8 if density == '' else density_token(density, 'icon_label_gap') \|>` | Space between its children. |
-| always | `Background` | `<\| 'secondary_container' if selected else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS colour, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+| always | `Background` | `<\| 'secondary_container' if selected else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Transition` | `{ Background: 150 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
 
 ### `label` (Text)
@@ -56,7 +56,7 @@ Each rule names `Widget: TreeNode` and may add the properties the view declares 
 | --- | --- | --- | --- |
 | always | `Flex` | `expand_horizontal` | How it takes room in its parent: `none` (the default) is as big as its content and never squeezed, `expand_horizontal` and `expand_vertical` take the room left over in that direction, `fill` both. |
 | always | `Min_Width` | `0` | The least width it can take. |
-| always | `Foreground` | `<\| 'on_secondary_container' if selected else 'on_surface' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `<\| 'on_secondary_container' if selected else 'on_surface' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `chevron` (Icon)
 
@@ -64,7 +64,7 @@ Each rule names `Widget: TreeNode` and may add the properties the view declares 
 | --- | --- | --- | --- |
 | always | `Width` | `<\| 24 if density == '' else density_token(density, 'chevron_box') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| 24 if density == '' else density_token(density, 'chevron_box') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `icon` (Icon)
 
@@ -72,7 +72,7 @@ Each rule names `Widget: TreeNode` and may add the properties the view declares 
 | --- | --- | --- | --- |
 | always | `Width` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Foreground` | `<\| 'on_secondary_container' if selected else 'on_surface_variant' \|>` | Its text or glyph colour: a theme role, `#RRGGBB`, any CSS colour, or a gradient. |
+| always | `Foreground` | `<\| 'on_secondary_container' if selected else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ## Changing it
 
