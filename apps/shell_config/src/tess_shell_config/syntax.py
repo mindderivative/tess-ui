@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import tess_dl
 
+_tokenize = getattr(tess_dl, "tokenize")  # the floor, 0.2.1, has it (an older type stub does not)
+_fold_ranges = getattr(tess_dl, "fold_ranges")
+
 #: A token kind -> its role; a kind not here (an identifier, a word of text, a function name) keeps the text color.
 ROLES = {
     "block_name": "syntax.block", "key": "syntax.key", "keyword": "syntax.keyword", "string": "syntax.string", "number": "syntax.number",
@@ -15,7 +18,7 @@ ROLES = {
 
 def clean(text: str) -> bool:
     """Whether `text` is read without a mistake (no token of the kind `error`)."""
-    return not any(str(getattr(token.kind, "value", token.kind)) == "error" for token in tess_dl.tokenize(text)) if text else True
+    return not any(str(getattr(token.kind, "value", token.kind)) == "error" for token in _tokenize(text)) if text else True
 
 
 def spans(text: str) -> list[list]:
@@ -26,7 +29,7 @@ def spans(text: str) -> list[list]:
     for line in text.split("\n"):
         starts.append(starts[-1] + len(line) + 1)
     found = []
-    for token in tess_dl.tokenize(text):
+    for token in _tokenize(text):
         role = ROLES.get(str(getattr(token.kind, "value", token.kind)))
         if role is None or not 1 <= token.line <= len(starts) - 1:
             continue
@@ -37,4 +40,4 @@ def spans(text: str) -> list[list]:
 
 def fold_ranges(text: str) -> list[list[int]]:
     """`[first line, last line]` (counted from 1) of every braced body that spans lines: what the Editor can fold."""
-    return [[start, end] for start, end in tess_dl.fold_ranges(text)] if text else []
+    return [[start, end] for start, end in _fold_ranges(text)] if text else []

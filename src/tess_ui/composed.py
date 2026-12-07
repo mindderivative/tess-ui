@@ -685,7 +685,12 @@ class ComposedView(View):
                 held = scope.lookup(name)
                 if (held.get() if isinstance(held, Signal) else held) != size:
                     writes.append((scope, name, size))
-            batch(lambda: [scope.assign(name, size) for scope, name, size in writes])  # one change of the view for all of them, not one per size
+
+            def assign_all() -> None:
+                for scope, name, size in writes:
+                    scope.assign(name, size)
+
+            batch(assign_all)  # one change of the view for all of them, not one per size
 
         self.timers.after(0, report, name="measure")
         self._measure_undo = listen_window(self.window, "resize", lambda event: self.timers.after(0, report, name="measure"))
@@ -813,7 +818,7 @@ class ComposedView(View):
         held = inst.tooltip.get(name, default)
         return held.get() if hasattr(held, "get") else held
 
-    def _tip_shown_text(self, inst: Instance) -> str:
+    def _tip_shown_text(self, inst: Any) -> str:
         """The text the tooltip would show, trimmed: `""` when it is empty or only whitespace (spaces, tabs, newlines, non-breaking spaces). Such a tooltip is not a tooltip: no hover timer, no layer, no description."""
         text = self._tip_value(inst, "text")
         return "" if text is None else str(text).strip()

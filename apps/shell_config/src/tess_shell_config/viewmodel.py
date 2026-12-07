@@ -193,14 +193,26 @@ class ShellConfigViewModel(ViewModel):
             return
         self._rest += 1
         mark = self._rest
-        timer(TOKEN_REST_MS, lambda: self._rest == mark and self._set_tokens(self.text.get()))
+
+        def look() -> None:
+            if self._rest == mark:
+                self._set_tokens(self.text.get())
+
+        timer(TOKEN_REST_MS, look)
 
     def _set_tokens(self, text: str) -> None:
         """The colors always follow the text; the blocks that can fold follow it only while it is read without a mistake: a text with a mistake in it (an unclosed brace
         while the person types) keeps the blocks, and the folds, of the last text that had none."""
         with_spans = syntax_spans(text)
         blocks = fold_ranges(text) if syntax_clean(text) else None
-        batch(lambda: (self.syntax_spans.set(with_spans), self.fold_ranges.set(blocks) if blocks is not None else None, self.syntax_text.set(text)))
+
+        def put() -> None:
+            self.syntax_spans.set(with_spans)
+            if blocks is not None:
+                self.fold_ranges.set(blocks)
+            self.syntax_text.set(text)
+
+        batch(put)
 
     def _put_text(self, text: str) -> None:
         """Sets the text view's text from the program."""

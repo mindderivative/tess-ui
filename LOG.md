@@ -4216,3 +4216,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 ## 2026-12-06 Six MDI icons are in the set (note_text_outline, battery, music, apps, brightness_6, shape_outline)
 - The Notes module's default `Icon` is `mdi:note-text-outline`, and tess-shell's preview names `battery`, `music`, `apps`, `brightness-6` and `shape-outline` for the modules it samples; the toolkit had none of the six, so the config View drew a generic glyph. Added with `tools/import_mdi.py --names ...` (one path each, MDI's 24 by 24 box, Apache-2.0 like the rest of the set): the set grows by six. `volume-high` and `wifi` were already in.
+
+## 2026-12-07 Ten new mypy errors of the Editor work, fixed
+
+- `tools/check.py` reported 10 new type errors on main (from #472-#474: lambdas passed as `Callable[[], None]` that return a value, `batch` over a list of `assign`s, `tess_dl.tokenize` unknown to the old type stub, a union in `_wire_tooltips`, a model that may be `None`). I had read only the last line of its output (`docs: ok`) and missed the first. Fixed without changing behavior: small named functions instead of lambdas, `getattr` for the two newer `tess_dl` functions, `Any` for the tooltip argument, a `None` guard. 0 new, 322 old ones remain.

@@ -248,7 +248,7 @@ class PreviewPane:
         """A new model replaces the picture. A model with no surface and an error finding (a syntax error in the main shell file) is not a picture: the last good one stays, dimmed."""
         self.reason = reason  # why there is no model (a missing preview module, a failed run), said in place of the picture
         usable = model is not None and (model.get("surfaces") or not any(f.get("severity") == "error" for f in model.get("findings", [])))
-        if usable:
+        if usable and model is not None:
             self.model = with_estimates(model)
             self.unavailable = False
         else:
