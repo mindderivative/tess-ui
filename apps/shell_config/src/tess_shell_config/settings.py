@@ -25,6 +25,11 @@ class Settings:
     def __init__(self, folder: str | Path) -> None:
         self.path = Path(folder) / FILE_NAME
         self.values: dict[str, Any] = {"apply_as_i_edit": False, "theme": "system", "dock_layout": None, "word_wrap": False}
+        self._load()
+
+    def _load(self) -> None:
+        """Reads the file into `values` (what is not there or not valid keeps its default). Run before every write too: the window holds more than one `Settings` of
+        this folder (the services', the dock's) and each wrote its own old copy of the others' choices (word wrap was reset by the dock's write)."""
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -49,6 +54,7 @@ class Settings:
 
     def set_word_wrap(self, on: bool) -> None:
         """Remember the choice. Raises `SaveError` when the state folder cannot be written."""
+        self._load()
         self.values["word_wrap"] = bool(on)
         self._write()
 
@@ -64,11 +70,13 @@ class Settings:
 
     def set_dock_layout(self, layout: dict[str, Any]) -> None:
         """Remember the dock's arrangement. Raises `SaveError` when the state folder cannot be written."""
+        self._load()
         self.values["dock_layout"] = layout
         self._write()
 
     def set_theme(self, theme: str) -> None:
         """Remember the choice (`system`, `light` or `dark`). Raises `SaveError` when the state folder cannot be written."""
+        self._load()
         self.values["theme"] = theme
         self._write()
 
@@ -81,5 +89,6 @@ class Settings:
 
     def set_apply_as_i_edit(self, on: bool) -> None:
         """Remember the choice. Raises `SaveError` when the state folder cannot be written."""
+        self._load()
         self.values["apply_as_i_edit"] = bool(on)
         self._write()

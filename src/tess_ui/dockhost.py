@@ -72,6 +72,7 @@ class _Handle:
         a11y.describe(node, role="separator", label=label, value_step=STEP)
         self.interaction = Interaction(host.window, node, host._color("on_surface"), host._events.listen, host._color("secondary"))
         self._drag: Optional[tuple[float, float]] = None
+        self._limits: Optional[tuple[float, float]] = None  # the room the handle may use, asked once when a drag starts
         self._over = self._focused = False
         for event, fn in (("pointer_down", self._down), ("pointer_move", self._move), ("pointer_up", self._up),
                           ("pointer_cancel", self._up), ("key_down", self._key), ("pointer_enter", self._enter), ("pointer_leave", self._leave),
@@ -86,6 +87,7 @@ class _Handle:
         if at is None:
             return
         self._drag = (at, self.get())
+        self._limits = self.bounds()
         self.node.capture_pointer()
         self.interaction.set_dragged(True)
         self.paint()
@@ -100,7 +102,10 @@ class _Handle:
     def _up(self, event: Any) -> None:
         if self._drag is not None:
             self._drag = None
+            self._limits = None
             self.node.release_pointer()
+            if not self._over:
+                self.node.set(focusable=True)
             self.interaction.set_dragged(False)
             self.paint()
 
@@ -115,7 +120,7 @@ class _Handle:
             self.set(moves[event.key])
 
     def set(self, size: float) -> float:
-        low, high = self.bounds()
+        low, high = self._limits or self.bounds()  # asking the room again for each pointer move lays the whole window out again (the monitor: 3.8 s of stalls in a drag)
         size = min(max(float(size), low), high)
         self.put(size)
         self.node.set(value=size, value_min=low, value_max=high)
@@ -127,10 +132,14 @@ class _Handle:
 
     def _enter(self, event: Any) -> None:
         self._over = True
+        if not self._focused:  # a press on the handle moves it and takes no focus: the input the person was in keeps it (the keys still reach the handle by Tab)
+            self.node.set(focusable=False)
         self.paint()
 
     def _leave(self, event: Any) -> None:
         self._over = False
+        if self._drag is None:
+            self.node.set(focusable=True)
         self.paint()
 
     def _focus_in(self, event: Any) -> None:

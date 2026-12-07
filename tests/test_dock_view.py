@@ -358,3 +358,29 @@ def test_the_grip_is_2_px_and_dims_until_the_pointer_or_the_focus_is_on_the_hand
     other.focus()
     app.window.advance(16)
     assert alpha() == round(outline[3] * GRIP_DIM), "released, away and unfocused"
+
+
+def test_a_press_on_a_handle_resizes_and_takes_no_focus_and_the_drag_asks_the_room_once():
+    """Owner run 3 (E3): dragging a dock's handle took the focus from the Editor, and the room was asked again for every pointer move (a layout of the whole window each:
+    3.8 s of stalls in the monitor). The keys still reach the handle: Tab focuses it when the pointer is not over it."""
+    app, view = _view()
+    host = view.dock_host("dock")
+    other = app.window.create("box", width=10.0, height=10.0, focusable=True)
+    app.window.root.add_child(other)
+    app.window.advance(16)
+    other.focus()
+    handle = host._handles["left"]
+    asked = []
+    original = handle.bounds
+    handle.bounds = lambda: (asked.append(1), original())[1]
+    x, y = handle.node.get("layout_x") + 2, handle.node.get("layout_y") + 8
+    app.window.simulate("pointer_enter", handle.node)
+    app.window.simulate("pointer_down", handle.node, x=2, y=8)
+    for step in range(1, 8):
+        app.window.simulate("pointer_move", x=x + 10 * step, y=y)
+    app.window.simulate("pointer_up", x=x + 70, y=y)
+    app.window.advance(16)
+    assert host.size("left") == 270.0 and other.get("focused") and not handle.node.get("focused")
+    assert len(asked) <= 2, f"the room was asked {len(asked)} times for a drag of 7 moves"
+    app.window.simulate("pointer_leave")
+    assert handle.node.get("focusable") is True

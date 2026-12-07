@@ -106,6 +106,7 @@ Every action works from the keyboard alone; the buttons, the Structure menu and 
 | Delete (in the Files area) | Delete the file: it moves to the trash folder of the state folder |
 | Ctrl+Shift+N | Add a child to the selected block (a list of the blocks the schema lets it hold) |
 | Delete (in the Structure tree), Ctrl+Shift+Delete | Remove the selected block |
+| Alt+Z | Word wrap on or off in the Editor (remembered; the View menu entry is off while no file is open) |
 | Alt+Up, Alt+Down | Move the selected block up or down among its siblings |
 | Ctrl+Shift+M | Move the selected block into another block, chosen from a list |
 | Ctrl+Shift+D | Duplicate the selected block (a `Name:` becomes a name no other block has) |

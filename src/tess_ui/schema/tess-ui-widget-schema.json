@@ -21821,6 +21821,18 @@
             ],
             "description": "The blocks that can fold, each `[first line, last line]` counted from 1; the lines between them are what folds. Set again whenever the text changes: the ranges do not move with it."
           },
+          "syntax_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The text `syntax_spans` and `fold_ranges` were found from. While it is not the text of the input (the text was edited since: the engine has moved the colors and the folds with the edit) they are left alone; once it is, they are set."
+          },
           "syntax_spans": {
             "anyOf": [
               {
@@ -21923,6 +21935,7 @@
             "highlight_current_line",
             "folding",
             "fold_ranges",
+            "syntax_of",
             "syntax_spans",
             "typography_role",
             "font_family",

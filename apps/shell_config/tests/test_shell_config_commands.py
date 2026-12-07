@@ -55,7 +55,7 @@ def test_the_window_has_a_menu_bar_with_file_edit_view_shell_and_their_mnemonics
     assert [r.get("label") for r in file_menu if not r.get("divider")] == ["New file...", "Save", "Rename file...", "Duplicate file", "Delete file", "Reload from disk", "Keep my version", "Quit"]
     assert [r.get("label") for r in edit if not r.get("divider")] == ["Undo", "Redo", "Format file", "Structure"]
     assert [r["label"] for r in edit[-1]["submenu"]] == ["Add child block...", "Duplicate block", "Move block into...", "Move up", "Move down", "Remove block"]
-    assert [r.get("label") for r in view if not r.get("divider")] == ["Theme", "Go to", "Reset layout"]
+    assert [r.get("label") for r in view if not r.get("divider")] == ["Theme", "Go to", "Word wrap", "Reset layout"]
     assert [r["label"] for r in view[1]["submenu"]] == ["Files", "Structure", "Editor", "View", "Properties", "Problems"]
     assert [r.get("label") for r in shell if not r.get("divider")] == ["Check", "Reload shell", "Apply as I edit"]
     shortcuts = {value: row.get("shortcut") for value, row in entries(w.vm.menu_bar.get())}

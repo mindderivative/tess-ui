@@ -13,6 +13,11 @@ ROLES = {
 }
 
 
+def clean(text: str) -> bool:
+    """Whether `text` is read without a mistake (no token of the kind `error`)."""
+    return not any(str(getattr(token.kind, "value", token.kind)) == "error" for token in tess_dl.tokenize(text)) if text else True
+
+
 def spans(text: str) -> list[list]:
     """`[start, end, role]` for each colored token of `text`, in characters (what a `TextInput`'s `Syntax_Spans` takes). Empty for an empty text."""
     if not text:

@@ -229,3 +229,32 @@ def test_wrap_word_wraps_a_long_line_and_the_line_has_one_number():
     assert rows > 2 * field.line_rect(0)[1], "the long line takes several rows"
     gutter, shown = numbers(view)
     assert [t for _, t in shown][:2] == ["1", "2"], "it has one number, the next line the next number (line 3 is below the view)"
+
+
+def test_the_numbers_are_drawn_once_for_all_the_scroll_events_of_a_frame_and_follow_a_new_size():
+    """Owner run 3 (the monitor): a scroll bar drag sent 200 `text_scroll` events a second and each redrew the numbers (4 ms): the frames, 6 ms each, came 7 times a second.
+    The numbers are drawn once a frame; a new size of the input (a dock dragged) draws them too, with no event of the input."""
+    class LongVM(DemoVM):
+        views = "demo"
+
+        def __init__(self):
+            super().__init__()
+            self.text = Signal("\n".join(f"line {i}" for i in range(200)))
+
+    bindings = Bindings()
+    bindings.bind(LongVM)
+    view = open_composed(parse_view(VIEW, "Demo_View.tdl"), bindings, None, theme_seed=(103, 80, 164, 255))
+    view.window.advance(16)
+    field = view.node("root.f")
+    gutter = next(g for _, _, g in view._gutters.values())
+    drawn = []
+    original = gutter.refresh
+    gutter.refresh = lambda force=False: (drawn.append(1), original(force))[1]
+    for _ in range(30):
+        view.window.simulate("wheel", node=field, delta_y=40)
+    assert drawn == [], "nothing is drawn while the events come"
+    view.window.advance(16)
+    assert len(drawn) <= 2, f"{len(drawn)} draws for 30 events"
+    _, shown = numbers(view)
+    assert int(shown[0][1]) > 1, "the numbers moved with the text"
+    drawn.clear()

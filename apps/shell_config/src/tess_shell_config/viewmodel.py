@@ -20,7 +20,7 @@ from tess_shell_config.formcontrol import FormController
 from tess_shell_config.model import DocumentModel, EditError
 from tess_shell_config.services import Services
 from tess_shell_config.session import ConfigSession
-from tess_shell_config.syntax import fold_ranges, spans as syntax_spans
+from tess_shell_config.syntax import clean as syntax_clean, fold_ranges, spans as syntax_spans
 from tess_shell_config.structure import ancestors, label_of, nodes_for, path_of, value_of
 from tess_shell_config.tdl import Node
 from tess_shell_config.viewfocus import Spotlight, focus_of
@@ -56,6 +56,7 @@ class ShellConfigViewModel(ViewModel):
         self.text = Signal("")
         self.syntax_spans = Signal([])  # the colors of the text view and the blocks that can fold: found from the text once it has rested (`_tokens_of`)
         self.fold_ranges = Signal([])
+        self.syntax_text = Signal("")  # the text they were found from: the view leaves them alone while the text is another (the engine moves them with an edit)
         self._putting = False  # the text is being set by the program (a file opened, an undo), not typed
         self._rest = 0  # how many times the text has changed while it was typed: only the last of a run of keys is looked at
         self.has_file = Signal(False)
@@ -195,8 +196,11 @@ class ShellConfigViewModel(ViewModel):
         timer(TOKEN_REST_MS, lambda: self._rest == mark and self._set_tokens(self.text.get()))
 
     def _set_tokens(self, text: str) -> None:
+        """The colors always follow the text; the blocks that can fold follow it only while it is read without a mistake: a text with a mistake in it (an unclosed brace
+        while the person types) keeps the blocks, and the folds, of the last text that had none."""
         with_spans = syntax_spans(text)
-        batch(lambda: (self.syntax_spans.set(with_spans), self.fold_ranges.set(fold_ranges(text))))
+        blocks = fold_ranges(text) if syntax_clean(text) else None
+        batch(lambda: (self.syntax_spans.set(with_spans), self.fold_ranges.set(blocks) if blocks is not None else None, self.syntax_text.set(text)))
 
     def _put_text(self, text: str) -> None:
         """Sets the text view's text from the program."""

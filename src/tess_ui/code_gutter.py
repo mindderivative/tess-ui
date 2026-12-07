@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from tess_ui import tokens
+from tess_ui.listeners import listen_window
 from tess_ui.icons import icon_path, icon_view_box
 
 DIGITS = 3  # the gutter is as wide as three digits at least (the Code Editor spec)
@@ -29,6 +30,9 @@ class CodeGutter:
         self.window, self.outer, self.node, self.numbers, self.band, self.folding = window, outer, node, numbers, band, folding
         self._scheme, self._listen, self._on_folds, self._write_text = scheme, listen, on_folds, write_text
         self.fold_bytes: list[tuple[int, int]] = []  # what the engine hides now, as byte ranges
+        self._soon = False  # a refresh is asked for and not yet made
+        self._gone = False
+        self._size: Any = None
         self._drawn: Any = None  # what the numbers were last drawn from (`refresh`), and where the caret was then
         self._caret: Any = None
         self._current = -1
@@ -51,6 +55,7 @@ class CodeGutter:
             self._undos.append(listen(node, "caret_move", self._typed))
         for event in ("change", "caret_move", "text_scroll", "focus", "unfocus"):
             self._undos.append(listen(node, event, self._changed))
+        self._undos.append(listen_window(window, "frame", self._on_frame))
         if band:
             node.set(current_line_fill=self._band_color())
         self.refresh()
@@ -64,7 +69,27 @@ class CodeGutter:
         return self._color(BAND_COLOR)
 
     def _changed(self, _event: Any) -> None:
-        self.refresh()
+        """An event of the input (an edit, the caret, the scroll): the numbers are drawn once for all that came before the next frame. A scroll bar drag sends a
+        `text_scroll` for every pointer move (200 a second) and the drawing of the numbers took longer than the time between two of them, so the frames waited for the
+        events (the monitor of the owner's run: 7 frames a second while dragging, each frame 6 ms)."""
+        if not self._soon:
+            self._soon = True
+            self.window.after(0, self._flush)
+
+    def _flush(self) -> None:
+        self._soon = False
+        if not self._gone:
+            self.refresh()
+
+    def _on_frame(self, _event: Any) -> None:
+        """What no event of the input tells: the input has a new size (a dock was dragged): the numbers and the band follow it."""
+        try:
+            size = (self.node.get("layout_width"), self.node.get("layout_height"))
+        except ValueError:
+            return
+        if size != self._size:
+            self._size = size
+            self.refresh()
 
     def _current_line(self) -> int:
         """The line the caret is on: the lines before it are the newlines before its byte offset (no scan of the lines: this runs on every key)."""
@@ -83,43 +108,59 @@ class CodeGutter:
     # -- folding ----------------------------------------------------------------------------------------------------------------
 
     def set_folds(self, ranges: list[Any]) -> None:
-        """The blocks that can fold now (the app gives them again after every edit; the engine does not move them). A block that is folded and no longer starts a
-        range is unfolded."""
+        """The blocks that can fold now, as the app found them in its last look at the text. What is folded is the engine's: it moves the folds with every edit (an
+        Enter above a fold, a deleted character), so a look that comes later (the app looks 80 ms after the last key) never unfolds anything: it only says which
+        blocks can be folded and unfolded."""
         found = sorted({(int(r[0]), int(r[1])) for r in ranges or [] if int(r[1]) - int(r[0]) >= 2})  # a block of two lines (`X {` and `}`) has nothing between them to hide
+        self._sync_folds()
         if found == self.ranges:
             return
         self.ranges = found
-        self.folded &= {start for start, _ in found}
-        self._apply_folds()
+        starts = {first for first, _ in found}
+        gone = [span for span in self.fold_bytes if self._line_at(span[0]) not in starts]
+        if gone:  # the blocks are those of a text that was read without a mistake: a fold of a block that is no longer there goes
+            kept = [span for span in self.fold_bytes if span not in gone]
+            self.node.set(folded_ranges=kept, fold_marker=FOLD_MARKER if kept else None)
+            self._sync_folds()
         self.refresh()
 
-    def _apply_folds(self) -> None:
-        """Hands the engine the byte ranges of the folded blocks: from the end of the block's first line to the end of the line before its last, so the closing line stays
-        and the first line ends in the marker."""
-        text = self.node.get("text") or ""
-        lines = text.split("\n")
+    def _line_at(self, byte: int) -> int:
+        """The line (from 1) the byte offset `byte` of the text is on."""
+        return (self.node.get("text") or "").encode().count(b"\n", 0, byte) + 1
+
+    def _sync_folds(self) -> None:
+        """Takes what the engine has folded now: the first lines of its folds are `folded`, and the folds in bytes are `fold_bytes` (the colors are kept out of them)."""
+        engine = [(int(a), int(b)) for a, b in self.node.get("folded_ranges")]
+        if engine == self.fold_bytes and (engine or not self.folded):
+            return
+        self.fold_bytes = engine
+        self.folded = {self._line_at(a) for a, _ in engine}
+        if self._on_folds is not None:
+            self._on_folds()
+
+    def _span_of(self, start: int, last: int) -> tuple[int, int]:
+        """The bytes a fold of the block `start` to `last` hides: from the end of its first line to the end of the line before its last, so the closing line stays and the
+        first line ends in the marker."""
+        lines = (self.node.get("text") or "").split("\n")
         ends, at = [], 0
         for line in lines:
             at += len(line.encode())
             ends.append(at)  # the byte offset of the end of each line
             at += 1
-        spans = []
-        for start, last in self.ranges:
-            if start in self.folded and last <= len(lines):
-                spans.append((ends[start - 1], ends[last - 2]))
-        spans = [span for span in spans if span[0] < span[1]]  # the engine's text shaper asserts that a run is not empty: a fold of nothing is none
-        spans = [span for i, span in enumerate(spans) if not any(o[0] <= span[0] and span[1] <= o[1] and o != span for o in spans)]  # a block inside a folded one is already hidden
-        self.node.set(folded_ranges=spans, fold_marker=FOLD_MARKER if spans else None)
-        self.fold_bytes = spans
-        if self._on_folds is not None:
-            self._on_folds()
+        return ends[start - 1], ends[last - 2] if last <= len(lines) else ends[start - 1]
 
     def toggle(self, start: int) -> None:
-        if start in self.folded:
-            self.folded.discard(start)
-        elif any(first == start for first, _ in self.ranges):
-            self.folded.add(start)
-        self._apply_folds()
+        self._sync_folds()
+        kept = [span for span in self.fold_bytes if self._line_at(span[0]) != start]
+        if start not in self.folded:
+            block = next(((first, last) for first, last in self.ranges if first == start), None)
+            if block is None:
+                return
+            kept.append(self._span_of(*block))
+        spans = [span for span in kept if span[0] < span[1]]  # the engine's text shaper asserts that a run is not empty: a fold of nothing is none
+        spans = [span for span in spans if not any(o[0] <= span[0] and span[1] <= o[1] and o != span for o in spans)]  # a block inside a folded one is already hidden
+        self.node.set(folded_ranges=sorted(spans), fold_marker=FOLD_MARKER if spans else None)
+        self._sync_folds()
         self.refresh()
 
     def _line_of_caret(self) -> int:
@@ -178,6 +219,7 @@ class CodeGutter:
         """Puts the numbers where the lines are now, and the band's color where the theme has it. It does nothing when what it draws from (the text, the caret, how
         far the text is scrolled, the folds and the colors) is what it drew from last time: a key sends a change and a caret move, and each would draw the same."""
         try:
+            self._sync_folds()
             base = (self.node.get("text"), tuple(self.node.get("text_scroll")), self.node.get("layout_width"), self.node.get("layout_height"), self.node.get("wrap"),
                     tuple(self._scheme().get(name) for name in ("on_surface", "on_surface_variant")), tuple(self.folded), len(self.ranges))
             caret = (tuple(self.node.get("selection")), self.node.get("focused"))
@@ -251,6 +293,7 @@ class CodeGutter:
             arrow.set(visible=False)
 
     def detach(self) -> None:
+        self._gone = True
         for undo in self._undos:
             undo()
         self._undos = []

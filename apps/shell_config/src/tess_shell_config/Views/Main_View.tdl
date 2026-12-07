@@ -961,6 +961,7 @@ Container {
                   Text: <| text |>
                   Multiline: true
                   Syntax_Spans: <| syntax_spans |>
+                  Syntax_Of: <| syntax_text |>
                   Wrap: <| 'word' if word_wrap else 'none' |>
                   Line_Numbers: true
                   Highlight_Current_Line: true

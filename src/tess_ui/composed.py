@@ -1651,7 +1651,8 @@ class ComposedView(View):
             return
         self._gutters_wired.add(inst.id)
         if held is not None and held[0] == (numbers, band, folding) and held[1] == node:
-            held[2].set_folds(inst.value("fold_ranges") or [])
+            if self._found_from_text(inst):
+                held[2].set_folds(inst.value("fold_ranges") or [])
             held[2].refresh()
             return
         if held is not None:
@@ -1660,8 +1661,15 @@ class ComposedView(View):
                             scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen,
                             on_folds=lambda: self._wire_syntax(inst, node),
                             write_text=(lambda text: inst.models["text"][1].assign(inst.models["text"][0], text)) if "text" in inst.models else None)  # the colors are given again whenever what is hidden changes
-        gutter.set_folds(inst.value("fold_ranges") or [])
+        if self._found_from_text(inst):
+            gutter.set_folds(inst.value("fold_ranges") or [])
         self._gutters[inst.id] = ((numbers, band, folding), node, gutter)
+
+    @staticmethod
+    def _found_from_text(inst: Instance) -> bool:
+        """Whether `syntax_spans` and `fold_ranges` were found from the text the input has now (`syntax_of`; true when the view does not say)."""
+        of = inst.value("syntax_of")
+        return of is None or of == (inst.value("text") or "")
 
     def _prune_gutters(self) -> None:
         for inst_id in [i for i in self._gutters if i not in self._gutters_wired]:
@@ -1677,6 +1685,8 @@ class ComposedView(View):
         if inst.widget != "TextInput":
             return
         spans = inst.value("syntax_spans")
+        if not self._found_from_text(inst):  # found from an older text: the engine has moved the colors it has with the edits, these would put them back
+            return
         scheme = self._scheme or tokens.baseline_scheme()
         resolved = []
         if spans:
