@@ -27,7 +27,6 @@ env:
 defaults:
   run:
     shell: runuser -u ubuntu -- env HOME=/home/ubuntu bash -e {0}
-    working-directory: ${{ inputs.project }}
 jobs:
   publish:
     name: "Build and publish a dev version"
@@ -42,9 +41,9 @@ jobs:
           persist-credentials: false
       - name: Hand the workspace to the unprivileged user
         shell: bash
-        working-directory: .
         run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
       - name: "Check the ref and the version (only X.Y.Z.devN on the current minor line), set it in pyproject.toml (not committed)"
+        working-directory: ${{ inputs.project }}
         env:
           WANTED: ${{ inputs.version }}
           REF: ${{ github.ref }}
@@ -76,6 +75,7 @@ jobs:
           PY
           grep -n '^version' pyproject.toml
       - name: Build the sdist and wheel and check the wheel
+        working-directory: ${{ inputs.project }}
         env:
           WANTED: ${{ inputs.version }}
         run: |
@@ -91,6 +91,7 @@ jobs:
           print("wheel installs, version", got)
           PY
       - name: Publish to the Forgejo PyPI registry
+        working-directory: ${{ inputs.project }}
         env:
           UV_PUBLISH_USERNAME: ${{ secrets.PYPI_PUBLISH_USER }}
           UV_PUBLISH_PASSWORD: ${{ secrets.PYPI_PUBLISH_TOKEN }}

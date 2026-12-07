@@ -4221,6 +4221,11 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - `tools/check.py` reported 10 new type errors on main (from #472-#474: lambdas passed as `Callable[[], None]` that return a value, `batch` over a list of `assign`s, `tess_dl.tokenize` unknown to the old type stub, a union in `_wire_tooltips`, a model that may be `None`). I had read only the last line of its output (`docs: ok`) and missed the first. Fixed without changing behavior: small named functions instead of lambdas, `getattr` for the two newer `tess_dl` functions, `Any` for the tooltip argument, a `None` guard. 0 new, 322 old ones remain.
 
+## 2026-12-07 CI: dev-publish found a working directory (the first dispatch failed)
+
+- The first dispatch of `dev-publish.yml` failed at once: the runner does not evaluate `${{ inputs.project }}` in `defaults.run.working-directory` (the container could not change into the literal text). The folder is now set on each step that needs it.
+
+
 ## 2026-12-07 Dev channel: a workflow that publishes dev versions of the toolkit and the config app
 
 - `.forgejo/workflows/dev-publish.yml` is the workflow verified on the real runner by homelab-architect (`tools/ci/dev-publish.yml`: the `tess-ci` container with the chown step and the `runuser` shell, workflow_dispatch `version` = `X.Y.Z.devN` on the current minor line, never from a tag, publishes with the user-level secrets), plus one input: `project` (`.` for tesserae-ui, `apps/shell_config` for tesserae-shell-config), because the config app is a second distribution in this repository. It also sets `__version__` in `src/*/__init__.py`. Dev wheels keep the released engine pin.
