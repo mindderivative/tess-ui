@@ -4229,3 +4229,8 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-07 Dev channel: a workflow that publishes dev versions of the toolkit and the config app
 
 - `.forgejo/workflows/dev-publish.yml` is the workflow verified on the real runner by homelab-architect (`tools/ci/dev-publish.yml`: the `tess-ci` container with the chown step and the `runuser` shell, workflow_dispatch `version` = `X.Y.Z.devN` on the current minor line, never from a tag, publishes with the user-level secrets), plus one input: `project` (`.` for tesserae-ui, `apps/shell_config` for tesserae-shell-config), because the config app is a second distribution in this repository. It also sets `__version__` in `src/*/__init__.py`. Dev wheels keep the released engine pin.
+
+## 2026-12-07 Tutorial section 1: the Vulkan check, from the owner's first run
+
+- Owner report (section 1, `vulkaninfo --summary | head -20`): loader ERROR lines about a broken third-party implicit layer and WARNINGs about missing display extensions came before the summary. The step now filters stderr and greps `deviceName|deviceType|driverName`, says what a good result is (and that `llvmpipe` is software), and a "Loader messages" box says where implicit layers live, `VK_LOADER_DEBUG` and `VK_LOADER_LAYERS_DISABLE` (names checked in the Vulkan-Loader docs). Finding F3 in `design/code-editor-tutorial-findings.md`.
+

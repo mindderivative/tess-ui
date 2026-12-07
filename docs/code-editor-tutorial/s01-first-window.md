@@ -28,14 +28,58 @@ python --version
 Expect `Python 3.14.x` or newer. If it prints an older version, update (`sudo pacman -Syu`) before you go on: Tesserae's view files (TDL) are read by a
 library that needs 3.14.
 
-The engine draws with Vulkan. Check that it finds your graphics card:
+The engine draws with Vulkan. Check that it finds your graphics card. The Vulkan loader writes its complaints to the error stream (stderr); the answer you
+want is on the normal output, so look at that and leave the noise out:
 
 ```fish
-vulkaninfo --summary | head -20
+vulkaninfo --summary 2>/dev/null | grep -E "deviceName|deviceType|driverName"
 ```
 
-You should see a line `deviceName` with your card. If it lists no device, install the driver for your card (`vulkan-radeon` for AMD, `vulkan-intel` for
-Intel, `nvidia-utils` for NVIDIA) and look again.
+A **good result** is at least one device with a real graphics card, for example:
+
+```text
+	deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+	deviceName         = AMD Radeon RX ...
+	driverName         = radv
+```
+
+(`INTEGRATED_GPU` is fine too. A device named `llvmpipe` with type `CPU` is the software renderer: Tesserae works with it, slowly. It means your card's
+driver was not found.) If the command prints nothing at all, there is no usable device: install the driver for your card (`vulkan-radeon` for AMD,
+`vulkan-intel` for Intel, `nvidia-utils` for NVIDIA) and look again; run `vulkaninfo --summary 2>&1 | tail -30` to see the loader's own messages.
+
+??? note "Loader messages: ERROR and WARNING lines before the summary"
+    Without the filter, `vulkaninfo --summary` may print lines like these before the device list:
+
+    ```text
+    ERROR [Loader Message] ... loader_create_instance_chain: Failed to find vkGetInstanceProcAddr in layer ...liblsfg-vk-layer.so
+    WARNING: ... ICD for selected physical device does not export vkGetPhysicalDeviceDisplayPropertiesKHR
+    ```
+
+    They are noise **unless the device list is empty**. The first kind comes from a *layer*: a library the Vulkan loader puts between a program and the driver
+    (frame-rate overlays, frame generators). An *implicit* layer is loaded for every Vulkan program without being asked, so a broken one is reported by all of
+    them. Your driver may also lack the display extensions named in the warning, which a window on your desktop does not need. A layer that cannot be loaded is
+    skipped: the program still runs.
+
+    To find out which layers your system has, and which one complains:
+
+    ```fish
+    ls ~/.config/vulkan/implicit_layer.d ~/.local/share/vulkan/implicit_layer.d /etc/vulkan/implicit_layer.d /usr/share/vulkan/implicit_layer.d 2>/dev/null
+    env VK_LOADER_DEBUG=error,warn vulkaninfo --summary 2>&1 | grep -i layer
+    ```
+
+    The loader searches those folders (and `/etc/xdg/vulkan`, `/usr/local/etc/vulkan` and `/usr/local/share/vulkan`) for `*.json` manifests; the manifest's
+    `"name"` is the layer's name (`grep -h '"name"' <the file>`). `VK_LOADER_DEBUG` takes `error`, `warn`, `info`, `debug`, `layer`, `driver` or `all`.
+
+    You can leave one layer out for a single run without deleting anything, with `VK_LOADER_LAYERS_DISABLE` (a comma-separated list of names or globs, in quotes
+    so fish does not expand them; `~implicit~` means every implicit layer):
+
+    ```fish
+    env VK_LOADER_LAYERS_DISABLE='VK_LAYER_*lsfg*' vulkaninfo --summary 2>&1 | grep -c ERROR
+    env VK_LOADER_LAYERS_DISABLE='~implicit~' python app.py
+    ```
+
+    The variable is part of the Vulkan loader (documented in its *Loader Interface Architecture* document); a layer's own manifest may also name a
+    `disable_environment` variable that switches just that layer off. Replace the glob in the first line with your layer's real name.
 
 ### 2. The project and its environment
 
@@ -175,14 +219,14 @@ Tell whoever is helping you what is in `NOTES.md`; it is how the next section ge
 
 1. **`ModuleNotFoundError: No module named 'tess_ui'`.** The environment is not active in this terminal (the prompt has no `(tess-editor)`), or you installed the
    other PyPI project called `tesserae`. Run the `source` line from step 2, then `uv pip install tesserae-ui`.
-2. **`no GPU adapter available`.** The engine found no Vulkan device. Run `vulkaninfo --summary`: if it lists no card, install the driver from step 1 and log out
+2. **`no GPU adapter available`.** The engine found no Vulkan device. Run the `vulkaninfo` line of step 1: if it prints no card (`llvmpipe` is not one), install the driver from step 1 and log out
    and in once.
 3. **`ProjectError: no view called 'Main' (Main_View.tdl) in ...`.** The file is not where the app looks: it must be `Views/Main_View.tdl` inside the folder
    `root` points to, with that exact name (a capital `M` and `_View.tdl`).
 
 ## Check yourself
 
-- `python --version` says 3.14 or newer, and `vulkaninfo --summary` shows your graphics card.
+- `python --version` says 3.14 or newer, and the `vulkaninfo` line of step 1 shows your graphics card (loader ERROR and WARNING lines are not a failure).
 - `which python` prints a path in your environment, and `python -c "import tess_ui"` works.
 - You can say what `Views/Main_View.tdl`, `App`, `open_view` and `show` each do, in one sentence.
 - Changing `Text: "Tesserae Editor"` to something else and running again changes the heading.
