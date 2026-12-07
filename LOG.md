@@ -4029,6 +4029,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - The `shell-config` CI job installs the application, so it now has the shell: the allowed-skip for the real-preview tests is gone (a skip of one fails the job); the `measure=` skip is removed from the real-measure test. The tests still skip where the shell is not installed (the other jobs).
 - Kit venv: tesserae-shell 0.3.0 from PyPI instead of the git pin.
 
+## 2026-12-07 A workflow file of its own that lints the workflow files
+
+- A broken `ci.yml` (a colon and a space in an unquoted step name) started no job, so no check inside that file could say so: the pull request showed two failed statuses named after the commit. `.forgejo/workflows/lint-workflows.yml` is a file of its own (job "Workflow files are valid YAML", plain `ubuntu-latest`, bash with pipefail, no path filters, concurrency cancel on pull requests) that runs `tools/lint_workflows.py`: valid YAML, a runner for every job, every `needs` naming a job of the file, every step running or using something. `tests/test_lint_workflows.py` has the mistake that broke the pull request. `tools/check.py` of the tutorial branch has the same check inline: it should call this module once both are on main.
+
 ## 2026-12-07 Editor kit run 3: what the owner's monitor logs showed, and the fixes on our side
 
 - **E1/E8b (slow drag, slow selection): not the engine.** In the 2967 drag samples the frames cost 6 ms each but only 126 came in 17 s (7 a second; a gap up to 1.6 s): the main thread was busy with the Python of 2698 `text_scroll` events (the gutter's refresh, 4 ms each, with the monitor itself). `CodeGutter` now draws once per frame for all the events before it (`window.after(0)`), and also when the input gets a new size (the dock) through the window's `frame` event.
