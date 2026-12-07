@@ -8,7 +8,7 @@ Tesserae: "0.6"
 # focus goes back to where it was. A menu button in the calling view opens it by writing `open`.
 Overlay {
   Params {
-    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)." }
+    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Open { Type: bool, Default: false, Model: true, Doc: "Whether the drawer is showing." }
     Items { Type: list, Default: [], Doc: "The rows: {value, label, icon} and optionally {badge, disabled}; {heading: Text}; {divider: true}." }
     Selected { Type: any, Default: "", Model: true, Doc: "The value of the chosen destination." }

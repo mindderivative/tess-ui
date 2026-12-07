@@ -2,6 +2,227 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://mindderivative.github.io/tess-ui/schema/tess-ui-widget-schema.json",
   "description": "A view of the current language, as the TDL front end reads it from `*_View.tdl`: a tree of `widget` nodes, with a branch for each built-in widget and each view Tesserae ships; `tesserae schema --project` adds the project's own.",
+  "x-globals": {
+    "abs": {
+      "type": "function",
+      "signature": "abs(x)",
+      "doc": "The absolute value of a number."
+    },
+    "all": {
+      "type": "function",
+      "signature": "all(items)",
+      "doc": "Whether every one of the items is true."
+    },
+    "any": {
+      "type": "function",
+      "signature": "any(items)",
+      "doc": "Whether at least one of the items is true."
+    },
+    "body_role": {
+      "type": "function",
+      "signature": "body_role(level)",
+      "doc": "The type role of body text (a row label, a field's text) at density `level`: `body_large` 16/24 at `default` and with no density, `body_medium` 14/20 at `compact` and `dense` (ADR-0029; at `dense` the size is 13, see `dense_text_size`: the engine has no 13 dp role)."
+    },
+    "bool": {
+      "type": "function",
+      "signature": "bool(x)",
+      "doc": "Whether the value is true: a non-empty text or list, a non-zero number."
+    },
+    "breadcrumb_hidden": {
+      "type": "function",
+      "signature": "breadcrumb_hidden(items, width, variant, max_item_width, density)",
+      "doc": "The rows of the overflow menu (`breadcrumb_hidden` in an expression): `{value: the item's index, label, disabled}` for each hidden item, in trail order."
+    },
+    "breadcrumb_rows": {
+      "type": "function",
+      "signature": "breadcrumb_rows(items, width, variant, max_item_width, density, overflow_label)",
+      "doc": "What the Breadcrumb view draws (`breadcrumb_rows` in an expression): one mapping per row, see `Row`."
+    },
+    "chevron_hit": {
+      "type": "function",
+      "signature": "chevron_hit(x, level, density='')",
+      "doc": "Whether a press at `x` (pixels from the left edge of a tree row) is on the row's chevron: the box that `TreeNode_Stylesheet` puts after the indent of `level`."
+    },
+    "clamp": {
+      "type": "function",
+      "signature": "clamp(value, low, high)",
+      "doc": "The value held between `low` and `high`."
+    },
+    "current_date": {
+      "type": "function",
+      "signature": "current_date()",
+      "doc": "Today's date, as `year-month-day`."
+    },
+    "date_add_days": {
+      "type": "function",
+      "signature": "date_add_days(iso, days)",
+      "doc": "The date `days` after `iso` (before, when negative), as `year-month-day`."
+    },
+    "date_weekday": {
+      "type": "function",
+      "signature": "date_weekday(iso)",
+      "doc": "0 for a Monday to 6 for a Sunday."
+    },
+    "days_in_month": {
+      "type": "function",
+      "signature": "days_in_month(year, month)",
+      "doc": "How many days the month (1 to 12) of the year has."
+    },
+    "dense_text_size": {
+      "type": "function",
+      "signature": "dense_text_size(level)",
+      "doc": "The font size a text at density `level` is set to over its role's: 13 at `dense` (ADR-0029's `body_dense` 13/18), `None` (the role's own) at every other level."
+    },
+    "density": {
+      "type": "string",
+      "doc": "The density the view is shown at: `default`, `compact` or `dense`, from the app, the window or a node's `Density`."
+    },
+    "density_token": {
+      "type": "function",
+      "signature": "density_token(level, token)",
+      "doc": "The value of density token `token` at `level` (`default`, `compact` or `dense`)."
+    },
+    "dict": {
+      "type": "function",
+      "signature": "dict(pairs)",
+      "doc": "A new mapping from pairs of a key and a value."
+    },
+    "enumerate": {
+      "type": "function",
+      "signature": "enumerate(items)",
+      "doc": "Pairs of an index and the item, for a `For` with `i, item`."
+    },
+    "float": {
+      "type": "function",
+      "signature": "float(x)",
+      "doc": "The value as a number with a fraction."
+    },
+    "format_date": {
+      "type": "function",
+      "signature": "format_date(iso, pattern='%a, %b %d')",
+      "doc": "`iso` written as `pattern` (`%a` a short weekday, `%A` the weekday, `%b` a short month, `%B` the month, `%d` and `%e` the day, `%m`, `%Y`, `%y`, `%j` and `%%`), in English."
+    },
+    "format_number": {
+      "type": "function",
+      "signature": "format_number(x, digits=0)",
+      "doc": "A number written with `digits` decimal places and thousands separators."
+    },
+    "int": {
+      "type": "function",
+      "signature": "int(x)",
+      "doc": "The value as a whole number, cut toward zero."
+    },
+    "isinstance": {
+      "type": "function",
+      "signature": "isinstance(value, type)",
+      "doc": "Whether the value is of the type (`str`, `int`, `float`, `bool`, `list`, `dict`)."
+    },
+    "len": {
+      "type": "function",
+      "signature": "len(x)",
+      "doc": "The number of items in a list, mapping or text."
+    },
+    "list": {
+      "type": "function",
+      "signature": "list(items)",
+      "doc": "A new list of the items."
+    },
+    "max": {
+      "type": "function",
+      "signature": "max(a, b, ...)",
+      "doc": "The greatest of the values, or of the one list given."
+    },
+    "min": {
+      "type": "function",
+      "signature": "min(a, b, ...)",
+      "doc": "The least of the values, or of the one list given."
+    },
+    "mnemonic_of": {
+      "type": "function",
+      "signature": "mnemonic_of(label)",
+      "doc": "The mnemonic letter of a label, in lower case (`\"\"` when it has none)."
+    },
+    "mnemonic_plain": {
+      "type": "function",
+      "signature": "mnemonic_plain(label)",
+      "doc": "The label without its `&` mark: the accessible name of a title."
+    },
+    "mnemonic_runs": {
+      "type": "function",
+      "signature": "mnemonic_runs(label, show)",
+      "doc": "The runs of a `Text` for a label: the mnemonic letter underlined while `show`, else the plain text."
+    },
+    "pluralize": {
+      "type": "function",
+      "signature": "pluralize(n, one, other=None)",
+      "doc": "`one` when `n` is 1, else `other` (the plural: `one` with an s when left out)."
+    },
+    "press_twice": {
+      "type": "function",
+      "signature": "press_twice(key)",
+      "doc": "Whether this press on the row `key` is the second of a double click: the same row pressed again within `DOUBLE_CLICK` seconds."
+    },
+    "range": {
+      "type": "function",
+      "signature": "range(stop) or range(start, stop)",
+      "doc": "The whole numbers from `start` (0 when left out) up to, not including, `stop`."
+    },
+    "reversed": {
+      "type": "function",
+      "signature": "reversed(items)",
+      "doc": "The items in the opposite order."
+    },
+    "round": {
+      "type": "function",
+      "signature": "round(x, digits=0)",
+      "doc": "A number rounded to `digits` decimal places."
+    },
+    "set": {
+      "type": "function",
+      "signature": "set(items)",
+      "doc": "The distinct items, without an order."
+    },
+    "sorted": {
+      "type": "function",
+      "signature": "sorted(items)",
+      "doc": "A new list of the items in order."
+    },
+    "str": {
+      "type": "function",
+      "signature": "str(x)",
+      "doc": "The value as text."
+    },
+    "sum": {
+      "type": "function",
+      "signature": "sum(items)",
+      "doc": "The total of a list of numbers."
+    },
+    "toolbar_step": {
+      "type": "function",
+      "signature": "toolbar_step(level)",
+      "doc": "How much room one item of a toolbar takes along it at density `level`: the button and the 4 dp gap (44 with no density: a 40 dp button)."
+    },
+    "tree_row": {
+      "type": "function",
+      "signature": "tree_row(nodes, expanded, value)",
+      "doc": "The row of `tree_rows(nodes, expanded)` whose value is `value`; a row with no value and no children when none shows (a tree's key handler asks about the row that has the focus, which can be one that has just closed)."
+    },
+    "tree_rows": {
+      "type": "function",
+      "signature": "tree_rows(nodes, expanded)",
+      "doc": "The rows a tree shows, flat and in order: each open branch's children follow it."
+    },
+    "tuple": {
+      "type": "function",
+      "signature": "tuple(items)",
+      "doc": "A fixed list of the items."
+    },
+    "zip": {
+      "type": "function",
+      "signature": "zip(a, b, ...)",
+      "doc": "Tuples of the items of the lists at the same place."
+    }
+  },
   "title": "Tesserae view node (0.5.0)",
   "type": "object",
   "required": [
@@ -395,6 +616,27 @@
             "disabled",
             "on_toggle"
           ]
+        },
+        "x-names": {
+          "title": {
+            "type": "string",
+            "doc": "The header's text.",
+            "default": ""
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "Whether the content shows.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, and it does not toggle.",
+            "default": false
+          },
+          "on_toggle": {
+            "type": "any",
+            "doc": "Called after the header has been pressed (a group uses it to close the others)."
+          }
         }
       }
     },
@@ -568,6 +810,23 @@
             "mode",
             "open"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The sections, each {value, title, text}.",
+            "default": []
+          },
+          "mode": {
+            "type": "string",
+            "doc": "single: at most one open; multiple: any number.",
+            "default": "single"
+          },
+          "open": {
+            "type": "any",
+            "doc": "single: the value that is open (empty for none); multiple: the list of values that are open.",
+            "default": ""
+          }
         }
       }
     },
@@ -807,6 +1066,88 @@
             "start_open",
             "on_pick"
           ]
+        },
+        "x-names": {
+          "options": {
+            "type": "array",
+            "doc": "The options, each {value, label} and optionally {hint, disabled}.",
+            "default": []
+          },
+          "value": {
+            "type": "any",
+            "doc": "The value of the chosen option; a pick writes it (Free: the text taken as the value).",
+            "default": ""
+          },
+          "picked": {
+            "type": "any",
+            "doc": "The value of the option last picked, written before `on_pick` is called: bind it to a name the caller reads in its `On_Pick`.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "What is being chosen: the accessible name of the field and the list (the form row beside it shows the visible label).",
+            "default": ""
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "Shown in the empty field.",
+            "default": "Type to search"
+          },
+          "strict": {
+            "type": "boolean",
+            "doc": "true: the value is always one of the options; false: the typed text may be the value.",
+            "default": true
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and does not take the focus.",
+            "default": false
+          },
+          "start_open": {
+            "type": "boolean",
+            "doc": "The list is open when the field is made (a chooser that has no button: the field takes the focus and the options are already there).",
+            "default": false
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after an option has been picked or a free text taken (`value` holds it)."
+          },
+          "text": {
+            "type": "string",
+            "doc": ""
+          },
+          "expanded": {
+            "type": "string",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "scroll": {
+            "type": "number",
+            "doc": ""
+          },
+          "entries": {
+            "type": "array",
+            "doc": ""
+          },
+          "active": {
+            "type": "number",
+            "doc": ""
+          },
+          "count": {
+            "type": "number",
+            "doc": ""
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
@@ -1003,6 +1344,33 @@
             "anchored",
             "flat"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "any",
+            "doc": "A number or a few characters. Empty is a dot.",
+            "default": ""
+          },
+          "limit": {
+            "type": "number",
+            "doc": "A number over this shows as the limit and a plus.",
+            "default": 999
+          },
+          "show": {
+            "type": "boolean",
+            "doc": "Whether the badge shows.",
+            "default": true
+          },
+          "anchored": {
+            "type": "boolean",
+            "doc": "The children are the host, and the mark sits on its top right corner.",
+            "default": false
+          },
+          "flat": {
+            "type": "boolean",
+            "doc": "The root is the mark itself, with no wrapper: for a badge a Python widget places and styles. Not with `Anchored`; `Show` is not read.",
+            "default": false
+          }
         }
       }
     },
@@ -1241,6 +1609,63 @@
             "index",
             "on_navigate"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The trail, root first: each {name, value} and optionally {disabled}. The last item is the current place.",
+            "default": []
+          },
+          "variant": {
+            "type": "string",
+            "doc": "TRAIL separates with a chevron icon; PATH with the character /, for file system paths.",
+            "default": "TRAIL"
+          },
+          "label": {
+            "type": "string",
+            "doc": "The trail's accessible name.",
+            "default": "Breadcrumb"
+          },
+          "max_item_width": {
+            "type": "number",
+            "doc": "The widest an item is, in dp: a longer label ends with an ellipsis and has a tooltip.",
+            "default": 160
+          },
+          "overflow_label": {
+            "type": "string",
+            "doc": "The accessible name and tooltip of the overflow item.",
+            "default": "More items"
+          },
+          "value": {
+            "type": "any",
+            "doc": "The value of the item last chosen, written before `on_navigate` is called.",
+            "default": ""
+          },
+          "index": {
+            "type": "number",
+            "doc": "The place in `items` of the item last chosen, from 0, written before `on_navigate` is called.",
+            "default": -1
+          },
+          "on_navigate": {
+            "type": "any",
+            "doc": "Called once for each item the user chooses (`value` and `index` hold it)."
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          },
+          "menu_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "keyed": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "picked": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
@@ -1539,6 +1964,63 @@
             "flip",
             "selected"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The text.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "filled is the screen's main action; tonal and elevated are important but secondary; outlined is medium; text is the lowest emphasis.",
+            "default": "filled"
+          },
+          "size": {
+            "type": "string",
+            "doc": "32, 40, 56, 96 or 136 pixels tall.",
+            "default": "s"
+          },
+          "shape": {
+            "type": "string",
+            "doc": "A pill, or a rounded square. A toggle button swaps to the other shape while selected.",
+            "default": "round"
+          },
+          "icon": {
+            "type": "string",
+            "doc": "A leading icon.",
+            "default": ""
+          },
+          "trailing_icon": {
+            "type": "string",
+            "doc": "An icon after the label.",
+            "default": ""
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          },
+          "loading": {
+            "type": "boolean",
+            "doc": "A spinner in the icon's place; it does not respond while it shows.",
+            "default": false
+          },
+          "toggle": {
+            "type": "boolean",
+            "doc": "A toggle button: it has an on and an off look, and a press flips `selected`.",
+            "default": false
+          },
+          "flip": {
+            "type": "boolean",
+            "doc": "For a toggle: whether a press flips `selected` itself. Off, the caller decides (a group of buttons does).",
+            "default": true
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "For a toggle button: whether it is on.",
+            "default": false
+          }
         }
       }
     },
@@ -1797,6 +2279,53 @@
             "orientation",
             "disabled"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The buttons, each {value, label} and optionally {icon, disabled}.",
+            "default": []
+          },
+          "mode": {
+            "type": "string",
+            "doc": "none: actions; single: one chosen; multiple: any number chosen.",
+            "default": "none"
+          },
+          "selected": {
+            "type": "any",
+            "doc": "single: the chosen value; multiple: the list of chosen values.",
+            "default": ""
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "none: the value of the button last pressed.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "Passed to every button.",
+            "default": "filled"
+          },
+          "size": {
+            "type": "string",
+            "doc": "Passed to every button.",
+            "default": "s"
+          },
+          "connected": {
+            "type": "boolean",
+            "doc": "Joined, with square inner corners.",
+            "default": false
+          },
+          "orientation": {
+            "type": "string",
+            "doc": "A row, or a column.",
+            "default": "horizontal"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "No button can be pressed.",
+            "default": false
+          }
         }
       }
     },
@@ -2217,6 +2746,58 @@
             "bare",
             "disabled"
           ]
+        },
+        "x-names": {
+          "variant": {
+            "type": "string",
+            "doc": "elevated has a shadow, filled a higher surface, outlined a border.",
+            "default": "elevated"
+          },
+          "headline": {
+            "type": "string",
+            "doc": "The title.",
+            "default": ""
+          },
+          "subhead": {
+            "type": "string",
+            "doc": "A line under the title.",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "doc": "Supporting text.",
+            "default": ""
+          },
+          "media": {
+            "type": "string",
+            "doc": "A picture across the top, relative to the view.",
+            "default": ""
+          },
+          "media_height": {
+            "type": "number",
+            "doc": "How tall the picture is.",
+            "default": 160
+          },
+          "actionable": {
+            "type": "boolean",
+            "doc": "The whole card is one pressable surface.",
+            "default": false
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "Whether the card is chosen (the caller decides when).",
+            "default": false
+          },
+          "bare": {
+            "type": "boolean",
+            "doc": "Only the surface: no picture and no body, and nothing is clipped, so a Python widget's own nodes can be added straight into the card.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, and an actionable card does not respond.",
+            "default": false
+          }
         }
       }
     },
@@ -2431,6 +3012,38 @@
             "height",
             "item_width"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The items, each {value, title} and optionally {image, supporting}.",
+            "default": []
+          },
+          "variant": {
+            "type": "string",
+            "doc": "How big the items are.",
+            "default": "uncontained"
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the item last pressed.",
+            "default": ""
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide the carousel is.",
+            "default": 360
+          },
+          "height": {
+            "type": "number",
+            "doc": "How tall the items are.",
+            "default": 200
+          },
+          "item_width": {
+            "type": "number",
+            "doc": "uncontained: how wide each item is.",
+            "default": 200
+          }
         }
       }
     },
@@ -2903,6 +3516,62 @@
             "flip",
             "disabled"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The text.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "assist runs an action; filter toggles; input is what the user entered; suggestion offers a reply or a query.",
+            "default": "assist"
+          },
+          "icon": {
+            "type": "string",
+            "doc": "A leading icon.",
+            "default": ""
+          },
+          "avatar_text": {
+            "type": "string",
+            "doc": "Letters in a circle before the label (an avatar).",
+            "default": ""
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "For a filter or input chip: whether it is on.",
+            "default": false
+          },
+          "elevated": {
+            "type": "boolean",
+            "doc": "A raised surface instead of an outline.",
+            "default": false
+          },
+          "removable": {
+            "type": "boolean",
+            "doc": "A close button after the label (an input chip).",
+            "default": false
+          },
+          "removed": {
+            "type": "boolean",
+            "doc": "Set to true when the close button is pressed.",
+            "default": false
+          },
+          "on_remove": {
+            "type": "any",
+            "doc": "What to do when the close button is pressed, written as a handler (an action name or statements)."
+          },
+          "flip": {
+            "type": "boolean",
+            "doc": "For a filter chip: whether a press flips `selected` itself. Off, the caller decides (a chip group does).",
+            "default": true
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          }
         }
       }
     },
@@ -3137,6 +3806,48 @@
             "placeholder",
             "entry"
           ]
+        },
+        "x-names": {
+          "chips": {
+            "type": "array",
+            "doc": "The chips, each {value, label} and optionally {icon, avatar_text, disabled}. In input mode adding and removing write it back.",
+            "default": []
+          },
+          "mode": {
+            "type": "string",
+            "doc": "none: actions; single or multiple: filters; input: what the user entered.",
+            "default": "none"
+          },
+          "selected": {
+            "type": "any",
+            "doc": "single: the chosen value; multiple: the list of chosen values.",
+            "default": ""
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "none: the value of the chip last pressed.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "The look of the chips in `none` mode.",
+            "default": "assist"
+          },
+          "elevated": {
+            "type": "boolean",
+            "doc": "Raised chips instead of outlined ones.",
+            "default": false
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "Input mode: the hint in the text field.",
+            "default": "Add"
+          },
+          "entry": {
+            "type": "string",
+            "doc": "Input mode: what is typed in the field.",
+            "default": ""
+          }
         }
       }
     },
@@ -3363,6 +4074,59 @@
             "disabled",
             "on_pick"
           ]
+        },
+        "x-names": {
+          "options": {
+            "type": "array",
+            "doc": "The choices, each {value, label} and optionally {hint, disabled}.",
+            "default": []
+          },
+          "value": {
+            "type": "any",
+            "doc": "The value of the chosen option: a pick writes it (a caller that gives an expression keeps its own copy until the expression changes).",
+            "default": ""
+          },
+          "picked": {
+            "type": "any",
+            "doc": "The value of the row last pressed, written before `on_pick` is called: bind it to a name the caller reads in its `On_Pick`.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "What is being chosen: the button's accessible name.",
+            "default": ""
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "Shown while no option has the value.",
+            "default": "Choose"
+          },
+          "hug": {
+            "type": "boolean",
+            "doc": "As wide as the longest label (at least 56 pixels) instead of the width of its place.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and does not open.",
+            "default": false
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after a row has been chosen (`value` holds it)."
+          },
+          "menu_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "keyed": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
@@ -4293,7 +5057,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The colour: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase)."
+            "description": "The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase)."
           },
           "popup": {
             "anyOf": [
@@ -4305,7 +5069,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Show a swatch of the colour that opens the picker in a layer, instead of the picker itself."
+            "description": "Show a swatch of the color that opens the picker in a layer, instead of the picker itself."
           },
           "open": {
             "anyOf": [
@@ -4329,7 +5093,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The theme colour roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container."
+            "description": "The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container."
           },
           "label": {
             "anyOf": [
@@ -4402,6 +5166,42 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase).",
+            "default": "#000000"
+          },
+          "popup": {
+            "type": "boolean",
+            "doc": "Show a swatch of the color that opens the picker in a layer, instead of the picker itself.",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "A popup picker: whether it is showing; Escape and a press outside write false.",
+            "default": false
+          },
+          "roles": {
+            "type": "array",
+            "doc": "The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container.",
+            "default": []
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the picker, and the swatch that opens it.",
+            "default": "Color"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable; a popup does not open.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each change the user makes."
+          }
         }
       }
     },
@@ -4524,7 +5324,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The colour: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase)."
+            "description": "The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase)."
           },
           "roles": {
             "anyOf": [
@@ -4536,7 +5336,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The theme colour roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container."
+            "description": "The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container."
           },
           "label": {
             "anyOf": [
@@ -4607,6 +5407,36 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase).",
+            "default": "#000000"
+          },
+          "roles": {
+            "type": "array",
+            "doc": "The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container.",
+            "default": []
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the picker.",
+            "default": "Color"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each change the user makes."
+          },
+          "hue": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
@@ -5769,6 +6599,42 @@
             "title",
             "on_ok"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the picker is showing.",
+            "default": false
+          },
+          "date": {
+            "type": "string",
+            "doc": "The date, year-month-day; set by OK.",
+            "default": ""
+          },
+          "earliest": {
+            "type": "string",
+            "doc": "The first date that can be chosen, year-month-day; empty for no limit.",
+            "default": ""
+          },
+          "latest": {
+            "type": "string",
+            "doc": "The last date that can be chosen, year-month-day; empty for no limit.",
+            "default": ""
+          },
+          "week_starts": {
+            "type": "string",
+            "doc": "Which day the weeks start on.",
+            "default": "sunday"
+          },
+          "title": {
+            "type": "string",
+            "doc": "The small heading.",
+            "default": "Select date"
+          },
+          "on_ok": {
+            "type": "any",
+            "doc": "Called after OK has set the date."
+          }
         }
       }
     },
@@ -5974,6 +6840,33 @@
             "outside",
             "disabled"
           ]
+        },
+        "x-names": {
+          "day": {
+            "type": "string",
+            "doc": "The number shown.",
+            "default": ""
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "The chosen day.",
+            "default": false
+          },
+          "today": {
+            "type": "boolean",
+            "doc": "Today.",
+            "default": false
+          },
+          "outside": {
+            "type": "boolean",
+            "doc": "A day of the month before or after the one shown.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, and not pressable.",
+            "default": false
+          }
         }
       }
     },
@@ -6235,6 +7128,58 @@
             "max_height",
             "fullscreen"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether it is showing.",
+            "default": false
+          },
+          "headline": {
+            "type": "string",
+            "doc": "The title.",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "doc": "Supporting text.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "An icon above the headline.",
+            "default": ""
+          },
+          "actions": {
+            "type": "array",
+            "doc": "Text buttons, each {label, value} and optionally {variant}. Pressing one closes the dialog and sets `result` to its value.",
+            "default": []
+          },
+          "result": {
+            "type": "any",
+            "doc": "The value of the action last pressed; empty when it was dismissed.",
+            "default": ""
+          },
+          "dismissible": {
+            "type": "boolean",
+            "doc": "Escape and a press on the scrim close it. Off, it is an alert dialog: only an action closes it.",
+            "default": true
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 280 to 560 pixels.",
+            "default": 312
+          },
+          "max_height": {
+            "type": "number",
+            "doc": "The content scrolls beyond this.",
+            "default": 480
+          },
+          "fullscreen": {
+            "type": "boolean",
+            "doc": "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them.",
+            "default": false
+          }
         }
       }
     },
@@ -6421,6 +7366,23 @@
             "orientation",
             "thickness"
           ]
+        },
+        "x-names": {
+          "variant": {
+            "type": "string",
+            "doc": "full spans the whole length; inset starts 16 in from the start; middle is 16 in from both ends.",
+            "default": "full"
+          },
+          "orientation": {
+            "type": "string",
+            "doc": "Horizontal separates rows and fills the width it is in; vertical separates columns and fills the height.",
+            "default": "horizontal"
+          },
+          "thickness": {
+            "type": "number",
+            "doc": "How thick the line is.",
+            "default": 1
+          }
         }
       }
     },
@@ -6891,7 +7853,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The container colour."
+            "description": "The container color."
           },
           "size": {
             "anyOf": [
@@ -6967,6 +7929,38 @@
             "collapsed",
             "disabled"
           ]
+        },
+        "x-names": {
+          "icon": {
+            "type": "string",
+            "doc": "The icon.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The text beside the icon (an extended FAB); also its accessible name.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "The container color.",
+            "default": "primary"
+          },
+          "size": {
+            "type": "string",
+            "doc": "40, 56 or 96 pixels. An extended FAB is 56 tall.",
+            "default": "medium"
+          },
+          "collapsed": {
+            "type": "boolean",
+            "doc": "An extended FAB shows only its icon.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          }
         }
       }
     },
@@ -7854,6 +8848,86 @@
             "on_accept",
             "on_cancel"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether it is showing; Escape and a press outside write false.",
+            "default": false
+          },
+          "mode": {
+            "type": "string",
+            "doc": "open picks existing files; save picks a folder and a name; folder picks a folder.",
+            "default": "open"
+          },
+          "headline": {
+            "type": "string",
+            "doc": "The title; `Open file`, `Save file` or `Choose folder` when left out.",
+            "default": ""
+          },
+          "accept_label": {
+            "type": "string",
+            "doc": "The label of the OK button; `Open`, `Save` or `Choose` when left out.",
+            "default": ""
+          },
+          "multiple": {
+            "type": "boolean",
+            "doc": "More than one file (or folder) may be picked; `value` is then a list.",
+            "default": false
+          },
+          "start": {
+            "type": "string",
+            "doc": "The folder it opens in; the root, else the working folder, when left out.",
+            "default": ""
+          },
+          "root": {
+            "type": "string",
+            "doc": "A folder it never leaves: nothing above it can be entered.",
+            "default": ""
+          },
+          "filters": {
+            "type": "array",
+            "doc": "The file types, each {label, patterns: [glob, ...]}, such as {label: TDL files, patterns: ['*.tdl']}; `All files` is added after them.",
+            "default": []
+          },
+          "filter": {
+            "type": "number",
+            "doc": "The number of the file type it opens with.",
+            "default": 0
+          },
+          "show_hidden": {
+            "type": "boolean",
+            "doc": "Whether names that start with a dot are listed when it opens; the person can switch them.",
+            "default": false
+          },
+          "filename": {
+            "type": "string",
+            "doc": "A save dialog's starting file name. A name typed with no extension gets the one the file type gives (`*.tdl` gives `.tdl`).",
+            "default": ""
+          },
+          "rows": {
+            "type": "number",
+            "doc": "How many rows of the list show at once.",
+            "default": 8
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide the panel is.",
+            "default": 720
+          },
+          "value": {
+            "type": "any",
+            "doc": "The answer, written when OK is pressed: the absolute path as text, or a list of paths when `multiple`.",
+            "default": ""
+          },
+          "on_accept": {
+            "type": "any",
+            "doc": "Called after `value` has been written and the dialog has closed."
+          },
+          "on_cancel": {
+            "type": "any",
+            "doc": "Called when the dialog is closed without an answer."
+          }
         }
       }
     },
@@ -8433,6 +9507,69 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The font family.",
+            "default": ""
+          },
+          "popup": {
+            "type": "boolean",
+            "doc": "Show a button with the family that opens the list in a layer, instead of the list itself.",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "A popup list: whether it is showing; Escape, a pick and a press outside write false.",
+            "default": false
+          },
+          "close_on_pick": {
+            "type": "boolean",
+            "doc": "A popup list closes when a family is picked.",
+            "default": true
+          },
+          "rows": {
+            "type": "number",
+            "doc": "How many rows show at once.",
+            "default": 8
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide the list is.",
+            "default": 280
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the list and the button that opens it.",
+            "default": "Font"
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "What the button says while there is no family.",
+            "default": "Choose a font"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable; a popup does not open.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each pick."
+          },
+          "current": {
+            "type": "object",
+            "doc": ""
+          },
+          "mode": {
+            "type": "string",
+            "doc": ""
+          },
+          "message": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -8668,6 +9805,82 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The font family.",
+            "default": ""
+          },
+          "rows": {
+            "type": "number",
+            "doc": "How many rows show at once.",
+            "default": 8
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide it is.",
+            "default": 280
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the list is built and answers; a popup's panel is open while the popup shows.",
+            "default": true
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the list, and the text field that stands in for it.",
+            "default": "Font"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each pick."
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "q": {
+            "type": "string",
+            "doc": ""
+          },
+          "y": {
+            "type": "number",
+            "doc": ""
+          },
+          "entries": {
+            "type": "array",
+            "doc": ""
+          },
+          "cursor_name": {
+            "type": "string",
+            "doc": ""
+          },
+          "count": {
+            "type": "number",
+            "doc": ""
+          },
+          "mode": {
+            "type": "string",
+            "doc": ""
+          },
+          "message": {
+            "type": "string",
+            "doc": ""
+          },
+          "current": {
+            "type": "object",
+            "doc": ""
+          }
         }
       }
     },
@@ -9606,7 +10819,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A standard button's icon colour, a colour role such as on_primary_container (on_surface_variant when empty)."
+            "description": "A standard button's icon color, a color role such as on_primary_container (on_surface_variant when empty)."
           }
         },
         "required": [
@@ -9648,6 +10861,68 @@
             "selected",
             "tint"
           ]
+        },
+        "x-names": {
+          "icon": {
+            "type": "string",
+            "doc": "The icon.",
+            "default": ""
+          },
+          "selected_icon": {
+            "type": "string",
+            "doc": "For a toggle: the icon while it is on (the same icon when empty).",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "What it does: its accessible name and its tooltip.",
+            "default": ""
+          },
+          "shortcut": {
+            "type": "string",
+            "doc": "Its shortcut, written after the name in the tooltip (`Save (Ctrl+S)`); the accessible name stays the label.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "standard has no container; filled is the strongest; tonal is softer; outlined has a border.",
+            "default": "standard"
+          },
+          "size": {
+            "type": "string",
+            "doc": "32, 40, 56, 96 or 136 pixels tall.",
+            "default": "s"
+          },
+          "width_kind": {
+            "type": "string",
+            "doc": "narrow, as tall as it is, or wide.",
+            "default": "default"
+          },
+          "shape": {
+            "type": "string",
+            "doc": "A circle, or a rounded square. A toggle swaps to the other shape while selected.",
+            "default": "round"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          },
+          "toggle": {
+            "type": "boolean",
+            "doc": "A press flips `selected`.",
+            "default": false
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "For a toggle: whether it is on.",
+            "default": false
+          },
+          "tint": {
+            "type": "string",
+            "doc": "A standard button's icon color, a color role such as on_primary_container (on_surface_variant when empty).",
+            "default": ""
+          }
         }
       }
     },
@@ -9935,6 +11210,66 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The icon: a built-in icon's name, or a file's name with its extension.",
+            "default": ""
+          },
+          "popup": {
+            "type": "boolean",
+            "doc": "Show a button with the icon that opens the grid in a layer, instead of the grid itself.",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "A popup picker: whether it is showing; Escape, a pick and a press outside write false.",
+            "default": false
+          },
+          "close_on_pick": {
+            "type": "boolean",
+            "doc": "A popup picker closes when an icon is picked.",
+            "default": true
+          },
+          "icons_folder": {
+            "type": "string",
+            "doc": "A folder of .svg and .png files offered besides the built-in icons.",
+            "default": ""
+          },
+          "columns": {
+            "type": "number",
+            "doc": "How many icons are in a row.",
+            "default": 8
+          },
+          "rows": {
+            "type": "number",
+            "doc": "How many rows show at once.",
+            "default": 6
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the picker, and the button that opens it.",
+            "default": "Icon"
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "What the button says while there is no icon.",
+            "default": "Choose an icon"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable; a popup does not open.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each pick."
+          },
+          "current": {
+            "type": "object",
+            "doc": ""
+          }
         }
       }
     },
@@ -10183,6 +11518,83 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The icon: a built-in icon's name, or a file's name with its extension.",
+            "default": ""
+          },
+          "icons_folder": {
+            "type": "string",
+            "doc": "A folder of .svg and .png files offered besides the built-in icons.",
+            "default": ""
+          },
+          "columns": {
+            "type": "number",
+            "doc": "How many icons are in a row.",
+            "default": 8
+          },
+          "rows": {
+            "type": "number",
+            "doc": "How many rows show at once.",
+            "default": 6
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the grid is listed and answers; a popup's panel is open while the popup shows.",
+            "default": true
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the picker.",
+            "default": "Icon"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each pick."
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "q": {
+            "type": "string",
+            "doc": ""
+          },
+          "y": {
+            "type": "number",
+            "doc": ""
+          },
+          "grid": {
+            "type": "array",
+            "doc": ""
+          },
+          "cursor": {
+            "type": "number",
+            "doc": ""
+          },
+          "count": {
+            "type": "number",
+            "doc": ""
+          },
+          "current": {
+            "type": "object",
+            "doc": ""
+          },
+          "message": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -10610,6 +12022,71 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The key chord, `Ctrl+Alt+Shift+Meta+Key`; empty is no shortcut.",
+            "default": ""
+          },
+          "recording": {
+            "type": "boolean",
+            "doc": "Whether the next key press is recorded as the chord. The button sets it; a finished or cancelled recording writes false.",
+            "default": false
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the field, and its label.",
+            "default": "Shortcut"
+          },
+          "variant": {
+            "type": "string",
+            "doc": "The field's look: `outlined` is the Text Field's outlined variant (the spec); `boxed` is the dark box of a window's own inputs (`surface`, 8 pixel corners), for a form whose other inputs are boxed.",
+            "default": "outlined"
+          },
+          "show_label": {
+            "type": "boolean",
+            "doc": "Whether the label is drawn. In a form row (the row's own label names the field) it is `false`: the label then only names the field for a screen reader.",
+            "default": true
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "What the field says while it is empty and not being edited.",
+            "default": "Not set"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each change the person makes."
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "draft": {
+            "type": "string",
+            "doc": ""
+          },
+          "preview": {
+            "type": "string",
+            "doc": ""
+          },
+          "invalid": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "message": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -11491,6 +12968,111 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "array",
+            "doc": "The list: its items are all of `item_kind`.",
+            "default": []
+          },
+          "item_kind": {
+            "type": "string",
+            "doc": "The kind of every item.",
+            "default": "text"
+          },
+          "choices": {
+            "type": "array",
+            "doc": "An enum's choices: plain values, or {value, label}.",
+            "default": []
+          },
+          "least": {
+            "type": "number",
+            "doc": "A number's least."
+          },
+          "most": {
+            "type": "number",
+            "doc": "A number's most."
+          },
+          "step": {
+            "type": "number",
+            "doc": "A number's step; whole numbers stay ints when it is whole.",
+            "default": 1
+          },
+          "min_items": {
+            "type": "number",
+            "doc": "The fewest items: the remove buttons stop at it.",
+            "default": 0
+          },
+          "max_items": {
+            "type": "number",
+            "doc": "The most items (0 for no limit): the Add button stops at it.",
+            "default": 0
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the list; an item is called by it and its place.",
+            "default": "Items"
+          },
+          "add_label": {
+            "type": "string",
+            "doc": "The Add button's label.",
+            "default": "Add"
+          },
+          "add_button": {
+            "type": "boolean",
+            "doc": "false: the editor has no Add button of its own (the caller puts one where it likes and asks for an item with `add_request`).",
+            "default": true
+          },
+          "add_request": {
+            "type": "number",
+            "doc": "A number the caller raises to ask for one more item (the same as pressing Add): each change to a number above 0 adds one.",
+            "default": 0
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after each edit the person makes."
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "typed": {
+            "type": "string",
+            "doc": ""
+          },
+          "rows": {
+            "type": "array",
+            "doc": ""
+          },
+          "options": {
+            "type": "array",
+            "doc": ""
+          },
+          "count": {
+            "type": "number",
+            "doc": ""
+          },
+          "can_add": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "can_remove": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "message": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -11840,6 +13422,115 @@
             "on_down",
             "on_remove"
           ]
+        },
+        "x-names": {
+          "kind": {
+            "type": "string",
+            "doc": "The kind of the item: which widget the row has.",
+            "default": "text"
+          },
+          "item": {
+            "type": "any",
+            "doc": "The item, as its kind has it (it seeds what the row shows; a change the app makes is a new row).",
+            "default": ""
+          },
+          "options": {
+            "type": "array",
+            "doc": "An enum's choices, as {value, label}.",
+            "default": []
+          },
+          "least": {
+            "type": "number",
+            "doc": "A number's least."
+          },
+          "most": {
+            "type": "number",
+            "doc": "A number's most."
+          },
+          "step": {
+            "type": "number",
+            "doc": "A number's step.",
+            "default": 1
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the item.",
+            "default": "Item"
+          },
+          "position": {
+            "type": "number",
+            "doc": "The row's place in the list, from 1, for a screen reader.",
+            "default": 1
+          },
+          "first": {
+            "type": "boolean",
+            "doc": "The first row: it cannot move up.",
+            "default": false
+          },
+          "last": {
+            "type": "boolean",
+            "doc": "The last row: it cannot move down.",
+            "default": false
+          },
+          "can_remove": {
+            "type": "boolean",
+            "doc": "Whether the remove button works.",
+            "default": true
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "typed": {
+            "type": "any",
+            "doc": "Written when the item is changed: its new value as text.",
+            "default": ""
+          },
+          "on_commit": {
+            "type": "any",
+            "doc": "Called after `typed` has been written."
+          },
+          "on_up": {
+            "type": "any",
+            "doc": "Called by the move up button."
+          },
+          "on_down": {
+            "type": "any",
+            "doc": "Called by the move down button."
+          },
+          "on_remove": {
+            "type": "any",
+            "doc": "Called by the remove button."
+          },
+          "draft": {
+            "type": "string",
+            "doc": ""
+          },
+          "ndraft": {
+            "type": "string",
+            "doc": ""
+          },
+          "bdraft": {
+            "type": "string",
+            "doc": ""
+          },
+          "edraft": {
+            "type": "string",
+            "doc": ""
+          },
+          "cdraft": {
+            "type": "string",
+            "doc": ""
+          },
+          "menu_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "colour_open": {
+            "type": "boolean",
+            "doc": ""
+          }
         }
       }
     },
@@ -12175,6 +13866,83 @@
             "divider",
             "actionable"
           ]
+        },
+        "x-names": {
+          "headline": {
+            "type": "string",
+            "doc": "The first line.",
+            "default": ""
+          },
+          "supporting": {
+            "type": "string",
+            "doc": "The line under the headline.",
+            "default": ""
+          },
+          "overline": {
+            "type": "string",
+            "doc": "A small line above the headline.",
+            "default": ""
+          },
+          "leading_icon": {
+            "type": "string",
+            "doc": "An icon before the text.",
+            "default": ""
+          },
+          "leading_text": {
+            "type": "string",
+            "doc": "One or two letters in a circle before the text (an avatar).",
+            "default": ""
+          },
+          "leading_image": {
+            "type": "string",
+            "doc": "A picture before the text, 56 pixels, relative to the view.",
+            "default": ""
+          },
+          "trailing_text": {
+            "type": "string",
+            "doc": "Small text after it.",
+            "default": ""
+          },
+          "trailing_icon": {
+            "type": "string",
+            "doc": "An icon after it.",
+            "default": ""
+          },
+          "lines": {
+            "type": "number",
+            "doc": "1, 2 or 3 lines; 0 works it out from the text it has.",
+            "default": 0
+          },
+          "selectable": {
+            "type": "boolean",
+            "doc": "A press flips `selected`.",
+            "default": false
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "Whether it is selected.",
+            "default": false
+          },
+          "pickable": {
+            "type": "boolean",
+            "doc": "The row is a choice in a list that does the selecting (a selectable `list_` sets it): it tells assistive technology whether it is selected, and a press does not flip `selected` itself.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          },
+          "divider": {
+            "type": "boolean",
+            "doc": "A line along the bottom edge.",
+            "default": false
+          },
+          "actionable": {
+            "type": "boolean",
+            "doc": "Whether the row is a Tab stop that a press and Enter act on. False for a row that only shows something (a plain list's row): it takes no focus (Focus none).",
+            "default": true
+          }
         }
       }
     },
@@ -12809,7 +14577,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "open": {
             "anyOf": [
@@ -12974,6 +14742,67 @@
             "focus_first",
             "on_pick"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the menu is showing; Escape and a press outside write false.",
+            "default": false
+          },
+          "anchor": {
+            "type": "string",
+            "doc": "The name of the node in the calling view the menu sits against.",
+            "default": ""
+          },
+          "items": {
+            "type": "array",
+            "doc": "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}.",
+            "default": []
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the item last pressed.",
+            "default": ""
+          },
+          "mode": {
+            "type": "string",
+            "doc": "plain: actions; check: items flip their checks; radio: one item is checked.",
+            "default": "plain"
+          },
+          "checks": {
+            "type": "array",
+            "doc": "check mode: the values that are checked.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "radio mode: the value that is checked.",
+            "default": ""
+          },
+          "placement": {
+            "type": "string",
+            "doc": "Which side of the anchor; it flips or shifts to fit.",
+            "default": "below"
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide the menu is, from 112 to 280 pixels.",
+            "default": 200
+          },
+          "focus_first": {
+            "type": "boolean",
+            "doc": "When it opens, the focus moves to its first row (a menu opened with the keyboard).",
+            "default": false
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after an item has been chosen (a submenu uses it to close the menu it came from)."
+          }
         }
       }
     },
@@ -13187,6 +15016,49 @@
             "menu_width",
             "on_pick"
           ]
+        },
+        "x-names": {
+          "menus": {
+            "type": "array",
+            "doc": "The titles, each {label, items} and optionally {disabled}; `&` before a letter of `label` marks its mnemonic.",
+            "default": []
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the row last pressed in any menu.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The bar's accessible name.",
+            "default": "Menu bar"
+          },
+          "mnemonics": {
+            "type": "string",
+            "doc": "on_alt: the underlines show while the bar is active; always: at rest too; never: not at all (the Alt+letter keys still work).",
+            "default": "on_alt"
+          },
+          "menu_width": {
+            "type": "number",
+            "doc": "How wide each menu is, from 112 to 280 pixels.",
+            "default": 240
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after a row has been chosen (`chosen` holds its value): what the application does with the command."
+          },
+          "open_menu": {
+            "type": "number",
+            "doc": ""
+          },
+          "keyed": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "active": {
+            "type": "boolean",
+            "doc": ""
+          }
         }
       }
     },
@@ -13409,6 +15281,42 @@
             "submenu",
             "disabled"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The text.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "A leading icon.",
+            "default": ""
+          },
+          "trailing_text": {
+            "type": "string",
+            "doc": "Text at the end, such as a shortcut.",
+            "default": ""
+          },
+          "hint": {
+            "type": "string",
+            "doc": "A line of explanation under the label (`body_small`, `on_surface_variant`, up to two lines): the row grows to hold it.",
+            "default": ""
+          },
+          "checked": {
+            "type": "any",
+            "doc": "true: a check shows; false: its space is kept; empty: not checkable."
+          },
+          "submenu": {
+            "type": "boolean",
+            "doc": "A chevron at the end: the item opens another menu.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          }
         }
       }
     },
@@ -13531,7 +15439,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "open": {
             "anyOf": [
@@ -13605,6 +15513,33 @@
             "selected",
             "width"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the drawer takes its room.",
+            "default": true
+          },
+          "items": {
+            "type": "array",
+            "doc": "The rows: {value, label, icon} and optionally {badge, disabled}; {heading: Text}; {divider: true}.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen destination.",
+            "default": ""
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 360 pixels.",
+            "default": 360
+          }
         }
       }
     },
@@ -13801,6 +15736,33 @@
             "selected",
             "disabled"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The destination's name.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "The icon.",
+            "default": ""
+          },
+          "badge": {
+            "type": "any",
+            "doc": "A count or short text at the end; empty for none.",
+            "default": ""
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "Whether this is where the user is.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not pressable.",
+            "default": false
+          }
         }
       }
     },
@@ -13923,7 +15885,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "open": {
             "anyOf": [
@@ -13997,6 +15959,33 @@
             "selected",
             "width"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the drawer is showing.",
+            "default": false
+          },
+          "items": {
+            "type": "array",
+            "doc": "The rows: {value, label, icon} and optionally {badge, disabled}; {heading: Text}; {divider: true}.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen destination.",
+            "default": ""
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 360 pixels.",
+            "default": 360
+          }
         }
       }
     },
@@ -14180,6 +16169,27 @@
             "on_pick",
             "width"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The rows: {value, label, icon} and optionally {badge, disabled}; {heading: Text}; {divider: true}.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen destination.",
+            "default": ""
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after a destination has been pressed (a modal drawer closes itself with it)."
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 360 pixels.",
+            "default": 360
+          }
         }
       }
     },
@@ -14346,6 +16356,18 @@
             "items",
             "width"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The rows: {screen, label, icon} and optionally {badge}; {heading: Text}; {divider: true}.",
+            "default": []
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 360 pixels.",
+            "default": 360
+          }
         }
       }
     },
@@ -14468,7 +16490,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "items": {
             "anyOf": [
@@ -14546,6 +16568,33 @@
             "expanded",
             "alignment"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "items": {
+            "type": "array",
+            "doc": "The destinations, each {value, label, icon} and optionally {badge, disabled}.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen destination; a press writes it back.",
+            "default": ""
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "220 pixels wide, with the labels beside the icons.",
+            "default": false
+          },
+          "alignment": {
+            "type": "string",
+            "doc": "Where the destinations sit in the column.",
+            "default": "top"
+          }
         }
       }
     },
@@ -14755,6 +16804,38 @@
             "expanded",
             "disabled"
           ]
+        },
+        "x-names": {
+          "icon": {
+            "type": "string",
+            "doc": "The icon.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The destination's name.",
+            "default": ""
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "Whether this is where the user is.",
+            "default": false
+          },
+          "badge": {
+            "type": "any",
+            "doc": "A count or text on the icon; empty for none, and `true` for a dot.",
+            "default": ""
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "The label beside the icon, as in an expanded rail.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not pressable.",
+            "default": false
+          }
         }
       }
     },
@@ -14951,6 +17032,33 @@
             "badge",
             "expanded"
           ]
+        },
+        "x-names": {
+          "screen": {
+            "type": "string",
+            "doc": "The name of the screen it goes to.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The destination's name.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "The icon.",
+            "default": ""
+          },
+          "badge": {
+            "type": "any",
+            "doc": "A count or text on the icon.",
+            "default": ""
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "The label beside the icon.",
+            "default": false
+          }
         }
       }
     },
@@ -15134,6 +17242,23 @@
             "expanded",
             "alignment"
           ]
+        },
+        "x-names": {
+          "items": {
+            "type": "array",
+            "doc": "The destinations, each {screen, label, icon} and optionally {badge}.",
+            "default": []
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "220 pixels wide, with the labels beside the icons.",
+            "default": false
+          },
+          "alignment": {
+            "type": "string",
+            "doc": "Where the destinations sit in the column.",
+            "default": "top"
+          }
         }
       }
     },
@@ -15785,6 +17910,28 @@
             "compact",
             "dots"
           ]
+        },
+        "x-names": {
+          "page": {
+            "type": "number",
+            "doc": "The page showing, from 1; choosing another writes it back.",
+            "default": 1
+          },
+          "pages": {
+            "type": "number",
+            "doc": "How many pages there are.",
+            "default": 1
+          },
+          "compact": {
+            "type": "boolean",
+            "doc": "Show '3 of 12' instead of the numbers.",
+            "default": false
+          },
+          "dots": {
+            "type": "boolean",
+            "doc": "Show a dot for each page instead of the numbers (best under ten pages).",
+            "default": false
+          }
         }
       }
     },
@@ -15967,6 +18114,22 @@
             "disabled",
             "on_change"
           ]
+        },
+        "x-names": {
+          "period": {
+            "type": "string",
+            "doc": "The half of the day.",
+            "default": "AM"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not pressable.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after a press or an arrow key has chosen a half."
+          }
         }
       }
     },
@@ -16957,7 +19120,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "query": {
             "anyOf": [
@@ -17144,6 +19307,70 @@
             "disabled",
             "clear_label"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "query": {
+            "type": "string",
+            "doc": "What has been typed.",
+            "default": ""
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "Shown while the field is empty.",
+            "default": "Search"
+          },
+          "active": {
+            "type": "boolean",
+            "doc": "Whether the search is under way (the view shows); focusing the bar sets it, the back arrow clears it.",
+            "default": false
+          },
+          "leading_icon": {
+            "type": "string",
+            "doc": "The icon at the start while it is not active (menu, for a menu button).",
+            "default": "magnify"
+          },
+          "on_leading": {
+            "type": "any",
+            "doc": "What the leading icon does when it is not a search glass (open a drawer)."
+          },
+          "trailing_icon": {
+            "type": "string",
+            "doc": "An icon at the end, such as a microphone.",
+            "default": ""
+          },
+          "on_trailing": {
+            "type": "any",
+            "doc": "What the trailing icon does."
+          },
+          "trailing_icons": {
+            "type": "array",
+            "doc": "More icons at the end, each an icon name (a Python widget wires each one itself). They show while nothing is typed, after `trailing_icon`.",
+            "default": []
+          },
+          "avatar_text": {
+            "type": "string",
+            "doc": "Letters in a circle at the end.",
+            "default": ""
+          },
+          "on_search": {
+            "type": "any",
+            "doc": "Called when Enter is pressed."
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable; the clear button is not shown.",
+            "default": false
+          },
+          "clear_label": {
+            "type": "string",
+            "doc": "The name of the clear button for assistive technology.",
+            "default": "Clear"
+          }
         }
       }
     },
@@ -17266,7 +19493,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "open": {
             "anyOf": [
@@ -17405,6 +19632,58 @@
             "max_height",
             "history_icon"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the view is showing; Escape and a press outside write false.",
+            "default": false
+          },
+          "anchor": {
+            "type": "string",
+            "doc": "The name of the search bar in the calling view.",
+            "default": ""
+          },
+          "results": {
+            "type": "array",
+            "doc": "The rows: {value, label} and optionally {supporting, icon}.",
+            "default": []
+          },
+          "query": {
+            "type": "string",
+            "doc": "What is typed, so the empty state can say there is nothing.",
+            "default": ""
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the row pressed.",
+            "default": ""
+          },
+          "empty": {
+            "type": "string",
+            "doc": "Shown when there is a query and no rows.",
+            "default": "No results"
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide the view is (the bar's width).",
+            "default": 360
+          },
+          "max_height": {
+            "type": "number",
+            "doc": "The rows scroll beyond this.",
+            "default": 400
+          },
+          "history_icon": {
+            "type": "string",
+            "doc": "The icon of a row that gives none.",
+            "default": "history"
+          }
         }
       }
     },
@@ -17588,6 +19867,28 @@
             "multiple",
             "disabled"
           ]
+        },
+        "x-names": {
+          "options": {
+            "type": "array",
+            "doc": "The segments, each {value, label} and optionally {icon, disabled}.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The chosen value; with multiple, the list of chosen values.",
+            "default": ""
+          },
+          "multiple": {
+            "type": "boolean",
+            "doc": "Several segments can be chosen at once.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, and no segment can be pressed.",
+            "default": false
+          }
         }
       }
     },
@@ -17806,6 +20107,37 @@
             "closable",
             "width"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the sheet is open; the close button writes false.",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "doc": "The sheet's title.",
+            "default": ""
+          },
+          "back": {
+            "type": "boolean",
+            "doc": "A back button before the title.",
+            "default": false
+          },
+          "on_back": {
+            "type": "any",
+            "doc": "What the back button does."
+          },
+          "closable": {
+            "type": "boolean",
+            "doc": "A close button.",
+            "default": true
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 400 pixels.",
+            "default": 360
+          }
         }
       }
     },
@@ -18053,6 +20385,47 @@
             "dismissible",
             "width"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the sheet is showing.",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "doc": "The sheet's title.",
+            "default": ""
+          },
+          "back": {
+            "type": "boolean",
+            "doc": "A back button before the title.",
+            "default": false
+          },
+          "on_back": {
+            "type": "any",
+            "doc": "What the back button does."
+          },
+          "closable": {
+            "type": "boolean",
+            "doc": "A close button.",
+            "default": true
+          },
+          "side": {
+            "type": "string",
+            "doc": "Which edge of the window it comes from.",
+            "default": "end"
+          },
+          "dismissible": {
+            "type": "boolean",
+            "doc": "Escape and a press on the scrim close it.",
+            "default": true
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 400 pixels.",
+            "default": 360
+          }
         }
       }
     },
@@ -18271,6 +20644,41 @@
             "open",
             "width"
           ]
+        },
+        "x-names": {
+          "title": {
+            "type": "string",
+            "doc": "The sheet's title.",
+            "default": ""
+          },
+          "back": {
+            "type": "boolean",
+            "doc": "A back button before the title; it runs `on_back`.",
+            "default": false
+          },
+          "on_back": {
+            "type": "any",
+            "doc": "What the back button does."
+          },
+          "closable": {
+            "type": "boolean",
+            "doc": "A close button after the title; it sets `open` to false.",
+            "default": true
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the sheet is open; the close button writes false.",
+            "default": true
+          },
+          "width": {
+            "type": "number",
+            "doc": "From 256 to 400 pixels.",
+            "default": 360
+          },
+          "top": {
+            "type": "boolean",
+            "doc": ""
+          }
         }
       }
     },
@@ -18953,6 +21361,56 @@
             "centered",
             "width"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether it is showing; it writes false when it closes.",
+            "default": false
+          },
+          "message": {
+            "type": "string",
+            "doc": "What to say.",
+            "default": ""
+          },
+          "action": {
+            "type": "string",
+            "doc": "The label of a text button after the message.",
+            "default": ""
+          },
+          "on_action": {
+            "type": "any",
+            "doc": "What the action button does."
+          },
+          "on_close": {
+            "type": "any",
+            "doc": "Called when it closes, however it closes."
+          },
+          "closable": {
+            "type": "boolean",
+            "doc": "A close button after the message.",
+            "default": false
+          },
+          "duration": {
+            "type": "number",
+            "doc": "Milliseconds before it closes itself; 0 keeps it until it is closed.",
+            "default": 4000
+          },
+          "margin": {
+            "type": "number",
+            "doc": "The space between it and the window's edge.",
+            "default": 16
+          },
+          "centered": {
+            "type": "boolean",
+            "doc": "In the middle of the window instead of at the start.",
+            "default": false
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide it is, from 344 to 560 pixels; a message longer than fits goes onto a second line.",
+            "default": 344
+          }
         }
       }
     },
@@ -19149,6 +21607,33 @@
             "centered",
             "margin"
           ]
+        },
+        "x-names": {
+          "messages": {
+            "type": "array",
+            "doc": "The waiting messages, each {message} and optionally {action, value, id, duration}. The first is showing.",
+            "default": []
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the action last pressed.",
+            "default": ""
+          },
+          "closable": {
+            "type": "boolean",
+            "doc": "A close button on each.",
+            "default": false
+          },
+          "centered": {
+            "type": "boolean",
+            "doc": "In the middle of the window instead of at the start.",
+            "default": false
+          },
+          "margin": {
+            "type": "number",
+            "doc": "The space between a snackbar and the window's edge.",
+            "default": 16
+          }
         }
       }
     },
@@ -19703,6 +22188,65 @@
             "wrap",
             "disabled"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The name above the spin box.",
+            "default": ""
+          },
+          "supporting": {
+            "type": "string",
+            "doc": "Help under it.",
+            "default": ""
+          },
+          "error": {
+            "type": "string",
+            "doc": "An error message; it replaces the supporting text.",
+            "default": ""
+          },
+          "value": {
+            "type": "number",
+            "doc": "The number; stepping and typing write it back.",
+            "default": 0
+          },
+          "least": {
+            "type": "number",
+            "doc": "The least it takes (`min` is a reserved name)."
+          },
+          "most": {
+            "type": "number",
+            "doc": "The most it takes."
+          },
+          "step": {
+            "type": "number",
+            "doc": "How far a button moves it.",
+            "default": 1
+          },
+          "decimals": {
+            "type": "number",
+            "doc": "How many decimal places show."
+          },
+          "prefix": {
+            "type": "string",
+            "doc": "Shown before the number.",
+            "default": ""
+          },
+          "suffix": {
+            "type": "string",
+            "doc": "Shown after the number (a unit).",
+            "default": ""
+          },
+          "wrap": {
+            "type": "boolean",
+            "doc": "A step past one bound lands on the other.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not steppable.",
+            "default": false
+          }
         }
       }
     },
@@ -19950,6 +22494,55 @@
             "on_click",
             "disabled"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The main action's text.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "A leading icon in the main part.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "Passed to both parts.",
+            "default": "filled"
+          },
+          "size": {
+            "type": "string",
+            "doc": "Passed to both parts.",
+            "default": "s"
+          },
+          "items": {
+            "type": "array",
+            "doc": "The menu's rows, as Menu takes them.",
+            "default": []
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the menu row last pressed.",
+            "default": ""
+          },
+          "on_click": {
+            "type": "any",
+            "doc": "What the main part does."
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Both parts are dimmed and do not respond.",
+            "default": false
+          },
+          "menu_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "keyed": {
+            "type": "boolean",
+            "doc": ""
+          }
         }
       }
     },
@@ -20362,6 +22955,36 @@
             "busy",
             "clicked"
           ]
+        },
+        "x-names": {
+          "text": {
+            "type": "string",
+            "doc": "One message at the start, for a bar that only says one thing; the same as a first item {text}.",
+            "default": ""
+          },
+          "width": {
+            "type": "any",
+            "doc": "The bar's width; the width of its place when not given."
+          },
+          "items": {
+            "type": "array",
+            "doc": "The items, each {text} and optionally {icon, side, value, tooltip}.",
+            "default": []
+          },
+          "progress": {
+            "type": "any",
+            "doc": "0 to 1: a determinate indicator along the top edge. Empty shows none."
+          },
+          "busy": {
+            "type": "boolean",
+            "doc": "An indicator with no end along the top edge.",
+            "default": false
+          },
+          "clicked": {
+            "type": "any",
+            "doc": "The value of the item last pressed.",
+            "default": ""
+          }
         }
       }
     },
@@ -20903,6 +23526,28 @@
             "variant",
             "tab_width"
           ]
+        },
+        "x-names": {
+          "tabs": {
+            "type": "array",
+            "doc": "The tabs, each {value, label} and optionally {icon, badge}.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen tab; a press writes it back.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "primary has a short rounded indicator; secondary one across the tab.",
+            "default": "primary"
+          },
+          "tab_width": {
+            "type": "number",
+            "doc": "How wide each tab is.",
+            "default": 120
+          }
         }
       }
     },
@@ -21503,7 +24148,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a flash is tinted with: a theme role or a colour; the primary colour when left out."
+            "description": "What a flash is tinted with: a theme role or a color; the primary color when left out."
           },
           "flash_opacity": {
             "anyOf": [
@@ -21711,6 +24356,149 @@
             "on_edit",
             "suggestions"
           ]
+        },
+        "x-names": {
+          "variant": {
+            "type": "string",
+            "doc": "filled has a fill and a line under it; outlined has a border; boxed is the dark box of a desktop window's own inputs (`surface`, 8 pixel corners), with the border only when focused or in error.",
+            "default": "filled"
+          },
+          "label": {
+            "type": "string",
+            "doc": "The field's name; it also names the field for a screen reader.",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "doc": "What the user has typed.",
+            "default": ""
+          },
+          "label_placement": {
+            "type": "string",
+            "doc": "Where the label sits: auto is the floating label in a 56 pixel container at the default density and the Material size, above the field at compact and dense; external puts it above the container at every density, and the container is 40, 32 or 28 pixels (ADR-0023); hidden draws no label (the form row beside the field names it) and sizes the container as external does, the label still naming the field for a screen reader.",
+            "default": "auto"
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "Shown while the field is empty and focused (or has no label).",
+            "default": ""
+          },
+          "supporting": {
+            "type": "string",
+            "doc": "Help under the field.",
+            "default": ""
+          },
+          "error": {
+            "type": "string",
+            "doc": "An error message. When it is not empty the field shows the error look and the message replaces the supporting text.",
+            "default": ""
+          },
+          "leading": {
+            "type": "string",
+            "doc": "A built-in icon name shown before the text.",
+            "default": ""
+          },
+          "trailing": {
+            "type": "string",
+            "doc": "A built-in icon name shown after the text.",
+            "default": ""
+          },
+          "prefix": {
+            "type": "string",
+            "doc": "Text before the typing, such as a currency sign.",
+            "default": ""
+          },
+          "suffix": {
+            "type": "string",
+            "doc": "Text after the typing, such as a unit.",
+            "default": ""
+          },
+          "max_length": {
+            "type": "number",
+            "doc": "The most characters it takes; 0 is no limit.",
+            "default": 0
+          },
+          "typing_effect": {
+            "type": "string",
+            "doc": "What happens to the characters just typed: flash tints them for a moment; fade_in fades them in. Left out when the app asks for reduced motion.",
+            "default": "none"
+          },
+          "typing_duration": {
+            "type": "number",
+            "doc": "How long a flash or a fade-in lasts, in milliseconds: 260 for a flash and 180 for a fade-in when left out; 0 leaves the effect out."
+          },
+          "flash_color": {
+            "type": "string",
+            "doc": "What a flash is tinted with: a theme role or a color; the primary color when left out."
+          },
+          "flash_opacity": {
+            "type": "number",
+            "doc": "How strong a flash starts, from 0 to 1: 0.24 when left out."
+          },
+          "glide_duration": {
+            "type": "number",
+            "doc": "How long the gliding caret takes to reach its new place, in milliseconds: 120 when left out; 0 makes it jump."
+          },
+          "caret_blink": {
+            "type": "number",
+            "doc": "The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid."
+          },
+          "caret_effect": {
+            "type": "string",
+            "doc": "glide draws the caret itself and eases it to each new place. It jumps, and does not blink, when the app asks for reduced motion.",
+            "default": "none"
+          },
+          "mask": {
+            "type": "any",
+            "doc": "A pattern the typing is put in: # a digit, A a letter, * either, \\ a literal; other characters come by themselves, as in (###) ###-####.",
+            "default": ""
+          },
+          "counter": {
+            "type": "boolean",
+            "doc": "Shows how many characters are typed (of max_length, when there is one).",
+            "default": false
+          },
+          "multiline": {
+            "type": "boolean",
+            "doc": "Several lines; Enter makes a new one, so on_submit does not fire.",
+            "default": false
+          },
+          "obscured": {
+            "type": "boolean",
+            "doc": "A password: dots instead of the text, with a button that shows it.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, and takes no typing.",
+            "default": false
+          },
+          "read_only": {
+            "type": "boolean",
+            "doc": "The text can be selected and copied but not changed.",
+            "default": false
+          },
+          "on_edit": {
+            "type": "any",
+            "doc": "Called after each edit the user makes, once `text` has been written."
+          },
+          "suggestions": {
+            "type": "array",
+            "doc": "Texts to offer while typing: those that contain what is typed show in a menu under the field, and pressing one fills it in.",
+            "default": []
+          },
+          "reveal": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "ac_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "picked": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -22374,6 +25162,40 @@
             "twelve",
             "disabled"
           ]
+        },
+        "x-names": {
+          "hour": {
+            "type": "number",
+            "doc": "0 to 23.",
+            "default": 0
+          },
+          "minute": {
+            "type": "number",
+            "doc": "0 to 59.",
+            "default": 0
+          },
+          "twelve": {
+            "type": "boolean",
+            "doc": "12-hour time with an AM / PM selector.",
+            "default": true
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable.",
+            "default": false
+          },
+          "ht": {
+            "type": "string",
+            "doc": ""
+          },
+          "mt": {
+            "type": "string",
+            "doc": ""
+          },
+          "period": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -22592,6 +25414,37 @@
             "title",
             "on_ok"
           ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the picker is showing.",
+            "default": false
+          },
+          "hour": {
+            "type": "number",
+            "doc": "0 to 23; set by OK.",
+            "default": 0
+          },
+          "minute": {
+            "type": "number",
+            "doc": "0 to 59; set by OK.",
+            "default": 0
+          },
+          "twelve": {
+            "type": "boolean",
+            "doc": "12-hour time with a dial and an AM / PM selector; otherwise only the typed fields.",
+            "default": true
+          },
+          "title": {
+            "type": "string",
+            "doc": "The small heading.",
+            "default": "Select time"
+          },
+          "on_ok": {
+            "type": "any",
+            "doc": "Called after OK has set hour and minute."
+          }
         }
       }
     },
@@ -23269,6 +26122,99 @@
             "disabled",
             "on_pick"
           ]
+        },
+        "x-names": {
+          "value": {
+            "type": "string",
+            "doc": "The token's ref, such as `$color.primary`. A ref that is none of the tokens is kept and shown as it is.",
+            "default": ""
+          },
+          "tokens": {
+            "type": "array",
+            "doc": "The tokens, each {name, ref, kind, value, doc}: `ref` is what a pick writes (`$` and the name when left out), `kind: colour` draws a `'#rrggbb'` or `'#rrggbbaa'` value as a swatch, `doc` is a line about it.",
+            "default": []
+          },
+          "groups": {
+            "type": "array",
+            "doc": "More tokens in named sets, each {name, tokens}: they come after `tokens` and each row says its group.",
+            "default": []
+          },
+          "preferred": {
+            "type": "array",
+            "doc": "Names (or refs) of tokens to list first, in this order.",
+            "default": []
+          },
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the list is showing; Escape, a pick and a press outside write false.",
+            "default": false
+          },
+          "close_on_pick": {
+            "type": "boolean",
+            "doc": "The list closes when a token is picked.",
+            "default": true
+          },
+          "rows": {
+            "type": "number",
+            "doc": "How many rows show at once.",
+            "default": 7
+          },
+          "width": {
+            "type": "number",
+            "doc": "How wide the list is.",
+            "default": 360
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the button and the list.",
+            "default": "Token"
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "What the button says while there is no token.",
+            "default": "Choose a token"
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not editable; the list does not open.",
+            "default": false
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after each pick."
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "q": {
+            "type": "string",
+            "doc": ""
+          },
+          "y": {
+            "type": "number",
+            "doc": ""
+          },
+          "entries": {
+            "type": "array",
+            "doc": ""
+          },
+          "cursor_ref": {
+            "type": "string",
+            "doc": ""
+          },
+          "count": {
+            "type": "number",
+            "doc": ""
+          },
+          "current": {
+            "type": "object",
+            "doc": ""
+          }
         }
       }
     },
@@ -23927,6 +26873,97 @@
             "disabled",
             "bare"
           ]
+        },
+        "x-names": {
+          "variant": {
+            "type": "string",
+            "doc": "docked spans its width; floating is a pill with a shadow.",
+            "default": "docked"
+          },
+          "orientation": {
+            "type": "string",
+            "doc": "A row, or (for the floating one) a column.",
+            "default": "horizontal"
+          },
+          "vibrant": {
+            "type": "boolean",
+            "doc": "primary_container, with on_primary_container icons.",
+            "default": false
+          },
+          "width": {
+            "type": "any",
+            "doc": "A docked toolbar's width; the width of its place when not given."
+          },
+          "label": {
+            "type": "string",
+            "doc": "The toolbar's accessible name.",
+            "default": "Toolbar"
+          },
+          "items": {
+            "type": "array",
+            "doc": "The icon buttons, each {value, icon, label} and optionally {disabled, shortcut, toggle, pressed}; {divider: true} is a line between groups.",
+            "default": []
+          },
+          "overflow": {
+            "type": "array",
+            "doc": "Menu rows under a more button at the end (empty shows no button).",
+            "default": []
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the item or overflow row last pressed.",
+            "default": ""
+          },
+          "fab_icon": {
+            "type": "string",
+            "doc": "An action button at the end (empty shows none).",
+            "default": ""
+          },
+          "fab_label": {
+            "type": "string",
+            "doc": "Its name and tooltip.",
+            "default": ""
+          },
+          "on_fab": {
+            "type": "any",
+            "doc": "What the action button does."
+          },
+          "on_pick": {
+            "type": "any",
+            "doc": "Called after an item has been pressed (`chosen` holds its value)."
+          },
+          "fit": {
+            "type": "boolean",
+            "doc": "Items that do not fit move into the overflow menu, after the ones that do (a docked toolbar measures itself; a floating one uses `max_length`).",
+            "default": false
+          },
+          "max_length": {
+            "type": "any",
+            "doc": "A floating toolbar's longest length in pixels, for `fit`."
+          },
+          "hidden": {
+            "type": "boolean",
+            "doc": "Faded out of the way and out of the tab order.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "No button responds.",
+            "default": false
+          },
+          "bare": {
+            "type": "boolean",
+            "doc": "No items and no group: only the bar, for a Python widget that adds its own nodes straight into it.",
+            "default": false
+          },
+          "menu_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
@@ -24049,7 +27086,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)."
+            "description": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)."
           },
           "title": {
             "anyOf": [
@@ -24153,7 +27190,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Content is under the bar: its colour changes."
+            "description": "Content is under the bar: its color changes."
           }
         },
         "required": [
@@ -24193,6 +27230,57 @@
             "collapsed",
             "scrolled"
           ]
+        },
+        "x-names": {
+          "frosted": {
+            "type": "boolean",
+            "doc": "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur).",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "doc": "The title.",
+            "default": ""
+          },
+          "variant": {
+            "type": "string",
+            "doc": "How tall it is and where the title sits.",
+            "default": "small"
+          },
+          "leading_icon": {
+            "type": "string",
+            "doc": "The navigation icon (menu, arrow_back).",
+            "default": ""
+          },
+          "leading_label": {
+            "type": "string",
+            "doc": "The navigation icon's name and tooltip.",
+            "default": "Navigation"
+          },
+          "on_leading": {
+            "type": "any",
+            "doc": "What the navigation icon does."
+          },
+          "actions": {
+            "type": "array",
+            "doc": "Up to three icons at the end, each {value, icon, label}.",
+            "default": []
+          },
+          "chosen": {
+            "type": "any",
+            "doc": "The value of the action last pressed.",
+            "default": ""
+          },
+          "collapsed": {
+            "type": "boolean",
+            "doc": "A medium or large bar shows as a small one.",
+            "default": false
+          },
+          "scrolled": {
+            "type": "boolean",
+            "doc": "Content is under the bar: its color changes.",
+            "default": false
+          }
         }
       }
     },
@@ -24454,6 +27542,61 @@
             "compact",
             "label"
           ]
+        },
+        "x-names": {
+          "nodes": {
+            "type": "array",
+            "doc": "The rows: {value, label} and optionally {icon, children, disabled, selectable}; children are the same shape.",
+            "default": []
+          },
+          "expanded": {
+            "type": "array",
+            "doc": "The values of the branches that are open.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen row.",
+            "default": ""
+          },
+          "selection": {
+            "type": "array",
+            "doc": "With `Multiple`: the values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it.",
+            "default": []
+          },
+          "multiple": {
+            "type": "boolean",
+            "doc": "Choose several rows: click chooses one, Ctrl+click toggles, Shift+click and Shift+Arrow choose a range, Space toggles, Ctrl+A chooses every row that shows (AC-SLT-7). `Selected` then follows the last row pressed.",
+            "default": false
+          },
+          "select_all_key": {
+            "type": "boolean",
+            "doc": "With `Multiple`: whether Ctrl+A chooses every row that shows.",
+            "default": true
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "With `Multiple`: called after the chosen rows change, with `event.reason` (`pointer`, `keyboard` or `api`), `event.detail` (`select`, `toggle`, `range`, `all` or `clear`), `event.count`, `event.selection` (the chosen values) and `event.anchor`."
+          },
+          "selectable": {
+            "type": "boolean",
+            "doc": "Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `selectable: false` for itself.",
+            "default": true
+          },
+          "compact": {
+            "type": "boolean",
+            "doc": "40 pixel rows instead of 56.",
+            "default": false
+          },
+          "label": {
+            "type": "string",
+            "doc": "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01).",
+            "default": "Tree"
+          },
+          "current": {
+            "type": "object",
+            "doc": ""
+          }
         }
       }
     },
@@ -24741,6 +27884,68 @@
             "selection_key",
             "disabled"
           ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The row's text.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "A leading icon.",
+            "default": ""
+          },
+          "level": {
+            "type": "number",
+            "doc": "How deep it is: 0 for the top.",
+            "default": 0
+          },
+          "set_size": {
+            "type": "number",
+            "doc": "How many siblings the row has (itself included): a screen reader says \"3 of 7\". 0 leaves it unsaid.",
+            "default": 0
+          },
+          "pos_in_set": {
+            "type": "number",
+            "doc": "Which of its siblings the row is, from 1. 0 leaves it unsaid.",
+            "default": 0
+          },
+          "branch": {
+            "type": "boolean",
+            "doc": "It has children: a chevron shows.",
+            "default": false
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "For a branch: whether its children show.",
+            "default": false
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "Whether this is the chosen row.",
+            "default": false
+          },
+          "selectable": {
+            "type": "boolean",
+            "doc": "Whether a press can choose the row (`false`: the label only opens or closes a branch).",
+            "default": true
+          },
+          "compact": {
+            "type": "boolean",
+            "doc": "A 40 pixel row instead of 56 at density `default`.",
+            "default": false
+          },
+          "selection_key": {
+            "type": "any",
+            "doc": "What names the row in a `Tree`'s `Selection`; the tree sets it.",
+            "default": ""
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed and not pressable.",
+            "default": false
+          }
         }
       }
     },
@@ -25032,6 +28237,67 @@
             "step",
             "label"
           ]
+        },
+        "x-names": {
+          "frame": {
+            "type": "any",
+            "doc": "The current picture: (rgba bytes, width, height), pushed by the app as the video plays."
+          },
+          "width": {
+            "type": "number",
+            "doc": "The picture's width.",
+            "default": 480
+          },
+          "height": {
+            "type": "number",
+            "doc": "The picture's height.",
+            "default": 270
+          },
+          "fit": {
+            "type": "string",
+            "doc": "How the picture fills its box.",
+            "default": "contain"
+          },
+          "playing": {
+            "type": "boolean",
+            "doc": "Whether it is playing; the play button flips it.",
+            "default": false
+          },
+          "position": {
+            "type": "number",
+            "doc": "Seconds in; the seek slider shows and writes it.",
+            "default": 0
+          },
+          "duration": {
+            "type": "number",
+            "doc": "The length in seconds.",
+            "default": 0
+          },
+          "muted": {
+            "type": "boolean",
+            "doc": "Whether the sound is off; the volume button flips it.",
+            "default": false
+          },
+          "buffering": {
+            "type": "boolean",
+            "doc": "A wait ring over the picture.",
+            "default": false
+          },
+          "caption": {
+            "type": "string",
+            "doc": "A subtitle line shown at the foot of the picture.",
+            "default": ""
+          },
+          "step": {
+            "type": "number",
+            "doc": "Seconds the arrow keys move the seek slider (and a drag lands on a multiple of it).",
+            "default": 1
+          },
+          "label": {
+            "type": "string",
+            "doc": "What a screen reader calls the player.",
+            "default": "Video"
+          }
         }
       }
     },

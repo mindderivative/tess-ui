@@ -32,7 +32,7 @@ The Material 3 menu: a list of choices on a temporary surface next to the node i
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Open` | `bool` | `false` | Whether the menu is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
 | `Anchor` | `str` |  | The name of the node in the calling view the menu sits against. |
 | `Items` | `list` | `[]` | The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}. |

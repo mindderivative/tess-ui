@@ -8,7 +8,7 @@ Tesserae: "0.6"
 # results the `empty` text shows. Escape and a press outside close it (writing false to `open`). The number of results is announced politely. Bind `open` to the bar's `active`.
 Overlay {
   Params {
-    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)." }
+    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Open { Type: bool, Default: false, Model: true, Doc: "Whether the view is showing; Escape and a press outside write false." }
     Anchor { Type: str, Default: "", Doc: "The name of the search bar in the calling view." }
     Results { Type: list, Default: [], Doc: "The rows: {value, label} and optionally {supporting, icon}." }

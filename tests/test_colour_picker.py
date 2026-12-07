@@ -257,7 +257,7 @@ def test_tab_goes_square_hue_alpha_the_fields_and_then_the_swatches(tmp_path):
 def test_screen_reader_roles_labels_and_values(tmp_path):
     view, _ = opened(tmp_path)
     square, hue, alpha = (control(view, n) for n in ("square", "hue_strip", "alpha_strip"))
-    assert view._built.nodes["root.cp.panel"].get("role") == "group" and view._built.nodes["root.cp.panel"].get("label") == "Colour"
+    assert view._built.nodes["root.cp.panel"].get("role") == "group" and view._built.nodes["root.cp.panel"].get("label") == "Color"
     assert (square.node.get("role"), square.node.get("label")) == ("slider", "Saturation and value")
     assert square.node.get("value_text").startswith("saturation 75 percent, value 80 percent")
     assert (hue.node.get("label"), hue.node.get("value_text")) == ("Hue", "220 degrees")
@@ -302,7 +302,7 @@ def test_a_popup_is_a_swatch_of_the_colour_until_it_is_opened(tmp_path):
     trigger = view.node("root.cp.trigger")
     assert (trigger.get("layout_width"), trigger.get("layout_height")) == (40.0, 40.0)
     assert trigger.get("fill") == tokens.resolve_color("#3366cc", {}) and trigger.get("corner_radius") == 8.0
-    assert trigger.get("role") == "button" and trigger.get("label") == "Colour" and trigger.get("expanded") is False
+    assert trigger.get("role") == "button" and trigger.get("label") == "Color" and trigger.get("expanded") is False
     assert not view._shown_layers and vm.pop.get() is False
     vm.c.set("#ff000080")
     settle(view, 3)

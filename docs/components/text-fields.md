@@ -69,7 +69,7 @@ The Material 3 text field: a labelled box around a text input, with an optional 
 | `Max_Length` | `int` | `0` | The most characters it takes; 0 is no limit. |
 | `Typing_Effect` | `none` or `flash` or `fade_in` | `none` | What happens to the characters just typed: flash tints them for a moment; fade_in fades them in. Left out when the app asks for reduced motion. |
 | `Typing_Duration` | `float`, 0 or more |  | How long a flash or a fade-in lasts, in milliseconds: 260 for a flash and 180 for a fade-in when left out; 0 leaves the effect out. |
-| `Flash_Color` | `color` |  | What a flash is tinted with: a theme role or a colour; the primary colour when left out. |
+| `Flash_Color` | `color` |  | What a flash is tinted with: a theme role or a color; the primary color when left out. |
 | `Flash_Opacity` | `float`, 0 to 1 |  | How strong a flash starts, from 0 to 1: 0.24 when left out. |
 | `Glide_Duration` | `float`, 0 or more |  | How long the gliding caret takes to reach its new place, in milliseconds: 120 when left out; 0 makes it jump. |
 | `Caret_Blink` | `float`, 0 or more |  | The time the gliding caret is on and then off, in milliseconds: 530 when left out; 0 keeps it solid. |

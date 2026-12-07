@@ -213,6 +213,7 @@ def project_schema_data(folder: Path) -> dict:
 
     from tess_ui.project import Project, ProjectError
     from tess_ui.shipped import ViewLibrary
+    from tess_ui.spec.names import view_names
     from tess_ui.spec.widgets import json_schema
 
     if not folder.is_dir():
@@ -222,7 +223,12 @@ def project_schema_data(folder: Path) -> dict:
     except ProjectError as exc:
         raise CliError(str(exc)) from None
     library = ViewLibrary(names)
+    try:
+        viewmodels = Project(folder, recursive=True).index("viewmodel")
+    except ProjectError:  # two files of a name: the views are still described, without their ViewModels
+        viewmodels = {}
     views = {}
+    slot_names = {}
     for name in library.paths:
         try:
             decl = library.decl(name)
@@ -230,8 +236,9 @@ def project_schema_data(folder: Path) -> dict:
             continue
         if decl is not None:
             views[name] = decl
+            slot_names[name] = view_names(library, name, viewmodels.get(name))
     packaged = json.loads((SCHEMAS / "tess-ui-widget-schema.json").read_text(encoding="utf-8"))
-    out = json_schema(views, packaged["definitions"])
+    out = json_schema(views, packaged["definitions"], slot_names)
     return {**{k: v for k, v in packaged.items() if k not in out}, **out}
 
 

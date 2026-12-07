@@ -41,7 +41,7 @@ The Material 3 icon button: standard, filled, tonal or outlined, in five sizes a
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
 | `Toggle` | `bool` | `false` | A press flips `Selected`. |
 | `Selected` | `bool` | `false` | For a toggle: whether it is on. Two-way: give it a bare reference and the view writes it back. |
-| `Tint` | `str` |  | A standard button's icon colour, a colour role such as on_primary_container (on_surface_variant when empty). |
+| `Tint` | `str` |  | A standard button's icon color, a color role such as on_primary_container (on_surface_variant when empty). |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `icon` (Icon).
 

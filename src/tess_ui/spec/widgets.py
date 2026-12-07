@@ -395,10 +395,12 @@ def _schema_of(prop: Property) -> dict[str, Any]:
     return {**out, "description": prop.doc} if prop.doc else out
 
 
-def json_schema(views: Optional[dict[str, WidgetDecl]] = None, definitions: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+def json_schema(views: Optional[dict[str, WidgetDecl]] = None, definitions: Optional[dict[str, Any]] = None,
+                names: Optional[dict[str, dict[str, Any]]] = None) -> dict[str, Any]:
     """A JSON schema of every registered widget's node (an `if`/`then` per `widget:` value), for editors. `views` are more widgets to include (views, by
     name: the ones Tesserae ships, and a project's own); `definitions`, when given, are the schema's `definitions` and a node's `style` refers to
-    `#/definitions/style` in them, so an editor completes the style fields."""
+    `#/definitions/style` in them, so an editor completes the style fields. `names` (a view's name to what a `<| |>` slot in it can read, from
+    `tess_ui.spec.names.view_names`) becomes the `x-names` of that view's branch: an editor's extension, which validators ignore."""
     _load_builtins()
     declared = {**(views or {}), **_REGISTRY}  # a view called `Window` (the window's own file) is the built-in `Window`, as in a node
     style = {"$ref": "#/definitions/style"} if definitions and "style" in definitions else _UNIVERSAL["style"]
@@ -408,14 +410,14 @@ def json_schema(views: Optional[dict[str, WidgetDecl]] = None, definitions: Opti
         decl = declared[name]
         props = {k: _schema_of(p) for k, p in decl.properties.items()}
         extra = {"children": {"type": "array", "items": {"$ref": "#"}}} if decl.container else {}
-        branches.append({
-            "if": {"properties": {"widget": {"const": name}}, "required": ["widget"]},
-            "then": {
-                "properties": {**universal, **extra, **props},
-                "required": ["widget"] + [k for k, p in decl.properties.items() if p.required],
-                "propertyNames": {"enum": [*universal, *extra, *props]},
-            },
-        })
+        then: dict[str, Any] = {
+            "properties": {**universal, **extra, **props},
+            "required": ["widget"] + [k for k, p in decl.properties.items() if p.required],
+            "propertyNames": {"enum": [*universal, *extra, *props]},
+        }
+        if names is not None and name in names and name not in _REGISTRY:
+            then["x-names"] = names[name]
+        branches.append({"if": {"properties": {"widget": {"const": name}}, "required": ["widget"]}, "then": then})
     out: dict[str, Any] = {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "title": "Tesserae view node (0.5.0)",

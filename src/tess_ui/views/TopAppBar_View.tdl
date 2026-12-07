@@ -10,7 +10,7 @@ Tesserae: "0.6"
 # `chosen` to its `value`. Every icon has a label (its name and its tooltip). Role: a group.
 Container {
   Params {
-    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)." }
+    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Title { Type: str, Default: "", Doc: "The title." }
     Variant { Type: enum, Choices: [small, center, medium, large], Default: small, Doc: "How tall it is and where the title sits." }
     Leading_Icon { Type: str, Default: "", Doc: "The navigation icon (menu, arrow_back)." }
@@ -19,7 +19,7 @@ Container {
     Actions { Type: list, Default: [], Doc: "Up to three icons at the end, each {value, icon, label}." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the action last pressed." }
     Collapsed { Type: bool, Default: false, Doc: "A medium or large bar shows as a small one." }
-    Scrolled { Type: bool, Default: false, Doc: "Content is under the bar: its colour changes." }
+    Scrolled { Type: bool, Default: false, Doc: "Content is under the bar: its color changes." }
   }
   A11y { Role: group, Label: <| title |> }
   Style {

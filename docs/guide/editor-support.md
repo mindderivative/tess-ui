@@ -64,6 +64,32 @@ Keys in the data are the lower snake_case of the file's `Title_Case` (`Corner_Ra
 (`Label: Battery <| level |>%`) is a `tess_ui.tel.Parts` in the data: a `str` that holds the text as the file writes it (`Battery <| level |>%`), and the schemas take a string with
 `<|` in it as an expression wherever a value is allowed. A quoted string is plain text, whatever it holds.
 
+## Names for slots: `x-names` and `x-globals`
+
+Two extra keywords, which a validator ignores, tell a language server what an expression may use:
+
+- `x-names` is on the branch of each view (`if` `widget` is the view's name, then `then`): the names a `<| |>` slot in that view can read. They are the view's params,
+  the keys of its root `State` block and, in a project, the reactive members of its ViewModel. Each is `{"type", "doc"}` (a param also has its `default`), with the name as
+  an expression writes it: `Menu_Open` in the file is `menu_open` here. Types are the JSON Schema words `number`, `string`, `boolean`, `array`, `object` and `any`; a param
+  of type `int` or `float` is `number`, a state key's type is the type of its starting value.
+- `x-globals`, at the top of the schema, is every function an expression can call (TEL's built-ins and the host functions such as `format_number`) and the name `density`:
+  `{"type": "function", "signature", "doc"}`, and `{"type": "string", "doc"}` for `density`.
+
+A project view's ViewModel is the class `<Name>ViewModel` in `<Name>_ViewModel.py`. `tesserae schema --project` reads that file as text and never imports it, so no code
+of yours runs. It finds each `Signal` or `Computed` assigned to `self.name` in `__init__` or to a name in the class body; the type comes from an annotation
+(`Signal[int]`) or from the literal in `Signal(0)`, else it is `any`, and the `doc` from a comment at the end of the line or a string right under it.
+
+```json
+"x-names": {
+  "page": {"type": "number", "doc": "The page showing, from 1; choosing another writes it back.", "default": 1},
+  "clicks": {"type": "number", "doc": "how many times"}
+},
+"x-globals": {
+  "format_number": {"type": "function", "signature": "format_number(x, digits=0)", "doc": "A number written with `digits` decimal places and thousands separators."},
+  "density": {"type": "string", "doc": "The density the view is shown at: ..."}
+}
+```
+
 ## What it knows, and what it can't
 
 It knows what Tesserae accepts of a built-in widget: the keys of a node and of its `A11y`, every property and what it takes,
@@ -72,7 +98,7 @@ and type and shape tokens, the icon names and the window buttons. A key it doesn
 
 It can't know what only your app knows:
 
-- the ViewModel methods a `Handlers` entry names, or what a `<| |>` expression reads: `app.check()` compares them
+- the ViewModel methods a `Handlers` entry names, or (in the plain schema) what a `<| |>` expression reads of them (see `x-names` above): `app.check()` compares them
   with the ViewModel without a window (see [Components & Embedding](components.md));
 - your own views, unless `tesserae schema --project` has written them in (a snapshot);
 - your own theme: a colour accepts any CSS colour, and suggests the theme roles.

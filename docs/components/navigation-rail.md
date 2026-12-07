@@ -33,7 +33,7 @@ The Material 3 navigation rail: a column of 3 to 7 destinations, 80 pixels wide 
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Items` | `list` | `[]` | The destinations, each {value, label, icon} and optionally {badge, disabled}. |
 | `Selected` | `any` |  | The value of the chosen destination; a press writes it back. Two-way: give it a bare reference and the view writes it back. |
 | `Expanded` | `bool` | `false` | 220 pixels wide, with the labels beside the icons. |

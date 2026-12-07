@@ -33,7 +33,7 @@ Container {
     Tint {
       Type: str
       Default: ""
-      Doc: "A standard button's icon colour, a colour role such as on_primary_container (on_surface_variant when empty)."
+      Doc: "A standard button's icon color, a color role such as on_primary_container (on_surface_variant when empty)."
     }
   }
   Interaction: true

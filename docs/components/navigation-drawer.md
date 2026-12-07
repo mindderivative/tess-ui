@@ -33,7 +33,7 @@ The Material 3 standard navigation drawer: a permanent column of destinations be
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Open` | `bool` | `true` | Whether the drawer takes its room. Two-way: give it a bare reference and the view writes it back. |
 | `Items` | `list` | `[]` | The rows: {value, label, icon} and optionally {badge, disabled}; {heading: Text}; {divider: true}. |
 | `Selected` | `any` |  | The value of the chosen destination. Two-way: give it a bare reference and the view writes it back. |
@@ -67,7 +67,7 @@ The Material 3 modal navigation drawer: the same destinations, over the content 
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Open` | `bool` | `false` | Whether the drawer is showing. Two-way: give it a bare reference and the view writes it back. |
 | `Items` | `list` | `[]` | The rows: {value, label, icon} and optionally {badge, disabled}; {heading: Text}; {divider: true}. |
 | `Selected` | `any` |  | The value of the chosen destination. Two-way: give it a bare reference and the view writes it back. |

@@ -50,11 +50,11 @@ The colour picker: a square of saturation and value, hue and alpha strips, a hex
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Value` | `str` | `"#000000"` | The colour: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase). Two-way: give it a bare reference and the view writes it back. |
-| `Popup` | `bool` | `false` | Show a swatch of the colour that opens the picker in a layer, instead of the picker itself. |
+| `Value` | `str` | `"#000000"` | The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase). Two-way: give it a bare reference and the view writes it back. |
+| `Popup` | `bool` | `false` | Show a swatch of the color that opens the picker in a layer, instead of the picker itself. |
 | `Open` | `bool` | `false` | A popup picker: whether it is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
-| `Roles` | `list` | `[]` | The theme colour roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
-| `Label` | `str` | `Colour` | What a screen reader calls the picker, and the swatch that opens it. |
+| `Roles` | `list` | `[]` | The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
+| `Label` | `str` | `Color` | What a screen reader calls the picker, and the swatch that opens it. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable; a popup does not open. |
 | `On_Change` | `handler` |  | Called after each change the user makes. |
 
@@ -68,9 +68,9 @@ The inside of a colour picker, with no surface and no trigger: a square of satur
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Value` | `str` | `"#000000"` | The colour: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase). Two-way: give it a bare reference and the view writes it back. |
-| `Roles` | `list` | `[]` | The theme colour roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
-| `Label` | `str` | `Colour` | What a screen reader calls the picker. |
+| `Value` | `str` | `"#000000"` | The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase). Two-way: give it a bare reference and the view writes it back. |
+| `Roles` | `list` | `[]` | The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
+| `Label` | `str` | `Color` | What a screen reader calls the picker. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
 | `On_Change` | `handler` |  | Called after each change the user makes. |
 

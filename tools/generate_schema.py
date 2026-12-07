@@ -35,6 +35,65 @@ DRAFT = "http://json-schema.org/draft-07/schema#"
 TESS_RE_ENUMS = ("flex_direction", "flex_wrap", "position", "display", "grid_auto_flow")
 
 
+#: What an expression's built-in functions (TEL's own: they have no docstring worth showing) and the name `density` are, in one line each. A host function
+#: is described by its docstring; `HOST_DOCS` is for the ones that have none.
+BUILTIN_DOCS: dict[str, tuple[str, str]] = {
+    "len": ("len(x)", "The number of items in a list, mapping or text."),
+    "min": ("min(a, b, ...)", "The least of the values, or of the one list given."),
+    "max": ("max(a, b, ...)", "The greatest of the values, or of the one list given."),
+    "abs": ("abs(x)", "The absolute value of a number."),
+    "round": ("round(x, digits=0)", "A number rounded to `digits` decimal places."),
+    "sum": ("sum(items)", "The total of a list of numbers."),
+    "str": ("str(x)", "The value as text."),
+    "int": ("int(x)", "The value as a whole number, cut toward zero."),
+    "float": ("float(x)", "The value as a number with a fraction."),
+    "bool": ("bool(x)", "Whether the value is true: a non-empty text or list, a non-zero number."),
+    "sorted": ("sorted(items)", "A new list of the items in order."),
+    "reversed": ("reversed(items)", "The items in the opposite order."),
+    "range": ("range(stop) or range(start, stop)", "The whole numbers from `start` (0 when left out) up to, not including, `stop`."),
+    "enumerate": ("enumerate(items)", "Pairs of an index and the item, for a `For` with `i, item`."),
+    "zip": ("zip(a, b, ...)", "Tuples of the items of the lists at the same place."),
+    "any": ("any(items)", "Whether at least one of the items is true."),
+    "all": ("all(items)", "Whether every one of the items is true."),
+    "list": ("list(items)", "A new list of the items."),
+    "dict": ("dict(pairs)", "A new mapping from pairs of a key and a value."),
+    "tuple": ("tuple(items)", "A fixed list of the items."),
+    "set": ("set(items)", "The distinct items, without an order."),
+    "isinstance": ("isinstance(value, type)", "Whether the value is of the type (`str`, `int`, `float`, `bool`, `list`, `dict`)."),
+    "clamp": ("clamp(value, low, high)", "The value held between `low` and `high`."),
+}
+HOST_DOCS = {
+    "format_number": "A number written with `digits` decimal places and thousands separators.",
+    "pluralize": "`one` when `n` is 1, else `other` (the plural: `one` with an s when left out).",
+    "days_in_month": "How many days the month (1 to 12) of the year has.",
+}
+DENSITY_DOC = "The density the view is shown at: `default`, `compact` or `dense`, from the app, the window or a node's `Density`."
+
+
+def _globals() -> dict[str, Any]:
+    """The schema's `x-globals`: every name an expression can use that no view declares, for an editor's completion and hover."""
+    import inspect
+
+    from tess_ui import tel
+
+    out: dict[str, Any] = {}
+    for name in sorted(tel.BUILTIN_NAMES):
+        function = tel.HOST_FUNCTIONS.get(name)
+        if function is None:
+            signature, doc = BUILTIN_DOCS[name]
+        else:
+            parts = []
+            for param in inspect.signature(function).parameters.values():
+                parts.append(param.name if param.default is param.empty else f"{param.name}={param.default!r}")
+            signature = f"{name}({', '.join(parts)})"
+            text = inspect.getdoc(function) or ""
+            first = " ".join(text.split("\n\n")[0].split())
+            doc = first.split(". ")[0].rstrip(".") + "." if first else HOST_DOCS[name]
+        out[name] = {"type": "function", "signature": signature, "doc": doc}
+    out["density"] = {"type": "string", "doc": DENSITY_DOC}
+    return dict(sorted(out.items()))
+
+
 # -- what Tesserae and tess_re say ---------------------------------------------------------------
 
 def _tre_values(prop: str) -> list[str]:
@@ -369,10 +428,13 @@ def _widget() -> dict[str, Any]:
 
     library = ViewLibrary()
     views = {name: library.decl(name) for name in shipped_views()}
-    out = json_schema(views, _style_definitions())
+    from tess_ui.spec.names import view_names
+
+    out = json_schema(views, _style_definitions(), {name: view_names(library, name) for name in views})
     return {"$schema": DRAFT, "$id": SITE + "tess-ui-widget-schema.json",
             "description": "A view of the current language, as the TDL front end reads it from `*_View.tdl`: a tree of `widget` nodes, with a branch for each "
                            "built-in widget and each view Tesserae ships; `tesserae schema --project` adds the project's own.",
+            "x-globals": _globals(),
             **{k: v for k, v in out.items() if k != "$schema"}}
 
 

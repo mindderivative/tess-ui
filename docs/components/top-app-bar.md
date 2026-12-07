@@ -30,7 +30,7 @@ The Material 3 top app bar: a navigation icon, a title and up to three action ic
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Title` | `str` |  | The title. |
 | `Variant` | `small` or `center` or `medium` or `large` | `small` | How tall it is and where the title sits. |
 | `Leading_Icon` | `str` |  | The navigation icon (menu, arrow_back). |
@@ -39,7 +39,7 @@ The Material 3 top app bar: a navigation icon, a title and up to three action ic
 | `Actions` | `list` | `[]` | Up to three icons at the end, each {value, icon, label}. |
 | `Chosen` | `any` |  | The value of the action last pressed. Two-way: give it a bare reference and the view writes it back. |
 | `Collapsed` | `bool` | `false` | A medium or large bar shows as a small one. |
-| `Scrolled` | `bool` | `false` | Content is under the bar: its colour changes. |
+| `Scrolled` | `bool` | `false` | Content is under the bar: its color changes. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `row` (Container), `leading` (IconButton), `lead_space` (Container), `lead_filler` (Container), `title` (Text), `filler` (Container), `action` (IconButton), `big_title` (Text).
 

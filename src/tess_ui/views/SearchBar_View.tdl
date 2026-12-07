@@ -8,7 +8,7 @@ Tesserae: "0.6"
 # (two-way; a `SearchView` shows while it is), and while it is active the leading icon becomes a back arrow that deactivates it. Enter calls `on_search`. `query` is two-way.
 Container {
   Params {
-    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur)." }
+    Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Query { Type: str, Default: "", Model: true, Doc: "What has been typed." }
     Placeholder { Type: str, Default: Search, Doc: "Shown while the field is empty." }
     Active {

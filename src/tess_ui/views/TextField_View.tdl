@@ -47,7 +47,7 @@ Container {
       Min: 0
       Doc: "How long a flash or a fade-in lasts, in milliseconds: 260 for a flash and 180 for a fade-in when left out; 0 leaves the effect out."
     }
-    Flash_Color { Type: color, Default: null, Doc: "What a flash is tinted with: a theme role or a colour; the primary colour when left out." }
+    Flash_Color { Type: color, Default: null, Doc: "What a flash is tinted with: a theme role or a color; the primary color when left out." }
     Flash_Opacity { Type: float, Default: null, Min: 0, Max: 1, Doc: "How strong a flash starts, from 0 to 1: 0.24 when left out." }
     Glide_Duration {
       Type: float

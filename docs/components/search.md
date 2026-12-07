@@ -32,7 +32,7 @@ The Material 3 search bar: a 56 pixel `surface_container_high` pill with a leadi
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Query` | `str` |  | What has been typed. Two-way: give it a bare reference and the view writes it back. |
 | `Placeholder` | `str` | `Search` | Shown while the field is empty. |
 | `Active` | `bool` | `false` | Whether the search is under way (the view shows); focusing the bar sets it, the back arrow clears it. Two-way: give it a bare reference and the view writes it back. |
@@ -56,7 +56,7 @@ The Material 3 docked search view: the panel that opens under a search bar (`Anc
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its colour, a 20 pixel backdrop blur). |
+| `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Open` | `bool` | `false` | Whether the view is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
 | `Anchor` | `str` |  | The name of the search bar in the calling view. |
 | `Results` | `list` | `[]` | The rows: {value, label} and optionally {supporting, icon}. |

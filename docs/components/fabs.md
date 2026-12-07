@@ -32,7 +32,7 @@ The Material 3 floating action button, and its extended form: an icon in a promi
 | --- | --- | --- | --- |
 | `Icon` | `str` |  | The icon. |
 | `Label` | `str` |  | The text beside the icon (an extended FAB); also its accessible name. |
-| `Variant` | `primary` or `secondary` or `tertiary` or `surface` | `primary` | The container colour. |
+| `Variant` | `primary` or `secondary` or `tertiary` or `surface` | `primary` | The container color. |
 | `Size` | `small` or `medium` or `large` | `medium` | 40, 56 or 96 pixels. An extended FAB is 56 tall. |
 | `Collapsed` | `bool` | `false` | An extended FAB shows only its icon. |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
