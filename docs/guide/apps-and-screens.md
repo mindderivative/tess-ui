@@ -28,6 +28,19 @@ opens a view against the ViewModel that serves its name and registers it. `view`
 there too. The screen is registered under `name`, which defaults to the view's own `Name:` and then to its file's name. It
 returns the opened view, and `app.screen(name)` gives the view and its ViewModel afterwards (`None` for a view with no ViewModel).
 
+!!! note "Two names: the one you open and the one you show"
+    `open_view` takes the name of the **file** (`"Main"` finds `Views/Main_View.tdl`; the case counts). `show` takes the name of the
+    **screen**, which is the `Name:` in the view's header (or the file's name when the header has none). They are two
+    names and they need not match: with `Name: main` in the header,
+
+    ```python
+    app.open_view("Main")   # Views/Main_View.tdl, found by its file name
+    app.show("main")        # the screen registered under the header's Name
+    ```
+
+    A `show` with the file's spelling when the header says something else finds no screen under that name. When you do not
+    want to think about it, give both the same spelling (`Name: Main`) or pass `name=` to `open_view`.
+
 ```python
 app.bind(HomeViewModel)
 app.bind(SettingsViewModel)

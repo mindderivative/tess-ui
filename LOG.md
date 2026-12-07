@@ -4029,6 +4029,9 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - The `shell-config` CI job installs the application, so it now has the shell: the allowed-skip for the real-preview tests is gone (a skip of one fails the job); the `measure=` skip is removed from the real-measure test. The tests still skip where the shell is not installed (the other jobs).
 - Kit venv: tesserae-shell 0.3.0 from PyPI instead of the git pin.
 
+## 2026-12-07 The guide says which name is which (open_view and show)
+
+- `docs/guide/apps-and-screens.md`: a note, "Two names", says `open_view` takes the file's name (`"Main"` finds `Views/Main_View.tdl`) and `show` the screen's name (the header's `Name:`), with the example and the way out (the same spelling, or `name=`). Finding F2 of the tutorial.
 ## 2026-12-07 The Code Editor tutorial: outline and section 1
 
 - The owner builds a standalone Code Editor app himself to learn the framework; this is the tutorial he follows, written one section at a time as he reports (docs `Tutorial: Build a Code Editor`: `docs/code-editor-tutorial/`, outline in `index.md`, section 1 "From nothing to a first window"). Each section's code is a folder `docs/code-editor-tutorial/code/sNN/` with an `app.py` that takes `--check` (draw 20 frames, exit). CI job `tutorial`: a fresh venv with the RELEASED `tesserae-ui` from PyPI (never this checkout), then every section's `app.py --check` under xvfb. Findings (rough edges met while writing) are in `design/code-editor-tutorial-findings.md`; F1 (Getting Started said "you import `tesserae`", the module is `tess_ui`) is fixed here. The tutorial is fish-first (the owner's shell): the project and its environment come from his `mkpy` function (the venv lives outside the project), with a collapsible "without mkpy" box; `tests/test_tutorial_shell_blocks.py` runs `fish -n` on every fenced fish block of the tutorial (skipped where fish is not installed: ask for fish in the CI image).
