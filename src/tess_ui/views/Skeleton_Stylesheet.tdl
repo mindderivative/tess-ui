@@ -1,0 +1,50 @@
+---
+TDL: 0.2
+Name: Skeleton
+Tesserae: "0.6"
+---
+# The look of Skeleton (the Skeleton note): every shape is `surface_container_highest`, still, with no border outside high contrast (the view draws a 1 dp `outline` one then) and no elevation. A bar is the line box
+# of the density minus 8 dp high (12, 12 and 10 dp) and has the `extra_small` corner, never narrower than 24 dp; a circle is the avatar size of the density (40, 32 and 24 dp), `full`. A row is 60, 48 and 40 dp high with
+# the padding and gap of a list item; a table row is as high as a data table row, with a 1 dp `outline_variant` divider under it and a cell padded as the table pads it.
+Styles {
+  Rule { Widget: Skeleton, Part: bar, Style { Height: <| density_token(density or 'default', 'skeleton_bar') |>, Min_Width: 24, Corner_Radius: extra_small, Background: surface_container_highest, Border_Color: outline } }
+  Rule { Widget: Skeleton, Part: line, Style { Height: <| density_token(density or 'default', 'skeleton_line') |>, Align_Content: left } }
+  Rule { Widget: Skeleton, Part: block, Style { Background: surface_container_highest, Border_Color: outline } }
+  Rule { Widget: Skeleton, Part: disc, Style { Corner_Radius: full, Background: surface_container_highest, Border_Color: outline } }
+  Rule {
+    Widget: Skeleton
+    Part: row
+    Style {
+      Height: <| density_token(density or 'default', 'skeleton_row') |>
+      Gap: <| density_token(density or 'default', 'icon_label_gap') |>
+      Padding: <| {'left': density_token(density or 'default', 'row_padding_x'), 'right': density_token(density or 'default', 'row_padding_x'), 'top': density_token(density or 'default', 'skeleton_row_pad_y'), 'bottom': density_token(density or 'default', 'skeleton_row_pad_y')} |>
+    }
+  }
+  Rule {
+    Widget: Skeleton
+    Part: avatar
+    Style {
+      Width: <| density_token(density or 'default', 'skeleton_circle') |>
+      Height: <| density_token(density or 'default', 'skeleton_circle') |>
+      Corner_Radius: full
+      Background: surface_container_highest
+      Border_Color: outline
+    }
+  }
+  Rule { Widget: Skeleton, Part: headline_box, Style { Height: <| density_token(density or 'default', 'skeleton_row_headline_box') |> } }
+  Rule { Widget: Skeleton, Part: supporting_box, Style { Height: <| density_token(density or 'default', 'skeleton_row_supporting_box') |> } }
+  Rule { Widget: Skeleton, Part: headline, Style { Height: <| density_token(density or 'default', 'skeleton_row_headline_box') - 8 |>, Min_Width: 24, Corner_Radius: extra_small, Background: surface_container_highest, Border_Color: outline } }
+  Rule { Widget: Skeleton, Part: supporting, Style { Height: <| density_token(density or 'default', 'skeleton_row_supporting_box') - 8 |>, Min_Width: 24, Corner_Radius: extra_small, Background: surface_container_highest, Border_Color: outline } }
+  Rule { Widget: Skeleton, Part: trow, Style { Height: <| density_token(density or 'default', 'row_height') |> } }
+  Rule {
+    Widget: Skeleton
+    Part: tcell
+    Style {
+      Height: <| density_token(density or 'default', 'row_height') |>
+      Padding: <| {'left': density_token(density or 'default', 'row_padding_x'), 'right': density_token(density or 'default', 'row_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
+  }
+  Rule { Widget: Skeleton, Part: tbar, Style { Height: <| density_token(density or 'default', 'skeleton_bar') |>, Min_Width: 24, Corner_Radius: extra_small, Background: surface_container_highest, Border_Color: outline } }
+  Rule { Widget: Skeleton, Part: divider, Style { Background: outline_variant } }
+  Rule { Widget: Skeleton, Part: said, Style { Foreground: on_surface } }
+}

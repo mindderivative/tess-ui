@@ -158,6 +158,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`SideSheet`](../components/side-sheets.md) | The Material 3 standard side sheet: supplementary content beside the main content, inline, so it pushes the content and takes room only while it is `… |
 | [`SideSheetModal`](../components/side-sheets.md) | The Material 3 modal side sheet: the same header, scrolling content and actions as the standard one, over a scrim and on top of the content. |
 | [`SideSheetPanel`](../components/side-sheets.md) | The inside of a side sheet (Material 3): a header with an optional back button, the title and a close button, a content area that scrolls, and a row… |
+| [`Skeleton`](../components/skeleton.md) | A still placeholder in the bounds of content that is loading (not Material 3 itself, which has none): gray bars for text, a block, a circle, rows of… |
 | [`Slider`](../components/sliders.md) | Picks a value between `Min` and `Max` by dragging. |
 | `Slot` | Where a caller's children go in a view (a default slot, or a named one). |
 | [`Snackbar`](../components/snackbars.md) | The Material 3 snackbar: a short message near the bottom of the window, over the content, that goes by itself. |

@@ -58,7 +58,8 @@ def text_at(lines, where, length):
 # -- (a) the shipped stylesheets ---------------------------------------------------------------------------------------------
 
 
-    assert rules == 330  # every rule of every shipped sheet
+def test_the_57_shipped_stylesheets_load_with_position_maps_and_go_through_rule_sheet():
+    assert len(SHIPPED) == 57
     rules = 0
     for path in SHIPPED:
         text = path.read_text(encoding="utf-8")
@@ -66,7 +67,7 @@ def text_at(lines, where, length):
         check_shape(got)
         rules += len(got["styles"])
         assert len(RuleSheet.of(got, path.name, text).rules) == len(got["styles"])
-    assert rules == 330  # every rule of every shipped sheet
+    assert rules == 345  # every rule of every shipped sheet
 
 
 def test_positions_of_the_tdl_mapping_land_on_the_key_and_the_head_of_each_block():

@@ -182,6 +182,26 @@
       "signature": "set(items)",
       "doc": "The distinct items, without an order."
     },
+    "skeleton_bars": {
+      "type": "function",
+      "signature": "skeleton_bars(lines)",
+      "doc": "The bars of a text skeleton, top down, as `{key, width}` (`width` a percentage of the skeleton's width): every bar 100 percent but the last, which is 60; with one line, 100."
+    },
+    "skeleton_columns": {
+      "type": "function",
+      "signature": "skeleton_columns(spec)",
+      "doc": "The columns of a table skeleton from `Columns` (dp numbers, comma separated or a list), as `{key, width, flex}`."
+    },
+    "skeleton_count": {
+      "type": "function",
+      "signature": "skeleton_count(count)",
+      "doc": "How many rows a `ROW` or `TABLE` skeleton has (and how many lines a `TEXT` one): `count` whole, at least 1."
+    },
+    "skeleton_diameter": {
+      "type": "function",
+      "signature": "skeleton_diameter(width, height, level)",
+      "doc": "The diameter of a `CIRCLE`: `height`, else `width`, else the avatar size of the density."
+    },
     "sorted": {
       "type": "function",
       "signature": "sorted(items)",
@@ -369,6 +389,7 @@
         "SideSheet",
         "SideSheetModal",
         "SideSheetPanel",
+        "Skeleton",
         "Slider",
         "Slot",
         "Snackbar",
@@ -21395,6 +21416,329 @@
             "default": 360
           },
           "top": {
+            "type": "boolean",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Skeleton"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TEXT",
+                  "BLOCK",
+                  "CIRCLE",
+                  "ROW",
+                  "TABLE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the skeleton stands for: TEXT (bars), BLOCK (a rectangle), CIRCLE (an avatar or an icon), ROW (two-line list rows) or TABLE (data table rows)."
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many bars a TEXT skeleton has (1 or more; less counts as 1). The last is 60 percent as wide as the others."
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many rows a ROW or TABLE skeleton has (1 or more; less counts as 1)."
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How wide the skeleton is: dp or a percentage of the region."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How tall a BLOCK is (the control height of the density when not given) and how wide a CIRCLE is (its avatar size when neither Height nor Width is given). dp or a percentage."
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The column widths of a TABLE in dp, comma separated, as the data table has them (0 or less takes an equal share of the rest). Three equal columns when not given."
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "extra_small",
+                  "small",
+                  "medium",
+                  "large",
+                  "extra_large",
+                  "full"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The shape token of a BLOCK: the corner radius of the content it stands for."
+          },
+          "loading": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the content is on its way: true shows the skeleton after 200 ms (for at least 400 ms) and hides the children; false shows the children."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "variant",
+            "lines",
+            "count",
+            "width",
+            "height",
+            "columns",
+            "corner_radius",
+            "loading"
+          ]
+        },
+        "x-names": {
+          "variant": {
+            "type": "string",
+            "doc": "What the skeleton stands for: TEXT (bars), BLOCK (a rectangle), CIRCLE (an avatar or an icon), ROW (two-line list rows) or TABLE (data table rows).",
+            "default": "TEXT"
+          },
+          "lines": {
+            "type": "number",
+            "doc": "How many bars a TEXT skeleton has (1 or more; less counts as 1). The last is 60 percent as wide as the others.",
+            "default": 3
+          },
+          "count": {
+            "type": "number",
+            "doc": "How many rows a ROW or TABLE skeleton has (1 or more; less counts as 1).",
+            "default": 3
+          },
+          "width": {
+            "type": "any",
+            "doc": "How wide the skeleton is: dp or a percentage of the region.",
+            "default": "100%"
+          },
+          "height": {
+            "type": "any",
+            "doc": "How tall a BLOCK is (the control height of the density when not given) and how wide a CIRCLE is (its avatar size when neither Height nor Width is given). dp or a percentage."
+          },
+          "columns": {
+            "type": "string",
+            "doc": "The column widths of a TABLE in dp, comma separated, as the data table has them (0 or less takes an equal share of the rest). Three equal columns when not given.",
+            "default": ""
+          },
+          "corner_radius": {
+            "type": "string",
+            "doc": "The shape token of a BLOCK: the corner radius of the content it stands for.",
+            "default": "small"
+          },
+          "loading": {
+            "type": "boolean",
+            "doc": "Whether the content is on its way: true shows the skeleton after 200 ms (for at least 400 ms) and hides the children; false shows the children.",
+            "default": true
+          },
+          "shown": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "hold": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "told": {
+            "type": "string",
+            "doc": ""
+          },
+          "hc": {
             "type": "boolean",
             "doc": ""
           }

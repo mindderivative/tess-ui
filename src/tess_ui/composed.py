@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, stepper, tokens, urls
+from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, skeleton, stepper, tokens, urls
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -422,6 +422,7 @@ class ComposedView(View):
             untrack(self._wire_menubars)
             untrack(self._wire_comboboxes)
             untrack(lambda: datatable.wire(self))
+            untrack(lambda: skeleton.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: self.root.get("visible") != visible and self.root.set(visible=visible))
         finally:

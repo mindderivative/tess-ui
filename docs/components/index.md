@@ -89,6 +89,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Breadcrumb](breadcrumb.md) | `Breadcrumb` |
 | [Stepper](stepper.md) | `Stepper`, `StepperStep` |
 | [Data table](data-table.md) | `DataTable` |
+| [Skeleton](skeleton.md) | `Skeleton` |
 | [Status bar](status-bar.md) | `StatusBar` |
 | [Node graph](node-graph.md) | `NodeGraph`, `GraphNode` |
 | [Splitter](splitter.md) | `Splitter` |

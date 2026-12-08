@@ -1,0 +1,201 @@
+---
+TDL: 0.2
+Name: Skeleton
+Tesserae: "0.6"
+---
+# A still placeholder in the bounds of content that is loading (not Material 3 itself, which has none): gray bars for text, a block, a circle, rows of a list or rows of a table, in `surface_container_highest`.
+# The skeleton is also the region that waits: `loading` (true while the content is on its way) makes the region `busy` at once, nothing is drawn for 200 ms, then the shapes appear (with one polite "Loading")
+# and stay at least 400 ms; when `loading` goes false the shapes are removed and the children, the content, take their bounds in the same frame. If the focus was in that content it moves to the region.
+# The shapes never move (no shimmer, no pulse, no fade), take no focus and no pointer, and are hidden from assistive technology. A skeleton is for a region of known shape and a wait of 200 ms to about 3 s.
+# `variant` TEXT: `lines` bars one line box high, every one the width of the skeleton but the last (60 percent), `block`: a rectangle `width` by `height` with the corner radius of the content,
+# CIRCLE: a disc of `height` (else `width`), ROW: `count` rows of a two-line list item (a circle and a bar at 60 percent and one at 40 percent), TABLE: `count` rows of a data table row, a bar of 70 percent
+# in each of `columns` (dp numbers, comma separated), with the divider; the header of the table is not part of it. In high contrast each shape has a 1 dp `outline` border.
+Container {
+  Params {
+    Variant { Type: enum, Choices: [TEXT, BLOCK, CIRCLE, ROW, TABLE], Default: TEXT, Doc: "What the skeleton stands for: TEXT (bars), BLOCK (a rectangle), CIRCLE (an avatar or an icon), ROW (two-line list rows) or TABLE (data table rows)." }
+    Lines { Type: int, Default: 3, Doc: "How many bars a TEXT skeleton has (1 or more; less counts as 1). The last is 60 percent as wide as the others." }
+    Count { Type: int, Default: 3, Doc: "How many rows a ROW or TABLE skeleton has (1 or more; less counts as 1)." }
+    Width { Type: length, Default: "100%", Doc: "How wide the skeleton is: dp or a percentage of the region." }
+    Height { Type: length, Default: null, Doc: "How tall a BLOCK is (the control height of the density when not given) and how wide a CIRCLE is (its avatar size when neither Height nor Width is given). dp or a percentage." }
+    Columns { Type: str, Default: "", Doc: "The column widths of a TABLE in dp, comma separated, as the data table has them (0 or less takes an equal share of the rest). Three equal columns when not given." }
+    Corner_Radius { Type: enum, Choices: [none, extra_small, small, medium, large, extra_large, full], Default: small, Doc: "The shape token of a BLOCK: the corner radius of the content it stands for." }
+    Loading { Type: bool, Default: true, Doc: "Whether the content is on its way: true shows the skeleton after 200 ms (for at least 400 ms) and hides the children; false shows the children." }
+  }
+  State { Shown: false, Hold: false, Told: "", Hc: false }
+  A11y { Role: group, Busy: <| loading or (shown and hold) |>, Focusable: true }
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+  Children {
+    If <| not loading and not (shown and hold) |> {
+      Container {
+        Name: content
+        Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+        Children {
+          Slot { }
+        }
+      }
+    }
+    If <| shown and (loading or hold) |> {
+      Container {
+        Name: shapes
+        A11y { Hidden: true }
+        Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+        Children {
+          If <| variant == 'TEXT' |> {
+            Container {
+              Name: text
+              A11y { Hidden: true }
+              Style { Flex_Direction: vertical, Align_Content: top_left, Width: <| width |>, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+              Children {
+                For bar In <| skeleton_bars(lines) |> Key <| bar['key'] |> {
+                  Container {
+                    Name: line
+                    A11y { Hidden: true }
+                    Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                    Children {
+                      Container {
+                        Name: bar
+                        A11y { Hidden: true }
+                        Style { Width: <| bar['width'] |>, Border_Width: <| 1 if hc else 0 |>, Pointer_Events: none }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          If <| variant == 'BLOCK' |> {
+            Container {
+              Name: block
+              A11y { Hidden: true }
+              Style {
+                Width: <| width |>
+                Height: <| density_token(density or 'default', 'control_height') if height == None else height |>
+                Min_Height: 8
+                Corner_Radius: <| corner_radius |>
+                Border_Width: <| 1 if hc else 0 |>
+                Pointer_Events: none
+              }
+            }
+          }
+          If <| variant == 'CIRCLE' |> {
+            Container {
+              Name: disc
+              A11y { Hidden: true }
+              Style {
+                Width: <| skeleton_diameter(width if width != '100%' else None, height, density or 'default') |>
+                Height: <| skeleton_diameter(width if width != '100%' else None, height, density or 'default') |>
+                Border_Width: <| 1 if hc else 0 |>
+                Pointer_Events: none
+              }
+            }
+          }
+          If <| variant == 'ROW' |> {
+            Container {
+              Name: rows
+              A11y { Hidden: true }
+              Style { Flex_Direction: vertical, Align_Content: top_left, Width: <| width |>, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+              Children {
+                For n In <| range(1, skeleton_count(count) + 1) |> Key <| n |> {
+                  Container {
+                    Name: row
+                    A11y { Hidden: true }
+                    Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                    Children {
+                      Container {
+                        Name: avatar
+                        A11y { Hidden: true }
+                        Style { Flex: none, Border_Width: <| 1 if hc else 0 |>, Pointer_Events: none }
+                      }
+                      Container {
+                        Name: texts
+                        A11y { Hidden: true }
+                        Style { Flex_Direction: vertical, Align_Content: left, Flex: expand_horizontal, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                        Children {
+                          Container {
+                            Name: headline_box
+                            A11y { Hidden: true }
+                            Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                            Children {
+                              Container {
+                                Name: headline
+                                A11y { Hidden: true }
+                                Style { Width: 60%, Border_Width: <| 1 if hc else 0 |>, Pointer_Events: none }
+                              }
+                            }
+                          }
+                          Container {
+                            Name: supporting_box
+                            A11y { Hidden: true }
+                            Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                            Children {
+                              Container {
+                                Name: supporting
+                                A11y { Hidden: true }
+                                Style { Width: 40%, Border_Width: <| 1 if hc else 0 |>, Pointer_Events: none }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          If <| variant == 'TABLE' |> {
+            Container {
+              Name: table
+              A11y { Hidden: true }
+              Style { Flex_Direction: vertical, Align_Content: top_left, Width: <| width |>, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+              Children {
+                For n In <| range(1, skeleton_count(count) + 1) |> Key <| n |> {
+                  Container {
+                    Name: trow
+                    A11y { Hidden: true }
+                    Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                    Children {
+                      For col In <| skeleton_columns(columns) |> Key <| col['key'] |> {
+                        Container {
+                          Name: tcell
+                          A11y { Hidden: true }
+                          Style { Flex_Direction: horizontal, Align_Content: left, Width: <| col['width'] |>, Flex: <| 'expand_horizontal' if col['flex'] else 'none' |>, Min_Width: 0, Clip_Children: true, Pointer_Events: none }
+                          Children {
+                            Container {
+                              Name: tbar
+                              A11y { Hidden: true }
+                              Style { Width: 70%, Border_Width: <| 1 if hc else 0 |>, Pointer_Events: none }
+                            }
+                          }
+                        }
+                      }
+                      Container {
+                        Name: divider
+                        A11y { Hidden: true }
+                        Style { Position: absolute, X: 0, Bottom: 0, Width: 100%, Height: 1, Pointer_Events: none }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    Container {
+      Name: announce
+      A11y { Role: none }
+      Style { Position: absolute, X: 0, Y: 0, Width: 1, Height: 1, Pointer_Events: none }
+      Children {
+        Text {
+          Name: said
+          Text: <| told |>
+          Typography_Role: body_small
+          A11y { Live: polite }
+          Style { Foreground: on_surface, Opacity: 0 }
+        }
+      }
+    }
+  }
+}

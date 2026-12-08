@@ -94,6 +94,13 @@ DENSITY: dict[str, tuple[float, float, float]] = {
     "table_sort_icon": (18.0, 16.0, 16.0),
     "table_cell_icon": (24.0, 20.0, 20.0),
     "table_select_bar": (3.0, 3.0, 2.0),
+    "skeleton_line": (20.0, 20.0, 18.0),
+    "skeleton_bar": (12.0, 12.0, 10.0),
+    "skeleton_circle": (40.0, 32.0, 24.0),
+    "skeleton_row": (60.0, 48.0, 40.0),
+    "skeleton_row_headline_box": (24.0, 20.0, 20.0),
+    "skeleton_row_supporting_box": (20.0, 16.0, 16.0),
+    "skeleton_row_pad_y": (8.0, 6.0, 2.0),
 }
 
 

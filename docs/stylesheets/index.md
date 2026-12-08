@@ -94,4 +94,5 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Breadcrumb**: [`Breadcrumb`](breadcrumb/breadcrumb.md)
 - **Stepper**: [`Stepper`](stepper/stepper.md), [`StepperStep`](stepper/stepper-step.md)
 - **Data table**: [`DataTable`](data-table/data-table.md)
+- **Skeleton**: [`Skeleton`](skeleton/skeleton.md)
 - **Status bar**: [`StatusBar`](status-bar/status-bar.md)
