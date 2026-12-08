@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import breadcrumb, datatable, skeleton, stepper, tokens
+from tess_ui import breadcrumb, datatable, skeleton, stepper, tabs, tokens
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -299,6 +299,7 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "stepper_info": stepper.info,
     "breadcrumb_rows": breadcrumb.rows,
     "breadcrumb_hidden": breadcrumb.hidden_items,
+    "tabs_layout": tabs.layout,
     "tree_rows": _tree_rows,
     "tree_row": _tree_row,
     "press_twice": _press_twice,

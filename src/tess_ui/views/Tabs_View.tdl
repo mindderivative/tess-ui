@@ -5,7 +5,9 @@ Tesserae: "0.6"
 ---
 # The Material 3 tab bar: a row of tabs over a divider, an indicator under the selected one that slides to the next. `tabs` is a list of
 # {value, label, icon, badge}; `selected` is the chosen value and a press writes it back. `variant: primary` (48 tall, 64 with icons, a 3 dp indicator as
-# wide as the label's share of the tab) or `secondary` (48 tall, a 2 dp indicator across the whole tab). The tabs are `tab_width` wide each: a fixed bar.
+# wide as the label's share of the tab) or `secondary` (48 tall, a 2 dp indicator across the whole tab). The tabs are `tab_width` wide each, or the bar's width over the tab count when that is less, but
+# never under 72 dp: a fixed bar. When count times 72 dp is more than the bar is wide it scrolls instead: each tab takes the width of its content (72 to 264 dp), the divider and indicator move with the
+# scroll, a scrollbar thumb shows under the divider, and the chosen tab and the tab with the focus are scrolled fully into view (also when the bar is resized). The widths are in `tess_ui/tabs.py`.
 # Arrow keys move the focus along the bar and choose the tab (one Tab stop); the panel each tab shows is yours to switch on `selected`.
 Container {
   Params {
@@ -17,29 +19,35 @@ Container {
       Default: primary
       Doc: "primary has a short rounded indicator; secondary one across the tab."
     }
-    Tab_Width { Type: float, Default: 120, Doc: "How wide each tab is." }
+    Tab_Width { Type: float, Default: 120, Doc: "How wide each tab is, or less when the tabs do not fit (never under 72); with more tabs than fit at 72 the bar scrolls and each tab is as wide as its content (72 to 264)." }
   }
-  Style { Flex_Direction: vertical }
+  State { Avail: 0 }
+  Measured_Width: <| avail |>
+  Style { Flex_Direction: vertical, Flex: expand_horizontal, Min_Width: 0 }
   Children {
-    Container {
+    ScrollView {
       Name: bar
+      Orientation: horizontal
       Focus_Group: horizontal
-      A11y { Role: tablist }
+      A11y { Role: tablist, Focusable: false }
       Style {
-        Flex_Direction: horizontal
-        Height: <| 64 if (variant == 'primary' and density in ('', 'default') and any([t.get('icon', '') != '' for t in tabs])) else (48 if density in ('', 'default') else density_token(density, 'control_height')) |>
+        Width: 100%
+        Min_Width: 0
+        Height: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['viewport'] |>
       }
       Children {
-        For t In <| tabs |> Key <| t['value'] |> {
+        For t In <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['rows'] |> Key <| t['value'] |> {
           Container {
             Name: tab
             Interaction: true
             Style {
-              Width: <| tab_width |>
+              Width: <| t['width'] |>
+              Height: <| t['height'] |>
               Flex_Direction: <| 'vertical' if density in ('', 'default') else 'horizontal' |>
               Align_Content: center
               Gap: <| 2 if density in ('', 'default') else (8 if density == 'compact' else 4) |>
             }
+            Tooltip: <| t['tooltip'] |>
             Handlers {
               On_Click { Set { Target: selected, Value: <| t['value'] |> } }
               On_Focus_Enter { Set { Target: selected, Value: <| t['value'] |> } }
@@ -76,7 +84,9 @@ Container {
                 Text: <| t['label'] |>
                 Typography_Role: title_small
                 Font_Size: <| dense_text_size(density) |>
-                Style { Foreground: <| 'primary' if t['value'] == selected else 'on_surface_variant' |> }
+                Max_Lines: 1
+                Overflow: ellipsis
+                Style { Max_Width: <| t['label_max'] |>, Foreground: <| 'primary' if t['value'] == selected else 'on_surface_variant' |> }
               }
             }
           }
@@ -85,19 +95,27 @@ Container {
           Name: indicator
           Style {
             Position: absolute
-            X: <| (([t['value'] for t in tabs].index(selected) if selected in [t['value'] for t in tabs] else 0) * tab_width) + (0 if variant == 'secondary' else 12) |>
+            X: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['current']['x'] + (0 if variant == 'secondary' else 12) |>
             Y: <| (62 if any([t.get('icon', '') != '' for t in tabs]) else 46) if variant == 'primary' else 46 |>
-            Width: <| tab_width if variant == 'secondary' else tab_width - 24 |>
+            Width: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['current']['width'] if variant == 'secondary' else tabs_layout(tabs, selected, avail, tab_width, variant, density)['current']['width'] - 24 |>
             Height: <| 3 if variant == 'primary' else 2 |>
             Background: primary
             Corner_Radius: <| {'top_left': 3, 'top_right': 3} if variant == 'primary' else 0 |>
             Transition { X: 250, Width: 250 }
           }
         }
+        If <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['scrollable'] |> {
+          Divider {
+            Name: bar_divider
+            Style { Position: absolute, X: 0, Y: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['height'] |>, Width: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['total'] |>, Height: 1 }
+          }
+        }
       }
     }
-    Divider {
-      Name: divider
+    If <| not tabs_layout(tabs, selected, avail, tab_width, variant, density)['scrollable'] |> {
+      Divider {
+        Name: divider
+      }
     }
   }
 }

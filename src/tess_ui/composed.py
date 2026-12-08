@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, skeleton, stepper, tokens, urls
+from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, skeleton, stepper, tabs, tokens, urls
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -262,6 +262,7 @@ class ComposedView(View):
         self._effect: Optional[Effect] = None
         self._timers: Optional[Timers] = None
         self._scrolled: dict[str, dict[str, str]] = {}
+        self._tabs_seen: dict[str, tuple] = {}  # for each Tabs bar that scrolls: what its chosen tab was scrolled into view for (`tabs.wire`)
         self._firing: list[Instance] = []
         self._split_dragging: set[str] = set()
         self._tips: dict[str, tuple[Any, Callable[[], None]]] = {}  # tooltips showing: the node id -> its layer and the Escape listener's undo
@@ -422,6 +423,7 @@ class ComposedView(View):
             untrack(self._wire_menubars)
             untrack(self._wire_comboboxes)
             untrack(lambda: datatable.wire(self))
+            untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: self.root.get("visible") != visible and self.root.set(visible=visible))

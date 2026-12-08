@@ -1053,11 +1053,16 @@ components:
 
       The `Tabs` are `{Value, Label}` and optionally `{Icon, Badge}`; an expression follows its Signals. `Selected` is the value of the chosen tab, and a press or an arrow key writes it
       back. With `Variant: primary` (the default) the indicator is 3 pixels tall, rounded on top, and 12 pixels in from each side of the tab; with `secondary` it is 2 pixels tall across
-      the whole tab. Every tab is `Tab_Width` wide (120 by default).
+      the whole tab. Every tab is `Tab_Width` wide (120 by default), or the width of the bar over the number of tabs when that is less, but never under 72.
 
       The bar is 48 pixels tall, or 64 when a primary bar has an icon. The chosen tab's label and icon are `primary`, the others `on_surface_variant`. The bar
       is a `tablist` with one Tab stop; the arrow keys, Home and End move the focus and choose the tab. The panel each tab shows is yours: put an
-      `If: "selected == 'trips'"` on it. Not built: a bar that scrolls when the tabs do not fit.
+      `If: "selected == 'trips'"` on it.
+
+      When the tabs do not fit (the number of tabs times 72 is more than the bar is wide) the bar scrolls instead: each tab takes the width of its content, from 72 to 264 pixels, a label that is
+      still too wide ends with an ellipsis and the tab has a tooltip with the whole label, and a scrollbar thumb shows under the divider. The wheel, a drag of the thumb and the keys scroll it;
+      the chosen tab and the tab with the focus are scrolled fully into view, also when the bar is resized (over 250 ms, at once when the app reduces motion); the indicator and the divider scroll
+      with the tabs. The widths are worked out in `tess_ui/tabs.py`. Not built: the manual activation mode, the `tabpanel` role and `controls`, and the disabled tab.
     usage_view: |
       Container {
         Name: trips

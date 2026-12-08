@@ -76,7 +76,7 @@ def test_a_bar_of_equal_tabs_over_a_divider(tmp_path):
     assert xs == [xs[0], xs[0] + 120, xs[0] + 240] and tab(view, "a").get("layout_width") == 120.0
     assert view.node("root.t.bar").get("layout_height") == 48.0
     assert view.node("root.t.divider").get("layout_y") == view.node("root.t.bar").get("layout_y") + 48.0
-    assert view.node("root.t.bar").get("role") == "tablist"
+    assert view._built.outer["root.t.bar"].get("role") == "tablist"  # the bar is a scroll view: its role is on the scroll view, `node` is the box the tabs are in
 
 
 def test_icons_make_the_bar_sixty_four_tall(tmp_path):
