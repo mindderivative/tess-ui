@@ -68,6 +68,35 @@ jobs:
           uv pip install --python .venv/bin/python -e ".[dev]"
       - name: Run the tests
         run: .venv/bin/pytest tests/ -n 4 -q -p no:cacheprovider
+  atspi:
+    name: AT-SPI conformance of the Tree and the selectable lists (private sway and accessibility bus)
+    runs-on: ubuntu-latest
+    container:
+      image: localhost/tess-ci:24.04
+      options: --memory=4g
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: The engine's font file (tess-re v0.6.17, public GitHub repo)
+        run: |
+          git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
+          git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
+          git -C /home/ubuntu/tess-re checkout -q v0.6.17
+      - name: Install tesserae (editable, dev extras) and dbus-fast, which the stand-in accessibility bus uses
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]" dbus-fast
+      - name: Read the Tree and the lists over a private AT-SPI bus
+        run: |
+          set -o pipefail  # the job is red when pytest is: without it the pipe to tee hid the exit code
+          .venv/bin/pytest tests/test_atspi_tree_list.py -rfEs -p no:cacheprovider | tee run.log
+          # a skip here means the image lacks sway, wtype or the bus tools: the conformance was not checked, so the job is red
+          ! grep -E "^SKIPPED" run.log
   shell-config:
     name: Shell-config application tests
     runs-on: ubuntu-latest
