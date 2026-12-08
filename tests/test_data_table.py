@@ -477,7 +477,7 @@ def test_chosen_rows_say_selected_and_each_checkbox_is_named_for_its_row_AC_TBL_
     assert [node(view, f"hscroll.sheet.body_box.body.row[r{i}].cell[0].check").get("role") for i in range(2)] == ["checkbox", "checkbox"]
     assert [node(view, f"hscroll.sheet.body_box.body.row[r{i}].cell[0].check").get("checked") for i in range(4)] == [False, True, False, True]
     assert node(view, "hscroll.sheet.header.hcell[0].check_all").get("label") == "Select all rows"
-    assert node(view, "hscroll.sheet.header.hcell[0].check_all").get("checked") is None  # some, not all: mixed
+    assert node(view, "hscroll.sheet.header.hcell[0].check_all").get("checked") == "mixed"  # some, not all: mixed
 
 
 def test_the_cell_with_the_focus_is_the_grids_active_descendant_AC_TBL_6(tmp_path):
@@ -774,7 +774,7 @@ def test_the_header_checkbox_chooses_all_is_mixed_while_some_and_clears_from_all
     assert check.get("checked") is False
     click(view, row_node(view, "r1"))
     settle(view)
-    assert check.get("checked") is None
+    assert check.get("checked") == "mixed"
     click(view, header_cell(view, 0))
     assert vm.picked.get() == keys_of(5) and check.get("checked") is True
     click(view, header_cell(view, 0))

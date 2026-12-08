@@ -79,7 +79,7 @@ def test_empty_is_in_between_a_dash_in_a_filled_box_and_a_click_turns_it_on(tmp_
     view, vm = opened(tmp_path, "    Checkbox { Name: c, Checked: <| some |> }\n")
     settle(view)
     c = control(view)
-    assert c.checked.get() is None and view.node("root.c").get("checked") is None
+    assert c.checked.get() is None and view.node("root.c").get("checked") == "mixed"
     assert c.box.get("fill") == role(view, "primary") and c.mark.get("data") == c.DASH and c.mark.get("trim_end") == 1.0
     click(view, view.node("root.c"))
     assert vm.some.get() is True and c.mark.get("data") == c.CHECK
@@ -145,3 +145,26 @@ def test_pressing_the_label_of_a_disabled_one_does_nothing(tmp_path):
 def test_an_unlabelled_one_has_no_row_around_it(tmp_path):
     view, _ = opened(tmp_path, "    Checkbox { Name: c }\n")
     assert "root.c.field" not in view._built.specs
+
+
+def test_the_in_between_box_tells_assistive_technology_mixed_and_leaves_it_on_a_press(tmp_path):
+    view, vm = opened(tmp_path, "    Checkbox { Name: c, Checked: <| some |> }\n")
+    settle(view)
+    n = view.node("root.c")
+    assert n.get("role") == "checkbox" and n.get("checked") == "mixed"
+    click(view, n)
+    assert n.get("checked") is True and vm.some.get() is True
+    vm.some.set(None)
+    settle(view)
+    assert n.get("checked") == "mixed"
+    vm.some.set(False)
+    settle(view)
+    assert n.get("checked") is False
+
+
+def test_the_mixed_box_at_each_density_is_the_size_of_its_level(tmp_path):
+    from tess_ui.controls import Checkbox
+    for level, box in (("default", 18.0), ("compact", 16.0), ("dense", 14.0)):
+        view, _ = opened(tmp_path, "    Checkbox { Name: c, Checked: null, Density: " + level + " }\n")
+        c = control(view)
+        assert c.box.get("layout_width") == Checkbox.SIZES[level] == box and c.mark.get("data") == c.DASH

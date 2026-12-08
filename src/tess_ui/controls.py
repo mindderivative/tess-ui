@@ -228,7 +228,7 @@ class Checkbox(Control):
         checked, disabled, error = self.checked.get(), self.disabled.get(), self.error.get()
         mixed = checked is None
         on = checked is not False
-        self.node.set(checked=checked)
+        self.node.set(checked="mixed" if mixed else checked)  # the engine exposes the in-between state as `mixed`
         off = with_alpha(self.color("on_surface"), DISABLED_CONTENT)
         if on:
             fill = off if disabled else self._selected()
