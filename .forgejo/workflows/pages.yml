@@ -1,0 +1,90 @@
+name: Pages
+# Publishes this repository's mkdocs site on the LAN's git-pages server: the main branch at http://phil.pages.home.arpa/<repo>/ and a preview of every pull request at
+# http://phil.preview.pages.home.arpa/<repo>@<number>/ (it expires after 7 days). A separate file on purpose: a broken ci.yml must not stop it. No secret: the
+# workflow's own token is the credential. The GitHub Pages deploy of the same docs is not touched.
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: pages-${{ forgejo.event_name }}-${{ forgejo.event.number || forgejo.ref }}
+  cancel-in-progress: ${{ forgejo.event_name == 'pull_request' }}
+env:
+  HOME: /home/ubuntu
+  GIT_PAGES_CLI_URL: https://codeberg.org/git-pages/git-pages-cli/releases/download/v1.13.2/git-pages-cli.linux-amd64
+  GIT_PAGES_CLI_SHA256: 549b131635da3eb10c1779ffbfb2a6c473d7b4c0309a424a696bc3136fb220f3
+defaults:
+  run:
+    shell: runuser -u ubuntu -- env HOME=/home/ubuntu bash -eo pipefail {0}
+jobs:
+  publish:
+    name: "Build the docs and publish them"
+    runs-on: ubuntu-latest
+    container:
+      image: localhost/tess-ci:24.04
+      options: --memory=4g
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: The engine's font file (the docs build draws pictures with it)
+        run: |
+          git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
+          git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
+          git -C /home/ubuntu/tess-re checkout -q v0.6.17
+      - name: Install tesserae and the docs build
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]" mkdocs mkdocs-material
+      - name: "Build the site for the address it is published at (site_url, so links, search and assets work under /<repo>/ and /<repo>@<number>/)"
+        env:
+          REPO: ${{ forgejo.event.repository.name }}
+          EVENT: ${{ forgejo.event_name }}
+          NUMBER: ${{ forgejo.event.number }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            SITE_URL="http://phil.preview.pages.home.arpa/${REPO}@${NUMBER}/"
+          else
+            SITE_URL="http://phil.pages.home.arpa/${REPO}/"
+          fi
+          # theme.font: false only here: Material would load Google Fonts from the internet for a copy that is read on the LAN (the GitHub Pages build keeps its fonts)
+          printf 'INHERIT: mkdocs.yml\nsite_url: %s\ntheme:\n  font: false\n' "$SITE_URL" > mkdocs-pages.yml
+          .venv/bin/mkdocs build --strict -f mkdocs-pages.yml -d _site
+          echo "built for $SITE_URL"
+          if grep -rlE "fonts\.googleapis\.com|fonts\.gstatic\.com" _site --include=*.html | head -3 | grep -q .; then
+            echo "the built pages still load fonts from the internet" >&2
+            grep -rlE "fonts\.googleapis\.com|fonts\.gstatic\.com" _site --include=*.html | head -5 >&2
+            exit 1
+          fi
+          if grep -rl "mindderivative.github.io/tess-ui" _site --include=*.html --exclude-dir=changelog | head -3 | grep -q .; then
+            echo "the built pages still name this site's GitHub Pages address (the changelog, which tells history, is left out of this check): see above" >&2
+            grep -rl "mindderivative.github.io/tess-ui" _site --include=*.html --exclude-dir=changelog | head -10 >&2
+            exit 1
+          fi
+      - name: Get git-pages-cli (pinned release, checked)
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL -o "$HOME/bin/git-pages-cli" "$GIT_PAGES_CLI_URL"
+          echo "$GIT_PAGES_CLI_SHA256  $HOME/bin/git-pages-cli" | sha256sum -c -
+          chmod +x "$HOME/bin/git-pages-cli"
+      - name: Publish the main branch
+        if: ${{ forgejo.event_name == 'push' }}
+        env:
+          GIT_PAGES_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.event.repository.name }}
+        run: |
+          "$HOME/bin/git-pages-cli" "http://phil.pages.home.arpa/${REPO}/" --upload-dir _site --strict --comment "${{ forgejo.sha }}"
+          echo "published http://phil.pages.home.arpa/${REPO}/"
+      - name: Publish a pull request preview (expires in 7 days)
+        if: ${{ forgejo.event_name == 'pull_request' }}
+        env:
+          GIT_PAGES_TOKEN: ${{ forgejo.token }}
+          REPO: ${{ forgejo.event.repository.name }}
+          NUMBER: ${{ forgejo.event.number }}
+        run: |
+          "$HOME/bin/git-pages-cli" "http://phil.preview.pages.home.arpa/${REPO}@${NUMBER}/" --upload-dir _site --strict --expires 7 --comment "${{ forgejo.sha }}"
+          echo "preview http://phil.preview.pages.home.arpa/${REPO}@${NUMBER}/"
