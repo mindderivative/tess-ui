@@ -3,7 +3,7 @@
 import pytest
 
 from tess_ui import App, Signal, ViewModel, tokens
-from tess_ui.controls import RangeSlider
+from tess_ui.controls import RangeSlider, with_alpha
 from tess_ui.spec.nodes import LoadError
 
 
@@ -166,13 +166,13 @@ def test_a_view_model_that_gives_a_low_above_the_high_is_read_in_order(tmp_path)
     assert c._pair() == (95.0, 95.0) and c.thumbs[1].node.get("value") == 95.0
 
 
-def test_ticks_between_the_handles_are_the_on_colour(tmp_path):
+def test_ticks_between_the_handles_are_the_on_color(tmp_path):
     view, _ = opened(tmp_path, ", Step: 25, Ticks: true")
     c = control(view)
     assert len(c.tick_marks) == 5
-    colours = [m.get("fill") == role(view, "on_primary") for m in c.tick_marks]
+    colors = [m.get("fill") == with_alpha(role(view, "on_primary"), 0.38) for m in c.tick_marks]
     assert c._pair() == (25.0, 75.0)  # 20 and 70 snap to the step
-    assert colours == [False, True, True, True, False]  # the marks at 25, 50 and 75 are between the handles
+    assert colors == [False, True, True, True, False]  # the marks at 25, 50 and 75 are between the handles
 
 
 def test_the_value_bubble_of_a_handle_shows_while_it_is_dragged_or_has_the_keyboard(tmp_path):
@@ -212,7 +212,7 @@ def test_an_expressive_range_slider_is_three_pieces_with_a_gap_at_each_handle(tm
     assert c.active.get("layout_x") + c.active.get("layout_width") == pytest.approx(centres[1] - 2.0 - c.GAP, abs=0.5)
     assert c.inactive_high.get("layout_x") == pytest.approx(centres[1] + 2.0 + c.GAP, abs=0.5)
     assert c.inactive_high.get("layout_x") + c.inactive_high.get("layout_width") == pytest.approx(220.0, abs=0.5)
-    assert (c.thumbs[0].handle.get("layout_width"), c.thumbs[0].handle.get("layout_height")) == (4.0, 52.0)
+    assert (c.thumbs[0].handle.get("layout_width"), c.thumbs[0].handle.get("layout_height")) == (4.0, 44.0)
 
 
 def test_a_vertical_range_slider_has_the_low_handle_below(tmp_path):

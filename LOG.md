@@ -4341,3 +4341,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-08 Checkbox in between exposes `mixed`
 
 - A Checkbox with `Checked` null sets the node's `checked` to `mixed` (engine 0.6.17 takes it); tests in test_checkbox.py, assertions in test_data_table.py moved to `mixed`. Not built: parent-and-children wiring (documented as a pattern, the app derives the parent), the pressed layer color change of the spec's AC-CHK-7, one change event carrying old and new state.
+
+## 2026-12-08 Slider: density, value label as the handle's tooltip, stop indicator
+
+- `Slider` and `RangeSlider` (`controls.py`) set `DENSITY_AWARE`: at a level the hit band and the state layer are the control height (40, 32, 28), the handle 20, 20, 16, the value label 28, 28, 24 high, the default length 200, 200, 160; no density keeps the 48 px target (as the checkbox). `lower.py` passes the resolved density, `build.py` hands it to both. Expressive sizes only at default density (compact and dense draw the standard form). Minimum length 96 (`min_width` or `min_height`).
+- The label (`Value_Indicator`) is `primary` with `on_primary`, as wide as its number (engine `measure_text`) plus 8 px either side, 8 px above the handle's edge, below it (or, stood up, right of it) within 4 px of the window's edge. It shows on press, keyboard focus and after 500 ms of pointer rest on the handle (150 ms grace on leaving), hides on release, blur and Escape (focus stays; a changing key shows it again). A range slider has one per handle. Not built: the 100 ms fade (the label's visibility is set at once; the existing tests read it at once), right-to-left reversal, the mouse-wheel check (no wheel handler exists).
+- Stop indicator (4 px, `on_surface_variant`, 38 percent `on_surface` disabled), tick marks 2 px at 38 percent, Ctrl/Alt/Meta keys ignored, Escape. Expressive `m` handle 44 (was 52), size `s` has no inset icon (the spec gives none below `m`).
+- Tests: `tests/test_slider_label.py` (new); `test_slider.py` and `test_range_slider.py` updated for the 38 percent ticks and the 44 px handle.

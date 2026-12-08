@@ -1316,7 +1316,7 @@ def _control(ctx: _Context, node: dict[str, Any], style: dict[str, Any], built: 
             control = controls.LoadingIndicator(ctx.window, size=size.get("width", 48.0), contained=bool(node.get("contained")), **common)
     else:
         common["listen"] = ctx.listen
-        sized: dict[str, Any] = {**size, "density": str(node.get("density") or "")}  # a checkbox and a radio button also take the density
+        sized: dict[str, Any] = {**size, "density": str(node.get("density") or "")}  # the checkbox, the radio button, the switch and the sliders also take the density
         if kind == "Checkbox":
             control = controls.Checkbox(ctx.window, checked=_checked(node), error=bool(node.get("error")), **sized, **common)
         elif kind == "RadioButton":
@@ -1331,13 +1331,13 @@ def _control(ctx: _Context, node: dict[str, Any], style: dict[str, Any], built: 
             control = controls.Slider(ctx.window, value=float(node.get("value") or 0.0), min=float(node.get("min") or 0.0),
                                       max=1.0 if node.get("max") is None else float(node["max"]), step=node.get("step"),
                                       ticks=bool(node.get("ticks")), value_indicator=bool(node.get("value_indicator")),
-                                      vertical=bool(node.get("vertical")), size=node.get("size"), icon=node.get("icon"), **size, **common)
+                                      vertical=bool(node.get("vertical")), size=node.get("size"), icon=node.get("icon"), **sized, **common)
         elif kind == "RangeSlider":
             control = controls.RangeSlider(ctx.window, low=float(node.get("low") or 0.0), high=1.0 if node.get("high") is None else float(node["high"]),
                                            min=float(node.get("min") or 0.0), max=1.0 if node.get("max") is None else float(node["max"]),
                                            step=node.get("step"), ticks=bool(node.get("ticks")), value_indicator=bool(node.get("value_indicator")),
                                            vertical=bool(node.get("vertical")), size=node.get("size"), icon=node.get("icon"),
-                                           label=(node.get("a11y") or {}).get("label"), **size, **common)  # its handles are named from it
+                                           label=(node.get("a11y") or {}).get("label"), **sized, **common)  # its handles are named from it
         elif kind == "SpinBox":  # M58: two buttons and a field, sized by MD3, not `width`/`height`
             common.pop("color")
             control = controls.SpinBox(ctx.window, value=_spin_number(node.get("value") or 0, node.get("step") or 1),

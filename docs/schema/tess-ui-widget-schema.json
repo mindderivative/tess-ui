@@ -19241,7 +19241,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A bubble with the value over a handle while it is dragged or has the keyboard."
+            "description": "A label with the value over a handle while it is pressed or has the keyboard, and after the pointer has rested on it."
           },
           "vertical": {
             "anyOf": [
@@ -19283,7 +19283,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "An icon inset at the start of the track (needs a `size` of `s` or larger)."
+            "description": "An icon inset at the start of the track (needs a `size` of `m` or larger)."
           },
           "label": {
             "anyOf": [
@@ -21923,7 +21923,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "A bubble with the value over the handle while it is dragged or has the keyboard."
+            "description": "A label with the value over the handle while it is pressed or has the keyboard, and after the pointer has rested on the handle."
           },
           "vertical": {
             "anyOf": [
@@ -21965,7 +21965,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "An icon inset at the start of the track (needs a `size` of `s` or larger)."
+            "description": "An icon inset at the start of the track (needs a `size` of `m` or larger)."
           },
           "label": {
             "anyOf": [

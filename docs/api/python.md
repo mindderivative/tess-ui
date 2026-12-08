@@ -1776,6 +1776,7 @@ MD3's slider: a 4 px track, `primary` up to the value and `surface_container_hig
 
 Also has everything `Control` has.
 
+- `dispose() -> None`: Stops the control (its repainting and listeners) but leaves its node, for a caller about to free the tree it sits in.
 - `on_input(fn: Callable[[float], None]) -> Callable[[], None]`: Calls `fn(value)` on every change the user makes, while a drag is still going (`on_change` hears the end of one).
 - `width` *(property)*: The node's width: its length, or (stood up) the touch target's.
 

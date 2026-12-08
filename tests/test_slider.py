@@ -3,6 +3,7 @@
 import pytest
 
 from tess_ui import App, Signal, ViewModel, tokens
+from tess_ui.controls import with_alpha
 from tess_ui.spec.nodes import LoadError
 
 
@@ -133,7 +134,8 @@ def test_ticks_mark_each_step_and_colour_the_ones_reached(tmp_path):
     c = control(view)
     assert len(c.tick_marks) == 5
     reached = [m.get("fill") for m in c.tick_marks]
-    assert reached[0] == role(view, "on_primary") and reached[1] == role(view, "on_primary") and reached[4] == role(view, "on_surface_variant")
+    on, off = with_alpha(role(view, "on_primary"), 0.38), with_alpha(role(view, "on_surface_variant"), 0.38)  # a tick is the on-color or the variant at 38 percent
+    assert reached[0] == on and reached[1] == on and reached[4] == off
     assert [round(m.get("layout_x") - c.tick_marks[0].get("layout_x")) for m in c.tick_marks] == [round(i * c._span / 4) for i in range(5)]
 
 
@@ -263,7 +265,7 @@ def sized(tmp_path, extra, style="Width: 220"):
     return opened(tmp_path, "Slider { Name: s, Min: 0, Max: 100, Value: <| volume |>, %s, Style { %s } }" % (extra, style))
 
 
-@pytest.mark.parametrize("size,track,handle", [("xs", 16, 44), ("s", 24, 44), ("m", 40, 52), ("l", 56, 68), ("xl", 96, 108)])
+@pytest.mark.parametrize("size,track,handle", [("xs", 16, 44), ("s", 24, 44), ("m", 40, 44), ("l", 56, 68), ("xl", 96, 108)])
 def test_an_expressive_size_has_a_thick_track_and_a_thin_handle(tmp_path, size, track, handle):
     view, _ = sized(tmp_path, f"Size: {size}")
     c = control(view)

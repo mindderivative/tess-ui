@@ -347,11 +347,11 @@ class RadioButton(Control):
         self.ring.add_child(self.dot)
         self.node.add_child(self.ring)
 
-    def _on_colour(self) -> RGBA:
+    def _on_color(self) -> RGBA:
         return self.color("error") if self.error.get() else (self._color or self.color("primary"))
 
     def _tint(self) -> RGBA:
-        return self._on_colour() if self.selected.get() else self.color("on_surface")
+        return self._on_color() if self.selected.get() else self.color("on_surface")
 
     def _focusable(self) -> bool:
         if self.disabled.get():
@@ -364,10 +364,10 @@ class RadioButton(Control):
         selected, disabled = self.selected.get(), self.disabled.get()
         self.node.set(checked=selected)
         off = with_alpha(self.color("on_surface"), DISABLED_CONTENT)
-        colour = off if disabled else (self._on_colour() if selected else self.color("error" if self.error.get() else "on_surface_variant"))
+        color = off if disabled else (self._on_color() if selected else self.color("error" if self.error.get() else "on_surface_variant"))
         ms = self._ms(animate, "short3")
-        self._to(self.ring, "stroke_color", colour, ms)
-        self._to(self.dot, "fill", off if disabled else self._on_colour(), ms)
+        self._to(self.ring, "stroke_color", color, ms)
+        self._to(self.dot, "fill", off if disabled else self._on_color(), ms)
         if selected:
             self._to(self.dot, "scale", 1.0, self._ms(animate, "medium1"), Theme.easing("emphasized_decelerate"))
         else:
@@ -447,11 +447,11 @@ class Switch(Control):
     def _ring_around(self) -> Any:
         return self.track
 
-    def _on_colour(self) -> RGBA:
+    def _on_color(self) -> RGBA:
         return self._color or self.color("primary")
 
     def _tint(self) -> RGBA:
-        return self._on_colour() if self.selected.get() else self.color("on_surface")
+        return self._on_color() if self.selected.get() else self.color("on_surface")
 
     def _handle_size(self) -> float:
         if self._pressed and not self.disabled.get():
@@ -467,7 +467,7 @@ class Switch(Control):
                           fill=with_alpha(on_surface, DISABLED_CONTENT) if disabled else
                           self.color("on_primary_container" if selected else "surface_container_highest"))
         if selected:
-            track = with_alpha(on_surface, DISABLED_CONTAINER) if disabled else self._on_colour()
+            track = with_alpha(on_surface, DISABLED_CONTAINER) if disabled else self._on_color()
             border = track
             handle = self.color("surface") if disabled else self.color("on_primary")
         else:
@@ -520,16 +520,37 @@ class Slider(Control):
 
     `vertical` stands it up: the value grows upwards (the bottom is `min`),
     `width` is then the touch target's and `height` the length. `size`
-    (`xs` to `xl`) is MD3 Expressive's: a thicker track in two pieces with a
-    gap, and a thin 4 px handle across it; `icon` is a glyph inset at the
-    start of the track (from size `s` up, where it fits)."""
+    (`xs` to `xl`) is MD3 Expressive's, for the default density only: a thicker
+    track in two pieces with a gap, and a thin 4 px handle across it; `icon` is
+    a glyph inset at the start of the track (from size `m` up, where it fits).
+
+    `ticks` (with a `step`) marks each step, and the value snaps to them. The
+    value label (`value_indicator`) is the handle's tooltip: it shows while
+    the handle is pressed or has the keyboard, and after the pointer has
+    rested on the handle for 500 ms; Escape hides it until the value changes
+    again. A 4 px stop indicator marks the end of the inactive track."""
 
     role = "slider"
+    #: Sliders follow a density: at a level the hit band across the track and the state layer are the control height of that level (40, 32, 28), the handle is 20, 20 and 16, the value label 28, 28 and 24 high; with no density the band is the 48 px touch target.
+    DENSITY_AWARE = True
     TRACK = 4.0
     HANDLE = 20.0
-    #: MD3 Expressive's sizes: the track's thickness, the handle's length across the track, and the inset icon's size (0: none fits).
-    #: Written from memory of the spec, not checked against it (#250).
-    SIZES = {"xs": (16.0, 44.0, 0.0), "s": (24.0, 44.0, 16.0), "m": (40.0, 52.0, 24.0), "l": (56.0, 68.0, 24.0), "xl": (96.0, 108.0, 32.0)}
+    DENSE_HANDLE = 16.0
+    LABEL_HEIGHTS = {"": 28.0, "default": 28.0, "compact": 28.0, "dense": 24.0}
+    LENGTH = 200.0
+    DENSE_LENGTH = 160.0
+    MIN_LENGTH = 96.0
+    STOP = 4.0  # the stop indicator's diameter, at the end of the inactive track
+    TICK = 2.0  # a tick mark's size
+    TICK_OPACITY = 0.38
+    LABEL_GAP = 8.0  # between the value label and the handle's edge
+    LABEL_PAD = 8.0  # either side of the value
+    LABEL_MARGIN = 4.0  # the nearest the label comes to the window's edge before it goes to the other side of the handle
+    HOVER_MS = 500  # the pointer rests on the handle this long before the label shows
+    GRACE_MS = 150  # the pointer is off the handle this long before the label goes
+    HANDLES = 1  # how many handles there are, each with a label
+    #: MD3 Expressive's sizes (default density only): the track's thickness, the handle's length across the track, and the inset icon's size (0: none fits).
+    SIZES = {"xs": (16.0, 44.0, 0.0), "s": (24.0, 44.0, 0.0), "m": (40.0, 44.0, 24.0), "l": (56.0, 68.0, 24.0), "xl": (96.0, 108.0, 32.0)}
     HANDLE_WIDTH = 4.0  # an Expressive handle's length along the track
     GAP = 6.0           # between an Expressive handle and each piece of track
 
@@ -537,13 +558,14 @@ class Slider(Control):
                  step: Optional[float] = None, width: Optional[float] = None, height: Optional[float] = None,
                  color: Optional[RGBA] = None, ticks: bool = False, value_indicator: bool = False,
                  vertical: bool = False, size: Optional[str] = None, icon: Optional[str] = None, **kwargs: Any) -> None:
-        node_size: dict[str, Any] = self._configure(min, max, step, width, height, color, ticks, value_indicator, vertical, size, icon)
+        node_size: dict[str, Any] = self._configure(min, max, step, width, height, color, ticks, value_indicator, vertical, size, icon,
+                                                    str(kwargs.get("density") or ""))
         self._start: float = 0.0
         self.value = Signal(self._snap(value))
         super().__init__(window, **node_size, **kwargs)
         for event, handler in (("pointer_down", self._on_down), ("pointer_move", self._on_move),
                                ("pointer_up", self._on_up), ("pointer_cancel", self._on_up),
-                               ("key_down", self._on_key)):
+                               ("pointer_leave", lambda e: self._hover_over(None)), ("key_down", self._on_key)):
             self._undo.append(self._listen(self.node, event, handler))
         self._undo.append(a11y.on_action(self.node, {
             "increment": lambda e: self._user_set(self.value.get() + self._key_step()),
@@ -553,7 +575,7 @@ class Slider(Control):
         self._follow_layout()
 
     def _configure(self, min: float, max: float, step: Optional[float], width: Optional[float], height: Optional[float], color: Optional[RGBA],
-                   ticks: bool, value_indicator: bool, vertical: bool, size: Optional[str], icon: Optional[str]) -> dict[str, float]:
+                   ticks: bool, value_indicator: bool, vertical: bool, size: Optional[str], icon: Optional[str], density: str = "") -> dict[str, float]:
         """What a slider and a range slider share: the range, the look and the geometry. Returns the node's `width` and `height`."""
         if not max > min:
             raise ValueError(f"a slider needs max > min, got min={min!r}, max={max!r}")
@@ -562,34 +584,52 @@ class Slider(Control):
         if size is not None and size not in self.SIZES:
             raise ValueError(f"a slider's size is one of {', '.join(self.SIZES)}, got {size!r}")
         if icon is not None and (size is None or not self.SIZES[size][2]):
-            raise ValueError("a slider's inset icon needs a size with room for it (s, m, l or xl)" + (f", not {size!r}" if size else ""))
+            raise ValueError("a slider's inset icon needs a size with room for it (m, l or xl)" + (f", not {size!r}" if size else ""))
+        band = tokens.density_token(density, "control_height") if density else TARGET_SIZE  # the hit band across the track
+        if density in ("compact", "dense"):  # the Expressive sizes are for the default density; these levels use the standard form
+            size = icon = None
         self.min, self.max, self.step = float(min), float(max), step
         self.vertical = bool(vertical)
         self.size = size
         self.icon_name = icon
-        self._thick, self._across, self._icon_px = self.SIZES[size] if size else (self.TRACK, self.HANDLE, 0.0)
-        self._hl = self.HANDLE_WIDTH if size else self.HANDLE  # the handle's length along the track
-        room = _max(TARGET_SIZE, self._across)  # the touch target across the track
+        handle = self.DENSE_HANDLE if density == "dense" else self.HANDLE
+        self._thick, self._across, self._icon_px = self.SIZES[size] if size else (self.TRACK, handle, 0.0)
+        self._hl = self.HANDLE_WIDTH if size else handle  # the handle's length along the track
+        self._band = band
+        self._thumb = band  # a handle's touch target along the track
+        self._label_h = self.LABEL_HEIGHTS[density]
+        self._label_w = [self._label_h] * self.HANDLES  # each label's width: its value and the padding, at least as wide as it is high
+        self._flipped = [False] * self.HANDLES  # whether a label is on the far side of its handle, for want of room
+        room = _max(band, self._across)  # the hit band across the track
+        default_length = self.DENSE_LENGTH if density == "dense" else self.LENGTH
         if self.vertical:
-            across, self.length = (float(width) if width is not None else room), (float(height) if height is not None else 200.0)
+            across, self.length = (float(width) if width is not None else room), (float(height) if height is not None else default_length)
             node_size = {"width": across, "height": self.length}
         else:
-            self.length, across = (float(width) if width is not None else 200.0), (float(height) if height is not None else room)
+            self.length, across = (float(width) if width is not None else default_length), (float(height) if height is not None else room)
             node_size = {"width": self.length, "height": across}
         self.cross = across
         self._color = color
         self.ticks = bool(ticks and step)  # a mark at each step (a discrete slider); without a step there is nothing to mark
-        self.value_indicator = bool(value_indicator)  # a bubble over the handle with the value, while it is dragged or has the keyboard
+        self.value_indicator = bool(value_indicator)  # a label over the handle with the value, while it is pressed or has the keyboard or the pointer rests on it
         self._live: list[Callable[[Any], None]] = []
-        self._shown = False
         self._dragging = False
+        self._focused = [False] * self.HANDLES  # the handle has the keyboard
+        self._hovered = [False] * self.HANDLES  # the pointer has rested on the handle
+        self._escaped = [False] * self.HANDLES  # Escape hid the label; it shows again at the next change, focus or press
+        self._hover_timers: list[Any] = [None] * self.HANDLES  # a pending arrival (HOVER_MS) or departure (GRACE_MS) of the pointer
         return node_size
 
     def _follow_layout(self) -> None:
         """A slider laid out longer or shorter than it was built (flex, a percentage, a resized window) takes the room it was given (#252);
-        layout is settled when a frame has been drawn, and `_fit_length` does nothing while the length is the same."""
+        layout is settled when a frame has been drawn, and `_fit_length` does nothing while the length is the same. It is never shorter than MIN_LENGTH."""
+        self.node.set(**{"min_height" if self.vertical else "min_width": self.MIN_LENGTH})
         for event in ("frame", "resize"):
             self._undo.append(listen_window(self.window, event, lambda e: untrack(lambda: self._fit_length() and self._paint(animate=False))))
+
+    def dispose(self) -> None:
+        self._cancel_hovers()
+        super().dispose()
 
     @property
     def width(self) -> float:
@@ -629,24 +669,150 @@ class Slider(Control):
         if not self.size:
             self._place(self.inactive, self._edge, self._span, mid - self._thick / 2, self._thick)
         self._place_ticks()
+        self._place_stop()
         self._place_start()
         return True
 
+    def _place_stop(self) -> None:
+        """The stop indicator, at the end of the inactive track: a 4 px dot, inset to the middle of a track thicker than it."""
+        start = self.length - self.STOP - (self._thick - self.STOP) / 2
+        self._place(self.stop, start, self.STOP, self.cross / 2 - self.STOP / 2, self.STOP)
+
     def _place_start(self) -> None:
-        """What sits at the start of the track and moves with its end when the length changes: the handle, the state layer, the bubble."""
+        """What sits at the start of the track and moves with its end when the length changes: the handle, the state layer, the labels."""
         mid = self.cross / 2
         self._place(self.handle, 0.0, self._hl, mid - self._across / 2, self._across)
-        self._place(self.bubble, self._edge - 14.0, 28.0, mid - self._across / 2 - 8.0 - 28.0, 28.0)
+        for i in range(self.HANDLES):
+            self._place_bubble(i)
         if self.vertical:
-            self.surface.set(y=self.length - self._edge - STATE_LAYER_SIZE / 2)
+            self.surface.set(y=self.length - self._edge - self.layer / 2)
         else:
-            self.surface.set(x=self._edge - STATE_LAYER_SIZE / 2)
+            self.surface.set(x=self._edge - self.layer / 2)
+
+    # -- the value label: the handle's tooltip -------------------------------------------------------------------------------------
+
+    def _bubbles(self) -> list[tuple[Any, Any]]:
+        """Each handle's label: its box and its text."""
+        return [(self.bubble, self.bubble_text)]
+
+    def _centers(self) -> list[float]:
+        """How far along the track, from its start, each handle's center is."""
+        return [self._edge + self._fraction() * self._span]
+
+    def _make_bubble(self) -> tuple[Any, Any]:
+        bubble = self.window.create("box", corner_radius=self._label_h / 2, align_items="center", justify_content="center", visible=False,
+                                    position="absolute", hit_testable=False, a11y_hidden=True)
+        text = self.window.create("text", text="", font_size=12.0, font_weight=500.0, hit_testable=False, a11y_hidden=True)
+        bubble.add_child(text)
+        return bubble, text
+
+    def _label_width(self, text: str) -> float:
+        """How wide a label is that says `text`: the text and the padding, never narrower than the label is high."""
+        measured, _ = self.window.measure_text(text, font_size=12.0, font_weight=500.0)
+        return _max(self._label_h, math.ceil(measured) + 2 * self.LABEL_PAD)
+
+    def _place_bubble(self, i: int) -> None:
+        """Puts label `i` over its handle at the start of the track (above it, or beside it when stood up; on the far side when it has no room)."""
+        bubble = self._bubbles()[i][0]
+        h, w = self._label_h, self._label_w[i]
+        mid, reach = self.cross / 2, self._across / 2 + self.LABEL_GAP
+        if self.vertical:
+            self._place(bubble, self._edge - h / 2, h, mid + reach if self._flipped[i] else mid - reach - w, w)
+        else:
+            self._place(bubble, self._edge - w / 2, w, mid + reach if self._flipped[i] else mid - reach - h, h)
+
+    def _flip_wanted(self, i: int) -> bool:
+        """Whether label `i` has no room on its near side (above the handle, or to its left): it would come within LABEL_MARGIN of the window's edge."""
+        mid, reach = self.cross / 2, self._across / 2 + self.LABEL_GAP
+        key = "layout_x" if self.vertical else "layout_y"
+        origin = float(self.node.get(key) or 0.0)
+        return origin + mid - reach - (self._label_w[i] if self.vertical else self._label_h) < self.LABEL_MARGIN
+
+    def _refresh_bubble(self, i: int) -> None:
+        """Shows or hides label `i`: it shows while its handle is pressed or has the keyboard or the pointer has rested on it, unless Escape hid it."""
+        on = bool(self.value_indicator and not self.disabled.get() and not self._escaped[i]
+                  and (self._holding(i) or self._focused[i] or self._hovered[i]))
+        if on:
+            flipped = self._flip_wanted(i)
+            if flipped != self._flipped[i]:
+                self._flipped[i] = flipped
+                self._place_bubble(i)
+        self._bubbles()[i][0].set(visible=on)
+
+    def _holding(self, i: int) -> bool:
+        """Whether handle `i` is held by the pointer."""
+        return self._dragging
+
+    def _pressed(self) -> bool:
+        """Whether a press holds the pointer."""
+        return self._dragging
+
+    def _on_focus(self, i: int, event: Any) -> None:
+        self._focused[i] = bool(getattr(event, "focus_visible", True))  # the keyboard's focus shows it, a mouse press's does not
+        self._escaped[i] = False
+        self._refresh_bubble(i)
+
+    def _on_blur(self, i: int) -> None:
+        self._focused[i] = False
+        self._hover_end(i)
+        self._refresh_bubble(i)
+
+    def _dismiss_bubble(self, i: int) -> None:
+        """Escape: hides the label, without moving focus, until the value changes or the handle is pressed or focused again."""
+        if self._bubbles()[i][0].get("visible"):
+            self._escaped[i] = True
+            self._hover_end(i)
+            self._refresh_bubble(i)
+
+    def _hover_end(self, i: int) -> None:
+        timer, self._hover_timers[i] = self._hover_timers[i], None
+        if timer is not None:
+            timer.cancel()
+        self._hovered[i] = False
+
+    def _cancel_hovers(self) -> None:
+        for i in range(self.HANDLES):
+            self._hover_end(i)
+
+    def _hover_over(self, event: Any) -> None:
+        """The pointer is at `event` (`None`: it left) while no press holds it: the label of the handle it rests on shows after HOVER_MS, and goes GRACE_MS after the
+        pointer leaves the handle. The track, away from the handle, never shows one."""
+        if not self.value_indicator:
+            return
+        target = None
+        along = None if event is None or self.disabled.get() or self._pressed() else self._at(event)
+        if along is not None:
+            far, nearest = min((abs(along - center), j) for j, center in enumerate(self._centers()))
+            if far <= self.layer / 2:  # on the state layer's circle: where the hover layer shows
+                target = nearest
+        for j in range(self.HANDLES):
+            timer = self._hover_timers[j]
+            if j == target:
+                if self._hovered[j]:
+                    if timer is not None:  # back on the handle within the grace
+                        timer.cancel()
+                        self._hover_timers[j] = None
+                elif timer is None:
+                    self._hover_timers[j] = self.window.after(self.HOVER_MS, lambda j=j: self._hover_arrived(j, True))
+            elif self._hovered[j]:
+                if timer is None:
+                    self._hover_timers[j] = self.window.after(self.GRACE_MS, lambda j=j: self._hover_arrived(j, False))
+            elif timer is not None:  # left before the label showed
+                timer.cancel()
+                self._hover_timers[j] = None
+
+    def _hover_arrived(self, i: int, rests: bool) -> None:
+        self._hover_timers[i] = None
+        self._hovered[i] = rests
+        if rests:
+            self._escaped[i] = False
+        self._refresh_bubble(i)
 
     def _place_ticks(self) -> None:
         mid = self.cross / 2
         count = len(self.tick_marks) - 1
         for i, mark in enumerate(self.tick_marks):
-            self._place(mark, self._edge + self._span * i / count - 1.0, 2.0, mid - 1.0, 2.0)
+            self._place(mark, self._edge + self._span * i / count - self.TICK / 2, self.TICK, mid - self.TICK / 2, self.TICK)
 
     def _snap(self, value: float) -> float:
         value = _clamp(float(value), self.min, self.max)
@@ -667,17 +833,19 @@ class Slider(Control):
         thick, round_ = self._thick, self._thick / 2
         self.inactive = self.window.create("box", position="absolute", corner_radius=round_, hit_testable=False, a11y_hidden=True)
         self.active = self.window.create("box", position="absolute", corner_radius=round_, hit_testable=False, a11y_hidden=True)
+        self.stop = self.window.create("box", position="absolute", corner_radius=self.STOP / 2, hit_testable=False, a11y_hidden=True)
         self.handle = self.window.create("box", position="absolute", corner_radius=min(self._hl, self._across) / 2, hit_testable=False,
                                          a11y_hidden=True)
         self._place(self.inactive, self._edge, self._span, mid - thick / 2, thick)
         self._place(self.active, self._edge, 0.0, mid - thick / 2, thick)
-        for child in (self.inactive, self.active, self.handle):
+        self._place_stop()
+        for child in (self.inactive, self.active, self.stop, self.handle):
             self.node.add_child(child)
         self.tick_marks: list[Any] = []
         count = round((self.max - self.min) / self.step) if self.ticks else 0
         if 0 < count <= 100:
             for i in range(count + 1):
-                mark = self.window.create("box", position="absolute", corner_radius=1.0, hit_testable=False, a11y_hidden=True)
+                mark = self.window.create("box", position="absolute", corner_radius=self.TICK / 2, hit_testable=False, a11y_hidden=True)
                 self.node.add_child(mark)
                 self.tick_marks.append(mark)
         self._place_ticks()
@@ -688,21 +856,17 @@ class Slider(Control):
                                            hit_testable=False, a11y_hidden=True)
             self._place(self.icon, (thick - px) / 2, px, mid - px / 2, px)
             self.node.add_child(self.icon)
-        self.bubble = self.window.create("box", corner_radius=14.0, align_items="center", justify_content="center", visible=False,
-                                         position="absolute", hit_testable=False, a11y_hidden=True)
-        self.bubble_text = self.window.create("text", text="", font_size=12.0, font_weight=500.0, hit_testable=False,
-                                              a11y_hidden=True)
-        self.bubble.add_child(self.bubble_text)
+        self.bubble, self.bubble_text = self._make_bubble()
         self.node.add_child(self.bubble)
-        self._place_start()  # the handle, the bubble and the state layer, centred on the handle at the start
-        for event, shown in (("focus", True), ("unfocus", False)):
-            self._undo.append(self._listen(self.node, event, lambda e, shown=shown: self._show_bubble(shown and bool(getattr(e, "focus_visible", True)))))
+        self._place_start()  # the handle, the labels and the state layer, centered on the handle at the start
+        self._undo.append(self._listen(self.node, "focus", lambda e: self._on_focus(0, e)))
+        self._undo.append(self._listen(self.node, "unfocus", lambda e: self._on_blur(0)))
 
-    def _on_colour(self) -> RGBA:
+    def _on_color(self) -> RGBA:
         return self._color or self.color("primary")
 
     def _tint(self) -> RGBA:
-        return self._on_colour()
+        return self._on_color()
 
     def _paint(self, animate: bool) -> None:
         self._fit_length()
@@ -713,7 +877,7 @@ class Slider(Control):
             active = handle = with_alpha(on_surface, DISABLED_CONTENT)
             inactive = with_alpha(on_surface, DISABLED_CONTAINER)
         else:
-            active = handle = self._on_colour()
+            active = handle = self._on_color()
             inactive = self.color("surface_container_highest")
         ms = self._ms(animate, "short3")
         self._to(self.active, "fill", active, ms)
@@ -723,13 +887,14 @@ class Slider(Control):
         offset = self._fraction() * self._span
         mid, thick = self.cross / 2, self._thick
         if self.size:  # two pieces of track, each a gap from the handle
-            centre = self._edge + offset
-            active_end = _max(centre - self._hl / 2 - self.GAP, 0.0)
-            inactive_start = centre + self._hl / 2 + self.GAP
+            center = self._edge + offset
+            active_end = _max(center - self._hl / 2 - self.GAP, 0.0)
+            inactive_start = center + self._hl / 2 + self.GAP
             self._place(self.active, 0.0, active_end, mid - thick / 2, thick)
             self._place(self.inactive, inactive_start, _max(self.length - inactive_start, 0.0), mid - thick / 2, thick)
         else:
             self._place(self.active, self._edge, offset, mid - thick / 2, thick)
+        self._paint_stop(self.length - (center + self._hl / 2 + self.GAP) if self.size else None)
         self._slide(self.handle, offset)
         self._slide(self.surface, offset)
         if self.icon is not None:  # over the active piece it is on the colour, else on the track
@@ -737,12 +902,28 @@ class Slider(Control):
             self.icon.set(fill=with_alpha(on_surface, DISABLED_CONTENT) if disabled
                           else self.color("on_primary") if covered else self.color("on_surface_variant"))
         count = len(self.tick_marks) - 1
-        for i, mark in enumerate(self.tick_marks):  # a mark over the active part is the on-colour, over the rest the variant
+        for i, mark in enumerate(self.tick_marks):  # a mark over the active part is the on-color, over the rest the variant (each at 38 percent)
             reached = count > 0 and i / count <= self._fraction() + 1e-9
-            mark.set(fill=self.color("on_primary") if reached and not disabled else self.color("on_surface_variant"))
-        self.bubble.set(fill=self.color("inverse_surface"))
-        self.bubble_text.set(text=f"{value:g}", fill=self.color("inverse_on_surface"))
-        self._slide(self.bubble, offset)
+            mark.set(fill=with_alpha(self.color("on_primary") if reached and not disabled else self.color("on_surface_variant"), self.TICK_OPACITY))
+        self._paint_bubbles([value], [offset])
+
+    def _paint_stop(self, room: Optional[float]) -> None:
+        """The stop indicator's color; with an Expressive size it shows only while the last piece of track has room for it (`room`: that piece's length)."""
+        fill = with_alpha(self.color("on_surface"), DISABLED_CONTENT) if self.disabled.get() else self.color("on_surface_variant")
+        self.stop.set(fill=fill, visible=room is None or room >= self.STOP + (self._thick - self.STOP) / 2)
+
+    def _paint_bubbles(self, values: list[float], offsets: list[float]) -> None:
+        """Each label's colors, text, width and place along the track."""
+        fill, ink = self._on_color(), self.color("on_primary")
+        for i, (bubble, text) in enumerate(self._bubbles()):
+            label = f"{values[i]:g}"
+            text.set(text=label, fill=ink)
+            if self.value_indicator:
+                self._label_w[i] = self._label_width(label)
+                self._place_bubble(i)
+            bubble.set(fill=fill)
+            self._slide(bubble, offsets[i])
+            self._refresh_bubble(i)
 
     def _activate(self) -> None:
         pass  # a click has already set the value, at pointer_down
@@ -758,13 +939,15 @@ class Slider(Control):
             fn(self.value.get())
 
     def _show_bubble(self, shown: bool) -> None:
-        self._shown = shown
-        self.bubble.set(visible=self.value_indicator and (shown or self._dragging))
+        """The pointer's hold on the handle began or ended."""
+        self._refresh_bubble(0)
 
     def _user_set(self, value: float) -> None:
         before = self.value.get()
         self.value.set(self._snap(value))
         if self.value.get() != before:
+            self._escaped[0] = False  # a change shows the label again
+            self._refresh_bubble(0)
             self._input()
             self._changed(self.value.get())
 
@@ -787,14 +970,18 @@ class Slider(Control):
         self._start = self.value.get()
         self.node.capture_pointer()
         self.interaction.set_dragged(True)
-        self._show_bubble(self._shown)
+        self._hover_end(0)
+        self._escaped[0] = False
+        self._show_bubble(True)
         before = self.value.get()
         self.value.set(self._snap(self._from_event(event)))
         if self.value.get() != before:
             self._input()
 
     def _on_move(self, event: Any) -> None:
-        if self._dragging and self._at(event) is not None:
+        if not self._dragging:
+            self._hover_over(event)
+        elif self._at(event) is not None:
             before = self.value.get()
             self.value.set(self._snap(self._from_event(event)))
             if self.value.get() != before:
@@ -806,12 +993,17 @@ class Slider(Control):
         self._dragging = False
         self.node.release_pointer()
         self.interaction.set_dragged(False)
-        self._show_bubble(self._shown)
+        self._show_bubble(False)
         if self.value.get() != self._start:
             self._changed(self.value.get())
 
+    @staticmethod
+    def _modified(event: Any) -> bool:
+        """Whether Ctrl, Alt or Meta is held: such a key is not the slider's."""
+        return any(getattr(event, held, False) for held in ("ctrl", "alt", "meta"))
+
     def _on_key(self, event: Any) -> None:
-        if self.disabled.get():
+        if self.disabled.get() or self._modified(event):
             return
         step = self._key_step()
         moves = {"arrow_right": step, "arrow_up": step, "arrow_left": -step, "arrow_down": -step,
@@ -822,6 +1014,8 @@ class Slider(Control):
             self._user_set(self.min)
         elif event.key == "end":
             self._user_set(self.max)
+        elif event.key == "escape":
+            self._dismiss_bubble(0)
 
 
 class RangeSlider(Slider):
@@ -834,25 +1028,24 @@ class RangeSlider(Slider):
     `on_input(fn)` and `on_change(fn)` hear `(low, high)`; a bound `low` or `high` is written the same way a slider's `value` is."""
 
     role = "group"
-    THUMB = 48.0  # a handle's touch target along the track
+    HANDLES = 2
 
     def __init__(self, window: Any, *, low: float = 0.0, high: float = 1.0, min: float = 0.0, max: float = 1.0,
                  step: Optional[float] = None, width: Optional[float] = None, height: Optional[float] = None,
                  color: Optional[RGBA] = None, ticks: bool = False, value_indicator: bool = False,
                  vertical: bool = False, size: Optional[str] = None, icon: Optional[str] = None, label: Optional[str] = None,
                  **kwargs: Any) -> None:
-        node_size: dict[str, Any] = self._configure(min, max, step, width, height, color, ticks, value_indicator, vertical, size, icon)
+        node_size: dict[str, Any] = self._configure(min, max, step, width, height, color, ticks, value_indicator, vertical, size, icon,
+                                                    str(kwargs.get("density") or ""))
         self._label = label
         self.low = Signal(self._snap(low))
         self.high = Signal(_max(self._snap(high), self.low.get()))  # a `high` below `low` is raised to it
         self._drag: Optional[int] = None  # the handle a drag holds (0: low, 1: high)
         self._began: tuple[float, float] = (self.low.get(), self.high.get())
-        self._shown_for = [False, False]
         Control.__init__(self, window, label=label, **node_size, **kwargs)
-        self._undo.append(self._listen(self.node, "pointer_down", self._on_down))
-        self._undo.append(self._listen(self.node, "pointer_move", self._on_move))
-        self._undo.append(self._listen(self.node, "pointer_up", self._on_up))
-        self._undo.append(self._listen(self.node, "pointer_cancel", self._on_up))
+        for event, handler in (("pointer_down", self._on_down), ("pointer_move", self._on_move), ("pointer_up", self._on_up),
+                               ("pointer_cancel", self._on_up), ("pointer_leave", lambda e: self._hover_over(None))):
+            self._undo.append(self._listen(self.node, event, handler))
         for i, thumb in enumerate(self.thumbs):
             self._undo.append(self._listen(thumb.node, "key_down", lambda e, i=i: self._on_key_for(i, e)))
             self._undo.append(a11y.on_action(thumb.node, {
@@ -885,6 +1078,8 @@ class RangeSlider(Slider):
         before = self._pair()
         self._set_handle(i, value)
         if self._pair() != before:
+            self._escaped[i] = False  # a change shows the label again
+            self._refresh_bubble(i)
             self._input()
             self._changed(self._pair())
 
@@ -908,13 +1103,15 @@ class RangeSlider(Slider):
         self.active = self.window.create("box", position="absolute", corner_radius=thick / 2, hit_testable=False, a11y_hidden=True)
         self._place(self.inactive, self._edge, self._span, mid - thick / 2, thick)
         self._place(self.active, self._edge, 0.0, mid - thick / 2, thick)
-        for piece in (self.inactive, self.inactive_high, self.active):
+        self.stop = self.window.create("box", position="absolute", corner_radius=self.STOP / 2, hit_testable=False, a11y_hidden=True)
+        self._place_stop()
+        for piece in (self.inactive, self.inactive_high, self.active, self.stop):
             self.node.add_child(piece)
         self.tick_marks: list[Any] = []
         count = round((self.max - self.min) / self.step) if self.ticks else 0
         if 0 < count <= 100:
             for i in range(count + 1):
-                mark = self.window.create("box", position="absolute", corner_radius=1.0, hit_testable=False, a11y_hidden=True)
+                mark = self.window.create("box", position="absolute", corner_radius=self.TICK / 2, hit_testable=False, a11y_hidden=True)
                 self.node.add_child(mark)
                 self.tick_marks.append(mark)
         self._place_ticks()
@@ -928,15 +1125,12 @@ class RangeSlider(Slider):
         self.thumbs: list[Any] = []
         for i in range(2):
             handle = self.window.create("box", position="absolute", corner_radius=_min(self._hl, self._across) / 2, hit_testable=False, a11y_hidden=True)
-            bubble = self.window.create("box", corner_radius=14.0, align_items="center", justify_content="center", visible=False, position="absolute",
-                                        hit_testable=False, a11y_hidden=True)
-            bubble_text = self.window.create("text", text="", font_size=12.0, font_weight=500.0, hit_testable=False, a11y_hidden=True)
-            bubble.add_child(bubble_text)
+            bubble, bubble_text = self._make_bubble()
             node = self.window.create("box", position="absolute", focusable=True, role="slider", cursor="pointer")
             a11y.describe(node, label=self._handle_label(i))
-            surface = self.window.create("box", position="absolute", x=(self.THUMB - STATE_LAYER_SIZE) / 2 if not self.vertical else (self.cross - STATE_LAYER_SIZE) / 2,
-                                         y=(self.cross - STATE_LAYER_SIZE) / 2 if not self.vertical else (self.THUMB - STATE_LAYER_SIZE) / 2,
-                                         width=STATE_LAYER_SIZE, height=STATE_LAYER_SIZE, corner_radius=STATE_LAYER_SIZE / 2, hit_testable=False,
+            surface = self.window.create("box", position="absolute", x=(self._thumb - self.layer) / 2 if not self.vertical else (self.cross - self.layer) / 2,
+                                         y=(self.cross - self.layer) / 2 if not self.vertical else (self._thumb - self.layer) / 2,
+                                         width=self.layer, height=self.layer, corner_radius=self.layer / 2, hit_testable=False,
                                          a11y_hidden=True)
             node.add_child(surface)
             for part in (handle, node, bubble):
@@ -944,8 +1138,8 @@ class RangeSlider(Slider):
             thumb = SimpleNamespace(node=node, surface=surface, handle=handle, bubble=bubble, bubble_text=bubble_text, interaction=None)
             thumb.interaction = Interaction(self.window, node, self._tint(), self._listen, self.color("secondary"), surface=surface)
             self.thumbs.append(thumb)
-            self._undo.append(self._listen(node, "focus", lambda e, i=i: self._show_bubble_for(i, bool(getattr(e, "focus_visible", True)))))
-            self._undo.append(self._listen(node, "unfocus", lambda e, i=i: self._show_bubble_for(i, False)))
+            self._undo.append(self._listen(node, "focus", lambda e, i=i: self._on_focus(i, e)))
+            self._undo.append(self._listen(node, "unfocus", lambda e, i=i: self._on_blur(i)))
         self.handle, self.handle_high = self.thumbs[0].handle, self.thumbs[1].handle  # the two handles, by their old and their new names
         self._place_start()
 
@@ -960,15 +1154,27 @@ class RangeSlider(Slider):
             for i, thumb in enumerate(self.thumbs):
                 a11y.describe(thumb.node, label=self._handle_label(i))
 
+    def _bubbles(self) -> list[tuple[Any, Any]]:
+        return [(thumb.bubble, thumb.bubble_text) for thumb in self.thumbs]
+
+    def _centers(self) -> list[float]:
+        return [self._edge + f * self._span for f in self._fractions()]
+
+    def _holding(self, i: int) -> bool:
+        return self._drag == i
+
+    def _pressed(self) -> bool:
+        return self._drag is not None
+
     def _place_start(self) -> None:
         mid = self.cross / 2
-        for thumb in self.thumbs:
+        for i, thumb in enumerate(self.thumbs):
             self._place(thumb.handle, 0.0, self._hl, mid - self._across / 2, self._across)
-            self._place(thumb.bubble, self._edge - 14.0, 28.0, mid - self._across / 2 - 8.0 - 28.0, 28.0)
-            self._place(thumb.node, self._edge - self.THUMB / 2, self.THUMB, 0.0, self.cross)
+            self._place_bubble(i)
+            self._place(thumb.node, self._edge - self._thumb / 2, self._thumb, 0.0, self.cross)
 
     def _tint(self) -> RGBA:
-        return self._on_colour()
+        return self._on_color()
 
     def _render(self) -> None:
         disabled = self.disabled.get()
@@ -1003,7 +1209,7 @@ class RangeSlider(Slider):
             active = handle = with_alpha(on_surface, DISABLED_CONTENT)
             inactive = with_alpha(on_surface, DISABLED_CONTAINER)
         else:
-            active = handle = self._on_colour()
+            active = handle = self._on_color()
             inactive = self.color("surface_container_highest")
         ms = self._ms(animate, "short3")
         for piece, colour in ((self.active, active), (self.inactive, inactive), (self.inactive_high, inactive)):
@@ -1021,6 +1227,7 @@ class RangeSlider(Slider):
             self._place(self.inactive_high, high_start, _max(self.length - high_start, 0.0), mid - thick / 2, thick)
         else:  # the full track lies under, and the active part is drawn between the two handle centres
             self._place(self.active, centres[0], offsets[1] - offsets[0], mid - thick / 2, thick)
+        self._paint_stop(self.length - high_start if self.size else None)
         for i, thumb in enumerate(self.thumbs):
             value = (low, high)[i]
             lo, hi = self._bounds(i)
@@ -1028,19 +1235,17 @@ class RangeSlider(Slider):
             self._to(thumb.handle, "fill", handle, ms)
             self._slide(thumb.handle, offsets[i])
             self._slide(thumb.node, offsets[i])
-            thumb.bubble.set(fill=self.color("inverse_surface"))
-            thumb.bubble_text.set(text=f"{value:g}", fill=self.color("inverse_on_surface"))
-            self._slide(thumb.bubble, offsets[i])
+        self._paint_bubbles([low, high], offsets)
         if self.icon is not None:
             self.icon.set(fill=with_alpha(on_surface, DISABLED_CONTENT) if disabled else self.color("on_surface_variant"))
         count = len(self.tick_marks) - 1
-        for i, mark in enumerate(self.tick_marks):  # a mark between the handles is the on-colour, outside them the variant
+        for i, mark in enumerate(self.tick_marks):  # a mark between the handles is the on-color, outside them the variant (each at 38 percent)
             inside = count > 0 and fractions[0] - 1e-9 <= i / count <= fractions[1] + 1e-9
-            mark.set(fill=self.color("on_primary") if inside and not disabled else self.color("on_surface_variant"))
+            mark.set(fill=with_alpha(self.color("on_primary") if inside and not disabled else self.color("on_surface_variant"), self.TICK_OPACITY))
 
     def _show_bubble_for(self, i: int, shown: bool) -> None:
-        self._shown_for[i] = shown
-        self.thumbs[i].bubble.set(visible=self.value_indicator and (shown or self._drag == i))
+        """The pointer's hold on handle `i` began or ended."""
+        self._refresh_bubble(i)
 
     # -- the pointer -----------------------------------------------------------------------------------------------------------
 
@@ -1061,12 +1266,16 @@ class RangeSlider(Slider):
         self.node.capture_pointer()
         thumb = self.thumbs[self._drag]
         thumb.interaction.set_dragged(True)
+        self._hover_end(self._drag)
+        self._escaped[self._drag] = False
         thumb.node.focus()
-        self._show_bubble_for(self._drag, self._shown_for[self._drag])
+        self._show_bubble_for(self._drag, True)
         self._move_to(event)
 
     def _on_move(self, event: Any) -> None:
-        if self._drag is not None and self._at(event) is not None:
+        if self._drag is None:
+            self._hover_over(event)
+        elif self._at(event) is not None:
             self._move_to(event)
 
     def _move_to(self, event: Any) -> None:
@@ -1083,14 +1292,14 @@ class RangeSlider(Slider):
         for thumb in self.thumbs:
             thumb.interaction.release()  # a press that began on a handle's own node was released to the group, which held the pointer
         self.thumbs[held].interaction.set_dragged(False)
-        self._show_bubble_for(held, self._shown_for[held])
+        self._show_bubble_for(held, False)
         if self._pair() != self._began:
             self._changed(self._pair())
 
     # -- the keys --------------------------------------------------------------------------------------------------------------
 
     def _on_key_for(self, i: int, event: Any) -> None:
-        if self.disabled.get():
+        if self.disabled.get() or self._modified(event):
             return
         step = self._key_step()
         moves = {"arrow_right": step, "arrow_up": step, "arrow_left": -step, "arrow_down": -step, "page_up": 10 * step, "page_down": -10 * step}
@@ -1101,6 +1310,8 @@ class RangeSlider(Slider):
             self._user_set(i, lo)
         elif event.key == "end":
             self._user_set(i, hi)
+        elif event.key == "escape":
+            self._dismiss_bubble(i)
 
 
 class SpinBox:
@@ -1382,7 +1593,7 @@ class Indicator:
     def color(self, role: str) -> RGBA:
         return tokens.theme_color(self.theme, role)
 
-    def _on_colour(self) -> RGBA:
+    def _on_color(self) -> RGBA:
         return self._color or self.color("primary")
 
     def set_theme(self, theme: Theme) -> None:
@@ -1543,16 +1754,16 @@ class LinearProgress(Indicator):
         if self.wavy:
             self.track_line.set(fill=track)
             for wave in self.waves:
-                wave.set(stroke_color=self._on_colour())
+                wave.set(stroke_color=self._on_color())
             if not self._flowing and not motion.reduced(self.window):
                 self._flowing = True
                 self._flow(self._flow_generation)
         else:
             self.node.set(fill=track)
-            self.bar.set(fill=self._on_colour())
-            self.bar2.set(fill=self._on_colour())
-        self.stop.set(fill=self._on_colour())
-        self.loaded.set(fill=self._on_colour() if self.buffer.get() is None else self._on_colour()[:3] + (96,), visible=self.buffer.get() is not None)
+            self.bar.set(fill=self._on_color())
+            self.bar2.set(fill=self._on_color())
+        self.stop.set(fill=self._on_color())
+        self.loaded.set(fill=self._on_color() if self.buffer.get() is None else self._on_color()[:3] + (96,), visible=self.buffer.get() is not None)
         if self.buffer.get() is not None:
             self.loaded.set(translate_x=(_clamp(float(self.buffer.get()), 0.0, 1.0) - 1.0) * self.width)
         value = self.value.get()
@@ -1702,7 +1913,7 @@ class CircularProgress(Indicator):
         return node
 
     def _paint(self, animate: bool) -> None:
-        self.arc.set(stroke_color=self._on_colour())
+        self.arc.set(stroke_color=self._on_color())
         if self.wavy and self._ticker is None and not motion.reduced(self.window):
             self._ticker = self.window.every(self.TICK_MS, self._flow)
         if self.track is not None:
@@ -1790,7 +2001,7 @@ class LoadingIndicator(Indicator):
             self.node.set(fill=self.color("primary_container"))
             self.shape.set(fill=self._color or self.color("on_primary_container"))
         else:
-            self.shape.set(fill=self._on_colour())
+            self.shape.set(fill=self._on_color())
 
     def _loop(self, generation: int) -> None:
         if not self._alive(generation):

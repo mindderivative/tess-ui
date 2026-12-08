@@ -145,11 +145,11 @@ declare("Slider", {"value": P("float", default=0.0, model=True, doc="From `min` 
                    "min": P("float", default=0.0), "max": P("float", default=1.0),
                    "step": P("float", doc="Snap to multiples of this from `min`; the keys move by it."),
                    "ticks": P("bool", doc="A mark at each step (needs `step`): a discrete slider."),
-                   "value_indicator": P("bool", doc="A bubble with the value over the handle while it is dragged or has the keyboard."),
+                   "value_indicator": P("bool", doc="A label with the value over the handle while it is pressed or has the keyboard, and after the pointer has rested on the handle."),
                    "vertical": P("bool", doc="Stood up: the bottom is `min`; `style.height` is its length and `style.width` the touch target's."),
                    "size": P("enum", choices=("xs", "s", "m", "l", "xl"),
                              doc="MD3 Expressive's size: a thicker track in two pieces and a thin 4 px handle (empty: the standard 4 px track and 20 px handle)."),
-                   "icon": P("str", doc="An icon inset at the start of the track (needs a `size` of `s` or larger)."),
+                   "icon": P("str", doc="An icon inset at the start of the track (needs a `size` of `m` or larger)."),
                    "label": P("str", doc="What a screen reader calls it."), "disabled": P("bool")},
         extras=("foreground",), doc="Picks a value between `min` and `max` by dragging.")
 declare("RangeSlider", {"low": P("float", default=0.0, model=True, doc="The least of the two values; a bound Signal follows the drag."),
@@ -157,11 +157,11 @@ declare("RangeSlider", {"low": P("float", default=0.0, model=True, doc="The leas
                         "min": P("float", default=0.0), "max": P("float", default=1.0),
                         "step": P("float", doc="Snap to multiples of this from `min`; the keys move by it."),
                         "ticks": P("bool", doc="A mark at each step (needs `step`): a discrete slider."),
-                        "value_indicator": P("bool", doc="A bubble with the value over a handle while it is dragged or has the keyboard."),
+                        "value_indicator": P("bool", doc="A label with the value over a handle while it is pressed or has the keyboard, and after the pointer has rested on it."),
                         "vertical": P("bool", doc="Stood up: the bottom is `min`; `style.height` is its length and `style.width` the touch target's."),
                         "size": P("enum", choices=("xs", "s", "m", "l", "xl"),
                                   doc="MD3 Expressive's size: a thicker track in three pieces and thin 4 px handles (empty: the standard 4 px track and 20 px handles)."),
-                        "icon": P("str", doc="An icon inset at the start of the track (needs a `size` of `s` or larger)."),
+                        "icon": P("str", doc="An icon inset at the start of the track (needs a `size` of `m` or larger)."),
                         "label": P("str", doc="What a screen reader calls it; the handles are 'minimum' and 'maximum' of it."), "disabled": P("bool")},
         extras=("foreground",), doc="Picks two values, a least and a most, between `min` and `max` by dragging two handles.")
 declare("SpinBox", {
