@@ -125,7 +125,7 @@ def test_the_built_in_list_is_the_documented_one():
     assert set(BUILTIN_NAMES) == {
         "len", "min", "max", "abs", "round", "sum", "str", "int", "float", "bool", "sorted", "reversed", "range", "enumerate", "zip", "any",
         "all", "list", "dict", "tuple", "set", "isinstance", "format_number", "pluralize", "clamp",
-        "date_add_days", "date_weekday", "days_in_month", "format_date", "current_date", "density_token", "body_role", "dense_text_size", "stepper_rows", "stepper_form", "stepper_info", "mnemonic_plain", "mnemonic_of", "mnemonic_runs", "toolbar_step", "tree_rows", "tree_row", "press_twice", "chevron_hit", "breadcrumb_rows", "breadcrumb_hidden"}
+        "date_add_days", "date_weekday", "days_in_month", "format_date", "current_date", "density_token", "body_role", "dense_text_size", "mnemonic_plain", "mnemonic_of", "mnemonic_runs", "toolbar_step", "tree_rows", "tree_row", "press_twice", "chevron_hit", "table_columns", "table_width", "table_key_of", "table_cell", "table_icon", "table_name", "table_set", "table_check", "table_tip", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden"}
 
 
 # -- Signals read as values (8.4) --------------------------------------------------------------------------------------------

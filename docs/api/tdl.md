@@ -104,6 +104,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`ColourSwatches`](../components/colour-pickers.md) | A row of the theme's colour roles; pressing one sets `Value` to its colour. |
 | [`Combobox`](../components/autocompletes.md) | The combo box's mind: it draws nothing. |
 | `Container` | A box with an optional fill that lays out its children. |
+| [`DataTable`](../components/data-table.md) | Records as rows and fields as columns under a header row (the WAI-ARIA grid pattern; Material 3 has no data table): sortable and resizable columns, o… |
 | [`DatePicker`](../components/date-pickers.md) | The Material 3 modal date picker: a dialog with the chosen date at the top (and a button that swaps the grid for a typed field), the month with arrow… |
 | [`DatePickerDay`](../components/date-pickers.md) | One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large`. |
 | [`Dialog`](../components/dialogs.md) | The Material 3 dialog, basic or (`Fullscreen: true`) full-screen: a modal panel over a scrim, with an optional icon, a headline, supporting text or y… |

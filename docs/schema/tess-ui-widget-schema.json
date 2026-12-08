@@ -212,6 +212,51 @@
       "signature": "sum(items)",
       "doc": "The total of a list of numbers."
     },
+    "table_cell": {
+      "type": "function",
+      "signature": "table_cell(row, key)",
+      "doc": "What the cell of `row` under the column `key` says: the field as text (nothing for a row that has none)."
+    },
+    "table_check": {
+      "type": "function",
+      "signature": "table_check(rows, field, selected)",
+      "doc": "The header checkbox: `True` when every row is chosen, `False` when none is, `None` (mixed) when some are."
+    },
+    "table_columns": {
+      "type": "function",
+      "signature": "table_columns(columns, widths, mode, density)",
+      "doc": "The columns as drawn, left to right: `{index, key, title, kind, width, min_width, align, sortable, resizable, flex, x}`."
+    },
+    "table_icon": {
+      "type": "function",
+      "signature": "table_icon(row, key)",
+      "doc": "The icon before the text of that cell: `row['icons'][key]`, else none."
+    },
+    "table_key_of": {
+      "type": "function",
+      "signature": "table_key_of(row, index, field='id')",
+      "doc": "The key of `row`: its `field` (`Row_Key`), else its place in the list (a key must be text or a number: anything else is taken as its text)."
+    },
+    "table_name": {
+      "type": "function",
+      "signature": "table_name(row, cols)",
+      "doc": "The name of a row for a screen reader: the text of its first column (\"Select Report.pdf\")."
+    },
+    "table_set": {
+      "type": "function",
+      "signature": "table_set(selected)",
+      "doc": "The chosen keys as a set (the rows ask once each, so the last list is remembered)."
+    },
+    "table_tip": {
+      "type": "function",
+      "signature": "table_tip(text, room, density, header=False, icon=False)",
+      "doc": "The tooltip of a cell: its text when the text does not fit the cell (the width less the padding, the icon and, in a header, the sort indicator), else none."
+    },
+    "table_width": {
+      "type": "function",
+      "signature": "table_width(cols)",
+      "doc": "How wide the columns are together: the width the table is when the room is not more."
+    },
     "toolbar_step": {
       "type": "function",
       "signature": "toolbar_step(level)",
@@ -270,6 +315,7 @@
         "ColourSwatches",
         "Combobox",
         "Container",
+        "DataTable",
         "DatePicker",
         "DatePickerDay",
         "Dialog",
@@ -6432,6 +6478,506 @@
             "selection_key",
             "item_selectable"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "DataTable"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the grid: what the records are (Files, Tasks), not the word Table."
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}."
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The records, in the order to show: each a dict with a field for the key of each column; `icons: {key: icon}` adds an icon before a cell's text."
+          },
+          "row_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The field of a record that names the row in `selected`; the place of the row in the list when a record has none."
+          },
+          "sort_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The key of the sorted column, or empty. Two-way: a press on a sortable header writes it."
+          },
+          "sort_direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "ASCENDING",
+                  "DESCENDING"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The direction of the sort. Two-way."
+          },
+          "selection_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "SINGLE",
+                  "MULTIPLE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules."
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The keys of the chosen rows. Two-way. A key no row has now stays in it."
+          },
+          "virtual": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way."
+          },
+          "empty_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Shown in the body when there are no rows; the header stays."
+          },
+          "loading": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The table is dimmed to 38 percent and takes no focus."
+          },
+          "on_sort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user changes the sort, once, with `{column, direction}` as `event`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order."
+          },
+          "on_selection_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`."
+          },
+          "on_activate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`."
+          },
+          "on_column_resize": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called once when the user finishes resizing a column (the pointer released, or a key), with `{column, width}` as `event`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "label",
+            "columns",
+            "rows",
+            "row_key",
+            "sort_column",
+            "sort_direction",
+            "selection_mode",
+            "selected",
+            "virtual",
+            "empty_text",
+            "loading",
+            "disabled",
+            "on_sort",
+            "on_selection_change",
+            "on_activate",
+            "on_column_resize"
+          ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the grid: what the records are (Files, Tasks), not the word Table.",
+            "default": "Table"
+          },
+          "columns": {
+            "type": "array",
+            "doc": "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}.",
+            "default": []
+          },
+          "rows": {
+            "type": "array",
+            "doc": "The records, in the order to show: each a dict with a field for the key of each column; `icons: {key: icon}` adds an icon before a cell's text.",
+            "default": []
+          },
+          "row_key": {
+            "type": "string",
+            "doc": "The field of a record that names the row in `selected`; the place of the row in the list when a record has none.",
+            "default": "id"
+          },
+          "sort_column": {
+            "type": "string",
+            "doc": "The key of the sorted column, or empty. Two-way: a press on a sortable header writes it.",
+            "default": ""
+          },
+          "sort_direction": {
+            "type": "string",
+            "doc": "The direction of the sort. Two-way.",
+            "default": "NONE"
+          },
+          "selection_mode": {
+            "type": "string",
+            "doc": "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules.",
+            "default": "NONE"
+          },
+          "selected": {
+            "type": "array",
+            "doc": "The keys of the chosen rows. Two-way. A key no row has now stays in it.",
+            "default": []
+          },
+          "virtual": {
+            "type": "boolean",
+            "doc": "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way.",
+            "default": false
+          },
+          "empty_text": {
+            "type": "string",
+            "doc": "Shown in the body when there are no rows; the header stays.",
+            "default": "No items"
+          },
+          "loading": {
+            "type": "boolean",
+            "doc": "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "The table is dimmed to 38 percent and takes no focus.",
+            "default": false
+          },
+          "on_sort": {
+            "type": "any",
+            "doc": "Called when the user changes the sort, once, with `{column, direction}` as `event`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order."
+          },
+          "on_selection_change": {
+            "type": "any",
+            "doc": "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`."
+          },
+          "on_activate": {
+            "type": "any",
+            "doc": "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`."
+          },
+          "on_column_resize": {
+            "type": "any",
+            "doc": "Called once when the user finishes resizing a column (the pointer released, or a key), with `{column, width}` as `event`."
+          },
+          "cur_row": {
+            "type": "number",
+            "doc": ""
+          },
+          "cur_col": {
+            "type": "number",
+            "doc": ""
+          },
+          "anchor": {
+            "type": "any",
+            "doc": ""
+          },
+          "widths": {
+            "type": "string",
+            "doc": ""
+          },
+          "scroll_y": {
+            "type": "number",
+            "doc": ""
+          },
+          "scroll_x": {
+            "type": "number",
+            "doc": ""
+          },
+          "body_h": {
+            "type": "number",
+            "doc": ""
+          },
+          "view_w": {
+            "type": "number",
+            "doc": ""
+          },
+          "said": {
+            "type": "string",
+            "doc": ""
+          },
+          "told": {
+            "type": "string",
+            "doc": ""
+          },
+          "drag": {
+            "type": "any",
+            "doc": ""
+          },
+          "hot": {
+            "type": "number",
+            "doc": ""
+          },
+          "row_hot": {
+            "type": "number",
+            "doc": ""
+          },
+          "edge": {
+            "type": "string",
+            "doc": ""
+          },
+          "has_focus": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "slow": {
+            "type": "boolean",
+            "doc": ""
+          }
         }
       }
     },

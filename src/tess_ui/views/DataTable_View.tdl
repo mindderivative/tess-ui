@@ -1,0 +1,392 @@
+---
+TDL: 0.2
+Name: DataTable
+Tesserae: "0.6"
+---
+# Records as rows and fields as columns under a header row (the WAI-ARIA grid pattern; Material 3 has no data table): sortable and resizable columns, optional row selection, a header that stays at the top, rows
+# that are built only where they show (`virtual`), and grid keyboard navigation. `columns` is a list of {key, title, width, min_width, align, sortable, resizable} (lowercase keys; `align` is START or END, `width`
+# is 160 when left out and a last column with none takes the room that is left) and `rows` a list of records (dicts): the cell of a column is the field of its `key`, and `icons: {key: icon}` in a record puts
+# an icon before that cell's text. A row is chosen by its key, the `row_key` field of the record (else its place in the list). The table holds no data and does no sorting: it holds the sort (`sort_column`,
+# `sort_direction`), draws the indicator and calls `on_sort` with `{column, direction}` (none, ascending, descending, none on each press of the same column); the host gives the rows in the new order. `selected` is
+# the list of chosen keys (two-way): `SINGLE` chooses one row, `MULTIPLE` adds a checkbox column and the Shift and Ctrl rules of the Selection pattern. The grid is one Tab stop with a current cell: the arrows move
+# one cell, Home and End the ends of the row (with Ctrl, of the grid), Page Up and Page Down a viewport, Enter sorts a header cell and activates a row (`on_activate` with `{key, index, row}`, also on a double press),
+# Space chooses or toggles the row, Ctrl+A chooses every row, Shift with an arrow, Home, End or a page key chooses the range, and Ctrl with Left or Right on a header cell changes the width of its column by 8 dp
+# (`on_column_resize` with `{column, width}`). Dragging the 4 dp edge of a header cell does the same, once on release. Give the table a height: the header stays and the rows scroll. The rules are in
+# `tess_ui/datatable.py`; the look is in DataTable_Stylesheet.tdl.
+Container {
+  Params {
+    Label { Type: str, Default: "Table", Doc: "The accessible name of the grid: what the records are (Files, Tasks), not the word Table." }
+    Columns { Type: list, Default: [], Doc: "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}." }
+    Rows { Type: list, Default: [], Doc: "The records, in the order to show: each a dict with a field for the key of each column; `icons: {key: icon}` adds an icon before a cell's text." }
+    Row_Key { Type: str, Default: id, Doc: "The field of a record that names the row in `selected`; the place of the row in the list when a record has none." }
+    Sort_Column { Type: str, Default: "", Model: true, Doc: "The key of the sorted column, or empty. Two-way: a press on a sortable header writes it." }
+    Sort_Direction { Type: enum, Choices: [NONE, ASCENDING, DESCENDING], Default: NONE, Model: true, Doc: "The direction of the sort. Two-way." }
+    Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules." }
+    Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen rows. Two-way. A key no row has now stays in it." }
+    Virtual { Type: bool, Default: false, Doc: "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way." }
+    Empty_Text { Type: str, Default: "No items", Doc: "Shown in the body when there are no rows; the header stays." }
+    Loading { Type: bool, Default: false, Doc: "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
+    Disabled { Type: bool, Default: false, Doc: "The table is dimmed to 38 percent and takes no focus." }
+    On_Sort { Type: handler, Doc: "Called when the user changes the sort, once, with `{column, direction}` as `event`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order." }
+    On_Selection_Change { Type: handler, Doc: "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`." }
+    On_Activate { Type: handler, Doc: "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`." }
+    On_Column_Resize { Type: handler, Doc: "Called once when the user finishes resizing a column (the pointer released, or a key), with `{column, width}` as `event`." }
+  }
+  State {
+    Cur_Row: -1
+    Cur_Col: 0
+    Anchor: null
+    Widths: <| {} |>
+    Scroll_Y: 0
+    Scroll_X: 0
+    Body_H: 0
+    View_W: 0
+    Said: ""
+    Told: ""
+    Drag: null
+    Hot: -1
+    Row_Hot: -1
+    Edge: ""
+    Has_Focus: false
+    Slow: false
+  }
+  Interaction: false
+  Disabled: <| disabled |>
+  Measured_Width: <| view_w |>
+  A11y { Role: grid, Label: <| label |>, Focusable: true, Busy: <| loading |>, Set_Size: <| len(rows) if len(rows) > 0 else None |> }
+  Handlers {
+    On_Key { Call { Action: table_key, Args: [<| event.key |>, <| event.ctrl |>, <| event.shift |>] } }
+    On_Focus_Enter { Set { Target: has_focus, Value: <| True |> } }
+    On_Focus_Exit { Set { Target: has_focus, Value: <| False |> } }
+  }
+  Style { Flex_Direction: vertical, Width: 100%, Min_Height: 0, Min_Width: 0 }
+  Children {
+    ScrollView {
+      Name: hscroll
+      Orientation: horizontal
+      Scroll_Offset: <| scroll_x |>
+      A11y { Role: none, Focusable: false }
+      Style { Width: 100%, Flex: expand_vertical, Min_Height: 0 }
+      Children {
+        Container {
+          Name: sheet
+          A11y { Role: none }
+          Style { Flex_Direction: vertical, Align_Content: top_left, Min_Width: <| view_w |>, Width: <| table_width(table_columns(columns, widths, selection_mode, density)) |>, Height: 100% }
+          Children {
+            Container {
+              Name: header
+              A11y { Role: row }
+              Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Height: <| density_token(density or 'default', 'row_height') |> }
+              Children {
+                For col In <| table_columns(columns, widths, selection_mode, density) |> Key <| col['index'] |> {
+                  Container {
+                    Name: hcell
+                    Interaction: false
+                    Tooltip: <| table_tip(col['title'], col['width'], density, True) if col['kind'] == 'data' else '' |>
+                    A11y {
+                      Role: columnheader
+                      Label: <| col['title'] if col['kind'] == 'data' else 'Select' |>
+                      Description: <| ('sorted ascending' if sort_direction == 'ASCENDING' else 'sorted descending') if (col['kind'] == 'data' and col['key'] == sort_column and sort_direction != 'NONE') else None |>
+                      Focusable: false
+                    }
+                    Handlers {
+                      On_Click { Call { Action: table_header, Args: [<| col['index'] |>] } }
+                      On_Hover_Enter { Set { Target: hot, Value: <| col['index'] |> } }
+                      On_Hover_Exit { Set { Target: hot, Value: <| -1 |> } }
+                    }
+                    Style {
+                      Flex_Direction: horizontal
+                      Align_Content: <| 'center' if col['kind'] == 'check' else ('right' if col['align'] == 'END' else 'left') |>
+                      Padding: <| {'left': 0 if col['kind'] == 'check' else density_token(density or 'default', 'row_padding_x'), 'right': 0 if col['kind'] == 'check' else density_token(density or 'default', 'row_padding_x'), 'top': 0, 'bottom': 0} |>
+                      Width: <| col['width'] |>
+                      Min_Width: <| col['width'] |>
+                      Flex: <| 'expand_horizontal' if col['flex'] else 'none' |>
+                    }
+                    Children {
+                      Container {
+                        Name: hlayer
+                        A11y { Hidden: true }
+                        Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Pointer_Events: none, Background: <| 'on_surface@8%' if (hot == col['index'] and (col['sortable'] or col['kind'] == 'check')) else 'transparent' |> }
+                      }
+                      If <| col['kind'] == 'check' |> {
+                        Checkbox {
+                          Name: check_all
+                          Checked: <| table_check(rows, row_key, selected) |>
+                          A11y { Label: Select all rows, Focusable: false }
+                          Style { Pointer_Events: none }
+                        }
+                      }
+                      If <| col['kind'] == 'data' and col['sortable'] and col['align'] == 'END' |> {
+                        Icon {
+                          Name: sort_lead
+                          Icon: arrow_up
+                          A11y { Hidden: true }
+                          Style {
+                            Rotation_Deg: <| 180 if (col['key'] == sort_column and sort_direction == 'DESCENDING') else 0 |>
+                            Opacity: <| 1 if (col['key'] == sort_column and sort_direction != 'NONE') else (0.6 if (hot == col['index'] or (has_focus and cur_row == -1 and cur_col == col['index'])) else 0) |>
+                            Foreground: <| 'on_surface' if (col['key'] == sort_column and sort_direction != 'NONE') else 'on_surface_variant' |>
+                            Transition { Rotation_Deg: 150, Opacity: 150 }
+                          }
+                        }
+                      }
+                      If <| col['kind'] == 'data' |> {
+                        Text {
+                          Name: title
+                          Text: <| col['title'] |>
+                          Typography_Role: <| 'label_large' if density in ('', 'default') else 'title_small' |>
+                          Font_Size: <| dense_text_size(density) |>
+                          Max_Lines: 1
+                          Overflow: ellipsis
+                          Wrap: none
+                          A11y { Hidden: true }
+                          Style {
+                            Foreground: <| 'on_surface' if (col['key'] == sort_column and sort_direction != 'NONE') else 'on_surface_variant' |>
+                            Min_Width: 0
+                            Max_Width: <| col['width'] - 2 * density_token(density or 'default', 'row_padding_x') - ((density_token(density or 'default', 'table_sort_icon') + density_token(density or 'default', 'icon_label_gap')) if col['sortable'] else 0) |>
+                          }
+                        }
+                      }
+                      If <| col['kind'] == 'data' and col['sortable'] and col['align'] != 'END' |> {
+                        Icon {
+                          Name: sort_trail
+                          Icon: arrow_up
+                          A11y { Hidden: true }
+                          Style {
+                            Rotation_Deg: <| 180 if (col['key'] == sort_column and sort_direction == 'DESCENDING') else 0 |>
+                            Opacity: <| 1 if (col['key'] == sort_column and sort_direction != 'NONE') else (0.6 if (hot == col['index'] or (has_focus and cur_row == -1 and cur_col == col['index'])) else 0) |>
+                            Foreground: <| 'on_surface' if (col['key'] == sort_column and sort_direction != 'NONE') else 'on_surface_variant' |>
+                            Transition { Rotation_Deg: 150, Opacity: 150 }
+                          }
+                        }
+                      }
+                      If <| has_focus and cur_row == -1 and cur_col == col['index'] |> {
+                        Container {
+                          Name: hring
+                          A11y { Hidden: true }
+                          Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Pointer_Events: none }
+                        }
+                      }
+                      If <| col['index'] < len(table_columns(columns, widths, selection_mode, density)) - 1 |> {
+                        Container {
+                          Name: hdivider
+                          A11y { Hidden: true }
+                          Style { Position: absolute, Right: 0, Top: 0, Width: 1, Height: <| density_token(density or 'default', 'row_height') |>, Background: outline_variant, Pointer_Events: none }
+                        }
+                      }
+                      If <| col['resizable'] |> {
+                        Container {
+                          Name: handle
+                          A11y { Hidden: true, Focusable: false }
+                          Handlers {
+                            On_Press {
+                              Call { Action: capture }
+                              Call { Action: table_drag, Args: [<| 'start' |>, <| col['index'] |>, <| event.window_x |>] }
+                            }
+                            On_Move { Call { Action: table_drag, Args: [<| 'move' |>, <| col['index'] |>, <| event.window_x |>] } }
+                            On_Release {
+                              Call { Action: table_drag, Args: [<| 'end' |>, <| col['index'] |>, <| event.window_x |>] }
+                              Call { Action: release }
+                            }
+                            On_Click { Call { Action: table_drag, Args: [<| 'click' |>, <| col['index'] |>, <| 0 |>] } }
+                            On_Hover_Enter { Set { Target: edge, Value: <| col['key'] |> } }
+                            On_Hover_Exit { Set { Target: edge, Value: <| '' |> } }
+                          }
+                          Style { Position: absolute, Right: 0, Top: 0, Width: 4, Height: <| density_token(density or 'default', 'row_height') |>, Cursor: col_resize }
+                          Children {
+                            Container {
+                              Name: handle_line
+                              A11y { Hidden: true }
+                              Style {
+                                Position: absolute
+                                Right: 1
+                                Top: 0
+                                Width: 2
+                                Height: <| density_token(density or 'default', 'row_height') |>
+                                Background: <| 'outline' if (edge == col['key'] or (drag != None and drag['key'] == col['key']) or (has_focus and cur_row == -1 and cur_col == col['index'])) else 'outline@40%' |>
+                                Transition { Background: 150 }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                Container {
+                  Name: hline
+                  A11y { Hidden: true }
+                  Style { Position: absolute, X: 0, Bottom: 0, Width: 100%, Height: 1, Background: outline_variant, Pointer_Events: none }
+                }
+              }
+            }
+            Container {
+              Name: body_box
+              Measured_Height: <| body_h |>
+              A11y { Role: none }
+              Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0 }
+              Children {
+                VirtualList {
+                  Name: body
+                  Item_Height: <| density_token(density or 'default', 'row_height') |>
+                  Overscan: <| 10 if virtual else len(rows) |>
+                  Scroll_Offset: <| scroll_y |>
+                  A11y { Focusable: false }
+                  Style { Flex_Direction: vertical, Width: 100%, Height: 100% }
+                  Children {
+                    For i, row In <| enumerate(rows) |> Key <| table_key_of(row, i, row_key) |> {
+                      Container {
+                        Name: row
+                        Interaction: false
+                        A11y {
+                          Role: row
+                          Label: <| table_name(row, table_columns(columns, widths, selection_mode, density)) |>
+                          Selected: <| (table_key_of(row, i, row_key) in table_set(selected)) if selection_mode != 'NONE' else None |>
+                          Set_Size: <| len(rows) |>
+                          Pos_In_Set: <| i + 1 |>
+                          Focusable: false
+                        }
+                        Handlers {
+                          On_Click { Call { Action: table_click, Args: [<| i |>, <| event.x |>, <| event.ctrl |>, <| event.shift |>] } }
+                          On_Hover_Enter { Set { Target: row_hot, Value: <| i |> } }
+                          On_Hover_Exit { Set { Target: row_hot, Value: <| -1 |> } }
+                        }
+                        Style {
+                          Flex_Direction: horizontal
+                          Align_Content: left
+                          Width: 100%
+                          Height: <| density_token(density or 'default', 'row_height') |>
+                          Background: <| ('secondary_container' if has_focus else 'surface_container_highest') if (selection_mode != 'NONE' and table_key_of(row, i, row_key) in table_set(selected)) else 'surface' |>
+                        }
+                        Children {
+                          For col In <| table_columns(columns, widths, selection_mode, density) |> Key <| col['index'] |> {
+                            Container {
+                              Name: cell
+                              Tooltip: <| table_tip(table_cell(row, col['key']), col['width'], density, False, table_icon(row, col['key']) != '') if col['kind'] == 'data' else '' |>
+                              A11y {
+                                Role: gridcell
+                                Label: <| table_cell(row, col['key']) if col['kind'] == 'data' else 'Select ' + table_name(row, table_columns(columns, widths, selection_mode, density)) |>
+                                Focusable: false
+                              }
+                              Style {
+                                Flex_Direction: horizontal
+                                Align_Content: <| 'center' if col['kind'] == 'check' else ('right' if col['align'] == 'END' else 'left') |>
+                                Padding: <| {'left': 0 if col['kind'] == 'check' else density_token(density or 'default', 'row_padding_x'), 'right': 0 if col['kind'] == 'check' else density_token(density or 'default', 'row_padding_x'), 'top': 0, 'bottom': 0} |>
+                                Width: <| col['width'] |>
+                                Min_Width: <| col['width'] |>
+                                Flex: <| 'expand_horizontal' if col['flex'] else 'none' |>
+                              }
+                              Children {
+                                If <| col['kind'] == 'check' |> {
+                                  Checkbox {
+                                    Name: check
+                                    Checked: <| table_key_of(row, i, row_key) in table_set(selected) |>
+                                    A11y { Label: <| 'Select ' + table_name(row, table_columns(columns, widths, selection_mode, density)) |>, Focusable: false }
+                                    Style { Pointer_Events: none }
+                                  }
+                                }
+                                If <| col['kind'] == 'data' and table_icon(row, col['key']) != '' |> {
+                                  Icon {
+                                    Name: cell_icon
+                                    Icon: <| table_icon(row, col['key']) |>
+                                    A11y { Hidden: true }
+                                    Style { Foreground: <| 'on_secondary_container' if (selection_mode != 'NONE' and has_focus and table_key_of(row, i, row_key) in table_set(selected)) else 'on_surface_variant' |> }
+                                  }
+                                }
+                                If <| col['kind'] == 'data' |> {
+                                  Text {
+                                    Name: text
+                                    Text: <| table_cell(row, col['key']) |>
+                                    Typography_Role: <| body_role(density) |>
+                                    Font_Size: <| dense_text_size(density) |>
+                                    Max_Lines: 1
+                                    Overflow: ellipsis
+                                    Wrap: none
+                                    Text_Align: <| 'end' if col['align'] == 'END' else 'start' |>
+                                    A11y { Hidden: true }
+                                    Style { Foreground: <| 'on_secondary_container' if (selection_mode != 'NONE' and has_focus and table_key_of(row, i, row_key) in table_set(selected)) else 'on_surface' |>, Min_Width: 0, Flex: expand_horizontal }
+                                  }
+                                }
+                                If <| has_focus and cur_row == i and cur_col == col['index'] |> {
+                                  Container {
+                                    Name: ring
+                                    A11y { Hidden: true }
+                                    Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Pointer_Events: none }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                          If <| selection_mode != 'NONE' and table_key_of(row, i, row_key) in table_set(selected) |> {
+                            Container {
+                              Name: bar
+                              A11y { Hidden: true }
+                              Style { Position: absolute, X: 0, Y: 0, Height: 100%, Pointer_Events: none }
+                            }
+                          }
+                          Container {
+                            Name: rlayer
+                            A11y { Hidden: true }
+                            Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Pointer_Events: none, Background: <| 'on_surface@8%' if (row_hot == i and selection_mode != 'NONE') else 'transparent' |> }
+                          }
+                          Container {
+                            Name: divider
+                            A11y { Hidden: true }
+                            Style { Position: absolute, X: 0, Bottom: 0, Width: 100%, Height: 1, Pointer_Events: none }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                If <| len(rows) == 0 |> {
+                  Container {
+                    Name: empty
+                    A11y { Role: none }
+                    Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Align_Content: center, Pointer_Events: none }
+                    Children {
+                      Text {
+                        Name: empty_text
+                        Text: <| empty_text |>
+                        Typography_Role: body_medium
+                        Font_Size: <| dense_text_size(density) |>
+                        A11y { Live: polite }
+                      }
+                    }
+                  }
+                }
+                If <| loading and slow |> {
+                  LinearProgress {
+                    Name: progress
+                    A11y { Hidden: true }
+                    Style { Position: absolute, X: 0, Y: 0, Width: <| view_w |> }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    Container {
+      Name: announce
+      A11y { Role: none }
+      Style { Position: absolute, X: 0, Y: 0, Width: 1, Height: 1 }
+      Children {
+        Text {
+          Name: said
+          Text: <| said |>
+          Typography_Role: body_small
+          A11y { Live: polite }
+          Style { Foreground: on_surface, Opacity: 0 }
+        }
+        Text {
+          Name: told
+          Text: <| told |>
+          Typography_Role: body_small
+          A11y { Live: polite }
+          Style { Foreground: on_surface, Opacity: 0 }
+        }
+      }
+    }
+  }
+}

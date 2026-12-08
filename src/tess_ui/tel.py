@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import breadcrumb, stepper, tokens
+from tess_ui import breadcrumb, datatable, stepper, tokens
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -303,6 +303,15 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "tree_row": _tree_row,
     "press_twice": _press_twice,
     "chevron_hit": _chevron_hit,
+    "table_columns": datatable.columns_of,
+    "table_width": datatable.total_width,
+    "table_key_of": datatable.row_key_of,
+    "table_cell": datatable.cell_text,
+    "table_icon": datatable.cell_icon,
+    "table_name": datatable.row_name,
+    "table_set": datatable.selected_set,
+    "table_check": datatable.check_state,
+    "table_tip": datatable.tip,
 }
 
 

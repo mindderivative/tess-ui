@@ -1,0 +1,38 @@
+---
+TDL: 0.2
+Name: DataTable
+Tesserae: "0.6"
+---
+# The look of DataTable (the Data Table note): the header and the rows are as tall as a control row (40, 32 and 24 dp at default, compact and dense), a cell is padded 12, 8 and 4 dp at each side, and an icon is
+# 8 (4 at dense) before the text. The header is `surface_container` with `on_surface_variant` titles (`on_surface` on the sorted column), a 1 dp `outline_variant` divider under it and between its cells; a row is
+# `surface` with a 1 dp `outline_variant` divider under it; a chosen row is `secondary_container` (`surface_container_highest` while the table has not the focus) with a `primary` bar at its start, 3 dp wide (2 at
+# dense). The cell with the keyboard focus has a 2 dp `secondary` ring drawn inside it and a 10 percent layer. The line of a resize handle is `outline`, dim at rest.
+Styles {
+  Rule { Widget: DataTable, Part: header, Style { Background: surface_container } }
+  Rule {
+    Widget: DataTable
+    Part: hcell
+    Style {
+      Height: <| density_token(density or 'default', 'row_height') |>
+      Gap: <| density_token(density or 'default', 'icon_label_gap') |>
+      Clip_Children: true
+    }
+  }
+  Rule {
+    Widget: DataTable
+    Part: cell
+    Style {
+      Height: <| density_token(density or 'default', 'row_height') |>
+      Gap: <| density_token(density or 'default', 'icon_label_gap') |>
+      Clip_Children: true
+    }
+  }
+  Rule { Widget: DataTable, Part: hring, Style { Border_Width: 2, Border_Color: secondary, Background: 'on_surface@10%' } }
+  Rule { Widget: DataTable, Part: sort_lead, Style { Width: <| density_token(density or 'default', 'table_sort_icon') |>, Height: <| density_token(density or 'default', 'table_sort_icon') |> } }
+  Rule { Widget: DataTable, Part: sort_trail, Style { Width: <| density_token(density or 'default', 'table_sort_icon') |>, Height: <| density_token(density or 'default', 'table_sort_icon') |> } }
+  Rule { Widget: DataTable, Part: cell_icon, Style { Width: <| density_token(density or 'default', 'table_cell_icon') |>, Height: <| density_token(density or 'default', 'table_cell_icon') |> } }
+  Rule { Widget: DataTable, Part: ring, Style { Border_Width: 2, Border_Color: secondary, Background: 'on_surface@10%' } }
+  Rule { Widget: DataTable, Part: bar, Style { Width: <| density_token(density or 'default', 'table_select_bar') |>, Background: primary } }
+  Rule { Widget: DataTable, Part: divider, Style { Background: outline_variant } }
+  Rule { Widget: DataTable, Part: empty_text, Style { Foreground: on_surface_variant } }
+}

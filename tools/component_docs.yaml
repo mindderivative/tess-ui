@@ -2645,6 +2645,61 @@ components:
           }
         }
       }
+  - slug: data-table
+    title: Data table
+    group: Beyond MD3
+    views: [DataTable]
+    md3: |
+      Material Design 3 has no data table (the Material 2 one is gone from the current guidance). The model is the WAI-ARIA grid pattern: records as rows and fields as columns under a header row, with sortable and resizable
+      columns, optional row selection, a header that stays in view, rows that are built only where they show, and grid keyboard navigation.
+    built: |
+      `DataTable` is a view Tesserae ships (`DataTable_View.tdl`, `DataTable_Stylesheet.tdl`; the rules are in `tess_ui/datatable.py`). `Columns` is a list of `{key, title, width, min_width, align, sortable, resizable}`
+      (lowercase keys; `align` is `START` or `END`, so numbers end-align together with their header; `width` is 160 when left out, and a last column that gives none takes the room that is left) and `Rows` a list of dicts: the
+      cell of a column is the field of its `key`, and `icons: {key: icon}` in a record puts an icon before that cell's text. A row is named by its `Row_Key` field (its place in the list when a record has none). The table
+      holds no data and does no sorting. It holds the sort (`Sort_Column`, `Sort_Direction`, both two-way), draws the indicator (an arrow that turns over for descending, shown on the sorted column and as a preview on hover or
+      keyboard focus) and calls `On_Sort` once with `{column, direction}`; a press on a sortable header, or Enter, cycles none, ascending, descending, none, and a press on another column starts at ascending. The host
+      supplies the rows in the new order.
+
+      `Selection_Mode` is `NONE`, `SINGLE` or `MULTIPLE` (a checkbox column first, with a select-all checkbox that is mixed while some rows are chosen). `Selected` is the list of chosen row keys, two-way, kept when the rows
+      change and a key no row has stays in it; a select-all of 100000 rows builds no extra rows. The rules are the Selection pattern's: a press chooses the row, Ctrl toggles it, Shift chooses the range from the anchor, Ctrl and
+      Shift add the range; Space toggles (`SINGLE`: chooses), Ctrl+A chooses every row, Shift with an arrow, Home, End or a page key extends the range, and a header press never chooses a row. `On_Selection_Change` carries
+      `{selection, count, reason, detail, anchor}`; `On_Activate` (Enter, or a double press) `{key, index, row}`. A change the user makes is announced once as "4 selected" after 300 ms, and a sort as "Sorted by Name, ascending";
+      a change from code says nothing.
+
+      The grid is one Tab stop with a current cell (the grid takes the focus and names the cell, `active_descendant`, so a row that is not built can still be the current one): the arrows move one cell without wrapping,
+      Home and End go to the ends of the row (with Ctrl, of the grid), Page Up and Page Down move a viewport less 10 percent, and moving scrolls the cell into view by the least distance. Dragging the 4 dp region at a header cell's end
+      edge resizes the column (the cursor is `col_resize`, the width never goes under the column's minimum, `On_Column_Resize` is called once on release with `{column, width}`), and so does Ctrl+Left or Ctrl+Right on a header
+      cell, 8 dp at a time. Header and rows are 40, 32 and 24 dp tall at default, compact and dense, with 12, 8 and 4 dp of padding; the header is `surface_container`, the chosen row `secondary_container` with a `primary` bar at its start
+      (`surface_container_highest` while the table has not the focus), and the cell with the focus has a 2 dp ring inside it. A cell or title that does not fit ends with an ellipsis and has a tooltip with its whole text. Give the
+      table a height: the header stays at the top and the rows scroll. `Virtual: true` builds only the rows in view and 10 more past each edge; without it every row is built. `Loading` sets the grid busy at once and shows a bar after
+      200 ms; with no rows the header stays and `Empty_Text` is centered in the body.
+
+      A screen reader hears a `grid` named by `Label` with a `row` of `columnheader`s and a `row` of `gridcell`s for each record (`set_size` and `pos_in_set` are the real row count and place, also for rows that are not built);
+      the sorted header's description says "sorted ascending" or "sorted descending" (the engine has no sort property), chosen rows say `selected`, and each row checkbox is named "Select" and the row's first column.
+
+      Not built: the grid does not say it is multiselectable (the engine sets that only for its own selection), the tooltip of a truncated cell shows after a rest of the pointer and not at once on keyboard focus (the cell with the
+      focus is state of the grid, not a node that holds it), a vertical scroll bar is at the end of the columns, not of the window, when the columns are wider than the table (the two-axis virtual list the spec asks for does not
+      exist yet), a touch context with 48 dp rows and a 48 dp resize region, a pressed state layer on a row or header (hover and the focus ring are drawn), column reorder, hiding, frozen columns, multi-column sort, editable cells,
+      grouping, row expansion and a context menu (the spec leaves them out), and the pixel and contrast checks across the schemes (tested as roles and ratios, not as renders).
+    usage_view: |
+      Container {
+        Name: files
+        Style { Flex_Direction: vertical, Width: 640, Height: 360 }
+        Children {
+          DataTable {
+            Label: Files
+            Columns: <| columns |>
+            Rows: <| rows |>
+            Row_Key: id
+            Selection_Mode: MULTIPLE
+            Selected: <| chosen |>
+            Sort_Column: <| sort_by |>
+            Sort_Direction: <| sort_direction |>
+            On_Sort: "resort(event)"
+            On_Activate: "open_file(event.key)"
+          }
+        }
+      }
     see: [guide/bindings.md]
 
   - slug: status-bar

@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, behavior, breadcrumb, stepper, tokens, urls
+from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, stepper, tokens, urls
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -113,6 +113,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
         view = view_ref()
         if path == "focus":
             return lambda name: view.focus(scope, name)
+        if path in datatable.ACTIONS:
+            return lambda *args: datatable.act(view, scope, path, *args)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
         if path == "crumb_refocus":
@@ -180,7 +182,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
     resolve.names = ("focus", "tree_focus", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
-                     "navigate_to", "navigate_route")  # the bare names, offered when a handler calls one that does not exist (#251)
+                     "navigate_to", "navigate_route", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
 
@@ -290,6 +292,7 @@ class ComposedView(View):
         spec, frames = self._lowered()
         super().__init__(spec, window=window, frames=frames, **kwargs)
         handle.window = self.window  # the ViewModel finds its app through the view's window
+        datatable.measure_with(self.window)  # a Data Table measures its cells with the engine
         stepper.measure_with(self.window)  # a Stepper measures its labels with the engine
         breadcrumb.measure_with(self.window)  # a Breadcrumb measures its labels with the engine
         handle.view = self
@@ -418,6 +421,7 @@ class ComposedView(View):
             untrack(self._wire_focus_groups)
             untrack(self._wire_menubars)
             untrack(self._wire_comboboxes)
+            untrack(lambda: datatable.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: self.root.get("visible") != visible and self.root.set(visible=visible))
         finally:
