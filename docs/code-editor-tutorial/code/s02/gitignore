@@ -1,0 +1,8 @@
+# Tesserae Editor: what git must not keep.
+# Python's compiled files
+__pycache__/
+*.pyc
+# VS Code settings that mkpy writes (they name a folder on your machine)
+.vscode/
+# What Tesserae generates and you can make again: tesserae schema --project
+.tesserae/

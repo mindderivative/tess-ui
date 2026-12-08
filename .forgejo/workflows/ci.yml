@@ -121,6 +121,7 @@ jobs:
           PY="$PWD/fresh/bin/python"
           test -n "$(ls -d docs/code-editor-tutorial/code/s*/)"
           for dir in docs/code-editor-tutorial/code/s*/; do
+            test -f "$dir/app.py" || continue  # a section with no program of its own (section 2 is git)
             echo "== $dir"
             (cd "$dir" && xvfb-run -a "$PY" app.py --check)
           done

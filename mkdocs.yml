@@ -56,6 +56,7 @@ nav:
   - 'Tutorial: Build a Code Editor':
       - Outline: code-editor-tutorial/index.md
       - '1. A first window': code-editor-tutorial/s01-first-window.md
+      - '2. Version control and Forgejo': code-editor-tutorial/s02-version-control.md
   - Guide:
       - Projects: guide/projects.md
       - Apps & Screens: guide/apps-and-screens.md

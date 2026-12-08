@@ -51,6 +51,7 @@ by hand; the text says what to do and why. The tutorial's own tests never push o
 ## Sections
 
 1. [From nothing to a first window](s01-first-window.md)
+2. [Version control and Forgejo](s02-version-control.md)
 
 ## Names
 
