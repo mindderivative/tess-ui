@@ -34,6 +34,9 @@ theme:
     - content.action.edit
     - search.suggest
 
+exclude_docs: |
+  code-editor-tutorial/drafts/
+
 markdown_extensions:
   - toc:
       permalink: true

@@ -226,6 +226,9 @@ app = App(width=960, height=640, title="Notes",
 | `system_menu` | Whether a right-click on the title bar opens the OS's window menu (Windows, and Wayland compositors that have one). Off by default, so the right-click is the app's. |
 | `window_border` | Whether a borderless window gets a 1 px border (default `True`; see [The window border](custom-title-bars.md#the-window-border)). |
 | `icon` | An image file (a square PNG is best), shown on Windows and X11; `app.set_icon(path)` changes it. Wayland and macOS take the icon from the app's desktop entry or bundle, which `tesserae build --installer` makes. |
+| `resizable`, `start_position` | `resizable=False` fixes the window's size (`app.resizable` changes it while the app runs). `start_position="center"` centers the window on its output when it first opens, where the platform lets an app place a window (not Wayland, which logs one line). |
+
+`width`, `height`, `title`, `icon`, `resizable`, `start_position`, `theme_seed`, `dark`, `density` and `custom_theme` are also keys of the [window view's `Window` block](windows-and-docks.md#window-keys-and-app-arguments) (`Width`, `Height`, `Title`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density`, `Theme`): an argument you pass beats the block, and the block beats the default, so `App(root=HERE)` alone takes them from the file.
 
 `app.platform` says which it is: `"windows"`, `"macos"`, `"wayland"` or
 `"x11"`. The options for how the window is drawn (`dpi_scaling`, `present_mode`, `transparent`, `ripple`, `focus_ring`, ...) are in

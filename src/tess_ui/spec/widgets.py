@@ -75,6 +75,8 @@ class Property:
     doc: str = ""
     minimum: Optional[float] = None  # for an `int` or `float`: the least and the most it takes (a value outside is an error that names them)
     maximum: Optional[float] = None
+    #: A literal that does not fit is passed on as written, for the consumer to report: a key the app checks itself (the `Window` keys of `tess_ui.window_keys`, whose reader never raises). The schema is not changed by it.
+    lenient: bool = False
     name: str = field(default="", compare=False)
 
     def __post_init__(self) -> None:
@@ -106,6 +108,14 @@ class Property:
             if self.required:
                 raise PropertyError(f"'{self.name}' needs a value")
             return None
+        try:
+            return self._checked(value)
+        except PropertyError:
+            if self.lenient:
+                return value
+            raise
+
+    def _checked(self, value: Any) -> Any:
         result = _COERCE[self.type](self, value)
         if self.type in ("int", "float") and ((self.minimum is not None and result < self.minimum) or (self.maximum is not None and result > self.maximum)):
             raise PropertyError(f"'{self.name}' takes a number {self._range()}, got {value!r}")

@@ -106,7 +106,8 @@ def test_app_theme_reports_the_current_appearance(tmp_path):
 
 @pytest.mark.parametrize("bad", ["auto", None, "dark"])
 def test_a_bad_dark_value_is_an_error(bad):
-    with pytest.raises(ValueError, match='dark must be True, False or "system"'):
-        App(dark=bad)
+    if bad is not None:  # `App(dark=None)` is "not given" since the Window block can say it: the block or the system decides
+        with pytest.raises(ValueError, match='dark must be True, False or "system"'):
+            App(dark=bad)
     with pytest.raises(ValueError, match='dark must be True, False or "system"'):
         App().set_dark(bad)

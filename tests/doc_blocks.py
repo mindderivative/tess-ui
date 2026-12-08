@@ -19,8 +19,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-#: The generated API and schema pages and the changelog quote what was, not what to write now.
-LEFT_OUT = ("api/", "schema/", "changelog.md")
+#: The generated API and schema pages and the changelog quote what was, not what to write now; a draft is for a toolkit release that is not out, so it is not read.
+LEFT_OUT = ("api/", "schema/", "changelog.md", "code-editor-tutorial/drafts/")
 HEADER = "---\nTDL: 0.2\nName: Doc\n---\n"
 FENCE = re.compile(r"^(<!-- old-syntax[^\n]*-->\n)?```([A-Za-z0-9_+-]*)([^\n]*)\n(.*?)^```", re.M | re.S)
 INCLUDE = re.compile(r'^--8<-- "([^"]+)"\s*$')

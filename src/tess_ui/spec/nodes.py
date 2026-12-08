@@ -306,7 +306,7 @@ class _Parser:
                     raise self.fail(where, f"'{key}:' is only valid at the top of a view file")
             elif key in OLD_KEYS and key not in decl.properties:
                 raise self.fail(where, f"'{key}:' is not a key in 0.5.0", OLD_KEYS[key])
-            elif key in UNIVERSAL_KEYS:
+            elif key in UNIVERSAL_KEYS and not (key == "density" and decl.name == "Window"):  # a Window's `Density` is the app's level (`tess_ui.window_keys`), not the cascade's
                 self.universal(node, key, value, vat, where, depth)
             elif key in decl.properties:
                 self.property(node, decl.properties[key], key, value, vat, depth)

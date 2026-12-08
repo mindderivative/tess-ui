@@ -284,6 +284,11 @@ class FileWatcher:
         self._thread: threading.Thread | None = None
 
     @property
+    def name(self) -> str:
+        """What the watcher watches for (`theme`, `stylesheet`, `files`)."""
+        return self._name
+
+    @property
     def files(self) -> frozenset[Path]:
         """Every file being watched, resolved."""
         return self._files

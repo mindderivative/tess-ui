@@ -19,7 +19,8 @@ HISTORY = [
     (re.compile(r"\(#\d+\)|/issues/\d+|\btre#\d+"), "an issue number"),
     (re.compile(r"\b(?:since|before|after|until) (?:tess_re )?\d+\.\d+", re.IGNORECASE), "a version"),
 ]
-PAGES = sorted(p for p in DOCS.rglob("*.md") if p not in ALLOWED)
+DRAFTS = DOCS / "code-editor-tutorial" / "drafts"  # not in the site: pages written for a toolkit release that is not out
+PAGES = sorted(p for p in DOCS.rglob("*.md") if p not in ALLOWED and DRAFTS not in p.parents)
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.relative_to(DOCS).as_posix())

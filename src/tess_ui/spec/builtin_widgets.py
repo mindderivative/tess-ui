@@ -360,6 +360,18 @@ declare("Window", {
     "blur_behind": P("bool", doc="The desktop behind a transparent window is blurred (where the compositor does it)."),
     "click_through": P("bool", doc="Clicks go to the window beneath; the window takes none."),
     "min_width": P("float"), "min_height": P("float"), "title_bar": P("dict", doc="Title, icon and buttons of a custom title bar."),
+    "width": P("int", default=480, minimum=1, lenient=True, doc="The window's width in dp when it first opens, at least `Min_Width`; `App(width=)` wins and `Remember` wins from the second run on. Default 480."),
+    "height": P("int", default=320, minimum=1, lenient=True, doc="The window's height in dp when it first opens, at least `Min_Height`; `App(height=)` wins and `Remember` wins from the second run on. Default 320."),
+    "icon": P("str", lenient=True, doc="The path of an image file (a PNG) for the window icon where the platform shows one; `App(icon=)` wins; follows an edit. Default none."),
+    "resizable": P("bool", default=True, lenient=True, doc="False: the user cannot resize the window; `App(resizable=)` wins; follows an edit. Default true."),
+    "start_position": P("enum", default="DEFAULT", choices=("CENTER", "DEFAULT"), lenient=True,
+                        doc="`CENTER` centers the window on its output when it first opens, `DEFAULT` leaves it to the platform (Wayland never lets an app place a window); `App(start_position=)` wins. Default `DEFAULT`."),
+    "theme_seed": P("color", lenient=True, doc='The color the theme is made from, `"#RRGGBB"`; `App(theme_seed=)` wins; follows an edit. The Theme file keeps its own `Seed`. Default none.'),
+    "dark": P("enum", default="SYSTEM", choices=("SYSTEM", "LIGHT", "DARK"), lenient=True,
+              doc="`SYSTEM` follows the system scheme, `LIGHT` and `DARK` fix it; `App(dark=)` wins; follows an edit. Default `SYSTEM`."),
+    "density": P("enum", choices=("DEFAULT", "COMPACT", "DENSE"), lenient=True,
+                 doc="The density level of the whole app; `App(density=)` wins; follows an edit. Default: the components keep their Material sizes."),
+    "theme": P("str", lenient=True, doc="The name of a `*_Theme.tdl` file of the project, without the suffix, like `App(custom_theme=)` (which wins); follows an edit. Default none."),
 }, container=True, doc="The root of an app window.")
 declare("TitleBar", {"title": P("str"), "icon": P("icon"), "buttons": P("list")}, container=True, doc="A custom title bar.")
 declare("Dock", {"closed": P("list", model=True, doc="The names of the closable panels that are shut; a close button adds its panel, and taking a name out opens the panel again.")},

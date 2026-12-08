@@ -7,6 +7,7 @@
     fullscreen: false            # also maximized, transparent, blur_behind, click_through: the OS window's options, when given
     min_width: 480
     min_height: 320
+    width: 900                   # also height, icon, resizable, start_position, theme_seed, dark, density, theme: `tess_ui.window_keys`
     style: {width: 900, height: 600, background: surface}   # the window's size, and its background
     title_bar: {title: Tasks, icon: home, buttons: [minimize, maximize, close]}
     children:                    # the window's content, under the title bar
@@ -16,7 +17,9 @@ A Window has no parent: it is the root of its view, there is one per app, and it
 another. Before the view is built, it is turned into a vertical `Container` that fills the window, holding the `TitleBar`
 (when it has a `title_bar:`) and a `<id>.content` container with its `children`; the keys the app needs, to set the OS window,
 stay on the root as `window:`. `style:`'s `width` and `height` are the window's size (when numbers), its `background` is the
-window's, and the rest of `style:` lays out the content. `tess_ui.App` reads `window:` when the view is opened.
+window's, and the rest of `style:` lays out the content. `tess_ui.App` reads `window:` when the view is opened. The keys that are also `App()`
+arguments (`width`, `height`, `icon`, ...) are left in `window:` as written, valid or not: `tess_ui.window_keys` checks them and reports a value that
+is not allowed, so reading a view never raises for one.
 """
 
 from __future__ import annotations
@@ -26,8 +29,10 @@ from typing import Any
 
 __all__ = ["WindowError", "expand_windows", "window_of"]
 
+#: The keys that are `App()` arguments too (`tess_ui.window_keys`); `title` is the older one.
+_APP_KEYS = ("width", "height", "icon", "resizable", "start_position", "theme_seed", "dark", "density", "theme")
 _KEYS = frozenset({"id", "kind", "title", "borderless", "min_width", "min_height", "title_bar", "style", "classes", "a11y",
-                   "children", "remember", *("fullscreen", "maximized", "transparent", "blur_behind", "click_through")})
+                   "children", "remember", *("fullscreen", "maximized", "transparent", "blur_behind", "click_through"), *_APP_KEYS})
 #: The yes/no options of the OS window: shown by the app when the view is loaded, only when the view gives them.
 _FLAGS = ("fullscreen", "maximized", "transparent", "blur_behind", "click_through")
 #: What a Window's `title_bar:` takes (a `TitleBar`'s keys, without its `kind` and `id`).
@@ -99,6 +104,9 @@ def _window(node: dict[str, Any]) -> dict[str, Any]:
     for name in ("min_width", "min_height"):
         if name in node:
             options[name] = _number(where, name, node[name])
+    for name in _APP_KEYS:  # checked by `tess_ui.window_keys`, which reports what is not allowed and keeps the old value
+        if name in node:
+            options[name] = node[name]
     style = node.get("style") or {}
     if not isinstance(style, dict):
         raise WindowError(f"{where} style is a mapping of style fields, got {style!r}")
@@ -106,8 +114,16 @@ def _window(node: dict[str, Any]) -> dict[str, Any]:
     width, height = style.pop("width", None), style.pop("height", None)
     if isinstance(width, (int, float)) and isinstance(height, (int, float)) and not isinstance(width, bool):
         options["size"] = (float(width), float(height))
-    elif width is not None or height is not None:
+    elif width is None and height is None:
+        pass
+    elif all(isinstance(v, (int, float)) and not isinstance(v, bool) or (v is None and name in node)
+             for v, name in ((width, "width"), (height, "height"))):
+        pass  # one side in `Style`, the other the Window's own `Width` or `Height`
+    else:
         raise WindowError(f"{where} size is a width and a height in pixels, got width {width!r}, height {height!r}")
+    for name, value in (("style_width", width), ("style_height", height)):
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            options[name] = float(value)
     background = style.pop("background", "surface")
 
     children: list[dict[str, Any]] = []

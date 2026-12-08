@@ -18,7 +18,7 @@
 
 ## In a window view
 
-A view whose root is a `Window` sets `Transparent`, `Blur_Behind`, `Click_Through`, `Fullscreen`, `Maximized`, `Borderless`, `Min_Width`, `Min_Height` and `Remember` itself, as properties of the window; see [Windows, Docks & Embedded Views](windows-and-docks.md).
+A view whose root is a `Window` sets `Transparent`, `Blur_Behind`, `Click_Through`, `Fullscreen`, `Maximized`, `Borderless`, `Min_Width`, `Min_Height` and `Remember` itself, as properties of the window; see [Windows, Docks & Embedded Views](windows-and-docks.md). Its `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density` and `Theme` are the `App()` arguments of the same name, and which one wins and what follows a hot reload are on [that page too](windows-and-docks.md#window-keys-and-app-arguments).
 
 ```tdl
 Window {

@@ -21,6 +21,7 @@ import os
 import sys
 import time
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable
 
@@ -34,7 +35,7 @@ from tess_ui.project import Project, is_name, view_stem
 from tess_ui import focusring as _focusring, ripple as _ripple, tel
 from tess_ui.spec.window import window_of
 from tess_ui.window_view import Frame
-from tess_ui import tokens
+from tess_ui import tokens, window_keys
 from tess_ui.typing_effects import BLINK_MS
 from tess_ui.reactive import Computed, Effect, Signal, batch
 from tess_ui.spec import load_stylesheet, load_theme
@@ -191,6 +192,19 @@ def _script_folder() -> Path:
     return Path(script).resolve().parent if script else Path.cwd()
 
 
+def _icon_pixels(icon: str | Path) -> tuple[bytes, int, int]:
+    """An icon file as the engine takes it: `(rgba, width, height)`. A file that is no image is a `ValueError`."""
+    from PIL import Image
+
+    path = Path(icon)
+    try:
+        with Image.open(path) as image:
+            rgba = image.convert("RGBA")
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"App: icon {str(path)!r} isn't an image file ({exc})") from None
+    return rgba.tobytes(), rgba.width, rgba.height
+
+
 def _set_up_window(window: Any) -> None:
     """What every window of the app is set to, once: the baseline look of its text (the engine's `set_defaults`): MD3's body medium, so a `text` or
     `text_input` the toolkit builds without a type role is in the type scale and not in the engine's own 16 px."""
@@ -228,13 +242,15 @@ class App:
 
     def __init__(
         self,
-        width: int = 480,
-        height: int = 320,
-        title: str = "Tesserae App",
+        width: int | None = None,
+        height: int | None = None,
+        title: str | None = None,
         *,
         theme_seed: tuple[int, int, int, int] | None = None,
-        dark: bool | str = "system",
+        dark: bool | str | None = None,
         density: str | None = None,
+        resizable: bool | None = None,
+        start_position: str | None = None,
         theme_store: str | Path | None = None,
         default_theme: str | Path | None = None,
         default_theme_spec: dict[str, Any] | None = None,
@@ -278,14 +294,36 @@ class App:
         default_theme = self._named("theme", default_theme)
         custom_theme = self._named("theme", custom_theme)
         stylesheet = self._named("stylesheet", stylesheet)
+        if dark is not None and dark not in (True, False, "system"):
+            raise ValueError(f'App: dark must be True, False or "system", got {dark!r}')
+        if density is not None and density not in tokens.DENSITY_LEVELS:
+            raise ValueError(f"App: density must be None or one of {', '.join(tokens.DENSITY_LEVELS)}, got {density!r}")
+        # The window's own keys are read from the project's `Window_View.tdl` before the window is made: an explicit argument wins over the file's
+        # `Window` block, which wins over the defaults (`tess_ui.window_keys`)
+        given: dict[str, Any] = {"title": title, "width": width, "height": height, "icon": icon, "resizable": resizable, "start_position": start_position,
+                                 "theme_seed": theme_seed, "dark": dark, "density": density}
+        explicit = {key: value for key, value in given.items() if value is not None}
+        for key in ("resizable", "start_position"):
+            if key in explicit:
+                try:
+                    explicit[key] = window_keys.check(key, explicit[key])
+                except ValueError as error:
+                    raise ValueError(f"App: {key}={explicit[key]!r} is not allowed, {error}") from None
+        if custom_theme is not None or custom_theme_spec is not None:
+            explicit["theme"] = str(custom_theme) if custom_theme is not None else "custom_theme_spec"
+        self._wk = window_keys.Keys(explicit)
+        self._wk_said: set[str] = set()
+        self._problems: list[str] = []
+        reading = self._read_window_keys(self._peek_window_block(), (min_width, min_height))
+        self._wk_applied: dict[str, Any] = {key: reading.get(key) for key in window_keys.KEYS}
+        theme_seed, dark, density = reading.values.get("theme_seed"), reading.get("dark"), reading.get("density") or None
+        if "theme" not in explicit and reading.values.get("theme"):
+            custom_theme = self.project.find("theme", reading.values["theme"])
+        width, height, title = int(reading.get("width") or 480), int(reading.get("height") or 320), reading.get("title") or "Tesserae App"
         self._width = width
         self._height = height
         self._title = title
         self._theme_seed = theme_seed
-        if dark not in (True, False, "system"):
-            raise ValueError(f'App: dark must be True, False or "system", got {dark!r}')
-        if density is not None and density not in tokens.DENSITY_LEVELS:
-            raise ValueError(f"App: density must be None or one of {', '.join(tokens.DENSITY_LEVELS)}, got {density!r}")
         #: The density level (`default`, `compact`, `dense`: the spec's Spacing and Density) that components follow, read as `<| app.density.get() |>`; `""` (no `density=`) is the Material sizes
         #: the components always had, so an app that does not ask for a level looks as it did. A component may be given its own.
         self._density = Signal(density or "")
@@ -334,12 +372,19 @@ class App:
         # (`tess_re` 0.5.0). A borderless window resizes from a 6 px border
         # unless the app gives its own width (the design's Q6).
         self._resize_border: int | None = _non_negative("resize_border", resize_border, allow_none=True)
+        #: Whether the user can resize the window (`Resizable`, `App(resizable=)`): not, and a borderless window has no resize border either.
+        self._resizable = bool(reading.get("resizable"))
+        self._icon_said = False
         self._window.set(resize_border=self._resize_for(bool(borderless)),
                          min_width=_non_negative("min_width", min_width),
                          min_height=_non_negative("min_height", min_height),
                          fullscreen=bool(fullscreen), system_menu=bool(system_menu))
-        if icon is not None:
-            self.set_icon(icon)
+        if not self._resizable:
+            self._set_resizable(False)
+        if reading.get("icon") is not None:
+            self._apply_icon(reading.get("icon"), strict="icon" in explicit)
+        #: Whether the window is centered when it first opens (`Start_Position: CENTER`): `run()` does it once the window is open, where the platform lets an app place one.
+        self._center_first = reading.get("start_position") == "center"
         #: Whether the window is maximized, and whether it has the OS's
         #: focus (0.3.0 M2): read-only, following `tess_re`'s `maximized` and
         #: `active` events, for a title bar's bindings --
@@ -460,6 +505,148 @@ class App:
                 self._window.set(**{name: value})
             except (ValueError, TypeError) as exc:
                 raise ValueError(f"App: {name}={value!r} isn't available here: {exc}") from None
+
+    # -- the window's keys: `App()` arguments and the root `Window` block, which give the same settings (`tess_ui.window_keys`) --------
+
+    @property
+    def window_problems(self) -> list[str]:
+        """What is wrong with the root `Window` block as it was last read: one line per value that is not allowed (the window kept the value it had) and per
+        size written both as a key and in `Style`. Empty when the block is clean. Each line is also logged once, as an error."""
+        return list(self._problems)
+
+    def _peek_window_block(self) -> dict[str, Any]:
+        """The window keys of the root `Window` in the project's `Window_View.tdl`, read from the file alone, so that `App(root=...)` has the title, the size
+        and the theme before the window is made. Values written as expressions wait for the view to be opened; a file that does not read is reported then."""
+        from tess_ui.tel import NestedTemplate, Template
+
+        try:
+            path = self.project.index("view").get("Window")
+            if path is None:
+                return {}
+            doc, _ = self._composed_docs(path)
+        except Exception as error:  # the view is read again, and a mistake in it reported, when it is opened
+            logger.debug("Window_View was not read before the window was made: {}", error)
+            return {}
+        root = doc.root
+        if root.widget != "Window":
+            return {}
+        raw = {key: value for key, value in root.props.items() if key in (*window_keys.KEYS, "min_width", "min_height") and not isinstance(value, (Template, NestedTemplate))}
+        for axis in ("width", "height"):
+            value = root.style.get(axis)
+            value = value.unwrap() if hasattr(value, "unwrap") else value
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                raw[f"style_{axis}"] = float(value)
+        return raw
+
+    def _read_window_keys(self, raw: dict[str, Any], minimum: tuple[Any, Any]) -> window_keys.Reading:
+        """Decides the window keys from `raw` (a `Window` block's keys, as `tess_ui.spec.window` leaves them) and the `App` arguments, and says in the log what
+        is new: which side won where both gave a value, and each value that is not allowed. `minimum` is the window's least size when the block gives none."""
+        from tess_ui.project import ProjectError
+
+        try:
+            themes = set(self.project.index("theme"))
+        except ProjectError:
+            themes = set()
+        least = (raw.get("min_width", minimum[0]) or 0, raw.get("min_height", minimum[1]) or 0)
+        reading = self._wk.read(raw, minimum=least, themes=themes, root=self.project.root)
+        for line in reading.notes:
+            if line not in self._wk_said:
+                logger.info(line)
+        for line in reading.problems:
+            if line not in self._wk_said:
+                logger.error(line)
+        self._wk_said = {*reading.notes, *reading.problems}
+        self._problems = list(reading.problems)
+        return reading
+
+    def _problem(self, line: str) -> None:
+        """A value that could not be applied after it was read: one more problem, logged once."""
+        if line not in self._problems:
+            self._problems.append(line)
+            self._wk_said.add(line)
+            logger.error(line)
+
+    def _apply_window_keys(self, options: dict[str, Any], *, first: bool) -> None:
+        """The window keys of an opened or edited `Window` view. Only what changed is applied. Title, icon and resizable follow at once; theme seed, dark,
+        density and theme re-theme every view, so after the view's own update has finished (the window's next turn) unless the window is just opening;
+        width, height and start position are for the first opening only (`first`), where the remembered size and place still win."""
+        raw = {key: value for key, value in options.items() if key in (*window_keys.KEYS, "style_width", "style_height", "min_width", "min_height")}
+        reading = self._read_window_keys(raw, (self.min_width, self.min_height))
+        for key in sorted(window_keys.LIVE):
+            value = reading.get(key)
+            if (key == "title" and value is None) or value == self._wk_applied.get(key):
+                continue
+            self._wk_applied[key] = value
+            if key in ("title", "icon", "resizable") or first:
+                self._apply_key(key, value)
+            else:
+                self._window.after(1, partial(self._apply_key, key, value))
+        if not first:
+            return
+        width, height = reading.get("width"), reading.get("height")
+        if width is not None or height is not None:
+            now = (int(self._window.get("width")), int(self._window.get("height")))
+            size = (int(width) if width is not None else now[0], int(height) if height is not None else now[1])
+            if size != now:
+                self._window.resize(*size)
+        self._center_first = reading.get("start_position") == "center"
+
+    def _apply_key(self, key: str, value: Any) -> None:
+        """One window key that changed; a value the app cannot use after all (a theme file that does not read) is a problem, and the old one stays."""
+        try:
+            if key == "title":
+                self._title = value
+                self._window.set(title=value)
+            elif key == "icon":
+                self._apply_icon(value, strict=False)
+            elif key == "resizable":
+                self.resizable = value
+            elif key == "theme_seed":
+                self.set_theme_seed(value)
+            elif key == "dark":
+                if self._stored_theme() is None:  # the person's own choice, kept in `theme_store`, is above the window's
+                    self._set_dark_mode(value)
+            elif key == "density":
+                self.set_density(value or "")
+            elif key == "theme":
+                self._set_window_theme(value)
+        except Exception as error:
+            self._problem(f"Window {window_keys.key_name(key)}: {value!r} could not be applied, {error}")
+
+    def _set_window_theme(self, name: str | None) -> None:
+        """The theme file `Theme` names (or none): read and applied to every view, and watched while hot reload runs."""
+        path = self.project.find("theme", name) if name else None
+        spec = load_theme(path) if path is not None else None
+        previous = self._theme_files["custom"]
+        self._theme_files["custom"] = path
+        try:
+            self.set_theme_specs(self._default_theme_spec, spec)
+        except Exception:
+            self._theme_files["custom"] = previous
+            raise
+        if self._hot_handle is not None:  # the file watched changes with the name
+            for watcher in [w for w in self._watchers if isinstance(w, FileWatcher) and w.name == "theme"]:
+                watcher.stop()
+                self._watchers.remove(watcher)
+            fresh = self._theme_watcher()
+            if fresh is not None:
+                fresh.start(self._hot_handle)
+                self._watchers.append(fresh)
+
+    def _place_window(self) -> None:
+        """`Start_Position: CENTER`, once, when the window is open: where the platform lets an app place a window it is centered on its output. A remembered
+        place (`Remember`) wins, and a platform that cannot (Wayland) says so in one line."""
+        if not self._center_first:
+            return
+        self._center_first = False
+        if getattr(self, "_remember_state", {}).get("x") is not None:
+            return
+        try:
+            placed = bool(self._window.center())
+        except (ValueError, TypeError, RuntimeError):
+            placed = False
+        if not placed:
+            logger.warning("Start_Position CENTER has no effect here: {} does not let an app place its window", self.platform)
 
     def _wanted(self, name: str, mode: bool | str) -> bool:
         """The preference `name`: the app's own choice, or, following the OS, what it says (no, where it can't)."""
@@ -703,14 +890,29 @@ class App:
             if isinstance(built.view, ComposedView):
                 built.view.restyle(self._composed_rules(library, self._stylesheet_spec, built.view.handle.doc)[0])
 
+    def set_theme_seed(self, theme_seed: tuple[int, int, int, int] | None) -> None:
+        """Changes the color the theme is made from, re-theming every screen in place (`None` for no seed: the baseline palette). A seed the theme cannot
+        be made from leaves the old one and raises."""
+        old = self._view_theme()
+        self._theme_seed = theme_seed
+        try:
+            self._retheme(old, self._view_theme())
+        except Exception:
+            self._theme_seed = old.get("theme_seed")
+            raise
+
     def set_dark(self, dark: bool | str) -> None:
         """`True`/`False` fixes the app dark or light, re-theming every
         screen in place; `"system"` goes back to following
         the OS from its next switch."""
         if dark not in (True, False, "system"):
             raise ValueError(f'App.set_dark: dark must be True, False or "system", got {dark!r}')
-        self._dark_mode = dark
         self._store_theme(dark)
+        self._set_dark_mode(dark)
+
+    def _set_dark_mode(self, dark: bool | str) -> None:
+        """`set_dark` without keeping the choice in `theme_store`: the `Window` block's `Dark` is the app's setting, not the person's."""
+        self._dark_mode = dark
         if dark != "system":
             self._apply_dark(bool(dark))
         else:  # back to following: the OS's answer now, not at its next switch (AC-TH-5)
@@ -968,19 +1170,33 @@ class App:
 
     def _apply_window_to(self, win: Any, options: dict[str, Any]) -> None:
         """A second window's own options (`_apply_window` is the main window's)."""
-        if options.get("title") is not None:
-            win.set(title=options["title"])
+        raw = {key: value for key, value in options.items() if key in ("title", "width", "height", "icon", "resizable", "style_width", "style_height")}
+        reading = window_keys.Keys({}).read(raw, minimum=(options.get("min_width", 0), options.get("min_height", 0)), root=self.project.root)
+        for line in reading.problems:
+            logger.error("{} (in a second window)", line)
+        ignored = [window_keys.key_name(key) for key in ("start_position", "theme_seed", "dark", "density", "theme") if key in options]
+        if ignored:
+            logger.warning("a second window's Window block cannot set {}: they are the app's, and the app's window view sets them", ", ".join(ignored))
+        if reading.get("title") is not None:
+            win.set(title=reading.get("title"))
         if options.get("borderless"):
-            win.set(decorations=False, resize_border=self.DEFAULT_RESIZE_BORDER)
+            win.set(decorations=False, resize_border=self.DEFAULT_RESIZE_BORDER if reading.get("resizable") else 0)
+        if not reading.get("resizable"):
+            win.set(resizable=False, resize_border=0)
+        if reading.get("icon") is not None:
+            try:
+                win.set(icon=_icon_pixels(reading.get("icon")))
+            except ValueError as error:
+                logger.error("Window Icon: {!r} is not allowed, {} (in a second window)", str(reading.get("icon")), error)
         for key in ("min_width", "min_height"):
             if key in options:
                 win.set(**{key: int(options[key])})
         for name in ("transparent", "blur_behind", "click_through"):
             if options.get(name):
                 self._set_win(win, name)
-        if options.get("size") is not None:
-            width, height = options["size"]
-            win.resize(int(width), int(height))
+        width, height = reading.get("width"), reading.get("height")
+        if width is not None or height is not None:
+            win.resize(int(width if width is not None else win.get("width")), int(height if height is not None else win.get("height")))
         if options.get("fullscreen"):
             win.set(fullscreen=True)
         if options.get("maximized"):
@@ -1079,10 +1295,9 @@ class App:
             self._screen_name.set(self._current)
 
     def _apply_window(self, options: dict[str, Any], *, resize: bool = True) -> None:
-        """Sets the OS window from a window view's `window:` (title, borderless, min sizes and, loading, its size)."""
-        if options.get("title") is not None:
-            self._title = options["title"]
-            self._window.set(title=options["title"])
+        """Sets the OS window from a window view's `window:`: its title, icon, borderless, min sizes and, as it first opens (`resize`), its size and place,
+        and the theme keys, as `tess_ui.window_keys` decides them against the `App` arguments."""
+        self._apply_window_keys(options, first=resize)
         self.borderless = bool(options.get("borderless", False))
         for key in ("min_width", "min_height"):
             if key in options:
@@ -1094,11 +1309,8 @@ class App:
             self.maximize() if options["maximized"] else self.restore()
         if "fullscreen" in options:
             self.fullscreen = bool(options["fullscreen"])
-        if resize and options.get("size") is not None:
-            width, height = options["size"]
-            self._window.resize(int(width), int(height))
         if resize and options.get("remember"):
-            key = options["remember"] if isinstance(options["remember"], str) else (options.get("title") or self._title or "app")
+            key = options["remember"] if isinstance(options["remember"], str) else (self._title or "app")
             self.remember_window(key)
 
     def remember_window(self, key: str) -> None:
@@ -1415,9 +1627,31 @@ class App:
     DEFAULT_RESIZE_BORDER = 6
 
     def _resize_for(self, borderless: bool) -> int:
+        if not self._resizable:
+            return 0  # no resize band at all
         if self._resize_border is not None:
             return self._resize_border
         return self.DEFAULT_RESIZE_BORDER if borderless else 0
+
+    @property
+    def resizable(self) -> bool:
+        """Whether the user can resize the window (`Resizable` in the `Window` block, `App(resizable=)`). `False` also takes away the maximize control and
+        the resize border of a borderless window. It can change while the app runs."""
+        return self._resizable
+
+    @resizable.setter
+    def resizable(self, value: bool) -> None:
+        if not isinstance(value, bool):
+            raise ValueError(f"App: resizable is True or False, got {value!r}")
+        self._resizable = value
+        self._set_resizable(value)
+        self._window.set(resize_border=self._resize_for(self.borderless))
+
+    def _set_resizable(self, value: bool) -> None:
+        try:
+            self._window.set(resizable=bool(value))
+        except (ValueError, TypeError) as error:  # a platform whose windows cannot be fixed in size
+            logger.warning("Resizable: {} is not available here: {}", bool(value), error)
 
     @property
     def borderless(self) -> bool:
@@ -1569,19 +1803,23 @@ class App:
         """The window's icon, from an image file (a PNG, best square), or
         `None` for none. Shown on Windows and X11; Wayland and macOS take
         an app's icon from its desktop entry or bundle, as `tesserae build
-        --installer` makes them."""
+        --installer` makes them: there the call is logged once and changes nothing the user sees."""
         if icon is None:
             self._window.set(icon=None)
             return
-        from PIL import Image
+        self._window.set(icon=_icon_pixels(icon))
+        if self.platform in ("wayland", "macos") and not self._icon_said:
+            self._icon_said = True
+            logger.warning("the window icon is not shown here: {} takes an app's icon from its desktop entry or bundle, not from the window", self.platform)
 
-        path = Path(icon)
+    def _apply_icon(self, icon: str | Path | None, *, strict: bool) -> None:
+        """`set_icon` for the `Window` block's `Icon`: a file that is no image is a problem and the old icon stays (an `App(icon=)` that is none raises, as it did)."""
         try:
-            with Image.open(path) as image:
-                rgba = image.convert("RGBA")
-        except (OSError, ValueError) as exc:
-            raise ValueError(f"App: icon {str(path)!r} isn't an image file ({exc})") from None
-        self._window.set(icon=(rgba.tobytes(), rgba.width, rgba.height))
+            self.set_icon(icon)
+        except ValueError as error:
+            if strict:
+                raise
+            self._problem(f"Window Icon: {str(icon)!r} is not allowed, {error}")
 
     def _screens_never_shown(self) -> bool:
         """The mistake `run()` reports (0.3.1): screens were registered and
@@ -1626,16 +1864,9 @@ class App:
                     name="stylesheet",
                 )
             )
-        theme_files = [f for f in self._theme_files.values() if f is not None]
-        if theme_files:
-            watchers.append(
-                FileWatcher(
-                    theme_files,
-                    self._read_theme_files,
-                    self._apply_theme_files,
-                    name="theme",
-                )
-            )
+        theme_watcher = self._theme_watcher()
+        if theme_watcher is not None:
+            watchers.append(theme_watcher)
         for watcher in watchers:
             watcher.start(handle)
         self._hot_handle, self._watchers = handle, watchers
@@ -1646,6 +1877,13 @@ class App:
             sum(len(w.files) for w in watchers if not isinstance(w, ComposedWatcher)),
         )
         return watchers
+
+    def _theme_watcher(self) -> FileWatcher | None:
+        """A watcher of the theme files the app was given (`App(default_theme=, custom_theme=)`, or the `Window` block's `Theme`), or `None` when it has none."""
+        theme_files = [f for f in self._theme_files.values() if f is not None]
+        if not theme_files:
+            return None
+        return FileWatcher(theme_files, self._read_theme_files, self._apply_theme_files, name="theme")
 
     def _composed_watcher(self, opened: Any) -> Any:
         from tess_ui.shipped import SHIPPED
@@ -1733,6 +1971,7 @@ class App:
 
         listen_window(self._window, "closed", on_closed)
         tre_app.thread_handle().call_soon(self._adopt_os_appearance)  # on the first frame (M53 Q2)
+        tre_app.thread_handle().call_soon(self._place_window)  # `Start_Position: CENTER`: a window can be placed once it is open
         report = os.environ.get("TESS_UI_FRAMES_REPORT")
         drawn = [0]
         if report:

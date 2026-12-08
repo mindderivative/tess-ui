@@ -1,0 +1,20 @@
+---
+TDL: 0.2
+Name: Window
+Tesserae: "0.6"
+---
+# The app's window: what the OS shows around the app (its title, size and colors) is written here, not in app.py.
+Window {
+  Name: window
+  Title: "Tesserae Editor"
+  Width: 900
+  Height: 600
+  Min_Width: 480
+  Min_Height: 320
+  Theme_Seed: "#6750A4"
+  Dark: SYSTEM
+  Style { Background: surface }
+  Children {
+    Main { Name: body, Style { Flex: fill } }
+  }
+}

@@ -67,6 +67,77 @@ The window's view is served by a ViewModel as any named view is. The screens in 
 of the one that serves the window view (see [Components & Embedding](components.md)). A window view with no ViewModel is fine too; its
 title bar's buttons still work.
 
+### Window keys and App arguments
+
+The window's size, title, icon, color scheme, density and theme are settings of the window, so they can be written in the `Window` block, where a designer
+finds them, as well as passed to `App(...)`. They are the same settings under the same names, and `App(root=HERE)` alone is enough: the app reads the `Window`
+of `Window_View.tdl` before it makes the OS window, so the first frame already has its size, title and scheme.
+
+```tdl
+Window {
+  Name: window
+  Title: Notes
+  Width: 960                  # dp, when the window first opens
+  Height: 600
+  Min_Width: 480
+  Min_Height: 320
+  Icon: Assets/notes.png      # a PNG, relative to the project (or an absolute path)
+  Resizable: true
+  Start_Position: CENTER      # CENTER or DEFAULT
+  Theme_Seed: "#6750A4"       # the color the theme is made from
+  Dark: SYSTEM                # SYSTEM, LIGHT or DARK
+  Density: COMPACT            # DEFAULT, COMPACT or DENSE
+  Theme: Brand                # Themes/Brand_Theme.tdl of the project
+  Children {
+    Text { Name: content, Text: Hello, Typography_Role: headline_small, Style { Foreground: on_surface } }
+  }
+}
+```
+
+```python
+app = App(root=HERE)         # title, size, seed, scheme and density come from the Window block
+app.open_view("Window")
+app.run(hot_reload=True)
+```
+
+| Key | Values | Default | `App()` argument | Applies |
+| --- | --- | --- | --- | --- |
+| `Title` | text that is not empty | `Tesserae App` | `title` | live |
+| `Width`, `Height` | a whole number of dp, at least the minimum size | 480 and 320 | `width`, `height` | when the window first opens |
+| `Icon` | the path of an image file | none | `icon` | live |
+| `Resizable` | `true` or `false` | `true` | `resizable` | live |
+| `Start_Position` | `CENTER` or `DEFAULT` | `DEFAULT` | `start_position` | when the window first opens |
+| `Theme_Seed` | a color, `"#RRGGBB"` | none | `theme_seed` | live |
+| `Dark` | `SYSTEM`, `LIGHT` or `DARK` | `SYSTEM` | `dark` | live |
+| `Density` | `DEFAULT`, `COMPACT` or `DENSE` | the components' own Material sizes | `density` | live |
+| `Theme` | the name of a `*_Theme.tdl` file of the project | none | `custom_theme` | live |
+
+**Which one wins.** For each key an explicit argument of `App(...)` beats the `Window` block, and the block beats the default. When both are given and differ, the
+app logs one line naming the key and both values (`App(width=640) wins over Window Width: 800`). `Style`'s `Width` and `Height` stay valid and a window written
+with only `Style` opens as it always did; when `Width` and `Style`'s `Width` are both written, the key wins and the app reports the duplicate. A `theme_store`
+file (the user's own light/dark choice) is above both for the scheme.
+
+**A value that is not allowed** (`Dark: PURPLE`, `Width: -5`, `Theme_Seed: "red"`, `Theme: Missing`, an empty `Title`) never raises and never blanks or closes the
+window. The window keeps the value it had (the default when there was none), the app logs one `ERROR` line naming the key, the value and what is allowed, and the line
+is in `app.window_problems`. The editor's schema also flags the keys that take a fixed list of values (`Dark`, `Density`, `Start_Position`) or a least value (`Width`, `Height`) as you type.
+
+**Hot reload.** `app.run(hot_reload=True)` applies an edit of the `Window` block to the open window; the window keeps its place, its size and its focus:
+
+| Keys | When you save the file |
+| --- | --- |
+| `Title`, `Min_Width`, `Min_Height`, `Theme_Seed`, `Dark`, `Density`, `Theme`, `Resizable`, `Icon` | applied at once, without reopening the window; a key taken out of the block gives way to the argument or the default |
+| `Width`, `Height`, `Start_Position` | only when the window first opens, so a reload never resizes or moves a window the person has resized or moved; with `Remember` the remembered size and place win from the second run on |
+
+**What the platform does.**
+
+- `Icon` shows on X11 and Windows. Wayland and macOS take an app's icon from its desktop entry or bundle (`tesserae build --installer` makes them), so there the key sets
+  the value and the app logs one line saying the icon is not shown.
+- `Start_Position: CENTER` centers the window on its output once it is open, where the platform lets an app place a window. Wayland gives an app no position: the
+  window stays where the compositor puts it and the app logs one line saying so. A place that `Remember` kept wins.
+- `Resizable: false` also takes away the resize border of a borderless window; the OS's maximize control goes where the platform has one to take away.
+- In a second window (`app.open_window`) the keys `Width`, `Height`, `Resizable`, `Icon` and `Title` apply; `Theme_Seed`, `Dark`, `Density`, `Theme` and
+  `Start_Position` belong to the app, so a second window that writes one gets a warning in the log and nothing else.
+
 ## The title bar
 
 `Title_Bar` on a window, and a `TitleBar` anywhere, make the same bar: it drags the window, maximizes on a

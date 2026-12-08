@@ -31,8 +31,8 @@ so is every window `open_window` opens.
 A mistake leaves the window as it was and is logged as an `ERROR` naming the file: a syntax error, a call with a wrong parameter, a name that is
 not defined, or a widget the engine rejects. Fix the file and save.
 
-Not reloaded: the Python files (a ViewModel's code is not reloaded), and a `Window { }`
-view's window options (its size, title and flags are read when it opens).
+Not reloaded: the Python files (a ViewModel's code is not reloaded). A `Window { }` view's `Width`, `Height` and `Start_Position` are read when the window first
+opens; the other window keys follow the edit ([the window view](#the-window-view)).
 
 An edit reaches a window left alone: the watcher runs on its own thread,
 and other Python threads run while a window sits idle. See the
@@ -55,7 +55,14 @@ reload that works is logged at `INFO`. See [Logging](logging.md).
 
 ## The window view
 
-A `Window { }` view is recomposed like any view opened with `app.open_view`: [above](#a-view-written-in-blocks). Its window options (title, size, flags) are read when it opens.
+A `Window { }` view is recomposed like any view opened with `app.open_view`: [above](#a-view-written-in-blocks). Its window keys follow the edit, or wait for the first opening:
+
+| Keys | When you save the file |
+| --- | --- |
+| `Title`, `Min_Width`, `Min_Height`, `Theme_Seed`, `Dark`, `Density`, `Theme`, `Resizable`, `Icon` | applied to the open window at once, without reopening it; the window keeps its place, size and focus |
+| `Width`, `Height`, `Start_Position` | applied only when the window first opens, so a reload never resizes or moves a window the person has resized or moved; `Remember` wins from the second run on |
+
+A value that is not allowed keeps the old one and is reported once, in the log and in `app.window_problems`: [Windows, Docks and Embedded Views](windows-and-docks.md#window-keys-and-app-arguments).
 
 ## Theme and stylesheet files
 

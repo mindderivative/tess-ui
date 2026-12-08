@@ -30340,6 +30340,127 @@
               }
             ],
             "description": "Title, icon and buttons of a custom title bar."
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The window's width in dp when it first opens, at least `Min_Width`; `App(width=)` wins and `Remember` wins from the second run on. Default 480."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The window's height in dp when it first opens, at least `Min_Height`; `App(height=)` wins and `Remember` wins from the second run on. Default 320."
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The path of an image file (a PNG) for the window icon where the platform shows one; `App(icon=)` wins; follows an edit. Default none."
+          },
+          "resizable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "False: the user cannot resize the window; `App(resizable=)` wins; follows an edit. Default true."
+          },
+          "start_position": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CENTER",
+                  "DEFAULT"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "`CENTER` centers the window on its output when it first opens, `DEFAULT` leaves it to the platform (Wayland never lets an app place a window); `App(start_position=)` wins. Default `DEFAULT`."
+          },
+          "theme_seed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The color the theme is made from, `\"#RRGGBB\"`; `App(theme_seed=)` wins; follows an edit. The Theme file keeps its own `Seed`. Default none."
+          },
+          "dark": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SYSTEM",
+                  "LIGHT",
+                  "DARK"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "`SYSTEM` follows the system scheme, `LIGHT` and `DARK` fix it; `App(dark=)` wins; follows an edit. Default `SYSTEM`."
+          },
+          "density": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DEFAULT",
+                  "COMPACT",
+                  "DENSE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The density level of the whole app; `App(density=)` wins; follows an edit. Default: the components keep their Material sizes."
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of a `*_Theme.tdl` file of the project, without the suffix, like `App(custom_theme=)` (which wins); follows an edit. Default none."
           }
         },
         "required": [
@@ -30379,7 +30500,16 @@
             "click_through",
             "min_width",
             "min_height",
-            "title_bar"
+            "title_bar",
+            "width",
+            "height",
+            "icon",
+            "resizable",
+            "start_position",
+            "theme_seed",
+            "dark",
+            "density",
+            "theme"
           ]
         }
       }

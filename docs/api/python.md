@@ -40,13 +40,15 @@ Every public class, function and constant, with its signature and what it does. 
 
 ```python
 class App(
-    width: int = 480,
-    height: int = 320,
-    title: str = 'Tesserae App',
+    width: int | None = None,
+    height: int | None = None,
+    title: str | None = None,
     *,
     theme_seed: tuple[int, int, int, int] | None = None,
-    dark: bool | str = 'system',
+    dark: bool | str | None = None,
     density: str | None = None,
+    resizable: bool | None = None,
+    start_position: str | None = None,
     theme_store: str | Path | None = None,
     default_theme: str | Path | None = None,
     default_theme_spec: dict[str, Any] | None = None,
@@ -121,6 +123,7 @@ class App(
 - `reduced_motion_mode` *(property)*: `"system"` (following the OS), or the app's fixed `True` or `False`.
 - `register(name: str, view: Any, viewmodel: Any) -> None`: Registers `view` (already loaded) and its already-`_attach`ed `viewmodel` (e.g. `FooViewModel(view)`) under `name`, for a later `show(name)` to display.
 - `remember_window(key: str) -> None`: Puts the window back as it was left under `key` (see `tess_ui.windowstate`) and keeps the file up to date as it changes: its size and, where the platform gives one, its place, while it is not maximized or fullscreen, and whether it is maximized.
+- `resizable` *(property)*: Whether the user can resize the window (`Resizable` in the `Window` block, `App(resizable=)`).
 - `resize_border` *(property)*: How many pixels along each edge resize a borderless window (`tess_re` turns it off while maximized or fullscreen, and on macOS).
 - `restore() -> None`: Restores the window from maximized or minimized.
 - `route(pattern: str, name: str) -> None`: Adds a route: a pattern like `"notes/{id}"` for the screen registered (now or later) under `name`.
@@ -133,6 +136,7 @@ class App(
 - `set_icon(icon: str | Path | None) -> None`: The window's icon, from an image file (a PNG, best square), or `None` for none.
 - `set_reduced_motion(value: bool | str) -> None`: `True` or `False` fixes the app's motion; `"system"` goes back to following the OS.
 - `set_stylesheet_spec(stylesheet_spec: dict[str, Any] | None) -> None`: Replaces the app's default stylesheet in place: every view the app made is re-styled, and views built later use it too.
+- `set_theme_seed(theme_seed: tuple[int, int, int, int] | None) -> None`: Changes the color the theme is made from, re-theming every screen in place (`None` for no seed: the baseline palette).
 - `set_theme_specs(default_theme_spec: Any, custom_theme_spec: Any) -> None`: Re-themes the running app in place: every view the app made.
 - `show(name: str) -> Window`: Shows the view registered under `name` in the app's window: its root is attached, and the screen shown before it is detached (kept alive, with its state and bindings).
 - `start_trace(path: str | Path) -> None`: Writes every frame drawn from now on to `path`, for ui.perfetto.dev or chrome://tracing, until `stop_trace()`.
@@ -149,6 +153,7 @@ class App(
 - `window` *(property)*: The app's one window (it exists from the start).
 - `window_border` *(property)*: Whether a borderless window gets its 1 px border (on by default): around the window, in the theme's `outline_variant`, a node of class `window_border` a theme or stylesheet can restyle.
 - `window_of(name: str) -> Any`: The `AppWindow` named `name`.
+- `window_problems` *(property)*: What is wrong with the root `Window` block as it was last read: one line per value that is not allowed (the window kept the value it had) and per size written both as a key and in `Style`.
 - `windows` *(property)*: The app's other windows by name (not the main one, `app.window`).
 
 ## Reactivity
