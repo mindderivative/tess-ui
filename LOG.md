@@ -4287,3 +4287,8 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - `DataTable_View.tdl`: the hidden announcer container no longer sets `Opacity: 0` (its children would fade too); the two live-region texts do. `docs/guide/bindings.md` now names the nine `table_*` expression functions, which a test of the page requires.
 
+## 2026-12-07 Editor run 4: the gutter reads before it writes, asks the engine less, and follows new fold blocks
+
+- Run 4 (owner): a fast selection drag stuttered (7 frames a second with 1000 caret events; a 6.4 s stall inside `CodeGutter.refresh` on `line_rect`, which shapes the line fresh on every call) and the fold arrow stayed on the old line after an edit until the person scrolled (E4). The gutter now reads everything from the input first and writes after (a write makes the next read run the layout again, so the old loop ran it once a line), asks `line_rect` for the first and the last shown line only when the text is not wrapped (every line is as high as the first; the lines a fold hides are left out; it falls back to one call a line when the two do not add up), and compares the blocks themselves, not only their count, so a look at the text that gives the same blocks one line lower draws the arrows again. Test: `test_an_edit_above_a_fold_moves_its_arrow_with_the_line_when_the_new_blocks_come`.
+- A caret move on its own (a selection dragged, an arrow key) no longer asks for a refresh at each event: it sets a flag and the next frame makes the one number bright (the owner's drag sent 74 to 101 caret events a second). Moves that scroll or edit still send `text_scroll`/`change`, which refresh as before.
+

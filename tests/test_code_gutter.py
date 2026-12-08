@@ -258,3 +258,48 @@ def test_the_numbers_are_drawn_once_for_all_the_scroll_events_of_a_frame_and_fol
     _, shown = numbers(view)
     assert int(shown[0][1]) > 1, "the numbers moved with the text"
     drawn.clear()
+
+
+def test_an_edit_above_a_fold_moves_its_arrow_with_the_line_when_the_new_blocks_come():
+    """Owner run 4 (E4): after an Enter above a block the arrow stayed on the old line until the person scrolled: the app's look at the text (80 ms after the last key)
+    gave the same number of blocks on other lines, and the numbers were not drawn again because only the count of blocks was compared."""
+    view, vm, field = fold_rig()
+    field.focus()
+    view.window.simulate("key_down", key="home", ctrl=True)
+    view.window.advance(16)
+    view.window.simulate("key_down", key="enter")
+    view.window.advance(16)
+    vm.ranges.set([[2, 6], [3, 5]])  # the same two blocks, one line lower
+    view.window.advance(16)
+    gutter = view._built.outer["root.f"].children()[0]
+    top = field.get("layout_y") - gutter.get("layout_y")
+    for arrow, line in zip(sorted(arrows(view), key=lambda a: a.get("y")), (1, 2)):  # the lines of `Shell {` and `Monitor {`, from 0
+        y, height = field.line_rect(line)
+        assert abs((arrow.get("y") + arrow.get("height") / 2) - (top + y + height / 2)) <= 1.0, f"the arrow of line {line + 1} is not on its line"
+
+
+def test_caret_moves_on_their_own_make_one_refresh_a_frame_and_the_number_turns_bright():
+    """The owner's selection drag sent 74 to 101 caret events a second; a move that neither edits nor scrolls only changes which number is bright."""
+    view, vm, field = rig()
+    field.focus()
+    view.window.advance(16)
+    gutter = next(g for _, _, g in view._gutters.values())
+    drawn = []
+    original = gutter.refresh
+    gutter.refresh = lambda force=False: (drawn.append(1), original(force))[1]
+    for _ in range(3):
+        view.window.simulate("key_down", key="down")
+        view.window.simulate("key_down", key="up")
+        view.window.simulate("key_down", key="down")
+    assert drawn == [], "nothing is drawn at the events"
+    view.window.advance(16)
+    assert len(drawn) <= 1, f"{len(drawn)} refreshes for 9 caret moves"
+    labels = {c.get("text"): c for c in numbers_nodes(view)}
+    line = field.get("text").encode().count(b"\n", 0, field.get("selection")[1]) + 1
+    others = [c.get("fill") for text, c in labels.items() if text != str(line)]
+    assert labels[str(line)].get("fill") not in others, "the number of the caret's line is the bright one"
+
+
+def numbers_nodes(view):
+    gutter = view._built.outer["root.f"].children()[0]
+    return [c for c in gutter.children() if c.get("visible")]

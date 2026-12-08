@@ -31,6 +31,7 @@ class CodeGutter:
         self._scheme, self._listen, self._on_folds, self._write_text = scheme, listen, on_folds, write_text
         self.fold_bytes: list[tuple[int, int]] = []  # what the engine hides now, as byte ranges
         self._soon = False  # a refresh is asked for and not yet made
+        self._moved = False  # the caret moved since the last frame (its number is made bright at the next frame, not at the event)
         self._gone = False
         self._size: Any = None
         self._drawn: Any = None  # what the numbers were last drawn from (`refresh`), and where the caret was then
@@ -53,8 +54,9 @@ class CodeGutter:
         if folding:
             self._undos.append(listen(node, "key_down", self._key))
             self._undos.append(listen(node, "caret_move", self._typed))
-        for event in ("change", "caret_move", "text_scroll", "focus", "unfocus"):
+        for event in ("change", "text_scroll", "focus", "unfocus"):
             self._undos.append(listen(node, event, self._changed))
+        self._undos.append(listen(node, "caret_move", self._caret_moved))
         self._undos.append(listen_window(window, "frame", self._on_frame))
         if band:
             node.set(current_line_fill=self._band_color())
@@ -81,14 +83,23 @@ class CodeGutter:
         if not self._gone:
             self.refresh()
 
+    def _caret_moved(self, _event: Any) -> None:
+        """A caret move on its own (a selection dragged, an arrow key) changes one number's brightness: that is left to the next frame, whatever the number of the events
+        (the owner's drag sent 74 to 101 a second). A move that scrolls or edits sends the events above as well."""
+        self._moved = True
+
     def _on_frame(self, _event: Any) -> None:
-        """What no event of the input tells: the input has a new size (a dock was dragged): the numbers and the band follow it."""
+        """What no event of the input tells: the input has a new size (a dock was dragged): the numbers and the band follow it. And once a frame: the caret's move."""
         try:
             size = (self.node.get("layout_width"), self.node.get("layout_height"))
         except ValueError:
             return
         if size != self._size:
             self._size = size
+            self._moved = False
+            self.refresh()
+        elif self._moved:
+            self._moved = False
             self.refresh()
 
     def _current_line(self) -> int:
@@ -221,7 +232,7 @@ class CodeGutter:
         try:
             self._sync_folds()
             base = (self.node.get("text"), tuple(self.node.get("text_scroll")), self.node.get("layout_width"), self.node.get("layout_height"), self.node.get("wrap"),
-                    tuple(self._scheme().get(name) for name in ("on_surface", "on_surface_variant")), tuple(self.folded), len(self.ranges))
+                    tuple(self._scheme().get(name) for name in ("on_surface", "on_surface_variant")), tuple(self.folded), tuple(self.ranges))
             caret = (tuple(self.node.get("selection")), self.node.get("focused"))
         except ValueError:  # the node is gone
             return
@@ -240,15 +251,20 @@ class CodeGutter:
         width, _ = self.window.measure_text("0" * digits, font_family=self.node.get("font_family"), font_size=self.node.get("font_size"),
                                             font_weight=self.node.get("font_weight"))
         width = float(int(width) + 1) + 2 * PAD + (ARROW if self.folding else 0.0)
+        # Everything is READ from the node first and written after: a write (a label's position) makes the next read (`line_rect`, which shapes the line fresh, or a `layout_`
+        # property) run the layout again, so a loop that reads and writes in turn ran it once for each line.
+        top = float(self.node.get("layout_y")) - float(self.box.get("layout_y"))
+        current = self._current_line() if self.node.get("focused") else -1
+        first = int(self.node.get("first_visible_line"))
+        last = min(count, int(self.node.get("last_visible_line")) + 1)
+        rects = self._rects(first, last)
         if width != self._width:
             self._width = width
             self.box.set(width=width)
-        top = float(self.node.get("layout_y")) - float(self.box.get("layout_y"))
-        current = self._current_line() if self.node.get("focused") else -1
         self._current, self._line_label = current, {}
         used = 0
-        for line in range(int(self.node.get("first_visible_line")), min(count, int(self.node.get("last_visible_line")) + 1)):
-            rect = self.node.line_rect(line)
+        for line in range(first, last):
+            rect = rects.get(line)
             if rect is None:
                 continue
             label = self._label(used)
@@ -260,7 +276,39 @@ class CodeGutter:
             label.set(visible=False)
         self._shown = used
         if self.folding:
-            self._draw_arrows(top, first=int(self.node.get("first_visible_line")), last=min(count, int(self.node.get("last_visible_line")) + 1), width=width)
+            self._draw_arrows(top, rects, first=first, last=last, width=width)
+
+    def _hidden_lines(self) -> set[int]:
+        """The lines (from 0) the engine's folds hide: after the first line of a fold up to the line before its closing line."""
+        if not self.fold_bytes:
+            return set()
+        data = (self.node.get("text") or "").encode()
+        hidden: set[int] = set()
+        for a, b in self.fold_bytes:
+            hidden.update(range(data.count(b"\n", 0, a) + 1, data.count(b"\n", 0, b) + 1))
+        return hidden
+
+    def _rects(self, first: int, last: int) -> dict[int, tuple[float, float]]:
+        """Where each shown line is, `(y, height)`. `line_rect` shapes the line fresh on every call, so a screenful of calls costs a screenful of shaping. Without wrap every shown
+        line is as high as the first one: the first line's place gives them all, the lines a fold hides left out, and the last line's own place is asked once to check
+        it. Anything that does not add up (a wrapped line, a line of another height) is asked line by line."""
+        shown = [line for line in range(first, last) if line not in self._hidden_lines()] if self.fold_bytes else list(range(first, last))
+        if not shown:
+            return {}
+        if str(self.node.get("wrap") or "none") == "none" and len(shown) > 2:
+            begin = self.node.line_rect(shown[0])
+            end = self.node.line_rect(shown[-1])
+            if begin is not None and end is not None and begin[1] > 0:
+                height = begin[1]
+                guess = {line: (begin[0] + index * height, height) for index, line in enumerate(shown)}
+                if abs(guess[shown[-1]][0] - end[0]) <= 0.5 and abs(end[1] - height) <= 0.5:
+                    return guess
+        found: dict[int, tuple[float, float]] = {}
+        for line in shown:
+            rect = self.node.line_rect(line)
+            if rect is not None:
+                found[line] = (rect[0], rect[1])
+        return found
 
     def _recolor(self) -> None:
         """The number of the line the caret is on is the bright one: the one that was and the one that is now are set again, and nothing else."""
@@ -273,13 +321,13 @@ class CodeGutter:
                 label.set(fill=self._color(color))
         self._current = current
 
-    def _draw_arrows(self, top: float, first: int, last: int, width: float) -> None:
+    def _draw_arrows(self, top: float, rects: dict[int, tuple[float, float]], first: int, last: int, width: float) -> None:
         text_lines = (self.node.get("text") or "").split("\n")
         used = 0
         for start, end in self.ranges:
             if not first <= start - 1 < last:
                 continue
-            rect = self.node.line_rect(start - 1)
+            rect = rects.get(start - 1)
             if rect is None:
                 continue
             arrow = self._arrow(used)
