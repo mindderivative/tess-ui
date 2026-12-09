@@ -339,6 +339,7 @@
         "ColourStrip",
         "ColourSwatches",
         "Combobox",
+        "CommandPalette",
         "Container",
         "DataTable",
         "DatePicker",
@@ -383,6 +384,7 @@
         "NodeGraph",
         "Overlay",
         "Pagination",
+        "Palette",
         "PeriodSelector",
         "RadioButton",
         "RangeSlider",
@@ -6250,6 +6252,288 @@
             "count",
             "disabled"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "CommandPalette"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the palette is showing; Escape, a press on the scrim and running a command write false."
+          },
+          "commands": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens."
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Shown in the empty field."
+          },
+          "max_results": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many single-line rows show before the list scrolls; the list holds every match."
+          },
+          "ran": {
+            "description": "The command last run, as the host gave it, written before `on_run` is called: bind it to a name the caller reads in its `On_Run`."
+          },
+          "on_run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called once, after the palette has closed and the focus is back, with the command in `ran`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "open",
+            "commands",
+            "placeholder",
+            "max_results",
+            "ran",
+            "on_run"
+          ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the palette is showing; Escape, a press on the scrim and running a command write false.",
+            "default": false
+          },
+          "commands": {
+            "type": "array",
+            "doc": "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens.",
+            "default": []
+          },
+          "placeholder": {
+            "type": "string",
+            "doc": "Shown in the empty field.",
+            "default": "Type a command"
+          },
+          "max_results": {
+            "type": "number",
+            "doc": "How many single-line rows show before the list scrolls; the list holds every match.",
+            "default": 8
+          },
+          "ran": {
+            "type": "any",
+            "doc": "The command last run, as the host gave it, written before `on_run` is called: bind it to a name the caller reads in its `On_Run`.",
+            "default": ""
+          },
+          "on_run": {
+            "type": "any",
+            "doc": "Called once, after the palette has closed and the focus is back, with the command in `ran`."
+          },
+          "text": {
+            "type": "string",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "scroll": {
+            "type": "number",
+            "doc": ""
+          },
+          "rows": {
+            "type": "array",
+            "doc": ""
+          },
+          "active": {
+            "type": "number",
+            "doc": ""
+          },
+          "count": {
+            "type": "number",
+            "doc": ""
+          },
+          "geo": {
+            "type": "string",
+            "doc": ""
+          },
+          "icons": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "said": {
+            "type": "string",
+            "doc": ""
+          }
         }
       }
     },
@@ -18655,6 +18939,314 @@
             "doc": "Show a dot for each page instead of the numbers (best under ten pages).",
             "default": false
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Palette"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the palette is showing: going true takes `commands` and an empty query, and the first enabled row is active; going false stops it."
+          },
+          "commands": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The commands, each {title, description, shortcut, group, icon, enabled, keywords}; read when the palette opens, not while it is open."
+          },
+          "max_results": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many single-line rows show before the list scrolls."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The density level the sizes follow: `default`, `compact` or `dense`."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The query: the view's field writes it as the person types, and an opening clears it."
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What to do, written as text that starts with a number that is new each time (`7 key arrow_down`): `key arrow_down`, `key enter`, `click 3`, `hover 3`."
+          },
+          "scroll": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The list's scroll offset: bind the list's `scroll_offset` to the same name; moving the active row writes the offset that shows it."
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. What the list draws: a header {kind: header, label, height} or a command {kind: row, index, title, runs, group, shortcut, reason, description, icon, enabled, height}."
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The place of the active row among `rows`, or -1 when there is none."
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. How many commands match the query."
+          },
+          "geo": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The sizes of the container: width, top, max_height and list_height."
+          },
+          "icons": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. Whether any command has an icon."
+          },
+          "announce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The count of the matches, set 300 ms after the last edit."
+          },
+          "ran": {
+            "description": "Output: written to the name it is bound to. The command last run, as the host gave it, written just before `on_input` is called."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "open",
+            "commands",
+            "max_results",
+            "level",
+            "text",
+            "command",
+            "scroll",
+            "rows",
+            "active",
+            "count",
+            "geo",
+            "icons",
+            "announce",
+            "ran"
+          ]
         }
       }
     },

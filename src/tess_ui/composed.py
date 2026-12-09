@@ -429,6 +429,7 @@ class ComposedView(View):
             untrack(self._wire_focus_groups)
             untrack(self._wire_menubars)
             untrack(self._wire_comboboxes)
+            untrack(self._wire_palettes)
             untrack(lambda: datatable.wire(self))
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
@@ -1557,6 +1558,32 @@ class ComposedView(View):
             row = self._built.nodes.get(f"{inst.id}.layer.surface.list_box.list.row[{index}]") if index >= 0 else None
             if field.get("active_descendant") != row:
                 field.set(active_descendant=row)
+
+    def _wire_palettes(self) -> None:
+        """The field of a `CommandPalette` keeps the keyboard focus while a row of its list is the current one: `active_descendant` tells assistive technology which (the row is an `option`; none while the
+        palette is closed), the container is `modal` and the field `haspopup` a listbox. A command that is not enabled is `disabled` for assistive technology (the engine only announces it: the row still takes the pointer, so its reason can be read)."""
+        for inst in self.handle.composition.walk():
+            if inst.id not in self._built.outer or not any(i.widget == "CommandPalette" and i.part is None for i in inst.identities):
+                continue
+            field = self._built.nodes.get(f"{inst.id}.layer.surface.field_row.input")
+            if field is None:
+                continue
+            surface = self._built.nodes.get(f"{inst.id}.layer.surface")
+            for node, props in ((surface, {"modal": True}), (field, {"haspopup": "listbox"})):  # the flags older engines do not have are left out
+                if node is not None and any(node.get(name) != value for name, value in props.items()):
+                    try:
+                        node.set(**props)
+                    except ValueError:
+                        pass
+            rows = inst.state["rows"].get()
+            index = inst.state["active"].get() if self._shown_layers.get(f"{inst.id}.layer") is not None else -1
+            row = self._built.nodes.get(f"{inst.id}.layer.surface.list.item[row_{index}]") if 0 <= index < len(rows) else None
+            if field.get("active_descendant") != row:
+                field.set(active_descendant=row)
+            for place, entry in enumerate(rows):
+                node = self._built.nodes.get(f"{inst.id}.layer.surface.list.item[row_{place}]") if entry["kind"] == "row" else None
+                if node is not None and node.get("disabled") != (not entry["enabled"]):
+                    node.set(disabled=not entry["enabled"])
 
     def _wire_menubars(self) -> None:
         """The keys of a `MenuBar` that no node of it can hear: F10 and a bare Alt (press and release with no other key between) make the bar active; Alt and a title's mnemonic opens its menu from anywhere in

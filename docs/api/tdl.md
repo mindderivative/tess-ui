@@ -103,6 +103,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`ColourStrip`](../components/colour-pickers.md) | A strip with a handle that picks a colour's hue or its alpha: drag it, or use the arrow, Page Up, Page Down, Home and End keys. |
 | [`ColourSwatches`](../components/colour-pickers.md) | A row of the theme's colour roles; pressing one sets `Value` to its colour. |
 | [`Combobox`](../components/autocompletes.md) | The combo box's mind: it draws nothing. |
+| [`CommandPalette`](../components/command-palette.md) | The command palette (ux spec Command Palette): a keyboard-first modal layer for running a command by name. |
 | `Container` | A box with an optional fill that lays out its children. |
 | [`DataTable`](../components/data-table.md) | Records as rows and fields as columns under a header row (the WAI-ARIA grid pattern; Material 3 has no data table): sortable and resizable columns, o… |
 | [`DatePicker`](../components/date-pickers.md) | The Material 3 modal date picker: a dialog with the chosen date at the top (and a button that swaps the grid for a typed field), the month with arrow… |
@@ -147,6 +148,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`NodeGraph`](../components/node-graph.md) | A canvas of linked nodes you can pan, zoom and move. |
 | `Overlay` | A layer over the window: a menu, a dialog, a popover. |
 | [`Pagination`](../components/pagination.md) | Page navigation (not Material 3 itself, which has page indicators and a pager): previous and next, and between them the page numbers with an ellipsis… |
+| [`Palette`](../components/command-palette.md) | The command palette's mind: it draws nothing. |
 | [`PeriodSelector`](../components/time-pickers.md) | The AM / PM selector of a time picker (Material 3): two 40 pixel halves in a 52 pixel wide, 1 pixel `outline` frame with 8 pixel corners. |
 | [`RadioButton`](../components/radio-buttons.md) | One choice of a group. |
 | [`RangeSlider`](../components/sliders.md) | Picks two values, a least and a most, between `Min` and `Max` by dragging two handles. |
@@ -462,7 +464,7 @@ Theme {
 | `Typography.<Name>.Tracking` | a number | Extra space between letters, in pixels (Material 3's tracking: `tokens.MD3_TRACKING`). |
 | `Components` | a block | Per-component shape and elevation. |
 | `Styles` | a list | Style rules, in order. |
-| `Styles[].Kind` | one of 34 names | Every node of this kind. |
+| `Styles[].Kind` | one of 35 names | Every node of this kind. |
 | `Styles[].Classes` | a list | Nodes with all of these classes. |
 | `Styles[].Id` | text | The node with this id. |
 | `Styles[].Style` | a `Style` block | How the matching nodes look. |

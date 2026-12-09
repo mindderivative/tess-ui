@@ -2896,6 +2896,7 @@
             "LoadingIndicator",
             "NodeGraph",
             "Overlay",
+            "Palette",
             "RadioButton",
             "RangeSlider",
             "Rect",

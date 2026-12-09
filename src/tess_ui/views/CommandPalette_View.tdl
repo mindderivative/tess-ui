@@ -1,0 +1,227 @@
+---
+TDL: 0.2
+Name: CommandPalette
+Tesserae: "0.6"
+---
+# The command palette (ux spec Command Palette): a keyboard-first modal layer for running a command by name. A search field over a list of the host's `commands`, narrowed as the person types, and
+# closed by running one command or by Escape (or a press on the scrim). Bind `open` to a name the host sets from its own keyboard map (the open chord is the host's, Ctrl+Shift+P by default); the
+# field takes the focus when it opens and the focus goes back to where it was when it closes. Each command is {title} and optionally {description, shortcut, group, icon, enabled, keywords}; the
+# list is a snapshot taken when the palette opens. A word of the query matches a title or a keyword by containing text, in any order; the matched letters are in weight 500; with no query the
+# recent commands come first and then one header for each group. The focus stays in the field: Down and Up (wrapping), Page Down, Page Up and, with no query, Home and End move the active row, which is
+# the field's active descendant; Enter or a press runs it. A disabled command ({enabled: false}) shows its description as the reason, can be reached by the keys and runs nothing. Running a
+# command closes the palette, puts the command in `ran`, then calls `on_run`. Not built: the go to modes, commands with arguments, recents kept across runs of the app, matching by subsequence.
+Container {
+  Params {
+    Open { Type: bool, Default: false, Model: true, Doc: "Whether the palette is showing; Escape, a press on the scrim and running a command write false." }
+    Commands { Type: list, Default: [], Doc: "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens." }
+    Placeholder { Type: str, Default: "Type a command", Doc: "Shown in the empty field." }
+    Max_Results { Type: int, Default: 8, Doc: "How many single-line rows show before the list scrolls; the list holds every match." }
+    Ran { Type: any, Default: "", Model: true, Doc: "The command last run, as the host gave it, written before `on_run` is called: bind it to a name the caller reads in its `On_Run`." }
+    On_Run { Type: handler, Doc: "Called once, after the palette has closed and the focus is back, with the command in `ran`." }
+  }
+  State {
+    Text: ""
+    Cmd: ""
+    N: 0
+    Scroll: 0
+    Rows: []
+    Active: -1
+    Count: 0
+    Geo: <| {'width': 560, 'top': 48, 'max_height': 360, 'list_height': 0} |>
+    Icons: false
+    Said: ""
+  }
+  Style { Width: 0, Height: 0 }
+  Children {
+    Palette {
+      Name: mind
+      Open: <| open |>
+      Commands: <| commands |>
+      Max_Results: <| max_results |>
+      Level: <| density or 'default' |>
+      Text: <| text |>
+      Command: <| cmd |>
+      Scroll: <| scroll |>
+      Rows: <| rows |>
+      Active: <| active |>
+      Count: <| count |>
+      Geo: <| geo |>
+      Icons: <| icons |>
+      Announce: <| said |>
+      Ran: <| ran |>
+      Handlers {
+        On_Input {
+          Set { Target: open, Value: <| False |> }
+          Call { Action: after, Args: [<| 0 |>, <| 'on_run' |>, <| 'run' |>] }
+        }
+      }
+    }
+    Overlay {
+      Name: layer
+      Open: <| open |>
+      Modal: true
+      Focus_First: true
+      Style { Align_Content: top, Padding: <| {'left': 0, 'right': 0, 'top': geo['top'], 'bottom': 0} |> }
+      Children {
+        Container {
+          Name: surface
+          A11y { Role: dialog, Label: "Command palette" }
+          Style { Flex_Direction: vertical, Width: <| geo['width'] |>, Max_Height: <| geo['max_height'] |> }
+          Children {
+            Container {
+              Name: field_row
+              Style { Flex_Direction: horizontal, Align_Content: left }
+              Children {
+                Icon {
+                  Name: glass
+                  Icon: search
+                  A11y { Hidden: true }
+                }
+                TextInput {
+                  Name: input
+                  Text: <| text |>
+                  Placeholder: <| placeholder |>
+                  Typography_Role: body_medium
+                  Font_Size: <| dense_text_size(density) |>
+                  A11y { Label: Command, Description: <| placeholder |>, Expanded: true, Controls: list }
+                  Handlers {
+                    On_Key {
+                      Set { Target: n, Value: <| n + 1 |> }
+                      Set {
+                        Target: cmd
+                        Value: <| (str(n) + ' key ' + event.key) if (event.key in ['arrow_down', 'arrow_up', 'page_up', 'page_down', 'home', 'end', 'enter'] and not (event.ctrl or event.alt or event.meta)) else cmd |>
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            Container {
+              Name: divider
+              A11y { Hidden: true }
+            }
+            ScrollView {
+              Name: list
+              Scroll_Offset: <| scroll |>
+              A11y { Role: listbox, Label: Commands }
+              Style { Flex_Direction: vertical, Height: <| geo['list_height'] |> }
+              Children {
+                For i, row In <| enumerate(rows) |> Key <| row['kind'] + '_' + str(i) |> {
+                  Container {
+                    Name: item
+                    A11y { Role: option, Label: <| row['title'] if row['kind'] == 'row' else row['label'] |>, Description: <| row['description'] if row['kind'] == 'row' else '' |>, Hidden: <| row['kind'] == 'header' |>, Focusable: false }
+                    Style {
+                      Flex_Direction: horizontal
+                      Align_Content: left
+                      Height: <| row['height'] |>
+                      Background: <| 'on_surface@10%' if i == active else 'transparent' |>
+                      Opacity: <| 0.38 if (row['kind'] == 'row' and not row['enabled']) else 1 |>
+                    }
+                    Children {
+                      If <| row['kind'] == 'header' |> {
+                        Text {
+                          Name: header
+                          Text: <| row['label'] |>
+                          Typography_Role: <| 'label_small' if density == 'dense' else 'label_medium' |>
+                        }
+                      }
+                      If <| row['kind'] == 'row' |> {
+                        Container {
+                          Name: body
+                          Interaction: true
+                          Handlers {
+                            On_Press {
+                              Set { Target: n, Value: <| n + 1 |> }
+                              Set { Target: cmd, Value: <| str(n) + ' click ' + str(i) |> }
+                            }
+                            On_Hover_Enter {
+                              Set { Target: n, Value: <| n + 1 |> }
+                              Set { Target: cmd, Value: <| str(n) + ' hover ' + str(i) |> }
+                            }
+                          }
+                          Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Height: 100%, Min_Width: 0 }
+                          Children {
+                            If <| icons |> {
+                              Container {
+                                Name: icon_box
+                                Style { Width: <| density_token(density or 'default', 'icon_button_icon') |>, Height: <| density_token(density or 'default', 'icon_button_icon') |> }
+                                Children {
+                                  If <| row['icon'] != '' |> {
+                                    Icon {
+                                      Name: lead_icon
+                                      Icon: <| row['icon'] |>
+                                      Style { Width: <| density_token(density or 'default', 'icon_button_icon') |>, Height: <| density_token(density or 'default', 'icon_button_icon') |> }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                            Container {
+                              Name: texts
+                              Style { Flex: fill, Flex_Direction: vertical, Align_Content: left, Min_Width: 0 }
+                              Children {
+                                Text {
+                                  Name: title
+                                  Runs: <| row['runs'] |>
+                                  Typography_Role: body_medium
+                                  Font_Size: <| dense_text_size(density) |>
+                                  Max_Lines: 1
+                                  Overflow: ellipsis
+                                  Tooltip: <| row['tip'] |>
+                                  Style { Width: 100% }
+                                }
+                                If <| row['reason'] != '' |> {
+                                  Text {
+                                    Name: reason
+                                    Text: <| row['reason'] |>
+                                    Typography_Role: body_small
+                                    Max_Lines: 1
+                                    Overflow: ellipsis
+                                  }
+                                }
+                              }
+                            }
+                            If <| row['group'] != '' |> {
+                              Text {
+                                Name: group
+                                Text: <| row['group'] |>
+                                Typography_Role: body_small
+                                Max_Lines: 1
+                              }
+                            }
+                            If <| row['shortcut'] != '' |> {
+                              Text {
+                                Name: shortcut
+                                Text: <| row['shortcut'] |>
+                                Typography_Role: <| 'label_small' if density == 'dense' else 'label_medium' |>
+                                Max_Lines: 1
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            If <| count == 0 |> {
+              Text {
+                Name: empty
+                Text: <| 'No commands match' if text.strip() != '' else 'No commands available' |>
+                Typography_Role: body_medium
+              }
+            }
+            Text {
+              Name: live
+              Text: <| said |>
+              Typography_Role: body_small
+              A11y { Live: polite }
+              Style { Position: absolute, Width: 0, Height: 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

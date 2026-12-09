@@ -153,6 +153,7 @@ nav:
           - Stepper: components/stepper.md
           - Data table: components/data-table.md
           - Skeleton: components/skeleton.md
+          - Command palette: components/command-palette.md
           - Status bar: components/status-bar.md
           - Node graph: components/node-graph.md
           - Splitter: components/splitter.md
@@ -265,6 +266,8 @@ nav:
               - DataTable: stylesheets/data-table/data-table.md
           - Skeleton:
               - Skeleton: stylesheets/skeleton/skeleton.md
+          - Command palette:
+              - CommandPalette: stylesheets/command-palette/command-palette.md
           - Status bar:
               - StatusBar: stylesheets/status-bar/status-bar.md
   # <<< components

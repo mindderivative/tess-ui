@@ -95,4 +95,5 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Stepper**: [`Stepper`](stepper/stepper.md), [`StepperStep`](stepper/stepper-step.md)
 - **Data table**: [`DataTable`](data-table/data-table.md)
 - **Skeleton**: [`Skeleton`](skeleton/skeleton.md)
+- **Command palette**: [`CommandPalette`](command-palette/command-palette.md)
 - **Status bar**: [`StatusBar`](status-bar/status-bar.md)

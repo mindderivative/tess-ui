@@ -22,6 +22,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Key chords](#key-chords): Key chords as text, `Ctrl+Alt+Shift+Meta+Key`.
 - [List editor](#list-editor): The list editor's items and edits, with no window.
 - [Combo box](#combo-box): The combo box's options, text, list and keys, with no window.
+- [Command palette](#command-palette): The command palette's commands, matching, ranking, rows and keys, with no window.
 - [Token list](#token-list): The token button's tokens, search and cursor, with no window.
 - [Docking](#docking): Panels the user can drag between zones.
 - [Interaction](#interaction): State layer, ripple and focus ring.
@@ -499,7 +500,7 @@ The font size, weight, line height and tracking of the MD3 type role `role`, or 
 - `DRAG_START_PX` = `4.0`
 - `LAYER_FLIP_THRESHOLD` = `0.0`
 - `LAYER_VIEWPORT_MARGIN` = `8.0`
-- `DENSITY` = `dict of 39`
+- `DENSITY` = `dict of 42`
 - `DENSITY_LEVELS` = `('default', 'compact', 'dense')`
 - `DENSE_TEXT_SIZE` = `13.0`
 - `ELEVATION_LEVELS` = `dict of 6`
@@ -2440,6 +2441,61 @@ See the module's note.
 - `set_options(options: list[dict[str, Any]]) -> None`: The options are now these (a row without a `value` and a `label` is left out); the list is filtered again.
 - `set_value(value: Any) -> None`: The view's own change of the value: the field shows its label.
 - `type(text: str) -> None`: The person edited the text: the list narrows at once and opens, and no row is active.
+
+## Command palette
+
+`tess_ui.palette`: The command palette's commands, matching, ranking, rows and keys, with no window.
+
+### `PaletteModel`
+
+```python
+class PaletteModel(level: str = 'default') -> None
+```
+
+See the module's note. `rows` is what the list draws, each `{kind, ...}`: a `header` (`label`) or a `row` (a command: `index` its place in the snapshot, `title`, `runs`, `group`, `shortcut`, `description`, `reason`, `icon`, `enabled`), every one with its `height`.
+
+- `begin(items: Any, level: Any) -> None`: The palette opens: the commands are these (and stay so while it is open), the query is empty and the first enabled row is active.
+- `fit(width: float) -> None`: Lays the text of each row out in a container `width` wide: the group label shows only while there is a query and only if it fits beside the whole title (it hides before the title is cut); a title that is still cut keeps its full text as `tip` (the tooltip), the shortcut never shrinks.
+- `has_icons` *(property)*: Whether any command of the snapshot has an icon: then every row keeps the icon column.
+- `height() -> float`: The height of every row together.
+- `hover(index: int) -> None`: The pointer is over row `index`: it becomes the active row.
+- `key(name: str, viewport: float = 0.0) -> bool`: A key the field heard.
+- `reachable() -> list[int]`: The rows the keys stop at: every command row, a disabled one too (its reason is read); never a header.
+- `reveal(offset: float, viewport: float) -> float`: The scroll offset that shows the active row by the least scroll (the header above the first row comes with it).
+- `run(index: int) -> Optional[Command]`: Runs the command of row `index` (Enter or a press): the palette closes, the command joins the recents, and `result` is it.
+- `set_level(level: Any) -> None`: The density changed while the palette is open: the rows take the new heights and the active row stays.
+- `top_of(index: int) -> float`: How far below the top of the list row `index` starts.
+- `type(query: str) -> bool`: The person's edit: the list follows at once and the first enabled row is active.
+
+### `prepare`
+
+```python
+prepare(items: Any, said: Optional[set[Any]] = None) -> list[Command]
+```
+
+The commands of the host's `Commands`: an item with no `Title` is ignored and a repeated `Group` and `Title` pair is ignored after the first, each with one warning (`said` keeps what has been said, so a palette says it once).
+
+### `geometry`
+
+```python
+geometry(
+    window_width: float,
+    window_height: float,
+    level: str,
+    content: float,
+    max_results: int = 8
+) -> dict[str, float]
+```
+
+Where the container is and how tall its list is: `width` (560, 480 or 420 dp, at most the window less 8 dp on each side), `top` (a tenth of the window's height, between 24 and 96 dp), `max_height` (at most 60 percent of the window's height and 8 dp from the window's bottom) and `list_height`: the smaller of `content` (the height of every row), `max_results` single-line rows and the room `max_height` leaves under the field.
+
+### `announcement`
+
+```python
+announcement(query: str, matches: int, total: int) -> str
+```
+
+What is said once the person stops typing: "5 results", "1 result", "No commands match"; an emptied query says how many commands there are.
 
 ## Token list
 

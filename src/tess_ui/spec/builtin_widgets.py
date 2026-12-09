@@ -347,6 +347,23 @@ declare("Combobox", {
     "disabled": P("bool"),
 }, doc="The combo box's mind: it draws nothing. It holds the options, the text, the list and the active row, does what the keys and the leaving of the field mean (Strict and Free), and tells the view through the names it is bound to.")
 
+declare("Palette", {
+    "open": P("bool", default=False, doc="Whether the palette is showing: going true takes `commands` and an empty query, and the first enabled row is active; going false stops it."),
+    "commands": P("list", default=[], doc="The commands, each {title, description, shortcut, group, icon, enabled, keywords}; read when the palette opens, not while it is open."),
+    "max_results": P("int", default=8, doc="How many single-line rows show before the list scrolls."),
+    "level": P("str", default="default", doc="The density level the sizes follow: `default`, `compact` or `dense`."),
+    "text": P("str", default="", model=True, doc="The query: the view's field writes it as the person types, and an opening clears it."),
+    "command": P("str", default="", doc=_MIND_COMMAND + "`key arrow_down`, `key enter`, `click 3`, `hover 3`."),
+    "scroll": P("float", default=0.0, model=True, doc="The list's scroll offset: bind the list's `scroll_offset` to the same name; moving the active row writes the offset that shows it."),
+    "rows": P("list", model=True, doc=_MIND_OUT + " What the list draws: a header {kind: header, label, height} or a command {kind: row, index, title, runs, group, shortcut, reason, description, icon, enabled, height}."),
+    "active": P("int", model=True, doc=_MIND_OUT + " The place of the active row among `rows`, or -1 when there is none."),
+    "count": P("int", model=True, doc=_MIND_OUT + " How many commands match the query."),
+    "geo": P("dict", model=True, doc=_MIND_OUT + " The sizes of the container: width, top, max_height and list_height."),
+    "icons": P("bool", model=True, doc=_MIND_OUT + " Whether any command has an icon."),
+    "announce": P("str", model=True, doc=_MIND_OUT + " The count of the matches, set 300 ms after the last edit."),
+    "ran": P("any", model=True, doc=_MIND_OUT + " The command last run, as the host gave it, written just before `on_input` is called."),
+}, doc="The command palette's mind: it draws nothing. It holds the commands, the query, the rows and the active row, does what the keys mean and tells the view through the names it is bound to.")
+
 declare("NodeGraph", {"edges": P("list", doc="The links: each {from: id, to: id}, the ids of the GraphNodes."),
                       "snap": P("float", default=0.0, doc="A node the user moves lands on a multiple of this many pixels; 0 is no grid."),
                       "arrows": P("bool", doc="Each edge ends in an arrowhead."),

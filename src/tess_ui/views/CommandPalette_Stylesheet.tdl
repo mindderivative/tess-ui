@@ -1,0 +1,54 @@
+---
+TDL: 0.2
+Name: CommandPalette
+Tesserae: "0.6"
+---
+# The look of CommandPalette (ux spec Command Palette): a `surface_container_high` container with 28 dp corners at elevation 3 and 8 dp of padding, a borderless field (40, 32 and 28 dp high) with a search glass,
+# a 1 dp `outline_variant` divider, and rows of 40, 32 and 24 dp (60, 48 and 40 with a reason line) with 4 dp corners; the title and the field are `on_surface`, every other text `on_surface_variant`.
+# The active row is the `on_surface` state layer at 10 percent. The sizes of the container (width, top edge, height) come from the mind, which knows the window.
+Styles {
+  Rule {
+    Widget: CommandPalette
+    Part: surface
+    Style {
+      Background: surface_container_high
+      Corner_Radius: 28
+      Elevation: 3
+      Padding: 8
+      Gap: <| density_token(density or 'default', 'icon_label_gap') |>
+    }
+  }
+  Rule {
+    Widget: CommandPalette
+    Part: field_row
+    Style {
+      Height: <| density_token(density or 'default', 'control_height') |>
+      Gap: <| density_token(density or 'default', 'icon_label_gap') |>
+      Padding: <| {'left': density_token(density or 'default', 'field_padding_x'), 'right': density_token(density or 'default', 'field_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
+  }
+  Rule {
+    Widget: CommandPalette
+    Part: glass
+    Style { Width: <| density_token(density or 'default', 'icon_button_icon') |>, Height: <| density_token(density or 'default', 'icon_button_icon') |>, Foreground: on_surface_variant }
+  }
+  Rule { Widget: CommandPalette, Part: input, Style { Flex: fill, Min_Height: 24, Foreground: on_surface, Background: transparent } }
+  Rule { Widget: CommandPalette, Part: divider, Style { Height: 1, Background: outline_variant } }
+  Rule {
+    Widget: CommandPalette
+    Part: item
+    Style {
+      Corner_Radius: 4
+      Padding: <| {'left': density_token(density or 'default', 'row_padding_x'), 'right': density_token(density or 'default', 'row_padding_x'), 'top': 0, 'bottom': 0} |>
+    }
+  }
+  Rule { Widget: CommandPalette, Part: body, Style { Gap: <| density_token(density or 'default', 'icon_label_gap') |> } }
+  Rule { Widget: CommandPalette, Part: header, Style { Foreground: on_surface_variant } }
+  Rule { Widget: CommandPalette, Part: lead_icon, Style { Foreground: on_surface_variant } }
+  Rule { Widget: CommandPalette, Part: title, Style { Foreground: on_surface } }
+  Rule { Widget: CommandPalette, Part: reason, Style { Foreground: on_surface_variant } }
+  Rule { Widget: CommandPalette, Part: group, Style { Foreground: on_surface_variant } }
+  Rule { Widget: CommandPalette, Part: shortcut, Style { Foreground: on_surface_variant } }
+  Rule { Widget: CommandPalette, Part: live, Style { Foreground: on_surface_variant } }
+  Rule { Widget: CommandPalette, Part: empty, Style { Foreground: on_surface_variant, Padding: <| {'left': 16, 'right': 16, 'top': 12, 'bottom': 12} |> } }
+}

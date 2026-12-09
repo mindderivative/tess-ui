@@ -47,6 +47,7 @@ SECTIONS = (
     ("tess_ui.key_chords", "Key chords", "Key chords as text, `Ctrl+Alt+Shift+Meta+Key`.", ("normalise", "from_event", "canonical_key", "is_modifier_key", "modifier_of", "MODIFIERS")),
     ("tess_ui.list_controls", "List editor", "The list editor's items and edits, with no window.", ("ListModel", "choices_of", "KINDS")),
     ("tess_ui.combobox_controls", "Combo box", "The combo box's options, text, list and keys, with no window.", ("ComboboxModel",)),
+    ("tess_ui.palette", "Command palette", "The command palette's commands, matching, ranking, rows and keys, with no window.", ("PaletteModel", "prepare", "geometry", "announcement")),
     ("tess_ui.token_controls", "Token list", "The token button's tokens, search and cursor, with no window.", ("TokenList", "rows_of")),
     ("tess_ui.docking", "Docking", "Panels the user can drag between zones."),
     ("tess_ui.interaction", "Interaction", "State layer, ripple and focus ring."),
