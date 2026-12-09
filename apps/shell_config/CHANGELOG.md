@@ -4,6 +4,9 @@ Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes o
 
 ## Unreleased
 
+- **The shell's newest modules** (Stopwatch, Timer, Power_Menu, Notification_Mirror, Screenshot, Weather, Bluetooth, Quick_Settings) have their parameters as rows. The `*_List` layouts of the shell's popups are not in the Add list: a module is hidden when its name ends in `_List` and a popup of the export shows it.
+- **Events of a module call:** the Add list of a module call offers the events the module raises itself (a Timer's `On_Finished`), and the form of such a handler shows its Action and the action's arguments.
+- **Values:** the form of a module call has a closed, read-only `Values` group that lists what the module sends (with type and doc) for use in expressions; its rows are built only when the group is opened.
 - **The Editor tab colors the TDL text** (block names, keys, keywords, strings, numbers, constants, comments, punctuation, slot expressions, errors); it needs `tesserae-dl>=0.2.1` (the floor was 0.2.0).
 
 ## 0.1.2

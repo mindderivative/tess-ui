@@ -13,11 +13,11 @@ import tess_dl
 
 from tess_shell_config.form import file_name, key_of_param
 from tess_shell_config.model import DocumentModel, block_names
-from tess_shell_config.schema import KeyInfo, Schema
+from tess_shell_config.schema import KeyInfo, ModuleInfo, Schema
 from tess_shell_config.tdl import IndexPath
 from tess_shell_config.widgets import Context, Refused, WidgetRegistry, default_registry
 
-__all__ = ["HOLDER", "holder_of", "has_layout", "is_surface", "is_layout", "holder_text", "add_child", "module_layout", "Child", "MODES", "children_of", "file_children", "mode_names", "accepts", "required_keys", "new_block_text"]
+__all__ = ["HOLDER", "holder_of", "has_layout", "is_surface", "is_layout", "holder_text", "add_child", "module_layout", "Child", "MODES", "children_of", "event_children", "file_children", "mode_names", "accepts", "required_keys", "new_block_text"]
 
 #: The key that names a block (the TDL language's, not the schema's: `Block.name` reads it).
 NAME = "Name"
@@ -85,14 +85,20 @@ def children_of(schema: Schema, node_type: str, parent_type: str = "") -> list[C
         return [c for c in children_of(schema, parent_type) if c.type != HOLDER and (wanted or schema.roots.get(c.type) is None)] if parent_type else []
     info = schema.block(node_type)
     if info is None:
-        return file_children(schema, node_type)
+        module = schema.modules.get(node_type)
+        return event_children(module) if module is not None else file_children(schema, node_type)
     found = []
     for name in info.allowed_children:
         child = schema.block(name)
         found.append(Child(name, child.doc if child is not None else ""))
     if info.module_calls:
-        found += [Child(name, module.doc, True) for name, module in schema.modules.items() if all(name != c.type for c in found)]
+        found += [Child(name, module.doc, True) for name, module in schema.modules.items() if all(name != c.type for c in found) and name not in schema.popup_layouts]
     return found
+
+
+def event_children(module: ModuleInfo) -> list[Child]:
+    """The handlers a call of `module` is offered: `On_<Name>` for each event it raises itself (`declared_events`), with its doc, once each. The usual events (`On_Click`) are not in any Add list of this application, so a call that raises none has nothing to add."""
+    return [Child(f"On_{name}", doc, unique=True) for name, doc in module.declared_events.items()]
 
 
 #: The modes a theme file may define, besides the base (the Style Schema's "Modes inside one theme"; a mode the schema's tokens name is added to these).

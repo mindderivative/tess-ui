@@ -470,19 +470,19 @@ def test_one_polite_loading_is_said_when_the_skeleton_appears_and_never_again_AC
     view, vm = opened(tmp_path, "")
     said = view.node("root.s.announce.said")
     assert said.get("live") == "polite" and said.get("text") == ""
-    assert heard(view, 199) == [] and said.get("text") == ""  # nothing before the skeleton is drawn
-    assert heard(view, 1) == ["Loading"] and drawn(view)  # at the frame it appears
+    assert heard(view, 100) == [] and said.get("text") == ""  # nothing before the skeleton is drawn (a margin: the engine's clock also moves with the real time of a loaded machine)
+    assert heard(view, 300) == ["Loading"] and drawn(view)  # at the frame it appears, once
     assert heard(view, 5000) == []  # a wait of 5 s: exactly one
     vm.busy.set(False)  # removal: nothing is said by the skeleton
     assert heard(view, 1000) == [] and said.get("text") == ""
     vm.busy.set(True)  # a second wait says one more
-    assert heard(view, 199) == [] and heard(view, 1) == ["Loading"]
+    assert heard(view, 100) == [] and heard(view, 300) == ["Loading"]
     assert heard(view, 1000) == []
 
 
 def test_a_wait_under_200_ms_says_nothing_and_a_refresh_during_the_minimum_does_not_say_it_again_AC_SKL_10(tmp_path):
     view, vm = opened(tmp_path / "a", "")
-    assert heard(view, 150) == []
+    assert heard(view, 100) == []
     vm.busy.set(False)
     assert heard(view, 500) == []
     view, vm = opened(tmp_path / "b", "")

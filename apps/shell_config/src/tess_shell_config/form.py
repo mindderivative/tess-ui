@@ -22,7 +22,7 @@ from typing import Any
 from tess_dl import Block, Document, For, If, Property, Slot, Value
 
 from tess_shell_config.model import DocumentModel, EditError, block_names
-from tess_shell_config.schema import BlockInfo, KeyInfo, ModuleInfo, ParamInfo, Schema, TokenInfo
+from tess_shell_config.schema import BlockInfo, EventInfo, KeyInfo, ModuleInfo, ParamInfo, Schema, TokenInfo
 from tess_shell_config.tdl import IndexPath, child_entries, child_named, properties_of
 from tess_shell_config.values import EXPRESSION_STUB, format_number, is_reference, key_problem, normal_colour, value_text
 from tess_shell_config.widgets import ADD_BLOCK, key_label, BlockWidget, Context, Incomplete, PathWidget, Refused, TdlWidget, Widget, WidgetRegistry, default_registry
@@ -34,6 +34,7 @@ NOT_IN_SCHEMA = "Not in the schema"
 PARAMS = "Parameters"
 COMMON = "Common to every module"
 EVENT = "Event"
+VALUES = "Values"
 ACTION = "Action"
 
 
@@ -376,6 +377,8 @@ class FormView:
     rows: list[Row] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     items: list[dict[str, Any]] = field(default_factory=list)
+    #: What the module of a call sends (schema 1.70 `values`): read-only help, built into rows only when the person opens the `VALUES` group.
+    values: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     @property
     def groups(self) -> dict[str, list[Row]]:
@@ -504,7 +507,7 @@ class Form:
                 return
         module = schema.modules.get(block.type)
         info = schema.block(block.type)
-        event = schema.events.get(block.type)
+        event = schema.events.get(block.type) or (self._declared_event(document, path, block.type) if info is None and module is None else None)
         if event is not None and info is None and module is None:  # `On_Click { Action: Run, Command: [...] }`: the action's own arguments, from the export
             self._fill_keys(view, document, block, path, context, self._event_keys(document, block))
             view.notes.append(event.doc)
@@ -513,6 +516,7 @@ class Form:
             root_info = schema.block(module.root_block)
             self._fill_keys(view, document, block, path, context, self._module_keys(module), set(root_info.style) if root_info is not None else ())
             view.notes.append(module.doc)
+            view.values = module.values
             return
         if info is None:
             if root.type.lower() == "theme":
@@ -588,6 +592,15 @@ class Form:
     @staticmethod
     def _has(block: Block, name: str) -> bool:
         return name in properties_of(block) or child_named(block, name) is not None
+
+    def _declared_event(self, document: Document, path: IndexPath, name: str) -> EventInfo | None:
+        """`On_Finished` in a Timer call: an event the module raises itself (`declared_events`), as the event block the form already knows. The module is the nearest block above that is not a `Children` holder."""
+        from tess_shell_config.blocks import HOLDER
+
+        parent = next((b for b in reversed(self._chain(document, path)[:-1]) if b.type != HOLDER), None)
+        module = self.schema.modules.get(parent.type) if parent is not None else None
+        doc = module.declared_events.get(name.removeprefix("On_")) if module is not None and name.startswith("On_") else None
+        return EventInfo(name, doc, False, (), (module.name,)) if module is not None and doc is not None else None
 
     def _takes_module_calls(self, document: Document, path: IndexPath) -> bool:
         """Whether the block at `path` stands where a module call does: the nearest block above it (not a `Children` holder, an `If` or a `For`) takes module calls (a Bar, a Panel, a layout block)."""
@@ -791,8 +804,21 @@ class Form:
             items.append(self._stamped({"type": "group", "id": f"g:{group}", "label": group, "open": opened, "count": len(rows), "present": sum(1 for r in rows if any(c.present for c in r.cells))}, seen))
             if opened:
                 items.extend(self._stamped(row.view(), seen) for row in rows)
+        if view.values:
+            opened = VALUES in self.opened
+            items.append(self._stamped({"type": "group", "id": f"g:{VALUES}", "label": VALUES, "open": opened, "count": len(view.values), "present": 0}, seen))
+            if opened:
+                items.extend(self._stamped(self._value_row(name, info).view(), seen) for name, info in view.values.items())
         self._seen = seen
         return items
+
+    def _value_row(self, name: str, info: Mapping[str, Any]) -> Row:
+        """One value a module sends, as a read-only row: its name, its doc, and its type (with the keys of a map) in a field that cannot be edited."""
+        fields = info.get("fields")
+        text = str(info.get("type") or "") + (" {" + ", ".join(str(k) for k in fields) + "}" if isinstance(fields, Mapping) and fields else "")
+        key = KeyInfo(name, "", str(info.get("doc") or ""), None, None, None, False, False, True, VALUES, (), ())
+        cell = Cell(f"v:{name}|", TdlWidget(key, self._context()), None, readonly=True, text=text, note="A value the module sends: help for an expression, not something to write here.")
+        return Row(f"v:{name}", name, key.doc, [cell], VALUES, key)
 
     def _stamped(self, item: dict[str, Any], seen: dict[str, tuple[Any, int]]) -> dict[str, Any]:
         """Gives the item its `key` for the view's `for:`: the same while the item is unchanged, new when it changed, so a row whose value changed is built again (its field starts from the file)."""

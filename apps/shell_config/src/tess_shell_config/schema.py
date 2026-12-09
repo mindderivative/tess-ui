@@ -138,6 +138,13 @@ class KeyInfo:
             extra={k: v for k, v in raw.items() if k not in _KEY_FIELDS})
 
 
+def _declared_events(value: Any) -> Mapping[str, str]:
+    """The events a module raises itself as `{name: doc}`: the export writes either that table or a list of `{name, doc}` records."""
+    if isinstance(value, Mapping):
+        return {str(k): str(v or "") for k, v in value.items()}
+    return {str(e["name"]): str(e.get("doc") or "") for e in _tuple(value) if isinstance(e, Mapping) and "name" in e}
+
+
 @dataclass(frozen=True)
 class ParamInfo:
     """A param of a shipped module: its declared `type` and `kind` (the widget family), default text and doc."""
@@ -269,15 +276,21 @@ class ModuleInfo:
     common_keys: tuple[str, ...]
     actions: tuple[Any, ...]
     extra: Mapping[str, Any] = field(default_factory=dict)
+    #: Schema 1.70: what the module sends and its layout reads, `{name: {"type", "doc"[, "fields"]}}` (help for an expression; the form shows it read-only).
+    values: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Schema 1.70: the events the module raises itself, `{name: doc}`; a call takes the handler `On_<name>`.
+    declared_events: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> ModuleInfo:
         raw = _mapping(raw, f"module {name}")
-        known = ("doc", "params", "root_block", "events", "common_keys", "actions")
+        known = ("doc", "params", "root_block", "events", "common_keys", "actions", "values", "declared_events")
         return cls(name=name, doc=str(raw.get("doc") or ""),
                    params={k: ParamInfo.read(k, v) for k, v in _mapping(raw.get("params") or {}, f"{name} params").items()},
                    root_block=str(raw.get("root_block") or ""), events=_strings(raw.get("events")), common_keys=_strings(raw.get("common_keys")),
-                   actions=_tuple(raw.get("actions")), extra={k: v for k, v in raw.items() if k not in known})
+                   actions=_tuple(raw.get("actions")), extra={k: v for k, v in raw.items() if k not in known},
+                   values={str(k): v for k, v in _mapping(raw.get("values") or {}, f"{name} values").items() if isinstance(v, Mapping)},
+                   declared_events=_declared_events(raw.get("declared_events")))
 
 
 @dataclass(frozen=True)
@@ -345,6 +358,11 @@ class Schema:
     popups: Mapping[str, PopupInfo] = field(default_factory=dict)
     #: Schema 1.2: how those popups reach the monitors, in words (empty for 1.1).
     popup_note: str = ""
+
+    @property
+    def popup_layouts(self) -> frozenset[str]:
+        """The modules that are the layout of a shipped Popup and nothing a person adds: a module whose name ends in `_List` and is the `content` of a popup of the export (`Power_Menu_List` is the content of `Power_Menu_Popup`)."""
+        return frozenset(p.content for p in self.popups.values() if p.content.endswith("_List") and p.content in self.modules)
 
     @property
     def version_text(self) -> str:

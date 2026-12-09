@@ -4348,3 +4348,14 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - The label (`Value_Indicator`) is `primary` with `on_primary`, as wide as its number (engine `measure_text`) plus 8 px either side, 8 px above the handle's edge, below it (or, stood up, right of it) within 4 px of the window's edge. It shows on press, keyboard focus and after 500 ms of pointer rest on the handle (150 ms grace on leaving), hides on release, blur and Escape (focus stays; a changing key shows it again). A range slider has one per handle. Not built: the 100 ms fade (the label's visibility is set at once; the existing tests read it at once), right-to-left reversal, the mouse-wheel check (no wheel handler exists).
 - Stop indicator (4 px, `on_surface_variant`, 38 percent `on_surface` disabled), tick marks 2 px at 38 percent, Ctrl/Alt/Meta keys ignored, Escape. Expressive `m` handle 44 (was 52), size `s` has no inset icon (the spec gives none below `m`).
 - Tests: `tests/test_slider_label.py` (new); `test_slider.py` and `test_range_slider.py` updated for the 38 percent ticks and the 44 px handle.
+
+## 2026-12-08 Configuration Application reads shell export 1.70
+
+- `ModuleInfo` reads `values` and `declared_events` (a table or a list of records); `Schema.popup_layouts` names the modules that are `*_List` and the `content` of a popup, and the Add list hides them. `blocks.children_of` of a module call offers the events it raises itself (`event_children`, from `declared_events`); the form treats `On_<Name>` of a declared event as an event block (Action and the action's arguments).
+- The form of a module call has a closed read-only `Values` group; rows are built only when it is opened (`FormView.values`, `Form._value_row`).
+- Fixture `apps/shell_config/tests/fixtures/shell-schema-1.70.json` (the recorded export, 55 modules) and `test_shell_config_schema_170.py`, which use the fixture directly and never skip. Not covered: `children_form`, action targets (`Target: "Module.action"`) and top-level `scopes` stay in the classes' `extra` / unchanged.
+
+## 2026-12-08 The Skeleton announcement tests leave a margin for a loaded machine
+
+- `test_one_polite_loading_is_said_when_the_skeleton_appears_and_never_again_AC_SKL_10` failed once on the server (`Loading` heard within the first 199 ms of the wait): the engine's clock also moves with the real time of a machine under load, so a check at 199 ms of a 200 ms delay is racy. The tests now check that nothing is said in the first 100 ms and that one `Loading` follows.
+
