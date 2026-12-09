@@ -69,7 +69,7 @@ Container {
 | `Placement` | `below` (the default), `above`, `start` or `end` of the anchor, or a corner: `top_start`, `top_end`, `bottom_start`, `bottom_end`, `center`. The sides flip or shift to fit; the corners do not, and a corner puts the middle of the overlay on that point of the anchor (use `Offset` to move it). |
 | `Offset` | `[dx, dy]` in pixels from the placement. |
 | `Flip` | `true` (the default) moves a side placement to the other side when it does not fit; `false` keeps it. |
-| `Modal` | A scrim (the `scrim` colour at 32%) over the whole window, blocking input to what is under it and keeping Tab inside. It follows the window's size and centres its children unless the style places them (`Align_Content`). A press on the scrim closes a dismissible modal; a press on its content does not. |
+| `Modal` | A scrim (the role `scrim` at 32%) over the whole window, blocking input to what is under it and keeping Tab inside. It fades in over 500 ms and out over 150 ms (at once under reduced motion), and it is not in the accessibility tree. It follows the window's size and centers its children unless the style places them (`Align_Content`). A press on the scrim closes a dismissible modal and goes no further; a press on its content does not. A modal that is not `Dismissible` keeps its scrim on a press and on Escape. |
 | `Dismissible` | `true` (the default): Escape and a press outside close it. `false` turns both off. |
 | `Focus_First` | When it opens, the focus moves to the first thing in it that can take it (a menu's first row). |
 | `Timeout` | Closes it that many milliseconds after it opens, unless the pointer is over it. 0, the default, never. |
@@ -174,20 +174,23 @@ does (`dismiss_surface(node)` is the same from Python), and does nothing if ther
 | Overlay | Where it opens | Outside press | Escape | Modal |
 | --- | --- | --- | --- | --- |
 | `Menu` | below its anchor (flipped above if it won't fit), or at a point | closes | closes | no |
-| `Dialog` | centred over a scrim | -- | closes | yes |
+| `Dialog` | centered over a scrim | on the scrim: closes | closes | yes |
 | `FileDialog` (a view) | centred over a scrim, a panel for choosing files and folders | closes | closes | yes |
-| `SideSheet` | the window's end, over a scrim, sliding in | -- | closes | yes |
-| `NavigationDrawer` | the window's start, over a scrim, sliding in | -- | closes | yes |
+| `SideSheet` | the window's end, over a scrim, sliding in | on the scrim: closes | closes | yes |
+| `NavigationDrawer` | the window's start, over a scrim, sliding in | on the scrim: closes | closes | yes |
 | `Snackbar` | 24 px in, 72 px from the bottom | no | no | no |
 | `Tooltip` | below its anchor | closes | closes | no |
 | `Popover` | below its anchor | closes | closes | no |
 | `SearchView` | below its search bar | closes | closes | no |
 
-A modal overlay's scrim (black at 32%) fills the window, even as the
+A modal overlay's scrim (the role `scrim` at 32%) fills the window, even as the
 window resizes while it's open, and edge sheets and snackbars keep to
 their edge. A press
-outside the panel lands on the scrim, and Escape is what closes it. A
-modal overlay keeps Tab inside it.
+outside the panel lands on the scrim, which closes the overlay and goes no
+further, and so does Escape. The scrim fades in over 500 ms and out over
+150 ms, linearly, and appears and goes at once when the app reduces motion;
+when the overlay closes its input and focus come back in that frame and only
+the scrim is left to fade. A modal overlay keeps Tab inside it.
 
 ## Each one
 

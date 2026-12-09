@@ -190,6 +190,7 @@ def modal(tmp_path, props="", **kw):
 
 def test_the_modal_sheet_is_a_scrim_with_a_panel_at_the_end_taking_no_room_from_the_content(tmp_path):
     view, _ = modal(tmp_path)
+    settle(view, 40)  # the scrim has faded in
     assert view.node("root.main").get("layout_width") == 700.0  # it is over the content, not beside it
     sheet = s(view, "sheet")
     assert (sheet.get("layout_width"), sheet.get("layout_height")) == (360.0, 400.0) and sheet.get("layout_x") == 340.0

@@ -20,7 +20,8 @@ form: the panel fills the window on `surface`, with a close button, the headline
 Children are the content, after the supporting text. When the content scrolls, a line shows above the actions. Actions stack when they do not fit
 one row. A screen reader hears a `dialog` named by the headline (tess_re has no `alertdialog` role). In the full-screen form the close button writes
 `false` to `Open` with no result, the actions sit in the bar instead of under the content (MD3 has one confirming action there), and a line shows under
-the bar once the content has scrolled; use it where the window is `Compact` (`Fullscreen: "<| app.width_class == 'compact' |>"`). Not built: focusing a
+the bar once the content has scrolled; use it where the window is `Compact` (`Fullscreen: "<| app.width_class == 'compact' |>"`). The scrim behind the panel is
+the role `scrim` at 32 percent over the whole window: it fades in over 500 ms and out over 150 ms (at once under reduced motion). Not built: focusing a
 form dialog's first field.
 
 ## How it is built

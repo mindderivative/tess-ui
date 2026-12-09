@@ -132,8 +132,8 @@ Style {
 Tesserae renders in sRGB, so a colour outside it is clipped channel by channel. A colour's own
 alpha renders (`"#FFFFFF80"` is half-transparent white), and `Opacity` fades a node and everything
 in it as one layer; to dim a background without dimming what sits on it, put the transparency in the
-colour. The built-in `Dialog` and `SideSheetModal` scrims do this, so a theme's `Colors { Scrim: ... }`
-doesn't reach them.
+color. The scrim of every modal overlay (`Dialog`, `SideSheetModal`, the modal drawer) is the role `scrim` at 32%, so a theme's `Colors { Scrim: ... }`
+changes all of them; the scrim fades in over 500 ms and out over 150 ms, and is there at once under reduced motion.
 
 ## Light and dark
 

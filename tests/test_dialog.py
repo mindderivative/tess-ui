@@ -78,6 +78,8 @@ def test_it_is_closed_until_open_and_then_a_scrim_with_a_panel_on_it(tmp_path):
     assert not view._shown_layers
     show(view, vm)
     assert view._shown_layers
+    for _ in range(40):  # the scrim fades in
+        view.window.advance(16)
     scrim = view._built.nodes["root.d"]
     assert scrim.get("fill")[3] == round(0.32 * 255)
 

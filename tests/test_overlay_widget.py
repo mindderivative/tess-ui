@@ -165,7 +165,8 @@ def test_its_content_works_while_it_is_open(tmp_path):
 def test_a_modal_one_is_a_scrim_over_the_window_with_its_content_centred(tmp_path):
     _, view, vm = opened(tmp_path, MODAL)
     vm.shown.set(True)
-    view.window.advance(16)
+    for _ in range(40):  # the scrim fades in
+        view.window.advance(16)
     scrim = layer(view, "dialog")
     window = view.window.root
     assert (scrim.get("layout_width"), scrim.get("layout_height")) == (window.get("layout_width"), window.get("layout_height"))

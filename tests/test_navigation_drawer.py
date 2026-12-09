@@ -194,6 +194,7 @@ def modal(tmp_path, props="", **kw):
 
 def test_the_modal_drawer_is_over_the_content_on_a_scrim_from_the_start_edge(tmp_path):
     view, _ = modal(tmp_path)
+    settle(view, 40)  # the scrim has faded in
     sheet = view.node("root.d.sheet")
     assert view.node("root.main").get("layout_width") == 440.0 or view.node("root.main").get("layout_width") == 800.0
     assert (sheet.get("layout_x"), sheet.get("layout_width")) == (0.0, 360.0) and view._built.nodes["root.d"].get("fill")[3] == round(0.32 * 255)

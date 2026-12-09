@@ -23,6 +23,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
 from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, skeleton, stepper, tabs, tokens, urls
+from tess_ui.scrim import Scrim
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -285,6 +286,7 @@ class ComposedView(View):
         self._layer_resize: dict[str, Callable[[], None]] = {}
         self._layer_timeouts: dict[str, Callable[[], None]] = {}
         self._shown_layers: dict[str, Any] = {}  # each Overlay showing: its id -> the layer node shown
+        self._scrims: dict[str, Scrim] = {}  # each modal Overlay: its scrim (the fade of the layer's fill), kept after it closes for the fade out
         self._overlay_undos: list[Callable[[], None]] = []
         self._menubar_undos: list[Callable[[], None]] = []
         self._menubar_held: dict[str, Any] = {"alt_clean": False, "back": None}
@@ -1264,6 +1266,11 @@ class ComposedView(View):
         self.window.show_layer(layer, anchor=anchor, placement=inst.value("placement") or "below", modal=bool(inst.value("modal")),
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
+        if inst.value("modal"):
+            scrim = self._scrims.get(inst.id)
+            if scrim is None or scrim.layer is not layer:
+                scrim = self._scrims[inst.id] = Scrim(self.window, layer)
+            scrim.shown()
         if inst.value("focus_first") is True:
             if not self._focus_into(inst) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
                 self._focus_when_ready(inst, 8)
@@ -1312,6 +1319,9 @@ class ComposedView(View):
             undo()
         if layer is not None:
             self.window.hide_layer(layer)
+            scrim = self._scrims.get(inst_id)
+            if scrim is not None:
+                scrim.hidden()
 
     def _dismiss_layer(self, inst: Instance) -> None:
         """The user closed the layer: hide it, and write false to the Signal `open` is bound to (else keep it closed until `open` goes false)."""

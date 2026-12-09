@@ -17,8 +17,8 @@ that runs `On_Back`, and a close button (`Closable`, on by default). The sheet i
 
 Children are the content, which scrolls (a line shows over the actions once it has); children with `Slot: actions` are the buttons, in a row at the bottom right.
 A standard sheet is inline: it takes room from the content while `Open` and its width eases open and shut; put it first in its row for the start side and last for
-the end. A modal sheet is `surface_container_low` at level 1 with 16 pixel corners on the open side, over the content. Not built: the detached sheet, and the modal
-sheet sliding in from the edge.
+the end. A modal sheet is `surface_container_low` at level 1 with 16 pixel corners on the open side, over the content, on a scrim (the role `scrim` at 32 percent over the
+whole window, faded in over 500 ms and out over 150 ms, at once under reduced motion). Not built: the detached sheet, and the modal sheet sliding in from the edge.
 
 ## How it is built
 

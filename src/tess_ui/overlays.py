@@ -11,16 +11,18 @@ closes itself on the dismissals `tess_re`'s legacy overlays allowed:
 | Overlay | Placement | Outside press | Escape | Modal |
 | --- | --- | --- | --- | --- |
 | `Menu` | below its anchor (flipped to fit), or at a point | closes | closes | no |
-| `Dialog` | centred, over a scrim | -- | closes | yes |
-| `SideSheet`, `NavigationDrawer` | at the window's end / start, over a scrim | -- | closes | yes |
+| `Dialog` | centered, over a scrim | on the scrim: closes | closes | yes |
+| `SideSheet`, `NavigationDrawer` | at the window's end / start, over a scrim | on the scrim: closes | closes | yes |
 | `Snackbar` | 24 px in, 72 px from the bottom | no | no | no |
 | `Tooltip` | below its anchor | closes | closes | no |
 | `Popover` | below its anchor | closes | closes | no |
 | `SearchView` | below its search bar | closes | closes | no |
 
-A modal overlay's scrim fills the window, and keeps filling it as the
-window resizes while it's open, so an
-outside press lands on the scrim. MD3's timing, which `tess_re` never had: a
+A modal overlay's scrim (the role `scrim` at 32%) fills the window, and keeps
+filling it as the window resizes while it's open, so an outside press lands
+on the scrim; that press closes the overlay (it is `dismissible`) and goes no
+further. The scrim fades in over 500 ms and out over 150 ms, at once under
+reduced motion. MD3's timing, which `tess_re` never had: a
 snackbar hides itself after 4 s (`duration=None` keeps it), and a tooltip
 opens 500 ms after its anchor is hovered, or at once on keyboard focus.
 """
@@ -36,12 +38,13 @@ from tess_ui.theme import Theme
 from tess_ui.widgets._composed import Widget
 from tess_ui.widgets._views import Call
 from tess_ui import motion
+from tess_ui.scrim import FILL, Scrim
 
 __all__ = ["Dialog", "Menu", "NavigationDrawer", "Overlay", "Popover", "SearchView", "SideSheet", "Snackbar",
            "Tooltip", "dismiss_surface"]
 
-#: MD3's scrim: black at 32%.
-SCRIM = "#00000052"
+#: MD3's scrim: the role `scrim` at 32%. It fades in and out (`tess_ui.scrim`).
+SCRIM = FILL
 
 #: The overlays that are showing or could show, by their node's hash, so a node inside one can find it (`dismiss_surface`).
 _LIVE: dict[int, "weakref.ReferenceType[Overlay]"] = {}
@@ -96,6 +99,9 @@ class Overlay:
         self._open = False
         self._closes: list[Callable[[], Any]] = []
         self._undo = [widget.view._listen(self.node, "dismiss", lambda event: self.close())]
+        self._scrim = Scrim(window, self.node) if self.modal else None
+        if self.modal and self.dismissible:  # the scrim is the layer, so a press on it is not "outside" to the engine
+            self._undo.append(widget.view._listen(self.node, "pointer_down", lambda event: self.close() if getattr(event, "target", None) == self.node else None))
         _LIVE[hash(self.node)] = weakref.ref(self)
 
     @property
@@ -117,6 +123,8 @@ class Overlay:
         self.window.show_layer(self.node, anchor=anchor, placement=placement, modal=self.modal,
                                dismissible=self.dismissible)
         self._open = True
+        if self._scrim is not None:
+            self._scrim.shown()
         # while open, it follows the window's size (M54, #1)
         self._unresize = listen_window(self.window, "resize", self._on_resize)
         self._after_open()
@@ -128,6 +136,8 @@ class Overlay:
         self._unresize()
         self._before_close()
         self.window.hide_layer(self.node)
+        if self._scrim is not None:
+            self._scrim.hidden()
         self._open = False
         for fn in list(self._closes):
             fn()

@@ -46,11 +46,11 @@ def test_a_dialog_is_md3s_and_modal():
     anchor.focus()
     d = Dialog(window, "Discard draft?", "It won't be saved.", actions=[("Cancel", None), ("Discard", None)])
     d.open()
-    window.advance(16)
+    _frames(window, 600)  # the scrim has faded in
     panel = d.widget.part("panel")
     assert d.is_open and d.node.parent() is None  # a layer, not in the tree
     assert (d.node.get("layout_width"), d.node.get("layout_height")) == (800.0, 600.0)  # the scrim fills the window
-    assert d.node.get("fill") == (0, 0, 0, 0x52)
+    assert d.node.get("fill") == (0, 0, 0, 0x52)  # the role `scrim` at 32 percent
     assert (panel.get("role"), panel.get("label")) == ("dialog", "Discard draft?")
     assert panel.get("fill") == BASE["surface_container_high"] and panel.get("corner_radius") == 28.0
     assert d.widget.part("headline").get("font_size") == 24.0  # headline_small
@@ -75,12 +75,19 @@ def test_an_action_runs_and_closes_the_dialog_and_escape_closes_it():
     assert not d.is_open and log[-1] == "closed"
 
 
-def test_pressing_a_dialogs_scrim_doesnt_close_it():
+def test_pressing_a_dialogs_scrim_closes_it_and_a_press_on_the_panel_doesnt():
     window, _ = _window()
     d = Dialog(window, "Hi", "There")
     d.open()
+    window.advance(16)
+    panel = d.widget.part("panel")
+    x, y = panel.get("layout_x") + 100, panel.get("layout_y") + 100  # (not the rounded corner)
+    window.simulate("pointer_down", x=x, y=y)
+    window.simulate("pointer_up", x=x, y=y)
+    window.advance(16)
+    assert d.is_open  # inside the panel
     _outside(window)  # lands on the scrim, inside the layer
-    assert d.is_open
+    assert not d.is_open
 
 
 def test_focus_goes_back_when_a_dialog_closes():

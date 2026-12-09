@@ -92,7 +92,7 @@ def test_it_is_closed_until_open_and_then_a_scrim_with_a_dialog(tmp_path):
     view, vm = opened(tmp_path, show=False)
     assert not view._shown_layers
     vm.open.set(True)
-    settle(view, 8)
+    settle(view, 40)  # the scrim has faded in
     assert view._shown_layers and view._built.nodes["root.tp"].get("fill")[3] == round(0.32 * 255)
     panel = p(view, "")
     assert panel.get("layout_width") == 328.0 and panel.get("fill") == role(view, "surface_container_high") and panel.get("corner_radius") == 28.0
