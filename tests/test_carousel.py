@@ -134,7 +134,7 @@ def test_the_items_are_focusable_list_items_named_by_their_titles_and_the_arrows
     view.window.simulate("key_down", key="arrow_right")
     settle(view, 4)
     assert item(view, 1).get("focused") is True
-    assert strip(view).get("role") == "group" and strip(view).get("label") == "Carousel"
+    assert strip(view).get("role") == "list" and strip(view).get("label") == "Carousel"
 
 
 def test_a_picture_fills_the_item(tmp_path):
@@ -144,3 +144,26 @@ def test_a_picture_fills_the_item(tmp_path):
     view, _ = opened(tmp_path, items="Items { Item { Value: a, Title: A, Image: pic.png } }")
     pic = view.node("root.c.item[a].picture")
     assert (pic.get("layout_width"), pic.get("layout_height")) == (200.0, 200.0)
+
+
+def test_the_items_tell_assistive_technology_their_place_in_the_list_AC_CRS_9(tmp_path):
+    view, _ = opened(tmp_path, props="Label: Albums")
+    assert (strip(view).get("role"), strip(view).get("label")) == ("list", "Albums")
+    for count in range(6):
+        node = item(view, count)
+        assert (node.get("role"), node.get("set_size"), node.get("pos_in_set")) == ("listitem", 6, count + 1)
+
+
+def test_home_and_end_move_to_the_first_and_last_item_and_enter_chooses_the_focused_one(tmp_path):
+    view, vm = opened(tmp_path)
+    item(view, 2).focus()
+    settle(view, 2)
+    view.window.simulate("key_down", key="end")
+    settle(view, 4)
+    assert item(view, 5).get("focused") is True
+    view.window.simulate("key_down", key="home")
+    settle(view, 4)
+    assert item(view, 0).get("focused") is True
+    view.window.simulate("key_down", key="enter")
+    settle(view, 2)
+    assert vm.chosen.get() == "i0"

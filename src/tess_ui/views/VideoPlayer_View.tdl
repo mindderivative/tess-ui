@@ -89,7 +89,7 @@ Container {
           Value: <| position |>
           Step: <| step |>
           Disabled: <| duration <= 0 |>
-          A11y { Label: Seek }
+          A11y { Label: Seek, Value_Text: <| str(int(position // 60)) + ':' + str(int(position % 60)).zfill(2) + ' of ' + str(int(duration // 60)) + ':' + str(int(duration % 60)).zfill(2) |> }
           Style { Width: <| max(80, width - 200) |> }
           Handlers {
             On_Key {

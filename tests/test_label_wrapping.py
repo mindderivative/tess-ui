@@ -49,7 +49,7 @@ def _call(name, words):
     if "icon" in params:
         props.append("Icon: home")
     if "items" in params:
-        props.append(f"Items: <| [{{'label': {words!r}, 'text': {words!r}, 'icon': 'home', 'value': 'a', 'screen': 'a'}}] |>")
+        props.append(f"Items: <| [{{'label': {words!r}, 'text': {words!r}, 'title': {words!r}, 'icon': 'home', 'value': 'a', 'screen': 'a'}}] |>")
     return f"{name} {{ Name: x, {', '.join(props)} }}"
 
 

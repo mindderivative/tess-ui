@@ -32,6 +32,7 @@ The Material 3 carousel: a row of rounded items that scrolls sideways and settle
 | --- | --- | --- | --- |
 | `Items` | `list` | `[]` | The items, each {value, title} and optionally {image, supporting}. |
 | `Variant` | `uncontained` or `multi_browse` or `hero` or `center_hero` | `uncontained` | How big the items are. |
+| `Label` | `str` | `Carousel` | The carousel's accessible name: the collection it shows. |
 | `Chosen` | `any` |  | The value of the item last pressed. Two-way: give it a bare reference and the view writes it back. |
 | `Width` | `float` | `360` | How wide the carousel is. |
 | `Height` | `float` | `200` | How tall the items are. |

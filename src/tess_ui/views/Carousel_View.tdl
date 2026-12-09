@@ -12,6 +12,7 @@ ScrollView {
   Params {
     Items { Type: list, Default: [], Doc: "The items, each {value, title} and optionally {image, supporting}." }
     Variant { Type: enum, Choices: [uncontained, multi_browse, hero, center_hero], Default: uncontained, Doc: "How big the items are." }
+    Label { Type: str, Default: Carousel, Doc: "The carousel's accessible name: the collection it shows." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the item last pressed." }
     Width { Type: float, Default: 360, Doc: "How wide the carousel is." }
     Height { Type: float, Default: 200, Doc: "How tall the items are." }
@@ -20,7 +21,7 @@ ScrollView {
   Orientation: horizontal
   Snap: <| 'center' if variant == 'center_hero' else 'start' |>
   Focus_Group: horizontal
-  A11y { Role: group, Label: Carousel }
+  A11y { Role: list, Label: <| label |> }
   Style {
     Width: <| width |>
     Height: <| height |>
@@ -36,7 +37,7 @@ ScrollView {
         Handlers {
           On_Click { Set { Target: chosen, Value: <| it['value'] |> } }
         }
-        A11y { Role: listitem, Label: <| it['title'] |> }
+        A11y { Role: listitem, Label: <| it['title'] |>, Set_Size: <| len(items) |>, Pos_In_Set: <| i + 1 |> }
         Style {
           Snap_Align: <| 'center' if variant == 'center_hero' else 'start' |>
           Width: <| item_width if variant == 'uncontained' else ((width * 0.55 if i == 0 else (width * 0.28 if i == 1 else 56)) if variant == 'multi_browse' else (width - 56 - 8 if variant == 'hero' else width - 2 * 56 - 2 * 8)) |>

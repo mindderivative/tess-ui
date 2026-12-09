@@ -36,7 +36,7 @@ Overlay {
     Container {
       Name: panel
       State { Top: true }
-      A11y { Role: dialog, Label: <| headline |> }
+      A11y { Role: dialog, Label: <| headline |>, Modal: true }
       Style {
         Flex_Direction: vertical
         Width: <| '100%' if fullscreen else min(560, max(280, width)) |>

@@ -3052,6 +3052,18 @@
             ],
             "description": "How big the items are."
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The carousel's accessible name: the collection it shows."
+          },
           "chosen": {
             "description": "The value of the item last pressed."
           },
@@ -3120,6 +3132,7 @@
             "children",
             "items",
             "variant",
+            "label",
             "chosen",
             "width",
             "height",
@@ -3136,6 +3149,11 @@
             "type": "string",
             "doc": "How big the items are.",
             "default": "uncontained"
+          },
+          "label": {
+            "type": "string",
+            "doc": "The carousel's accessible name: the collection it shows.",
+            "default": "Carousel"
           },
           "chosen": {
             "type": "any",

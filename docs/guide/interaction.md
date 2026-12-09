@@ -182,7 +182,7 @@ Text {
 | `selected` | `true` or `false` on one of a set (a tab, a list row). |
 | `checked` | `true` or `false` on something that is on or off; `null` is neither. |
 | `value`, `value_min`, `value_max`, `value_step` | A number and its range, for something that has one (a progress bar, a custom slider). |
-| `pressed`, `invalid`, `busy`, `description`, `current`, `value_now`, `value_text` | The rest of a widget's state: a toggle button's `pressed` (`true`, `false` or `mixed`), a field that failed validation, a loading widget, a longer description, the current page or step, and a number with its spoken form. See [Accessibility](view-language.md#accessibility). |
+| `pressed`, `invalid`, `busy`, `modal`, `description`, `current`, `value_now`, `value_text` | The rest of a widget's state: a toggle button's `pressed` (`true`, `false` or `mixed`), a field that failed validation, a loading widget, a modal dialog (content beneath it is out of reach), a longer description, the current page or step, and a number with its spoken form. See [Accessibility](view-language.md#accessibility). |
 | `describedby`, `controls` | The `Name:` of another node of the view (or a list of them) that describes this one, or that this one controls. |
 
 On a TextField, the fields apply to its input; on a control (a
@@ -242,7 +242,7 @@ and clicks. Tesserae's [controls](controls.md) make it behave: a disabled contro
 can't be focused or used, and draws in MD3's disabled colours.
 
 `bind` keeps a widget's `label`, `hidden`, `level`, `expanded`, `selected`, `checked`, `value` (with its range) or any of the other states
-(`pressed`, `invalid`, `busy`, `description`, `current`, `value_now`, `value_text`) up to date, as a bound field does. Each is a `Signal`, a `Computed`, a
+(`pressed`, `invalid`, `busy`, `modal`, `description`, `current`, `value_now`, `value_text`) up to date, as a bound field does. Each is a `Signal`, a `Computed`, a
 function of no arguments or a plain value:
 
 ```python

@@ -241,3 +241,9 @@ def test_a_line_shows_under_the_full_screen_header_once_the_content_has_scrolled
     for _ in range(4):
         view.window.advance(16)
     assert "root.d.panel.bar_line" in view._built.specs and "root.d.panel.line" not in view._built.specs
+
+
+def test_the_dialog_is_modal_for_assistive_technology(tmp_path):
+    view, vm = opened(tmp_path)
+    show(view, vm)
+    assert node(view, "panel").get("modal") is True

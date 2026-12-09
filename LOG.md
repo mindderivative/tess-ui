@@ -4394,3 +4394,13 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-09 Menu and Tabs accessibility
 
 - `Menu` gets `label` (the menu's accessible name) and names a submenu by its parent row; a submenu parent's `expanded` follows its submenu (it was always true); `Tabs` gets `label` for the tablist and each tab `set_size` and `pos_in_set`. Check and radio items stay `menuitem` with `checked` (the engine has no `menuitemcheckbox` or `menuitemradio` role) and no tab `controls` (the component builds no panel).
+
+
+## 2026-12-09 Carousel, Dialog and Video Player accessibility
+
+- Checked five audit candidates against the specs. Real gaps fixed: `Carousel` was a `group` of `listitem`s (now `list`, with `Label`, set size and position per item); the `Dialog` panel did not carry `modal` (new `modal` a11y field, set in `Dialog_View.tdl`); the seek slider had no `value_text`. Already fine: `ListItem` (a selectable `list_` makes the rows `option` in a `listbox`, `Pickable` carries `selected`), carousel and tree-row keyboard reach (focusable, arrows, Home, End, Enter), and `IconButton` (Icon Button.md names no `busy`).
+
+## 2026-12-09 The label sweep gives its items a title
+
+- The Carousel got a `Label` param, which put it into `tests/test_label_wrapping.py`'s sweep of every component with a label; its items there had no `title` (the Carousel's item key), so the view's `it['title']` raised. The sweep's item now has a `title` too.
+

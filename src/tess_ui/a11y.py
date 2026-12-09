@@ -39,15 +39,15 @@ ACTIONS = frozenset({"increment", "decrement", "expand", "collapse", "scroll_int
 #: The states tess_re added in 0.5.6 (mindderivative/tess-re#160), beyond `checked`, `selected`, `expanded` and `value`. The language and Tesserae's widgets set them.
 #: The whole numbers of a row's place: `level` (depth, from 1), `set_size` (how many siblings) and `pos_in_set` (which of them, from 1).
 POSITIONS = ("level", "set_size", "pos_in_set")
-EXTRAS = ("pressed", "invalid", "description", "current", "value_now", "value_text", "busy")
+EXTRAS = ("pressed", "invalid", "description", "current", "value_now", "value_text", "busy", "modal")
 #: `describedby` and `controls` name other nodes of the view (by their `name:`), or a list of them; the view resolves them to nodes.
 RELATIONS = ("describedby", "controls")
 CURRENT = frozenset({"page", "step", "location", "date", "time"})
-_BOOLS = ("checked", "selected", "expanded", "disabled", "hidden", "invalid", "busy", "focusable")
+_BOOLS = ("checked", "selected", "expanded", "disabled", "hidden", "invalid", "busy", "modal", "focusable")
 _NUMBERS = ("value", "value_min", "value_max", "value_step")
 #: The states and numbers tess_re holds as "not set" (`None`) until a node says: `expanded` is absent on a node that cannot expand, and
 #: `checked: null` is a box that is neither on nor off to a screen reader. `hidden` and `disabled` are always one or the other.
-_OPTIONAL = frozenset({"checked", "selected", "expanded", "value", "value_min", "value_max", "value_step", "invalid", "busy", "pressed",
+_OPTIONAL = frozenset({"checked", "selected", "expanded", "value", "value_min", "value_max", "value_step", "invalid", "busy", "modal", "pressed",
                        "description", "current", "value_now", "value_text"})
 _NUMBERS_EXTRA = ("value_now",)
 

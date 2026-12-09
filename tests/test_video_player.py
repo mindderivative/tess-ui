@@ -178,3 +178,11 @@ def test_a_frame_that_is_not_a_frame_is_named(tmp_path):
     view, vm = opened(tmp_path)
     with pytest.raises(ValueError, match="a frame is"):
         vm.frame.set((bytes(4), 2, 2))
+
+
+def test_the_seek_slider_tells_assistive_technology_its_range_and_where_it_is_AC_VID_5(tmp_path):
+    view, vm = opened(tmp_path)
+    vm.position.set(65.0)
+    settle(view)
+    seek = view.node("root.vp.controls.seek")
+    assert (seek.get("role"), seek.get("label"), seek.get("value_min"), seek.get("value_max"), seek.get("value_text")) == ("slider", "Seek", 0.0, 125.0, "1:05 of 2:05")
