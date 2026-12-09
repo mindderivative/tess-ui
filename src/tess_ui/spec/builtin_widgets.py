@@ -107,6 +107,9 @@ declare("ScrollView", {
 declare("VirtualList", {
     "item_height": P("float", required=True, doc="How tall every row is, in pixels."),
     "overscan": P("int", default=3, doc="Rows built beyond each edge of what is in view."),
+    "active": P("int", default=-1, model=True, doc="The row (its place in the list, from 0; -1 none) the keys move: Up and Down by one, Page Up and Page Down by a viewport less a tenth, Home and End to the ends, "
+                                                   "each scrolling the row into view by the least distance. Bind a Signal or a state name: the keys write it, and a change you make scrolls the row into view. "
+                                                   "Without it the list's own keys scroll it. A screen reader is told it is the active row while it is built."),
     "scroll_offset": P("float", default=0.0, model=True, doc="The scrolled distance; scrolling writes it back to a Signal it is bound to."),
     "at_top": P("bool", model=True, doc="Output: whether it is scrolled to the start."),
     "at_end": P("bool", model=True, doc="Output: whether it is scrolled as far as it goes."),

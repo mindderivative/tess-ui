@@ -4359,3 +4359,9 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - `test_one_polite_loading_is_said_when_the_skeleton_appears_and_never_again_AC_SKL_10` failed once on the server (`Loading` heard within the first 199 ms of the wait): the engine's clock also moves with the real time of a machine under load, so a check at 199 ms of a 200 ms delay is racy. The tests now check that nothing is said in the first 100 ms and that one `Loading` follows.
 
+## 2026-12-09 VirtualList: keys by row index and scroll_to_index
+
+- The List note asks that the keys of a virtualized list act on the data and keep the current row built and in view; the toolkit's `VirtualList` is a scroll view with the rows in view placed in it, so the engine's keys scroll it but know nothing of rows that are not built. New property `Active` (two-way int, -1 none): `ComposedView._wire_virtual` listens to `key_down` on the list (and the rows in it), moves the row with `scrolling.row_after_key` and scrolls it with `scrolling.offset_for_row` (nearest), writes `active_descendant` of the list to the built row, and scrolls a row the app made active. Only a list with `Active` bound takes the keys: any other list keeps the engine's.
+- `scroll_to_index(name, index[, align])`: a built-in action (like `focus`) and `ComposedView.scroll_to_index`; it sets the scroll view's offset itself, so it works for any index in range. `datatable.scroll_y_for` now calls `scrolling.offset_for_row`.
+- Not built: skipping disabled rows, type-ahead, Enter and Space on the current row, Shift range keys, a snap (the note asks for none), horizontal virtualization. The other controls that have their own `reveal` (Autocomplete, FontList, IconPicker, TokenButton, the file dialog) were left as they are.
+- Tests: `tests/test_virtual_list.py`.

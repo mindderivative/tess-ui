@@ -710,6 +710,9 @@ components:
       `Lines` says. Before the text goes a 24 pixel `Leading_Icon`, a 40 pixel circle holding the letters of `Leading_Text`, or a 56 pixel `Leading_Image`; after it a `Trailing_Text` or a
       `Trailing_Icon`. With `Selectable` a press flips `Selected`, and a selected row is `secondary_container`. `Divider` draws a line along the bottom edge.
 
+      A `VirtualList` keeps a current row by its place in the list: bind `Active` and Up, Down, Page Up, Page Down, Home and End move it (a Page is a viewport less a tenth), scrolling the row into view
+      and building it; `scroll_to_index('list', 5000, 'center')` in a handler scrolls any row into view. Not built: skipping disabled rows, type-ahead, Enter and Space on the current row.
+
       Your own content goes in the `Leading` and `Trailing` slots (`Slot: trailing` on a child): a switch, a checkbox, a button. `Handlers { On_Click: ... }` on
       the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. Not built: swipe actions, drag to
       reorder, and the dragged state.

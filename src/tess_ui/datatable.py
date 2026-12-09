@@ -19,6 +19,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 
 from tess_ui import tokens
 from tess_ui.reactive import Computed, Signal
+from tess_ui.scrolling import offset_for_row
 
 __all__ = ["ACTIONS", "ANNOUNCE_MS", "DEFAULT_WIDTH", "DIRECTIONS", "MODES", "OVERSCAN", "PAGE_MARGIN", "RESIZE_STEP", "SLOW_MS", "Grid", "Outcome", "cell_icon", "cell_text", "check_state", "col_at", "columns_of", "act",
            "measure_with", "page_rows", "press", "row_key_of", "row_name", "scroll_x_for", "scroll_y_for", "selected_set", "sort_cycle", "sort_said", "tip", "toggle_all", "total_width", "wire"]
@@ -387,14 +388,7 @@ def press(g: Grid, key: str, ctrl: bool = False, shift: bool = False) -> Optiona
 
 def scroll_y_for(row: int, row_height: float, viewport: float, offset: float) -> float:
     """The vertical offset that shows the whole of body row `row` with the least scroll (the header row never scrolls)."""
-    if row < 0 or viewport <= 0:
-        return offset
-    top, bottom = row * row_height, (row + 1) * row_height
-    if top < offset:
-        return top
-    if bottom > offset + viewport:
-        return bottom - viewport
-    return offset
+    return offset_for_row(row, row_height, viewport, offset)
 
 
 def scroll_x_for(cols: list[dict[str, Any]], col: int, viewport: float, offset: float) -> float:

@@ -27,10 +27,11 @@ from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
 from tess_ui.reactive import Computed, Effect, Signal, batch, untrack
+from tess_ui.scrolling import offset_for_row, page_rows, row_after_key
 from tess_ui.selection import InputNote
 from tess_ui.typeahead import TypeAhead
 from tess_ui.tel import compile_statements, is_action_name
-from tess_ui.spec.compose import Composer, Instance
+from tess_ui.spec.compose import Composer, Instance, Virtual
 from tess_ui.timers import Timers
 from tess_ui.code_gutter import CodeGutter
 from tess_ui.typing_effects import OPTIONS, TypingEffects
@@ -107,7 +108,7 @@ def event_shift(event: Any) -> bool:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `scroll_to_index(name, index[, align])`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -115,6 +116,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda name: view.focus(scope, name)
         if path in datatable.ACTIONS:
             return lambda *args: datatable.act(view, scope, path, *args)
+        if path == "scroll_to_index":
+            return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
         if path == "crumb_refocus":
@@ -181,7 +184,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "tree_focus", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "scroll_to_index", "tree_focus", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -262,6 +265,7 @@ class ComposedView(View):
         self._effect: Optional[Effect] = None
         self._timers: Optional[Timers] = None
         self._scrolled: dict[str, dict[str, str]] = {}
+        self._revealed: dict[str, int] = {}  # a VirtualList's id -> the active row it was last scrolled to
         self._tabs_seen: dict[str, tuple] = {}  # for each Tabs bar that scrolls: what its chosen tab was scrolled into view for (`tabs.wire`)
         self._firing: list[Instance] = []
         self._split_dragging: set[str] = set()
@@ -409,6 +413,7 @@ class ComposedView(View):
                 untrack(lambda: self.reconcile(spec, frames))
             untrack(self._wire_instances)
             untrack(self._wire_scroll)
+            untrack(self._wire_virtual)
             untrack(self._fit_graphs)
             untrack(self._wire_overlays)
             untrack(self._wire_anchors)
@@ -589,6 +594,85 @@ class ComposedView(View):
                 report()
 
             self.timers.after(0, settle, name=f"scroll:{inst.id}")
+
+    # virtual lists
+
+    def scroll_to_index(self, name: str, index: int, align: str = "nearest", scope: Any = None) -> bool:
+        """Scrolls the `VirtualList` called `name` so that row `index` (its place in the list, from 0) shows, built or not, and returns whether it scrolled. `align` is `nearest` (the least
+        scroll that shows the whole row), `start`, `center` or `end`; the offset stays inside the list. The rows that come into view are built as for any scroll. `ValueError` for a node that
+        is not a VirtualList on the screen, an index outside the list or an unknown `align`. In a handler: `scroll_to_index('list', 5000, 'center')` (`scope` is the handler's, which says
+        which view `name` is looked up in)."""
+        inst = self._named(scope, name)
+        if inst is None or inst.virtual is None or inst.id not in self._built.outer:
+            raise ValueError(f"scroll_to_index({name!r}): there is no VirtualList by that name on the screen")
+        count = inst.virtual.count
+        if not 0 <= int(index) < count:
+            raise ValueError(f"scroll_to_index({name!r}): row {index} is not one of the list's {count} rows")
+        return self._reveal_row(inst, int(index), align)
+
+    def _named(self, scope: Any, name: str) -> Optional[Instance]:
+        """The instance called `name` in the view `scope` was written in (the whole composition without one)."""
+        origin = scope.nearest_instance() if scope is not None else None
+        root = (origin.view_root or self.handle.composition.root) if origin is not None else self.handle.composition.root
+        return next((inst for inst in root.walk() if inst.name == name), None)
+
+    def _reveal_row(self, inst: Instance, index: int, align: str) -> bool:
+        virtual = inst.virtual
+        assert virtual is not None
+        outer = self._built.outer[inst.id]
+        self._built.nodes[inst.id].get("layout_height")  # an offset is clamped to the content, which has no size until it is laid out, and reading a layout property lays it out
+        offset = float(outer.get("scroll_offset"))
+        target = offset_for_row(index, float(virtual.extent()), float(outer.get("layout_height")), offset, virtual.count, align)
+        if abs(target - offset) < 1e-6:
+            return False
+        outer.set(scroll_offset=target)
+        return True
+
+    def _write_active(self, inst: Instance, row: int) -> bool:
+        """Writes the row to the Signal or state name the list's `active` is bound to; False when it is bound to neither."""
+        bound = inst.models.get("active")
+        if bound is not None:
+            bound[1].assign(bound[0], row)
+        elif isinstance(inst.props.get("active"), Signal):
+            inst.props["active"].set(row)
+        else:
+            return False
+        return True
+
+    def _wire_virtual(self) -> None:
+        """The `active` row of each `VirtualList` that has one bound: Up, Down, Page Up, Page Down, Home and End (on the list or on a row of it) move it, by data index, and scroll it into view
+        by the least distance; a change the app makes scrolls it into view too; and the list tells assistive technology (`active_descendant`) which row it is while that row is built."""
+        for inst in self.handle.composition.walk():
+            if inst.virtual is None or inst.id not in self._built.outer or not ("active" in inst.models or isinstance(inst.props.get("active"), Signal)):
+                continue
+            outer = self._built.outer[inst.id]
+            virtual = inst.virtual
+            active = int(inst.value("active"))
+            if 0 <= active < virtual.count and self._revealed.get(inst.id) != active:  # not until the list has its rows: the first frame has no data yet
+                self._revealed[inst.id] = active
+
+                def reveal(inst: Instance = inst, virtual: Virtual = virtual) -> None:
+                    if inst.id in self._built.outer and 0 <= int(inst.value("active")) < virtual.count:
+                        self._reveal_row(inst, int(inst.value("active")), "nearest")
+
+                self.timers.after(0, reveal, name=f"reveal:{inst.id}")
+            row = next((self._built.nodes[child.id] for child in inst.children if child.virtual_index is not None and child.virtual_index.get() == active
+                        and child.id in self._built.nodes), None)
+            if outer.get("active_descendant") != row:
+                outer.set(active_descendant=row)
+
+            def key(event: Any, inst: Instance = inst, outer: Any = outer, virtual: Virtual = virtual) -> None:
+                if getattr(event, "ctrl", False) or getattr(event, "alt", False) or getattr(event, "meta", False) or _is_text_input(event.target):
+                    return
+                page = page_rows(float(outer.get("layout_height")), float(virtual.extent()))
+                row = row_after_key(getattr(event, "key", ""), int(inst.value("active")), virtual.count, page)
+                if row is None:
+                    return
+                self._revealed[inst.id] = row
+                self._write_active(inst, row)
+                self._reveal_row(inst, row, "nearest")
+
+            self._handler_undos.append(self._listen(outer, "key_down", key))
 
     # splitters (#228)
 

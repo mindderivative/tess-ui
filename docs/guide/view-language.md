@@ -513,6 +513,13 @@ The list is as tall as all its rows, and each row built sits at its place in it,
 height or position. Rows leave and come as the list scrolls: a row's local `State` is not kept across that. Rows must all be `Item_Height` tall. Opening a
 list of 10 000 builds about a dozen rows.
 
+The keys act on the rows, not on the ones that are built. Bind `Active` (a row's place in the list, from 0; -1 for none) and the list keeps a current row: Up and Down move it by one,
+Page Up and Page Down by a viewport less a tenth (in rows, rounded down), Home and End to the first and last row, never past them, and each move scrolls the row into view by the least
+distance and builds it. A row you make active yourself is scrolled into view too, and the list tells a screen reader which built row is the active one. Write the row's look in the row (it
+knows its own place when the `For` is `For i, row In <| enumerate(rows) |>`). Without `Active` the list's own keys scroll it. `scroll_to_index('list', 5000, 'center')` in a handler scrolls the
+`VirtualList` named `list` so that row 5000 shows, built or not: the third argument is `nearest` (the default: the least scroll that shows the whole row), `start`, `center` or `end`.
+From Python, `view.scroll_to_index('list', 5000, 'center')` on the view's handle (`self.views['main'].view`) does the same and returns whether it scrolled.
+
 ## Overlays
 
 An `Overlay` shows its children in a layer over the window while `Open` is true: a menu, a popover, a dialog. It takes no room where it is written.
