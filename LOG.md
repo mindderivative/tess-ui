@@ -4404,3 +4404,8 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - The Carousel got a `Label` param, which put it into `tests/test_label_wrapping.py`'s sweep of every component with a label; its items there had no `title` (the Carousel's item key), so the view's `it['title']` raised. The sweep's item now has a `title` too.
 
+## 2026-12-09 Test hygiene: the file watch test polls to a deadline, the density level does not leak between tests
+
+- `test_the_watch_reports_a_changed_tdl_file...` (shell-config) slept a fixed 0.6 s after starting the watcher, then wrote once: on a loaded server the watcher was not listening yet and nothing was reported. It now writes again until a report arrives, up to 15 s.
+- `tel._app_density` (set by `App(density=...)`) outlived the test, so `test_lower.py` failed when it ran after a density test in the same process. An autouse fixture in `tests/conftest.py` clears it before and after every test.
+

@@ -523,11 +523,13 @@ def test_the_watch_reports_a_changed_tdl_file_with_its_bytes_and_ignores_other_f
     watch = FileWatch(folder, posted.put, seen.append, lambda message: seen.append(message))
     watch.start()
     try:
-        time.sleep(0.6)
-        (folder / "notes.txt").write_text("ignored")
-        (folder / "Shells" / "A_Shell.tdl").write_text("two")
-        (folder / "Shells" / ".A_Shell.tdl.abc.tmp").write_text("temporary")
-        wait_for(posted)
+        # The watcher takes some time to be listening (a loaded machine takes longer than any fixed wait): write again until it reports, up to a deadline.
+        deadline = time.monotonic() + 15
+        while not seen and time.monotonic() < deadline:
+            (folder / "notes.txt").write_text("ignored")
+            (folder / "Shells" / "A_Shell.tdl").write_text("two")
+            (folder / "Shells" / ".A_Shell.tdl.abc.tmp").write_text("temporary")
+            wait_for(posted, timeout=1.5)
         # Only the `.tdl` file is reported, with the bytes it holds when the report is made. How many reports one write makes is the watcher's, so the reports are compared as a set, not counted.
         assert seen and all(set(report) == {"Shells/A_Shell.tdl"} for report in seen)  # only the `.tdl` file, never the .txt or the temporary one
         assert seen[-1] == {"Shells/A_Shell.tdl": b"two"}  # the last report holds the final bytes

@@ -132,3 +132,14 @@ def _the_os_does_not_ask_for_reduced_motion(monkeypatch):
         return False if (name == "reduced_motion" and mode == "system") else wanted(self, name, mode)
 
     monkeypatch.setattr(App, "_wanted", not_reduced)
+
+
+@pytest.fixture(autouse=True)
+def _the_apps_density_does_not_outlive_its_test():
+    """`App(density=...)` sets the expression scope's `density` (`tel._app_density`), which is module state: a later test that builds a spec with no `App` (`test_lower`)
+    then saw `density: dense` on a Checkbox. Every test starts and ends with no level."""
+    from tess_ui import tel
+
+    tel._app_density.set("")
+    yield
+    tel._app_density.set("")
