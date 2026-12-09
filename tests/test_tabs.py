@@ -98,6 +98,14 @@ def test_each_tab_is_a_tab_that_knows_if_it_is_selected(tmp_path):
     assert tab(view, "b").get("label") == "Two"
 
 
+def test_the_bar_is_named_and_each_tab_knows_its_place(tmp_path):
+    view, _ = opened(tmp_path, BARE.replace("Name: t,", "Name: t, Label: Sections,"))
+    assert (view._built.outer["root.t.bar"].get("role"), view._built.outer["root.t.bar"].get("label")) == ("tablist", "Sections")
+    assert [(tab(view, v).get("set_size"), tab(view, v).get("pos_in_set")) for v in "abc"] == [(3, 1), (3, 2), (3, 3)]
+    assert [tab(view, v).get("label") for v in "abc"] == ["One", "Two", "Three"]
+    assert sum(1 for v in "abc" if tab(view, v).get("selected")) == 1
+
+
 def test_the_primary_indicator_is_three_tall_rounded_on_top_and_under_the_selected_tab(tmp_path):
     view, _ = opened(tmp_path, BARE)
     ind = indicator(view)

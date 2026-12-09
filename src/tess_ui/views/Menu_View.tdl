@@ -13,6 +13,7 @@ Overlay {
     Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Open { Type: bool, Default: false, Model: true, Doc: "Whether the menu is showing; Escape and a press outside write false." }
     Anchor { Type: str, Default: "", Doc: "The name of the node in the calling view the menu sits against." }
+    Label { Type: str, Default: "", Doc: "The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row)." }
     Items {
       Type: list
       Default: []
@@ -42,7 +43,7 @@ Overlay {
         Name: surface
         State { Subrow: -1 }
         Focus_Group: vertical
-        A11y { Role: menu }
+        A11y { Role: menu, Label: <| label |> }
         Style { Flex_Direction: vertical, Width: <| min(280, max(112, width)) |> }
         Children {
           For i, it In <| enumerate(items) |> Key <| i |> {
@@ -92,6 +93,7 @@ Overlay {
                     Label: <| it['label'] |>
                     Icon: <| it.get('icon', '') |>
                     Submenu: true
+                    Expanded: <| open and subrow == i |>
                     Disabled: <| it.get('disabled', False) |>
                     Handlers {
                       On_Click { Set { Target: subrow, Value: <| i |> } }
@@ -105,6 +107,7 @@ Overlay {
                     Name: sub
                     Open: <| open and subrow == i |>
                     Anchor: parent
+                    Label: <| it['label'] |>
                     Placement: end
                     Items: <| it.get('submenu', []) |>
                     Width: <| width |>

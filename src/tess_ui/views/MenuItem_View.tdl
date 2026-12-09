@@ -5,7 +5,7 @@ Tesserae: "0.6"
 ---
 # One row of a menu (Material 3): 48 pixels tall, `label_large` text, an optional 24 pixel leading icon, trailing text such as a keyboard shortcut, and a chevron when
 # it opens a submenu. `checked` makes it a checkable item: true shows a check where the icon would be, false leaves the space, and nothing (null) is no check at all.
-# It is pressable (a state layer, a ripple, Enter); `handlers: {on_click: ...}` on the call is what a press does. Roles: a `menuitem`, with `checked` for a checkable one.
+# It is pressable (a state layer, a ripple, Enter); `handlers: {on_click: ...}` on the call is what a press does. Roles: a `menuitem`, with `checked` for a checkable one (the engine has no `menuitemcheckbox` or `menuitemradio` role) and `expanded` for a submenu parent while its submenu is open.
 Container {
   Params {
     Label { Type: str, Default: "", Doc: "The text." }
@@ -14,6 +14,7 @@ Container {
     Hint { Type: str, Default: "", Doc: "A line of explanation under the label (`body_small`, `on_surface_variant`, up to two lines): the row grows to hold it." }
     Checked { Type: any, Default: null, Doc: "true: a check shows; false: its space is kept; empty: not checkable." }
     Submenu { Type: bool, Default: false, Doc: "A chevron at the end: the item opens another menu." }
+    Expanded { Type: bool, Default: false, Doc: "A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state)." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed, not focusable, and it does not respond." }
   }
   Interaction: true
@@ -22,7 +23,7 @@ Container {
     Role: menuitem
     Label: <| label |>
     Checked: <| checked |>
-    Expanded: <| submenu |>
+    Expanded: <| expanded if submenu else None |>
   }
   Style {
     Flex_Direction: horizontal

@@ -35,6 +35,7 @@ The Material 3 menu: a list of choices on a temporary surface next to the node i
 | `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Open` | `bool` | `false` | Whether the menu is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
 | `Anchor` | `str` |  | The name of the node in the calling view the menu sits against. |
+| `Label` | `str` |  | The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row). |
 | `Items` | `list` | `[]` | The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}. |
 | `Chosen` | `any` |  | The value of the item last pressed. Two-way: give it a bare reference and the view writes it back. |
 | `Mode` | `plain` or `check` or `radio` | `plain` | plain: actions; check: items flip their checks; radio: one item is checked. |
@@ -51,7 +52,7 @@ Its look is in [`Menu_Stylesheet.tdl`](../stylesheets/menus/menu.md).
 
 ### `MenuItem`
 
-One row of a menu (Material 3): 48 pixels tall, `label_large` text, an optional 24 pixel leading icon, trailing text such as a keyboard shortcut, and a chevron when it opens a submenu. `Checked` makes it a checkable item: true shows a check where the icon would be, false leaves the space, and nothing (null) is no check at all. It is pressable (a state layer, a ripple, Enter); `Handlers: {On_Click: ...}` on the call is what a press does. Roles: a `menuitem`, with `Checked` for a checkable one.
+One row of a menu (Material 3): 48 pixels tall, `label_large` text, an optional 24 pixel leading icon, trailing text such as a keyboard shortcut, and a chevron when it opens a submenu. `Checked` makes it a checkable item: true shows a check where the icon would be, false leaves the space, and nothing (null) is no check at all. It is pressable (a state layer, a ripple, Enter); `Handlers: {On_Click: ...}` on the call is what a press does. Roles: a `menuitem`, with `Checked` for a checkable one (the engine has no `menuitemcheckbox` or `menuitemradio` role) and `Expanded` for a submenu parent while its submenu is open.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -61,6 +62,7 @@ One row of a menu (Material 3): 48 pixels tall, `label_large` text, an optional 
 | `Hint` | `str` |  | A line of explanation under the label (`body_small`, `on_surface_variant`, up to two lines): the row grows to hold it. |
 | `Checked` | `any` |  | true: a check shows; false: its space is kept; empty: not checkable. |
 | `Submenu` | `bool` | `false` | A chevron at the end: the item opens another menu. |
+| `Expanded` | `bool` | `false` | A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state). |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `lead` (Icon), `lead_space` (Container), `label` (Text), `filler` (Container), `trailing` (Text), `chevron` (Icon).

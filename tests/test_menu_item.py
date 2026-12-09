@@ -80,7 +80,7 @@ def test_trailing_text_sits_at_the_far_end_in_on_surface_variant(tmp_path):
 def test_a_chevron_marks_a_submenu(tmp_path):
     view, _ = opened(tmp_path, "Label: Share, Submenu: true")
     c = mi(view, "chevron")
-    assert c.get("layout_x") + 24 == mi(view).get("layout_x") + 300 - 12 and mi(view).get("expanded") is True
+    assert c.get("layout_x") + 24 == mi(view).get("layout_x") + 300 - 12 and mi(view).get("expanded") is False
 
 
 def test_checked_shows_a_check_unchecked_keeps_the_room_and_null_is_no_check(tmp_path):
@@ -105,3 +105,11 @@ def test_a_disabled_item_is_dimmed_and_does_not_respond(tmp_path):
     view, vm = opened(tmp_path, "Label: Cut, Disabled: true")
     view.window.simulate("click", node=mi(view))
     assert vm.clicks.get() == 0 and mi(view).get("disabled") is True and mi(view).get("opacity") < 0.5
+
+
+def test_a_submenu_item_is_expanded_only_while_its_submenu_is_open(tmp_path):
+    view, _ = opened(tmp_path, "Label: Share, Submenu: true, Expanded: true")
+    assert mi(view).get("expanded") is True
+    (tmp_path / "p").mkdir()
+    plain, _ = opened(tmp_path / "p")
+    assert plain.node("root.mi").get("expanded") is None

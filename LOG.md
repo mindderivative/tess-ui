@@ -4390,3 +4390,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - `test_the_group_label_hides_before_the_title_is_cut...` failed on the server: the text measure (`breadcrumb.text_width`) is module state, the last window a view was made on, so after other tests had opened windows the model measured with the engine's font and not with the estimate the test's numbers are for. `opened_model` now clears the measure first.
 
+
+## 2026-12-09 Menu and Tabs accessibility
+
+- `Menu` gets `label` (the menu's accessible name) and names a submenu by its parent row; a submenu parent's `expanded` follows its submenu (it was always true); `Tabs` gets `label` for the tablist and each tab `set_size` and `pos_in_set`. Check and radio items stay `menuitem` with `checked` (the engine has no `menuitemcheckbox` or `menuitemradio` role) and no tab `controls` (the component builds no panel).

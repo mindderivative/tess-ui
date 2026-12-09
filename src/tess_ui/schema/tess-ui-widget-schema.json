@@ -15582,6 +15582,18 @@
             ],
             "description": "The name of the node in the calling view the menu sits against."
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row)."
+          },
           "items": {
             "anyOf": [
               {
@@ -15711,6 +15723,7 @@
             "frosted",
             "open",
             "anchor",
+            "label",
             "items",
             "chosen",
             "mode",
@@ -15736,6 +15749,11 @@
           "anchor": {
             "type": "string",
             "doc": "The name of the node in the calling view the menu sits against.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row).",
             "default": ""
           },
           "items": {
@@ -16217,6 +16235,18 @@
             ],
             "description": "A chevron at the end: the item opens another menu."
           },
+          "expanded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state)."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -16262,6 +16292,7 @@
             "hint",
             "checked",
             "submenu",
+            "expanded",
             "disabled"
           ]
         },
@@ -16293,6 +16324,11 @@
           "submenu": {
             "type": "boolean",
             "doc": "A chevron at the end: the item opens another menu.",
+            "default": false
+          },
+          "expanded": {
+            "type": "boolean",
+            "doc": "A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state).",
             "default": false
           },
           "disabled": {
@@ -25630,6 +25666,18 @@
             ],
             "description": "primary has a short rounded indicator; secondary one across the tab."
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the tab bar, for example \"Settings sections\"; a screen reader needs one."
+          },
           "tab_width": {
             "anyOf": [
               {
@@ -25672,6 +25720,7 @@
             "tabs",
             "selected",
             "variant",
+            "label",
             "tab_width"
           ]
         },
@@ -25690,6 +25739,11 @@
             "type": "string",
             "doc": "primary has a short rounded indicator; secondary one across the tab.",
             "default": "primary"
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the tab bar, for example \"Settings sections\"; a screen reader needs one.",
+            "default": ""
           },
           "tab_width": {
             "type": "number",

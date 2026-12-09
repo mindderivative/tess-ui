@@ -200,12 +200,13 @@ def test_radio_mode_keeps_one_checked(tmp_path):
 def test_an_item_with_a_submenu_has_a_chevron_and_opens_another_menu_beside_it(tmp_path):
     view, vm = opened(tmp_path)
     parent = row(view, 5, "parent_item")
-    assert parent.get("expanded") is True and "root.m.surface.row[5].parent_item.chevron" in view._built.specs
+    assert parent.get("expanded") is False and "root.m.surface.row[5].parent_item.chevron" in view._built.specs
     assert len(view._shown_layers) == 1
     view.window.simulate("click", node=parent)
     settle(view, 8)
     sub = view.node("root.m.surface.row[5].sub.surface")
     assert len(view._shown_layers) == 2
+    assert parent.get("expanded") is True and (sub.get("role"), sub.get("label")) == ("menu", "Share")
     assert sub.get("layout_x") >= parent.get("layout_x") + parent.get("layout_width") - 1 and abs(sub.get("layout_y") - parent.get("layout_y")) <= 12
 
 
@@ -245,3 +246,22 @@ def test_the_width_is_held_between_112_and_280(tmp_path):
     (tmp_path / "n").mkdir()
     narrow, _ = opened(tmp_path / "n", "Width: 10")
     assert surface(narrow).get("layout_width") == 112.0
+
+
+def test_the_menu_is_named_by_its_label_and_its_items_say_what_they_are(tmp_path):
+    view, _ = opened(tmp_path, "Label: File actions")
+    assert (surface(view).get("role"), surface(view).get("label")) == ("menu", "File actions")
+    cut, paste = row(view, 0), row(view, 4)
+    assert (cut.get("role"), cut.get("label"), cut.get("checked"), cut.get("expanded")) == ("menuitem", "Cut", None, None)
+    assert paste.get("label") == "Paste" and paste.get("disabled") is True and not paste.get("focusable")
+    assert row(view, 5, "parent_item").get("label") == "Share"
+    assert row(view, 2, "divider").get("role") != "menuitem" and not row(view, 3, "heading").get("focusable")
+
+
+def test_check_and_radio_items_expose_checked(tmp_path):
+    items = "Items { Item { Value: a, Label: A } Item { Value: b, Label: B } }"
+    view, _ = opened(tmp_path, "Mode: check, Checks: <| checks |>", items)
+    assert [(row(view, i).get("role"), row(view, i).get("checked")) for i in range(2)] == [("menuitem", False), ("menuitem", False)]
+    (tmp_path / "r").mkdir()
+    view, _ = opened(tmp_path / "r", "Mode: radio, Selected: <| picked |>", items)
+    assert [row(view, i).get("checked") for i in range(2)] == [False, True]
