@@ -101,6 +101,29 @@ def test_app_run_hot_reload_updates_the_live_view(tmp_path: Path):
     assert seen == "Goodbye", result.stdout + result.stderr
 
 
+DEFAULT_SCRIPT = (
+    SCRIPT.replace('        state["seen"] = "Goodbye"\n        return\n', '        state["seen"] = "Goodbye"\n        app.window.close()\n        return\n')
+    .replace("        handle.call_soon(check)\n", "        handle.call_soon(check)\n    else:\n        app.window.close()\n")
+    .replace("app.run(max_frames=2000, hot_reload=True)", "app.run()")  # no flag, no max_frames: a normal run
+)
+
+
+def test_a_normal_run_reloads_an_edited_view_without_the_flag(tmp_path: Path):
+    """Live reload is on by default: `app.run()` with no `hot_reload` shows an edited view (the script closes the window when it has seen the new text)."""
+    assert 'app.run()' in DEFAULT_SCRIPT and "app.window.close()" in DEFAULT_SCRIPT
+    (tmp_path / "Home_ViewModel.py").write_text(
+        "from tess_ui import ViewModel\n\n\nclass HomeViewModel(ViewModel):\n    views = \"home\"\n"
+    )
+    script = tmp_path / "run_app.py"
+    script.write_text(DEFAULT_SCRIPT)
+    result = subprocess.run([sys.executable, str(script), str(tmp_path)], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    frames, seen = result.stdout.split()[1], result.stdout.split()[3]
+    if frames == "0":
+        pytest.skip("no display reachable -- App.run() rendered no frames")
+    assert seen == "Goodbye", result.stdout + result.stderr
+
+
 STYLE_SCRIPT = textwrap.dedent(
     '''
     import sys, time

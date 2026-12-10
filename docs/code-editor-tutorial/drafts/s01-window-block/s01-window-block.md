@@ -214,8 +214,7 @@ python app.py --check
 
 The window opens and closes by itself within a second, and the command ends with no error.
 
-Now change the title in `Views/Window_View.tdl` and run again: the window's title changes. To see the window follow an edit while the app runs, change `app.run()` in
-`app.py` to `app.run(hot_reload=True)` and save `Window_View.tdl` while the window is open: a new `Title`, `Theme_Seed` or `Dark` shows at once, while `Width`, `Height` and
+Now change the title in `Views/Window_View.tdl` and run again: the window's title changes. To see the window follow an edit while the app runs, save `Window_View.tdl` while the window is open (live reload is on by default): a new `Title`, `Theme_Seed` or `Dark` shows at once, while `Width`, `Height` and
 `Start_Position` only apply when the window first opens, so a reload never resizes a window you have resized.
 
 ### 6. A notes file for this tutorial

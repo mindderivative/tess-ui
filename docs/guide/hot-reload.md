@@ -1,7 +1,15 @@
 # Hot Reload
 
-`App.run(hot_reload=True)` applies an edit to a running app, and keeps its state. What it watches depends on how a file was
-opened:
+`App.run()` applies an edit to a running app, and keeps its state: live reload is **on by default** for an app that opened a view file with `open_view`
+or `open_window` and runs normally. It is off in these cases:
+
+- `app.run(hot_reload=False)`;
+- the environment variable `TESS_UI_HOT_RELOAD=0` (also `false`, `off`, `no`): how a shipped app, or a machine, turns it off without editing the code;
+- a headless run, `app.run(max_frames=...)` (what `app.py --check` does) or `TESS_UI_MAX_FRAMES`: no watcher thread is started;
+- an app built into one executable (`tesserae build`): there are no source files to watch.
+
+An app that opened no view file has nothing to watch and says nothing. `app.run(hot_reload=True)` asks for it even when the environment variable says no.
+What it watches depends on how a file was opened:
 
 | File | When you save it |
 | --- | --- |

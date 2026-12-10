@@ -1909,7 +1909,7 @@ class App:
         files = ", ".join(str(f) for f in self._theme_files.values() if f is not None)
         logger.info("re-themed the app from {}", files)
 
-    def run(self, max_frames: int | None = None, *, hot_reload: bool = False,
+    def run(self, max_frames: int | None = None, *, hot_reload: bool | None = None,
             keepalive: bool | float = False) -> None:
         """The one blocking call -- opens the real `Window` and runs `tess_re`'s
         own real render loop, showing the screen `show()` made current and
@@ -1922,7 +1922,11 @@ class App:
         display it returns at once; a window whose GPU can't be set up
         raises `RuntimeError` (`tess_re` 0.4.0).
 
-        `hot_reload=True` watches every view opened with `open_view` or `open_window` -- its view file and everything it was built from -- and
+        Live reload of the view files is ON by default: when the app has opened a view file (`open_view`, `open_window`) and runs normally, an edit of a
+        file the window was built from shows at once. It is off with `hot_reload=False`, with `TESS_UI_HOT_RELOAD=0` (or `false`, `off`, `no`) in the
+        environment (a shipped app can set it), when `max_frames` is given (a headless check), and in a built (frozen) app; an app that opened no view file
+        has nothing to watch and says nothing. `hot_reload=True` asks for it regardless of the environment variable. It
+        watches every view opened with `open_view` or `open_window` -- its view file and everything it was built from -- and
         reloads it in place while the app runs, its ViewModel and bindings kept. Each view gets a `ComposedWatcher` on a background thread
         (`watchfiles`), which hands its reloads to the event loop through `tess_re`'s thread-safe `App.thread_handle()`. A failed reload is
         logged; the app keeps running. A screen built from a spec dict has no file, so it isn't watched, and the log says so.
@@ -1963,6 +1967,9 @@ class App:
         if hot_reload and getattr(sys, "frozen", False):
             logger.info("hot reload is off in a built app: there are no source files to watch")
             hot_reload = False
+        if hot_reload is None:  # not said: on for a normal run of an app that opened a view file
+            off = os.environ.get("TESS_UI_HOT_RELOAD", "").strip().lower() in ("0", "false", "off", "no")
+            hot_reload = bool(self._opened) and max_frames is None and not off and not getattr(sys, "frozen", False)
         interval = _keepalive_interval(keepalive)
         if self._tre_app is None:
             self._tre_app = _TreApp()

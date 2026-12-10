@@ -130,7 +130,7 @@ class App(
 - `resize_border` *(property)*: How many pixels along each edge resize a borderless window (`tess_re` turns it off while maximized or fullscreen, and on macOS).
 - `restore() -> None`: Restores the window from maximized or minimized.
 - `route(pattern: str, name: str) -> None`: Adds a route: a pattern like `"notes/{id}"` for the screen registered (now or later) under `name`.
-- `run(max_frames: int | None = None, *, hot_reload: bool = False, keepalive: bool | float = False) -> None`: The one blocking call -- opens the real `Window` and runs `tess_re`'s own real render loop, showing the screen `show()` made current and any nodes added to `app.window.root` by calls.
+- `run(max_frames: int | None = None, *, hot_reload: bool | None = None, keepalive: bool | float = False) -> None`: The one blocking call -- opens the real `Window` and runs `tess_re`'s own real render loop, showing the screen `show()` made current and any nodes added to `app.window.root` by calls.
 - `scale_factor` *(property)*: The display's scale (2.0 on a 2x screen); 1.0 until the window opens.
 - `screen(name: str) -> tuple[Any, Any]`: The `(view, viewmodel)` registered under `name` -- by `register`, `load` or an embedded view; `viewmodel` is `None` for a view with none.
 - `set_dark(dark: bool | str) -> None`: `True`/`False` fixes the app dark or light, re-theming every screen in place; `"system"` goes back to following the OS from its next switch.

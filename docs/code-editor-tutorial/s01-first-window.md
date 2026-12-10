@@ -177,7 +177,7 @@ Create `app.py` in the project folder:
   purple here: change it later and see).
 - `open_view("Main")` reads `Views/Main_View.tdl` and registers the view. `show("main")` puts the view named `main` (the `Name` in the header) in the window.
   Two names, two steps: you can open many views and show one.
-- `run(hot_reload=True)` opens the window and handles input until you close it, and **watches your view files**: save `Views/Main_View.tdl` while the window is open and the window shows the change at once, without a restart. Without `hot_reload=True` the app reads its files only when it starts; this tutorial is about editing the design in files, so it asks for it from the start. With `--check` it draws 20 frames and exits (without hot reload): that is how the tutorial's own tests start the app
+- `run()` opens the window and handles input until you close it. It also **watches your view files**: save `Views/Main_View.tdl` while the window is open and the window shows the change at once, without a restart (live reload is on by default; this tutorial is about editing the design in files). With `--check` it draws 20 frames and exits: that is how the tutorial's own tests start the app
   without a person.
 
 ### 5. Run it
@@ -229,7 +229,7 @@ Tell whoever is helping you what is in `NOTES.md`; it is how the next section ge
 - `python --version` says 3.14 or newer, and the `vulkaninfo` line of step 1 shows your graphics card (loader ERROR and WARNING lines are not a failure).
 - `which python` prints a path in your environment, and `python -c "import tess_ui"` works.
 - You can say what `Views/Main_View.tdl`, `App`, `open_view` and `show` each do, in one sentence.
-- Changing `Text: "Tesserae Editor"` to something else changes the heading: save the file while the window is open and it changes at once (hot reload), or run again.
+- Changing `Text: "Tesserae Editor"` to something else changes the heading: save the file while the window is open and it changes at once (live reload), or run again.
 - Changing the `theme_seed` numbers (try `(0, 120, 80, 255)`) changes the accent colors, and the window still reads well in both light and dark.
 
 ## Checkpoint

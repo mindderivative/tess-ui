@@ -97,7 +97,7 @@ Window {
 ```python
 app = App(root=HERE)         # title, size, seed, scheme and density come from the Window block
 app.open_view("Window")
-app.run(hot_reload=True)
+app.run()  # live reload of the view files is on by default
 ```
 
 | Key | Values | Default | `App()` argument | Applies |
@@ -121,7 +121,7 @@ file (the user's own light/dark choice) is above both for the scheme.
 window. The window keeps the value it had (the default when there was none), the app logs one `ERROR` line naming the key, the value and what is allowed, and the line
 is in `app.window_problems`. The editor's schema also flags the keys that take a fixed list of values (`Dark`, `Density`, `Start_Position`) or a least value (`Width`, `Height`) as you type.
 
-**Hot reload.** `app.run(hot_reload=True)` applies an edit of the `Window` block to the open window; the window keeps its place, its size and its focus:
+**Hot reload.** `app.run()` (live reload is on by default; see [Hot Reload](hot-reload.md)) applies an edit of the `Window` block to the open window; the window keeps its place, its size and its focus:
 
 | Keys | When you save the file |
 | --- | --- |
