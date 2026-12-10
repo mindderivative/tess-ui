@@ -571,3 +571,15 @@ def test_every_key_is_written_in_title_case_in_a_view_file(tmp_path):
     _open(app)
     assert app.window_problems == []
     assert (app.window.get("width"), app.window.get("height")) == (700.0, 450.0) and app.density.get() == "dense" and app._theme_seed == SEED
+
+
+def test_a_child_named_content_does_not_collide_with_the_windows_own_container_and_a_reload_works(tmp_path):
+    """A child written `Name: content` got the id `root.content`, which was also the id of the container the Window makes for its children: the reload failed with
+    `cannot add a node as a child of its own descendant`. The Window's own container is `window_content` now."""
+    named = "    Container { Name: content, Children { Text { Name: inner, Text: Inside, Typography_Role: body_large, Style { Foreground: on_surface } } } }\n"
+    _project(tmp_path, children=named)
+    app = App(root=tmp_path)
+    view = _open(app)
+    assert view.node("root.content.inner").get("text") == "Inside"
+    _reload(app, view, tmp_path, _window_text("  Title: Other\n", title=None, children=named))
+    assert view.node("root.content.inner").get("text") == "Inside"

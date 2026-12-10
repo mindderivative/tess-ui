@@ -15,7 +15,7 @@
 
 A Window has no parent: it is the root of its view, there is one per app, and it can't be nested in
 another. Before the view is built, it is turned into a vertical `Container` that fills the window, holding the `TitleBar`
-(when it has a `title_bar:`) and a `<id>.content` container with its `children`; the keys the app needs, to set the OS window,
+(when it has a `title_bar:`) and a `<id>.window_content` container with its `children`; the keys the app needs, to set the OS window,
 stay on the root as `window:`. `style:`'s `width` and `height` are the window's size (when numbers), its `background` is the
 window's, and the rest of `style:` lays out the content. `tess_ui.App` reads `window:` when the view is opened. The keys that are also `App()`
 arguments (`width`, `height`, `icon`, ...) are left in `window:` as written, valid or not: `tess_ui.window_keys` checks them and reports a value that
@@ -140,7 +140,7 @@ def _window(node: dict[str, Any]) -> dict[str, Any]:
             bar.setdefault("buttons", [])
         children.append({"kind": "TitleBar", **bar})
     content_style = {"flex": "fill", **style}
-    children.append({"id": f"{node_id}.content", "kind": "Container", "classes": ["window_content"], "style": content_style,
+    children.append({"id": f"{node_id}.window_content", "kind": "Container", "classes": ["window_content"], "style": content_style,
                      "children": list(node.get("children") or [])})
     out: dict[str, Any] = {
         "id": node_id, "kind": "Container", "classes": ["window", *(node.get("classes") or [])],

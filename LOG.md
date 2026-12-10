@@ -4409,3 +4409,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - `test_the_watch_reports_a_changed_tdl_file...` (shell-config) slept a fixed 0.6 s after starting the watcher, then wrote once: on a loaded server the watcher was not listening yet and nothing was reported. It now writes again until a report arrives, up to 15 s.
 - `tel._app_density` (set by `App(density=...)`) outlived the test, so `test_lower.py` failed when it ran after a density test in the same process. An autouse fixture in `tests/conftest.py` clears it before and after every test.
 
+## 2026-12-09 A Window's child named content no longer collides with the Window's own container
+
+- The container a `Window` makes for its children had the id `<root>.content`, which an author's `Name: content` child also got: a reload failed with `cannot add a node as a child of its own descendant`. The Window's container is `<root>.window_content` now (nothing in the toolkit, its tests or docs read the old id). Test: `test_a_child_named_content_does_not_collide...` (it fails on the old id).
+
