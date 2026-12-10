@@ -6,7 +6,7 @@ import pytest
 from tess_ui import Computed, Signal
 from tess_ui.spec import widgets as W
 from tess_ui.tel import ExprError
-from tess_ui.spec.compose import MAX_DEPTH, Composer, Scope
+from tess_ui.spec.compose import Composer, Scope
 from tess_ui.spec.nodes import LoadError, parse_view
 from tess_ui.spec.tdl import load_marked_tdl
 from tess_ui.spec.tdl_theme import plain
@@ -128,7 +128,7 @@ def test_views_may_nest_and_recursion_is_capped_with_the_chain():
     comp, _, _ = make({"Tree": tree}, "Container { Children { Tree { Depth: 0 } } }")
     assert len(list(comp.walk())) == 5  # the main root, then Tree at depth 0, 1, 2 and the one at 3 has no child
     endless = "Container { Params: [depth], Children { Tree { Depth: 0 } } }"
-    err = fails(f"nested more than {MAX_DEPTH} deep", {"Tree": endless}, "Container { Children { Tree { Depth: 0 } } }")
+    err = fails("view Tree includes itself", {"Tree": endless}, "Container { Children { Tree { Depth: 0 } } }")  # the depth cap (MAX_DEPTH) stops it, and the message says why
     assert "Tree -> Tree" in str(err)
 
 

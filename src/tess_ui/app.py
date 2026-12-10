@@ -39,6 +39,7 @@ from tess_ui import tokens, window_keys
 from tess_ui.typing_effects import BLINK_MS
 from tess_ui.reactive import Computed, Effect, Signal, batch
 from tess_ui.spec import load_stylesheet, load_theme
+from tess_ui.spec.nodes import LoadError
 from tess_ui.view import View as TesseraeView
 from tess_ui.viewmodel import Bindings, check_view
 from tess_ui.spec.watch import ComposedWatcher, FileWatcher
@@ -1075,7 +1076,14 @@ class App:
         """Opens a view written with `widget:` nodes against the ViewModel that serves its name, and registers it under
         `name` (default: its root `name:`, else its file's name) for `show(name)`. `view` is a path or a name found in the project;
         the views it calls are found in the project too. Returns the `ComposedView`; its `.handle` is what the ViewModel holds."""
-        return self._open_view(view, name, self._window)
+        try:
+            return self._open_view(view, name, self._window)
+        except LoadError as exc:
+            if os.environ.get("TESS_UI_TRACEBACK"):
+                raise
+            # A view the person wrote that cannot be read: the message names the file and the line. The frames of the toolkit's own reading (60 levels deep for a view
+            # that nests itself) say nothing more, so the error is raised again from here, with only the frames above this one; TESS_UI_TRACEBACK=1 keeps them all.
+            raise exc.with_traceback(None) from None
 
     def _composed_docs(self, path: Path) -> tuple[Any, Any]:
         """The parsed view file `path` and the library that found the views it calls (the project's, then the ones Tesserae ships). File work

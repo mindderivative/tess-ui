@@ -1211,6 +1211,12 @@ class Composer:
 
     def _call(self, node: Node, doc: ViewDoc, iid: str, caller_scope: Scope, ctx: _Ctx) -> Instance:
         if ctx.depth + 1 > MAX_DEPTH:
+            names = list(ctx.chain)
+            looped = [n for n in dict.fromkeys(names[-8:]) if names[-8:].count(n) > 1]
+            if looped:  # the chain goes round the same views: say so, with the way out, instead of counting levels
+                cycle = " -> ".join(dict.fromkeys(names[-8:]))
+                raise self._fail(ctx, node.at, f"view {looped[0]} includes itself ({cycle} -> {looped[0]}) and nothing stops it",
+                                 f"a view that includes itself needs an If that ends it; a Window block does not go into {looped[0]}_View.tdl, it is the root of its own Window_View.tdl")
             raise self._fail(ctx, node.at, f"views are nested more than {MAX_DEPTH} deep", " -> ".join(ctx.chain[-6:]))
         holder = Instance(node, node.widget, iid)  # carries the call's own state
         call_scope = self._with_state(node, caller_scope, iid, "call", ctx, holder)

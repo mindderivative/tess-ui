@@ -14,4 +14,4 @@ app.show("main")  # puts the view named `main` in the window
 if "--check" in sys.argv[1:]:
     app.run(max_frames=20)  # draw 20 frames and exit: what the tutorial's own tests do
 else:
-    app.run()
+    app.run(hot_reload=True)  # a saved edit of a view file shows in the running window; this tutorial is about editing the design in files
