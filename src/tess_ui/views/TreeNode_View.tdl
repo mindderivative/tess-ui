@@ -5,7 +5,7 @@ Tesserae: "0.6"
 ---
 # One row of a tree: a leaf or a branch with a chevron that turns a quarter when it opens. 56 pixels tall (40 when `compact`), indented 16 pixels plus 24 for each
 # `level`, with an optional 24 pixel icon and a `body_large` label; a selected row is `secondary_container`. A screen reader hears a tree item at level `level + 1`, "`pos_in_set` of `set_size`" among its siblings, a branch
-# saying whether it is expanded. It is pressable; `handlers: {on_click: ...}` on the call is what a press does. `Tree` puts the rows together.
+# saying whether it is expanded; a branch whose children are loading shows a progress ring instead of the chevron and is busy. It is pressable; `handlers: {on_click: ...}` on the call is what a press does. `Tree` puts the rows together.
 Container {
   Params {
     Label { Type: str, Default: "", Doc: "The row's text." }
@@ -15,6 +15,7 @@ Container {
     Pos_In_Set { Type: int, Default: 0, Doc: "Which of its siblings the row is, from 1. 0 leaves it unsaid." }
     Branch { Type: bool, Default: false, Doc: "It has children: a chevron shows." }
     Expanded { Type: bool, Default: false, Doc: "For a branch: whether its children show." }
+    Loading { Type: bool, Default: false, Doc: "For a branch: its children are being loaded; a small progress ring takes the chevron's place and a screen reader hears the row as busy." }
     Selected { Type: bool, Default: false, Doc: "Whether this is the chosen row." }
     Selectable { Type: bool, Default: true, Doc: "Whether a press can choose the row (`false`: the label only opens or closes a branch)." }
     Compact { Type: bool, Default: false, Doc: "A 40 pixel row instead of 56 at density `default`." }
@@ -32,6 +33,7 @@ Container {
     Set_Size: <| set_size if set_size > 0 else None |>
     Pos_In_Set: <| pos_in_set if pos_in_set > 0 else None |>
     Expanded: <| expanded if branch else None |>
+    Busy: <| branch and loading |>
     Selected: <| selected |>
   }
   Style {
@@ -41,7 +43,20 @@ Container {
     Width: 100%
   }
   Children {
-    If <| branch |> {
+    If <| branch and loading |> {
+      Container {
+        Name: loader
+        Style { Width: <| 24 if density == '' else density_token(density, 'chevron_box') |>, Height: <| 24 if density == '' else density_token(density, 'chevron_box') |>, Align_Content: center }
+        Children {
+          CircularProgress {
+            Name: spinner
+            A11y { Hidden: true }
+            Style { Width: 16, Height: 16 }
+          }
+        }
+      }
+    }
+    If <| branch and not loading |> {
       Icon {
         Name: chevron
         Icon: chevron_right

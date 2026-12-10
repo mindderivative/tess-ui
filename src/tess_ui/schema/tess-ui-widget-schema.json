@@ -292,6 +292,11 @@
       "signature": "toolbar_step(level)",
       "doc": "How much room one item of a toolbar takes along it at density `level`: the button and the 4 dp gap (44 with no density: a 40 dp button)."
     },
+    "tree_keyed": {
+      "type": "function",
+      "signature": "tree_keyed(nodes, expanded, current, key)",
+      "doc": "The open branches after `key` on the row `current`: Right opens a closed branch, Left closes an open one and `*` opens every branch on the row's level."
+    },
     "tree_row": {
       "type": "function",
       "signature": "tree_row(nodes, expanded, value)",
@@ -301,6 +306,11 @@
       "type": "function",
       "signature": "tree_rows(nodes, expanded)",
       "doc": "The rows a tree shows, flat and in order: each open branch's children follow it."
+    },
+    "tree_to_load": {
+      "type": "function",
+      "signature": "tree_to_load(nodes, before, now)",
+      "doc": "The values of the lazy branches (`lazy: true`, no children yet) that are open in `now` and were not in `before`: the ones a tree has to ask its app to load."
     },
     "tuple": {
       "type": "function",
@@ -30940,6 +30950,21 @@
             ],
             "description": "Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `selectable: false` for itself."
           },
+          "opened": {
+            "description": "The value of the lazy branch that has just opened, written before `On_Load` is called."
+          },
+          "on_load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `loading`."
+          },
           "compact": {
             "anyOf": [
               {
@@ -30999,6 +31024,8 @@
             "select_all_key",
             "on_change",
             "selectable",
+            "opened",
+            "on_load",
             "compact",
             "label"
           ]
@@ -31043,6 +31070,15 @@
             "doc": "Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `selectable: false` for itself.",
             "default": true
           },
+          "opened": {
+            "type": "any",
+            "doc": "The value of the lazy branch that has just opened, written before `On_Load` is called.",
+            "default": ""
+          },
+          "on_load": {
+            "type": "any",
+            "doc": "Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `loading`."
+          },
           "compact": {
             "type": "boolean",
             "doc": "40 pixel rows instead of 56.",
@@ -31054,6 +31090,10 @@
             "default": "Tree"
           },
           "current": {
+            "type": "object",
+            "doc": ""
+          },
+          "toggles": {
             "type": "object",
             "doc": ""
           }
@@ -31255,6 +31295,18 @@
             ],
             "description": "For a branch: whether its children show."
           },
+          "loading": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "For a branch: its children are being loaded; a small progress ring takes the chevron's place and a screen reader hears the row as busy."
+          },
           "selected": {
             "anyOf": [
               {
@@ -31340,6 +31392,7 @@
             "pos_in_set",
             "branch",
             "expanded",
+            "loading",
             "selected",
             "selectable",
             "compact",
@@ -31381,6 +31434,11 @@
           "expanded": {
             "type": "boolean",
             "doc": "For a branch: whether its children show.",
+            "default": false
+          },
+          "loading": {
+            "type": "boolean",
+            "doc": "For a branch: its children are being loaded; a small progress ring takes the chevron's place and a screen reader hears the row as busy.",
             "default": false
           },
           "selected": {

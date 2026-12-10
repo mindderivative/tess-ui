@@ -4,7 +4,7 @@ Name: Tree
 Tesserae: "0.6"
 ---
 # A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one flat list: each open branch's children follow it, so a screen reader hears each row's level, `pos_in_set` and `set_size`, not nested groups). `nodes` is a list of {value, label} and
-# optionally {icon, children, disabled}, the children being the same shape. `expanded` is the list of values of the open branches and `selected` the value of the chosen row;
+# optionally {icon, children, disabled, lazy, loading}, the children being the same shape. `expanded` is the list of values of the open branches and `selected` the value of the chosen row;
 # both are two-way. A press on a row chooses it and nothing else; a press on a branch's chevron opens or closes it (and does not choose it); a double press on a branch's label opens or closes it. A node (or the whole tree, `Selectable: false`) that is not
 # selectable is not chosen by a press: a press on its label opens or closes it, as on an accordion's header. One Tab stop; the up and down arrows move through the rows that show, Right opens a branch
 # and Left closes one, and typing the start of a label jumps to a row.
@@ -18,6 +18,8 @@ Container {
     Select_All_Key { Type: bool, Default: true, Doc: "With `Multiple`: whether Ctrl+A chooses every row that shows." }
     On_Change { Type: handler, Doc: "With `Multiple`: called after the chosen rows change, with `event.reason` (`pointer`, `keyboard` or `api`), `event.detail` (`select`, `toggle`, `range`, `all` or `clear`), `event.count`, `event.selection` (the chosen values) and `event.anchor`." }
     Selectable { Type: bool, Default: true, Doc: "Whether a press chooses a row. With `false` no row is chosen by a press and a press on a branch's label opens or closes it; a node can say `selectable: false` for itself." }
+    Opened { Type: any, Default: "", Model: true, Doc: "The value of the lazy branch that has just opened, written before `On_Load` is called." }
+    On_Load { Type: handler, Doc: "Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `loading`." }
     Compact { Type: bool, Default: false, Doc: "40 pixel rows instead of 56." }
     Label { Type: str, Default: "Tree", Doc: "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01)." }
   }
@@ -26,15 +28,13 @@ Container {
   Selection: <| selection |>
   Select_All_Key: <| select_all_key |>
   Selection_Announce: <| '{count} selected' if multiple else '' |>
-  State { Current { } }
+  State { Current { } Toggles { } }
   Handlers {
     On_Selection_Change { Call { Action: "on_change", Args: [<| event |>] } }
     On_Key {
       Call { Action: "tree_focus", Args: [<| event.key |>, <| tree_row(nodes, expanded, current)['open'] |>, <| tree_row(nodes, expanded, current)['branch'] |>, <| tree_row(nodes, expanded, current)['level'] |>] }
-      Set {
-        Target: expanded
-        Value: <| (expanded + [current]) if (event.key == 'arrow_right' and tree_row(nodes, expanded, current)['branch'] and not tree_row(nodes, expanded, current)['open']) else (([v for v in expanded if v != current]) if (event.key == 'arrow_left' and tree_row(nodes, expanded, current)['open']) else (expanded + [v for v in tree_row(nodes, expanded, current)['siblings_branches'] if v not in expanded] if event.key == '*' else expanded)) |>
-      }
+      Call { Action: "tree_load", Args: [<| tree_to_load(nodes, expanded, tree_keyed(nodes, expanded, current, event.key)) |>] }
+      Set { Target: expanded, Value: <| tree_keyed(nodes, expanded, current, event.key) |> }
     }
   }
   A11y { Role: tree, Label: <| label |> }
@@ -49,6 +49,7 @@ Container {
         Set_Size: <| r['set_size'] |>
         Pos_In_Set: <| r['pos_in_set'] |>
         Branch: <| r['branch'] |>
+        Loading: <| r['loading'] |>
         Expanded: <| r['open'] |>
         Selection_Key: <| r['value'] |>
         Selected: <| (r['value'] in selection) if multiple else (r['value'] == selected) |>
@@ -59,10 +60,9 @@ Container {
           On_Focus_Enter { Set { Target: current, Value: <| r['value'] |> } }
           On_Click {
             Set { Target: selected, Value: <| r['value'] if (selectable and r['selectable'] and not chevron_hit(event.x, r['level'], density)) else selected |>  }
-            Set {
-              Target: expanded
-              Value: <| ([v for v in expanded if v != r['value']] if r['open'] else expanded + [r['value']]) if (r['branch'] and not (event.ctrl or event.shift) and (event.x == None or chevron_hit(event.x, r['level'], density) or not (selectable and r['selectable']) or press_twice(r['value']))) else expanded |>
-            }
+            Set { Target: toggles, Value: <| r['branch'] and not (event.ctrl or event.shift) and (event.x == None or chevron_hit(event.x, r['level'], density) or not (selectable and r['selectable']) or press_twice(r['value'])) |> }
+            Set { Target: expanded, Value: <| (([v for v in expanded if v != r['value']] if r['open'] else expanded + [r['value']]) if toggles else expanded) |> }
+            Call { Action: "tree_load", Args: [<| [r['value']] if (toggles and r['lazy'] and r['open']) else [] |>] }
           }
         }
       }

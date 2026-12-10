@@ -122,6 +122,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
+        if path == "tree_load":
+            return lambda values: view.tree_load(scope, values)
         if path == "crumb_refocus":
             return lambda index, had_focus=None: view.breadcrumb_refocus(scope, int(index), had_focus)
         if path == "open_url":
@@ -186,7 +188,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "scroll_to_index", "tree_focus", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "scroll_to_index", "tree_focus", "tree_load", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -1447,6 +1449,15 @@ class ComposedView(View):
                     return
 
         self.timers.after(0, repair, name=f"crumb_refocus:{root.id}")
+
+    def tree_load(self, scope: Any, values: Any) -> None:
+        """`tree_load(values)` in a Tree's handler: for each value of a lazy branch that has just opened, writes it to the tree's `opened` and calls its `on_load` (a tree with no `On_Load` does nothing)."""
+        for value in values or ():
+            scope.assign("opened", value)
+            try:
+                scope.call_action("on_load", [], {})
+            except KeyError:
+                return
 
     def tree_focus(self, key: str, is_open: bool, is_branch: bool, level: int) -> None:
         """The tree's arrow keys that move the focus (the Tree note): Right on an open branch goes to its first child, Left on a leaf or a closed branch that is not a root goes

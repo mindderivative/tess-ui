@@ -226,22 +226,32 @@ class _Held:
 _app_density = _Held("")
 
 
+def _is_lazy(node: Any) -> bool:
+    return bool(node.get("lazy", False)) and not node.get("children")
+
+
+def _is_branch(node: Any) -> bool:
+    return bool(node.get("children")) or _is_lazy(node)
+
+
 def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
     """The rows a tree shows, flat and in order: each open branch's children follow it. A row is `{value, label, icon, disabled, level, branch,
-    open, set_size, pos_in_set, siblings_branches, selectable}` (`selectable` is the node's own, default true) where `level` counts from 0 and `set_size` and `pos_in_set` count the row's SIBLINGS (not every row that
+    open, set_size, pos_in_set, siblings_branches, selectable, lazy, loading}` (`selectable` is the node's own, default true; `lazy` is a node that says `lazy: true` and has no children yet,
+    a branch whose children are still to be loaded, and `loading` the node's own `loading` flag) where `level` counts from 0 and `set_size` and `pos_in_set` count the row's SIBLINGS (not every row that
     shows: what a screen reader says as "2 of 3"); `siblings_branches` is the values of the branches on the row's own level (what `*` opens)."""
     opened = set(expanded or ())
     rows: list[dict[str, Any]] = []
 
     def walk(level_nodes: Any, level: int) -> None:
         listed = list(level_nodes or ())
-        branches = [n["value"] for n in listed if n.get("children")]
+        branches = [n["value"] for n in listed if _is_branch(n)]
         for position, node in enumerate(listed, 1):
             children = node.get("children") or []
-            is_open = bool(children) and node["value"] in opened
+            is_open = _is_branch(node) and node["value"] in opened
             rows.append({"value": node["value"], "label": node.get("label", ""), "icon": node.get("icon", ""), "disabled": bool(node.get("disabled", False)),
-                         "level": level, "branch": bool(children), "open": is_open, "set_size": len(listed), "pos_in_set": position,
-                         "siblings_branches": branches, "selectable": bool(node.get("selectable", True))})
+                         "level": level, "branch": _is_branch(node), "open": is_open, "set_size": len(listed), "pos_in_set": position,
+                         "siblings_branches": branches, "selectable": bool(node.get("selectable", True)),
+                         "lazy": _is_lazy(node), "loading": bool(node.get("loading", False))})
             if is_open:
                 walk(children, level + 1)
 
@@ -249,13 +259,42 @@ def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
     return rows
 
 
-_NO_ROW: dict[str, Any] = {"value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": [], "selectable": True}
+_NO_ROW: dict[str, Any] = {"value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": [], "selectable": True,
+                           "lazy": False, "loading": False}
 
 
 def _tree_row(nodes: Any, expanded: Any, value: Any) -> dict[str, Any]:
     """The row of `tree_rows(nodes, expanded)` whose value is `value`; a row with no value and no children when none shows (a tree's key handler asks
     about the row that has the focus, which can be one that has just closed)."""
     return next((row for row in _tree_rows(nodes, expanded) if row["value"] == value), _NO_ROW)
+
+
+def _tree_keyed(nodes: Any, expanded: Any, current: Any, key: Any) -> list[Any]:
+    """The open branches after `key` on the row `current`: Right opens a closed branch, Left closes an open one and `*` opens every branch on the row's level."""
+    row = _tree_row(nodes, expanded, current)
+    held = list(expanded or ())
+    if key == "arrow_right" and row["branch"] and not row["open"]:
+        return held + [current]
+    if key == "arrow_left" and row["open"]:
+        return [v for v in held if v != current]
+    if key == "*":
+        return held + [v for v in row["siblings_branches"] if v not in held]
+    return held
+
+
+def _tree_to_load(nodes: Any, before: Any, now: Any) -> list[Any]:
+    """The values of the lazy branches (`lazy: true`, no children yet) that are open in `now` and were not in `before`: the ones a tree has to ask its app to load."""
+    was = set(before or ())
+    found: list[Any] = []
+
+    def walk(level_nodes: Any) -> None:
+        for node in level_nodes or ():
+            if _is_lazy(node) and node["value"] in set(now or ()) and node["value"] not in was:
+                found.append(node["value"])
+            walk(node.get("children"))
+
+    walk(nodes)
+    return found
 
 
 #: How soon after a press on a tree row a second press on the same row is a double click (the splitter's and the file browser's own figure).
@@ -313,6 +352,8 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "tabs_layout": tabs.layout,
     "tree_rows": _tree_rows,
     "tree_row": _tree_row,
+    "tree_keyed": _tree_keyed,
+    "tree_to_load": _tree_to_load,
     "press_twice": _press_twice,
     "chevron_hit": _chevron_hit,
     "table_columns": datatable.columns_of,
