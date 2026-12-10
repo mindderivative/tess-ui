@@ -1,0 +1,9 @@
+---
+TDL: 0.2
+Name: CodeEditor
+Tesserae: "0.6"
+---
+# The look of CodeEditor: the editor surface is `surface` with 8 pixel corners and 8 pixels of padding around the text, in the type role the view is given.
+Styles {
+  Rule { Widget: CodeEditor, Part: editor, Style { Background: surface, Corner_Radius: 8, Padding: 8 } }
+}

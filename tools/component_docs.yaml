@@ -2901,6 +2901,55 @@ components:
       }
     see: [guide/overlays.md]
 
+  - slug: code-editor
+    title: Code editor
+    group: Beyond MD3
+    views: [CodeEditor]
+    widgets: [CodeSyntax]
+    md3: |
+      Material Design 3 has no code editor. This is a multi-line editor for source text: a gutter of line numbers and fold arrows, a band behind the caret's line, the colors of a language and, for TDL, folding of
+      the `Name { }` blocks. It is a component to be hosted, so an application can edit text of its own (the configuration application's Editor tab, a standalone editor): the text and its language go in, `On_Change` says
+      the person changed it, and the commands are named actions. Nothing in it knows what the text is for.
+    built: |
+      `CodeEditor` is a view Tesserae ships (`CodeEditor_View.tdl`, `CodeEditor_Stylesheet.tdl`): a `TextInput` (`Multiline`, with the gutter, the band and the folds of `tess_ui.code_gutter`) over a mind, the `CodeSyntax` widget
+      (`code_editor_controls.py`), which finds the colors and the foldable blocks with the rules of `tess_ui.code_editor` (what `tess_dl` tokenizes). The look is the `surface` color with 8 pixel corners and 8 pixels of padding.
+
+      The contract is its parameters. `Text` is two-way: the person's edits are written to the name it is bound to, and a text the host sets shows. `On_Change` is called after each edit the person makes, with `Text` already holding it; a
+      text the host sets calls nothing. `Language` is `NONE` (the default: no colors, no folds) or `TDL`. `Wrap` is `NONE` (the default, with a bar sideways) or `WORD`. `Line_Numbers`, `Folding` (it needs Language `TDL`) and
+      `Highlight_Current_Line` are true by default; `Read_Only` allows selecting and copying but no edit, and the gutter works; `Label` (default `Editor`) is the accessible name; `Typography_Role` (default `body_medium`) is the text's type role.
+      The text input inside is named `editor`, so `focus('editor')` in the view that holds the component gives it the keyboard.
+
+      The colors always follow the text. The blocks that can fold follow it only while it is read without a mistake, so a text with an unclosed brace in it, as while a person types, keeps the blocks of the last text that had none. A text
+      the host sets is looked at at once; a text being typed is looked at 80 ms after the last key, each key restarting the wait, so a key costs the edit and not the tokenizer. What is folded is the engine's own state (a fold moves with the
+      edits above it, and is never written to the text): the editor only says which blocks can fold. Ctrl+Shift+[ folds the block the caret is in and Ctrl+Shift+] unfolds it; a press on a fold arrow toggles it.
+
+      The commands are handler actions, each taking the `Name` the component has where it is used, and methods of the view: `code_fold(name, line)` and `code_unfold(name, line)` (the block that starts on a line, counted from 1; true when they
+      did), `code_go_to_line(name, line)` (the caret at the start of the line, the editor scrolled to it and focused, the folds that hide the line unfolded; a line past the end is the last) and `code_toggle_wrap(name)` (it writes the name
+      `Wrap` is bound to, and returns the new wrap).
+
+      Not built: `Tab_Size`, `Insert_Spaces`, `Auto_Close_Pairs`, indent guides, bracket colors, error tooltips and a wavy underline, and the caret and selection as properties (the engine hooks for tab stops and auto-closing pairs are
+      missing), a find command, the density-dependent type role of the spec (the role is a parameter), and the outlined container of the spec (the look is the surface the configuration application had).
+    usage_view: |
+      Container {
+        Name: panel
+        Style { Flex_Direction: vertical, Gap: 8, Width: 480, Height: 240, Padding: 16 }
+        Children {
+          CodeEditor {
+            Name: code
+            Text: <| source |>
+            Language: TDL
+            Wrap: <| wrap |>
+            On_Change: edited
+            Style { Flex: expand_vertical, Width: 100% }
+          }
+          Button {
+            Label: "Go to line 10"
+            Handlers { On_Click: "code_go_to_line('code', 10)" }
+          }
+        }
+      }
+    see: [guide/view-language.md]
+
   - slug: status-bar
     title: Status bar
     group: Beyond MD3

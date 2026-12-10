@@ -110,7 +110,7 @@ def event_shift(event: Any) -> bool:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `scroll_to_index(name, index[, align])`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -120,6 +120,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda *args: datatable.act(view, scope, path, *args)
         if path == "scroll_to_index":
             return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
+        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap"):
+            return lambda name, *args: getattr(view, path)(name, *args, scope=scope)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
         if path == "tree_load":
@@ -188,7 +190,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "scroll_to_index", "tree_focus", "tree_load", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "tree_focus", "tree_load", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -618,6 +620,52 @@ class ComposedView(View):
         if not 0 <= int(index) < count:
             raise ValueError(f"scroll_to_index({name!r}): row {index} is not one of the list's {count} rows")
         return self._reveal_row(inst, int(index), align)
+
+    # code editors
+
+    def _code_editor(self, action: str, name: str, scope: Any) -> tuple[Instance, str]:
+        """The `CodeEditor` called `name` and the id of its text input, or `ValueError` when there is none on the screen."""
+        inst = self._named(scope, name)
+        found = inst is not None and any(i.widget == "CodeEditor" and i.part is None for i in inst.identities)
+        if inst is None or not found or f"{inst.id}.editor" not in self._built.nodes:
+            raise ValueError(f"{action}({name!r}): there is no CodeEditor by that name on the screen")
+        return inst, f"{inst.id}.editor"
+
+    def code_fold(self, name: str, line: int, scope: Any = None) -> bool:
+        """Folds the block of the `CodeEditor` called `name` that starts on line `line` (from 1) and returns whether it did: false when no block starts there (the text is not TDL, or the line opens
+        no braces that span lines) or it is folded already. In a handler: `code_fold('code', 12)`."""
+        _, editor = self._code_editor("code_fold", name, scope)
+        held = self._gutters.get(editor)
+        return held is not None and held[2].fold(int(line))
+
+    def code_unfold(self, name: str, line: int, scope: Any = None) -> bool:
+        """Unfolds the block of the `CodeEditor` called `name` that starts on line `line` (from 1) and returns whether it did: false when that block is not folded."""
+        _, editor = self._code_editor("code_unfold", name, scope)
+        held = self._gutters.get(editor)
+        return held is not None and held[2].unfold(int(line))
+
+    def code_go_to_line(self, name: str, line: int, scope: Any = None) -> int:
+        """Puts the caret of the `CodeEditor` called `name` at the start of line `line` (from 1; a line past the end is the last), scrolls to it, gives the editor the focus and returns the line it is on. The blocks that hide the line are unfolded first."""
+        _, editor = self._code_editor("code_go_to_line", name, scope)
+        node = self._built.nodes[editor]
+        node.focus()  # the engine scrolls to a caret only in the input that has the keyboard, and "go to" is where the person goes on typing
+        held = self._gutters.get(editor)
+        if held is not None:
+            return held[2].go_to_line(int(line))
+        text = (node.get("text") or "").split("\n")  # no gutter, so no folds
+        line = min(max(int(line), 1), len(text))
+        at = sum(len(part.encode()) + 1 for part in text[:line - 1])
+        node.set(selection=(at, at))
+        return line
+
+    def code_toggle_wrap(self, name: str, scope: Any = None) -> str:
+        """Switches the `CodeEditor` called `name` between `WORD` and `NONE` wrap and returns the new one. It writes the editor's own `Wrap`: the name the host bound it to when that is a bare name of the host's
+        (which the host sees change), else the editor's copy of it until the expression changes."""
+        inst, _ = self._code_editor("code_toggle_wrap", name, scope)
+        identity = next(i for i in inst.identities if i.widget == "CodeEditor" and i.part is None)
+        wanted = "NONE" if identity.get("wrap") == "WORD" else "WORD"
+        identity.scope.assign("wrap", wanted)
+        return wanted
 
     def _named(self, scope: Any, name: str) -> Optional[Instance]:
         """The instance called `name` in the view `scope` was written in (the whole composition without one)."""

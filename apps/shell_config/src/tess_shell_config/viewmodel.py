@@ -20,7 +20,6 @@ from tess_shell_config.formcontrol import FormController
 from tess_shell_config.model import DocumentModel, EditError
 from tess_shell_config.services import Services
 from tess_shell_config.session import ConfigSession
-from tess_shell_config.syntax import clean as syntax_clean, fold_ranges, spans as syntax_spans
 from tess_shell_config.structure import ancestors, label_of, nodes_for, path_of, value_of
 from tess_shell_config.tdl import Node
 from tess_shell_config.viewfocus import Spotlight, focus_of
@@ -32,10 +31,6 @@ FILE = "f:"
 GROUP = "g:"
 #: A folder with more files than this starts with the groups of the Files tree closed (the group of the open file excepted).
 MANY_FILES = 12
-
-
-#: How long the text rests before it is colored and its blocks are found again, in milliseconds.
-TOKEN_REST_MS = 80
 
 
 class ShellConfigViewModel(ViewModel):
@@ -54,11 +49,6 @@ class ShellConfigViewModel(ViewModel):
         self.focus_sink: Callable[[Spotlight | None], None] | None = None  # set by `build`: told which block the picture is to point at (the selected one), or none
         self.structure_expanded = Signal([])
         self.text = Signal("")
-        self.syntax_spans = Signal([])  # the colors of the text view and the blocks that can fold: found from the text once it has rested (`_tokens_of`)
-        self.fold_ranges = Signal([])
-        self.syntax_text = Signal("")  # the text they were found from: the view leaves them alone while the text is another (the engine moves them with an edit)
-        self._putting = False  # the text is being set by the program (a file opened, an undo), not typed
-        self._rest = 0  # how many times the text has changed while it was typed: only the last of a run of keys is looked at
         self.has_file = Signal(False)
         self.has_tree = Signal(False)
         self.read_only = Signal(False)
@@ -78,7 +68,7 @@ class ShellConfigViewModel(ViewModel):
         self.file_actions = FileActions(self)  # the Files area's actions (`file_*`, `can_file_*`, the name prompt)
         self.services = Services(self)  # check and the problems list, status, reload, Apply as I edit, the file watch (`problems`, `check_run`, `shell_state`, `disk_*`, ...)
         self.commands = Commands(self)  # the one table the menu bar, the toolbar and the keyboard map read (`menu_bar`, `tool_items`, `run_command`)
-        self._effects = [Effect(self._file_picked), Effect(self._structure_picked), Effect(self._tokens_of)]  # the last reads the form's timer: after the form
+        self._effects = [Effect(self._file_picked), Effect(self._structure_picked)]
         self.refresh_files()
 
     # -- the Files area ----------------------------------------------------------------------------------------------------------
@@ -128,7 +118,7 @@ class ShellConfigViewModel(ViewModel):
     def _close_view_now(self) -> None:
         self.has_file.set(False)
         self.has_tree.set(False)
-        self._put_text("")
+        self.text.set("")
         self.read_only.set(False)
         self.error_rows.set([])
         self.structure_nodes.set([])
@@ -182,46 +172,6 @@ class ShellConfigViewModel(ViewModel):
 
     # -- the Text area -----------------------------------------------------------------------------------------------------------
 
-    def _tokens_of(self) -> None:
-        """The colors and the foldable blocks follow the text. A text the program sets is looked at at once; a text being typed is looked at 80 ms after the last key
-        (each key restarts the wait), so a key costs the edit and not the tokenizer."""
-        text = self.text.get()
-        timer = self.form.timer
-        if self._putting or timer is None:
-            self._rest += 1
-            self._set_tokens(text)
-            return
-        self._rest += 1
-        mark = self._rest
-
-        def look() -> None:
-            if self._rest == mark:
-                self._set_tokens(self.text.get())
-
-        timer(TOKEN_REST_MS, look)
-
-    def _set_tokens(self, text: str) -> None:
-        """The colors always follow the text; the blocks that can fold follow it only while it is read without a mistake: a text with a mistake in it (an unclosed brace
-        while the person types) keeps the blocks, and the folds, of the last text that had none."""
-        with_spans = syntax_spans(text)
-        blocks = fold_ranges(text) if syntax_clean(text) else None
-
-        def put() -> None:
-            self.syntax_spans.set(with_spans)
-            if blocks is not None:
-                self.fold_ranges.set(blocks)
-            self.syntax_text.set(text)
-
-        batch(put)
-
-    def _put_text(self, text: str) -> None:
-        """Sets the text view's text from the program."""
-        self._putting = True
-        try:
-            self.text.set(text)
-        finally:
-            self._putting = False
-
     def text_edited(self) -> None:
         """The text view changed the text (the handler of the editor's edits): the model reparses, and the structure follows when it parses."""
         model = self.session.model
@@ -231,7 +181,7 @@ class ShellConfigViewModel(ViewModel):
             model.set_text(self.text.get())
         except EditError as error:
             self._say(str(error), error=True)
-            self._put_text(model.display_text)
+            self.text.set(model.display_text)
             return
         self._show(model, new_file=False)
         self.services.edited(typing=True)
@@ -301,7 +251,7 @@ class ShellConfigViewModel(ViewModel):
 
     def _show_now(self, model: DocumentModel, *, new_file: bool, set_text: bool | None, refresh_form: bool) -> None:
         if new_file or set_text:
-            self._put_text(model.display_text)
+            self.text.set(model.display_text)
         if model.relative.startswith("Modules/"):  # a module's params are what the Add menu and the forms of its calls say
             self.session.update_modules()
         self.has_file.set(True)

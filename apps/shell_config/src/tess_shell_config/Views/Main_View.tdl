@@ -955,24 +955,14 @@ Container {
                 Min_Width: 0
               }
               Children {
-                TextInput {
-                  Classes: [boxed]
-                  Name: editor
+                CodeEditor {
+                  Name: code
                   Text: <| text |>
-                  Multiline: true
-                  Syntax_Spans: <| syntax_spans |>
-                  Syntax_Of: <| syntax_text |>
-                  Wrap: <| 'word' if word_wrap else 'none' |>
-                  Line_Numbers: true
-                  Highlight_Current_Line: true
-                  Folding: true
-                  Fold_Ranges: <| fold_ranges |>
+                  Language: TDL
+                  Wrap: <| 'WORD' if word_wrap else 'NONE' |>
                   Read_Only: <| read_only or not has_file |>
-                  Typography_Role: body_medium
-                  Handlers {
-                    On_Change: text_edited
-                  }
-                  A11y { Label: "TDL text of the open file" }
+                  Label: "TDL text of the open file"
+                  On_Change: text_edited
                   Style { Flex: expand_vertical, Width: 100%, Min_Height: 120 }
                 }
                 If <| len(error_rows) > 0 |> {

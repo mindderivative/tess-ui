@@ -155,6 +155,7 @@ nav:
           - Data table: components/data-table.md
           - Skeleton: components/skeleton.md
           - Command palette: components/command-palette.md
+          - Code editor: components/code-editor.md
           - Status bar: components/status-bar.md
           - Node graph: components/node-graph.md
           - Splitter: components/splitter.md
@@ -272,6 +273,8 @@ nav:
               - Skeleton: stylesheets/skeleton/skeleton.md
           - Command palette:
               - CommandPalette: stylesheets/command-palette/command-palette.md
+          - Code editor:
+              - CodeEditor: stylesheets/code-editor/code-editor.md
           - Status bar:
               - StatusBar: stylesheets/status-bar/status-bar.md
   # <<< components

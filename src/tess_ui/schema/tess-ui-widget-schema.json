@@ -347,6 +347,8 @@
         "ChoicePicker",
         "ChordRecorder",
         "CircularProgress",
+        "CodeEditor",
+        "CodeSyntax",
         "ColourArea",
         "ColourField",
         "ColourPicker",
@@ -4725,6 +4727,567 @@
             "wavy",
             "thickness",
             "label"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "CodeEditor"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The text: the person's edits are written to it, and a text the program sets shows."
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "TDL"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "TDL colors the text and lets its blocks fold; NONE has neither."
+          },
+          "wrap": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "WORD"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "WORD wraps a long line at the width of the editor; NONE scrolls sideways. `code_toggle_wrap` writes the name it is bound to."
+          },
+          "line_numbers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The gutter with the number of each line."
+          },
+          "folding": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "An arrow in the gutter on the first line of each block that can fold, and the fold keys; it needs Language TDL."
+          },
+          "highlight_current_line": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A band behind the line the caret is on, while the editor has the focus."
+          },
+          "read_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The text can be selected and copied but not changed; the gutter works."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The editor's accessible name."
+          },
+          "typography_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The type role of the text and the gutter."
+          },
+          "on_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called after the person has changed the text, with `text` already holding it (a text the program sets calls nothing)."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "text",
+            "language",
+            "wrap",
+            "line_numbers",
+            "folding",
+            "highlight_current_line",
+            "read_only",
+            "label",
+            "typography_role",
+            "on_change"
+          ]
+        },
+        "x-names": {
+          "text": {
+            "type": "string",
+            "doc": "The text: the person's edits are written to it, and a text the program sets shows.",
+            "default": ""
+          },
+          "language": {
+            "type": "string",
+            "doc": "TDL colors the text and lets its blocks fold; NONE has neither.",
+            "default": "NONE"
+          },
+          "wrap": {
+            "type": "string",
+            "doc": "WORD wraps a long line at the width of the editor; NONE scrolls sideways. `code_toggle_wrap` writes the name it is bound to.",
+            "default": "NONE"
+          },
+          "line_numbers": {
+            "type": "boolean",
+            "doc": "The gutter with the number of each line.",
+            "default": true
+          },
+          "folding": {
+            "type": "boolean",
+            "doc": "An arrow in the gutter on the first line of each block that can fold, and the fold keys; it needs Language TDL.",
+            "default": true
+          },
+          "highlight_current_line": {
+            "type": "boolean",
+            "doc": "A band behind the line the caret is on, while the editor has the focus.",
+            "default": true
+          },
+          "read_only": {
+            "type": "boolean",
+            "doc": "The text can be selected and copied but not changed; the gutter works.",
+            "default": false
+          },
+          "label": {
+            "type": "string",
+            "doc": "The editor's accessible name.",
+            "default": "Editor"
+          },
+          "typography_role": {
+            "type": "string",
+            "doc": "The type role of the text and the gutter.",
+            "default": "body_medium"
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after the person has changed the text, with `text` already holding it (a text the program sets calls nothing)."
+          },
+          "spans": {
+            "type": "array",
+            "doc": ""
+          },
+          "folds": {
+            "type": "array",
+            "doc": ""
+          },
+          "of": {
+            "type": "string",
+            "doc": ""
+          },
+          "typed": {
+            "type": "number",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "CodeSyntax"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The text to look at: a change is looked at at once when the program made it, and 80 ms after the last key when the person typed it (`typed` says which)."
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "TDL"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the text is: `TDL` has colors and blocks that can fold, `NONE` has neither."
+          },
+          "typed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A number the view raises at each edit the person makes: a change of `text` with no new number is the program's."
+          },
+          "spans": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The colors of the text, each `[start, end, role]` in characters, found from `of`."
+          },
+          "folds": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The blocks that can fold, each `[first line, last line]` from 1: those of the last text read without a mistake."
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The text `spans` and `folds` were found from."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "text",
+            "language",
+            "typed",
+            "spans",
+            "folds",
+            "of"
           ]
         }
       }

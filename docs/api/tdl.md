@@ -96,6 +96,8 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`ChoicePicker`](../components/choice-pickers.md) | The choice picker (ux spec Choice Picker): an outlined button that shows the current choice of a closed set, and opens a `Menu` of the options under… |
 | [`ChordRecorder`](../components/key-chord-fields.md) | The key-chord field's mind: it draws nothing. |
 | [`CircularProgress`](../components/progress-indicators.md) | A progress ring. |
+| [`CodeEditor`](../components/code-editor.md) | The code editor (ux spec Code Editor): a multi-line text editor for source text with a gutter of line numbers and fold arrows, a band behind the care… |
+| [`CodeSyntax`](../components/code-editor.md) | The code editor's mind: it draws nothing. |
 | [`ColourArea`](../components/colour-pickers.md) | A square of saturation (across) and value (up) for the colour's hue, with a handle: drag it, or move it with the arrow keys (Shift for a bigger step). |
 | [`ColourField`](../components/colour-pickers.md) | A text field for the colour. |
 | [`ColourPicker`](../components/colour-pickers.md) | The colour picker: a square of saturation and value, hue and alpha strips, a hex field, red, green, blue and alpha numbers, and a row of the theme's… |
@@ -467,7 +469,7 @@ Theme {
 | `Typography.<Name>.Tracking` | a number | Extra space between letters, in pixels (Material 3's tracking: `tokens.MD3_TRACKING`). |
 | `Components` | a block | Per-component shape and elevation. |
 | `Styles` | a list | Style rules, in order. |
-| `Styles[].Kind` | one of 36 names | Every node of this kind. |
+| `Styles[].Kind` | one of 37 names | Every node of this kind. |
 | `Styles[].Classes` | a list | Nodes with all of these classes. |
 | `Styles[].Id` | text | The node with this id. |
 | `Styles[].Style` | a `Style` block | How the matching nodes look. |

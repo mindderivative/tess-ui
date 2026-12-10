@@ -389,6 +389,14 @@ declare("DateRange", {
     "error_field": P("str", default="", model=True, doc=_MIND_OUT + " The field the message is about: `start`, `end` or empty."),
     "announce": P("str", default="", model=True, doc=_MIND_OUT + " What a polite live region says: the first day, the range, the months shown."),
 }, doc="The date range picker's mind: it draws nothing. It holds the committed range, the two typed fields and their rules, the draft and the months of the popup, does what the keys mean and tells the view through the names it is bound to.")
+declare("CodeSyntax", {
+    "text": P("str", default="", doc="The text to look at: a change is looked at at once when the program made it, and 80 ms after the last key when the person typed it (`typed` says which)."),
+    "language": P("enum", choices=("NONE", "TDL"), default="NONE", doc="What the text is: `TDL` has colors and blocks that can fold, `NONE` has neither."),
+    "typed": P("int", default=0, doc="A number the view raises at each edit the person makes: a change of `text` with no new number is the program's."),
+    "spans": P("list", model=True, doc=_MIND_OUT + " The colors of the text, each `[start, end, role]` in characters, found from `of`."),
+    "folds": P("list", model=True, doc=_MIND_OUT + " The blocks that can fold, each `[first line, last line]` from 1: those of the last text read without a mistake."),
+    "of": P("str", model=True, doc=_MIND_OUT + " The text `spans` and `folds` were found from."),
+}, doc="The code editor's mind: it draws nothing. It finds the colors and the foldable blocks of the text and tells the view through the names it is bound to.")
 
 declare("NodeGraph", {"edges": P("list", doc="The links: each {from: id, to: id}, the ids of the GraphNodes."),
                       "snap": P("float", default=0.0, doc="A node the user moves lands on a multiple of this many pixels; 0 is no grid."),

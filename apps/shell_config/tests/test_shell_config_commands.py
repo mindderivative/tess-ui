@@ -63,7 +63,7 @@ def test_the_window_has_a_menu_bar_with_file_edit_view_shell_and_their_mnemonics
 
 
 def test_alt_and_a_letter_open_the_menu_from_the_editor_and_a_shortcut_works_with_the_menu_closed_AC_CFG_10(w):
-    w.built.view.node("root.dock.text_panel.text_pane.editor").focus() if False else w.built.shortcuts._focus("editor")
+    w.built.view.node("root.dock.text_panel.text_pane.code.editor").focus() if False else w.built.shortcuts._focus("editor")
     w.settle(2)
     w.key("f", alt=True)
     assert open_menus(w) == ["root.menu_row.menubar.strip.title[0].menu"]

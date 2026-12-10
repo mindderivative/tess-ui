@@ -7,7 +7,7 @@ import pytest
 from test_shell_config_form_window import FormWindow
 from test_shell_config_window import CONFIG
 
-EDITOR = "root.dock.text_panel.text_pane.editor"
+EDITOR = "root.dock.text_panel.text_pane.code.editor"
 
 
 @pytest.fixture
@@ -68,11 +68,11 @@ def test_the_entry_and_alt_z_do_nothing_while_no_file_is_open_ac_cfg_16(tmp_path
 
 def test_typing_is_colored_once_after_the_text_rests_and_a_file_opened_is_colored_at_once(w, monkeypatch):
     """The key path is the edit: the colors and foldable blocks are found 80 ms after the last key (each key restarts the wait), a text the program sets at once."""
-    import tess_shell_config.viewmodel as viewmodel
+    from tess_ui import code_editor
 
     calls = []
-    original = viewmodel.syntax_spans
-    monkeypatch.setattr(viewmodel, "syntax_spans", lambda text: (calls.append(text), original(text))[1])
+    original = code_editor.spans
+    monkeypatch.setattr(code_editor, "spans", lambda text: (calls.append(text), original(text))[1])
     w.built.view.node(EDITOR).focus()
     w.settle(6)
     calls.clear()

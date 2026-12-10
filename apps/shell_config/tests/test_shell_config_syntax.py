@@ -2,7 +2,7 @@
 
 import pytest
 
-from tess_shell_config import syntax
+from tess_ui import code_editor as syntax
 
 TEXT = 'Shell {\n  Name: "é" # c\n  Size: 16, Flag: true\n  Text: <| a + 1 |>\n}\n'
 

@@ -23,6 +23,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [List editor](#list-editor): The list editor's items and edits, with no window.
 - [Combo box](#combo-box): The combo box's options, text, list and keys, with no window.
 - [Command palette](#command-palette): The command palette's commands, matching, ranking, rows and keys, with no window.
+- [Code editor](#code-editor): The code editor's syntax: the colors and the foldable blocks of a text, with no window.
 - [Date range picker](#date-range-picker): The date range picker's selection, limits, keys, calendar cells and typed checks, with no window.
 - [Token list](#token-list): The token button's tokens, search and cursor, with no window.
 - [Docking](#docking): Panels the user can drag between zones.
@@ -2500,6 +2501,47 @@ announcement(query: str, matches: int, total: int) -> str
 ```
 
 What is said once the person stops typing: "5 results", "1 result", "No commands match"; an emptied query says how many commands there are.
+
+## Code editor
+
+`tess_ui.code_editor`: The code editor's syntax: the colors and the foldable blocks of a text, with no window.
+
+### `look`
+
+```python
+look(text: str, language: str) -> tuple[list[list], list[list[int]] | None]
+```
+
+What the editor shows of `text` in `language`: its colors, and its foldable blocks, or `None` for the blocks when the text has a mistake (the caller keeps the last good ones). `NONE` has neither colors nor blocks.
+
+### `spans`
+
+```python
+spans(text: str) -> list[list]
+```
+
+`[start, end, role]` for each colored token of `text`, in characters (what a `TextInput`'s `Syntax_Spans` takes). Empty for an empty text.
+
+### `fold_ranges`
+
+```python
+fold_ranges(text: str) -> list[list[int]]
+```
+
+`[first line, last line]` (counted from 1) of every braced body that spans lines: what the editor can fold.
+
+### `clean`
+
+```python
+clean(text: str) -> bool
+```
+
+Whether `text` is read without a mistake (no token of the kind `error`).
+
+**Constants**
+
+- `REST_MS` = `80`
+- `LANGUAGES` = `('NONE', 'TDL')`
 
 ## Date range picker
 

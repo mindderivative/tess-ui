@@ -174,6 +174,37 @@ class CodeGutter:
         self._sync_folds()
         self.refresh()
 
+    def fold(self, line: int) -> bool:
+        """Folds the block that starts on `line` (from 1). False when no block starts there or it is folded already."""
+        self._sync_folds()
+        if line in self.folded or not any(first == line for first, _ in self.ranges):
+            return False
+        self.toggle(line)
+        return line in self.folded
+
+    def unfold(self, line: int) -> bool:
+        """Unfolds the block that starts on `line` (from 1). False when it is not folded."""
+        self._sync_folds()
+        if line not in self.folded:
+            return False
+        self.toggle(line)
+        return line not in self.folded
+
+    def go_to_line(self, line: int) -> int:
+        """Puts the caret at the start of `line` (from 1; one beyond the text is its last line) and returns that line. The folds that hide the line are unfolded first, so the caret never rests on a hidden line."""
+        line = min(max(int(line), 1), int(self.node.get("line_count")))
+        data = (self.node.get("text") or "").encode()
+        for _ in range(len(self.fold_bytes) + 1):
+            self._sync_folds()
+            hiding = next((a for a, b in self.fold_bytes if data.count(b"\n", 0, a) + 1 <= line - 1 < data.count(b"\n", 0, b) + 1), None)
+            if hiding is None:
+                break
+            self.toggle(self._line_at(hiding))
+        at = sum(len(text.encode()) + 1 for text in data.decode().split("\n")[:line - 1])
+        self.node.set(selection=(at, at))
+        self.refresh()
+        return line
+
     def _line_of_caret(self) -> int:
         return self._current_line() + 1
 

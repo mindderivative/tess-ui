@@ -1,0 +1,60 @@
+---
+TDL: 0.2
+Name: CodeEditor
+Tesserae: "0.6"
+---
+# The code editor (ux spec Code Editor): a multi-line text editor for source text with a gutter of line numbers and fold arrows, a band behind the caret's line, the colors of a language and, for TDL, folding of
+# the `Name { }` blocks. It is a component to be hosted: the text goes in (`text`, two-way) with its `language`, and `on_change` says the person changed it; nothing in it knows what the text is for.
+# The colors and the foldable blocks are found by the view's mind (`tess_ui.code_editor`): the colors always follow the text, the blocks only while it is read without a mistake (the blocks of the last text
+# that was keep the folds while a brace is open), a text the program sets at once and a text being typed 80 ms after the last key. What is folded is the engine's own state: the editor only says which blocks can fold.
+# Ctrl+Shift+[ folds the block the caret is in and Ctrl+Shift+] unfolds it. Commands for the host to call from a handler: `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)` and
+# `code_toggle_wrap(name)`, with `name` the name this view has where it is used. Not built: `Tab_Size`, `Insert_Spaces`, `Auto_Close_Pairs`, indent guides, bracket colors, error tooltips.
+Container {
+  Params {
+    Text { Type: str, Default: "", Model: true, Doc: "The text: the person's edits are written to it, and a text the program sets shows." }
+    Language { Type: enum, Choices: [NONE, TDL], Default: NONE, Doc: "TDL colors the text and lets its blocks fold; NONE has neither." }
+    Wrap { Type: enum, Choices: [NONE, WORD], Default: NONE, Model: true, Doc: "WORD wraps a long line at the width of the editor; NONE scrolls sideways. `code_toggle_wrap` writes the name it is bound to." }
+    Line_Numbers { Type: bool, Default: true, Doc: "The gutter with the number of each line." }
+    Folding { Type: bool, Default: true, Doc: "An arrow in the gutter on the first line of each block that can fold, and the fold keys; it needs Language TDL." }
+    Highlight_Current_Line { Type: bool, Default: true, Doc: "A band behind the line the caret is on, while the editor has the focus." }
+    Read_Only { Type: bool, Default: false, Doc: "The text can be selected and copied but not changed; the gutter works." }
+    Label { Type: str, Default: Editor, Doc: "The editor's accessible name." }
+    Typography_Role { Type: str, Default: body_medium, Doc: "The type role of the text and the gutter." }
+    On_Change { Type: handler, Doc: "Called after the person has changed the text, with `text` already holding it (a text the program sets calls nothing)." }
+  }
+  State { Spans: [], Folds: [], Of: "", Typed: 0 }
+  Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0 }
+  Children {
+    CodeSyntax {
+      Name: mind
+      Text: <| text |>
+      Language: <| language |>
+      Typed: <| typed |>
+      Spans: <| spans |>
+      Folds: <| folds |>
+      Of: <| of |>
+    }
+    TextInput {
+      Name: editor
+      Text: <| text |>
+      Multiline: true
+      Syntax_Spans: <| spans |>
+      Syntax_Of: <| of |>
+      Wrap: <| 'word' if wrap == 'WORD' else 'none' |>
+      Line_Numbers: <| line_numbers |>
+      Highlight_Current_Line: <| highlight_current_line |>
+      Folding: <| folding and language == 'TDL' |>
+      Fold_Ranges: <| folds |>
+      Read_Only: <| read_only |>
+      Typography_Role: <| typography_role |>
+      Handlers {
+        On_Change {
+          Set { Target: typed, Value: <| typed + 1 |> }
+          Call { Action: "on_change" }
+        }
+      }
+      A11y { Label: <| label |> }
+      Style { Flex: expand_vertical, Width: 100%, Min_Height: 0 }
+    }
+  }
+}

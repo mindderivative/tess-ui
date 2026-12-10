@@ -92,6 +92,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Data table](data-table.md) | `DataTable` |
 | [Skeleton](skeleton.md) | `Skeleton` |
 | [Command palette](command-palette.md) | `CommandPalette`, `Palette` |
+| [Code editor](code-editor.md) | `CodeEditor`, `CodeSyntax` |
 | [Status bar](status-bar.md) | `StatusBar` |
 | [Node graph](node-graph.md) | `NodeGraph`, `GraphNode` |
 | [Splitter](splitter.md) | `Splitter` |
