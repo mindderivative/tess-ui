@@ -2059,13 +2059,17 @@ class LoadingIndicator(Indicator):
 class TimePickerDial(Control):
     """MD3's time picker dial: a 256 px `surface_container_highest` face
     with the twelve hours (or the minutes, in fives) around it, a `primary`
-    hand from the centre to a 48 px `primary` selector, which shows its
-    number in `on_primary`.
+    hand from the center to a 48 px `primary` selector, which shows its
+    number in `on_primary`. With `twelve=False` (24-hour time) the hour face
+    has two rings, as MD3's 24-hour dial does: 12 and 1 to 11 outside, 00 and
+    13 to 23 inside (00 at the top, 13 at one o'clock); the radius of a
+    press picks the ring, and the minute face is the same as ever.
 
     `hour` (0..23) and `minute` (0..59) are `Signal`s, and `mode` is
     `"hour"` or `"minute"`: which hand the dial shows and sets. Pressing or
     dragging on the face points the hand; the hour snaps to twelve
-    positions and keeps its AM/PM half, the minute snaps to fives. Letting
+    positions and keeps its AM/PM half (in 24-hour time to one of 24), the
+    minute snaps to fives. Letting
     go in hour mode moves on to minutes, as MD3's picker does (unless
     `auto_advance=False`). The arrow keys and assistive technology's
     increment/decrement step the hour by one or the minute by five.
@@ -2075,16 +2079,21 @@ class TimePickerDial(Control):
     SELECTOR = 48.0
 
     def __init__(self, window: Any, *, hour: int = 0, minute: int = 0, mode: str = "hour",
-                 auto_advance: bool = True, size: float = 256.0, **kwargs: Any) -> None:
+                 auto_advance: bool = True, size: float = 256.0, twelve: bool = True,
+                 selector: float = 48.0, **kwargs: Any) -> None:
         if mode not in ("hour", "minute"):
             raise ValueError(f"a time picker dial's mode is 'hour' or 'minute', got {mode!r}")
         self.SIZE = float(size)
+        self.SELECTOR = float(selector)  # the spec's 48, 40 and 32 at the three densities
         # the numbers' circle: the selector sits just inside the face's edge
         self.RADIUS = self.SIZE / 2 - self.SELECTOR / 2 - 4.0
+        # 24-hour time's inner ring: a selector's width inside the outer one, so selectors on the two rings touch at most
+        self.INNER = self.RADIUS - self.SELECTOR
         kwargs["size"] = self.SIZE
         self.hour = Signal(int(hour) % 24)
         self.minute = Signal(int(minute) % 60)
         self.mode = Signal(mode)
+        self.twelve = Signal(bool(twelve))
         self.auto_advance = auto_advance
         self._mode_listeners: list[Callable[[str], None]] = []
         self._dragging = False
@@ -2099,16 +2108,27 @@ class TimePickerDial(Control):
 
     # -- geometry ----------------------------------------------------------------
 
+    def _on_inner(self, hour: int) -> bool:
+        """Whether `hour` is on the inner ring of the 24-hour face: 00 and 13 to 23."""
+        return hour == 0 or hour > 12
+
+    def _radius(self) -> float:
+        """The radius the active hand reaches: the inner ring's for an inner hour of the 24-hour face, otherwise the numbers' circle."""
+        if self.mode.get() == "hour" and not self.twelve.get() and self._on_inner(self.hour.get()):
+            return self.INNER
+        return self.RADIUS
+
     def _angle(self) -> float:
         """The active hand's angle, in degrees clockwise from 12 o'clock."""
         if self.mode.get() == "hour":
             return (self.hour.get() % 12) * 30.0
         return self.minute.get() * 6.0
 
-    def _tip(self, degrees: float) -> tuple[float, float]:
+    def _tip(self, degrees: float, radius: Optional[float] = None) -> tuple[float, float]:
         rad = math.radians(degrees)
-        centre = self.SIZE / 2
-        return centre + self.RADIUS * math.sin(rad), centre - self.RADIUS * math.cos(rad)
+        center = self.SIZE / 2
+        radius = self.RADIUS if radius is None else radius
+        return center + radius * math.sin(rad), center - radius * math.cos(rad)
 
     def _build(self) -> None:
         centre = self.SIZE / 2
@@ -2123,18 +2143,24 @@ class TimePickerDial(Control):
                                            hit_testable=False, a11y_hidden=True)
         self.hub = self.window.create("box", position="absolute", x=centre - 4, y=centre - 4, width=8.0, height=8.0,
                                       corner_radius=4.0, hit_testable=False, a11y_hidden=True)
-        self.numbers = []
-        for i in range(12):
-            x, y = self._tip(i * 30.0)
-            number = self.window.create("text", text="", position="absolute", x=x - half, y=y - 12.0,
-                                        width=self.SELECTOR, height=24.0, font_family="Roboto", font_size=16.0,
-                                        text_align="center", hit_testable=False, a11y_hidden=True)
-            self.numbers.append(number)
+        self.numbers = self._ring_numbers(self.RADIUS)
+        self.inner_numbers: list[Any] = []  # 24-hour time's inner ring, made when it is first shown
         for child in (self.face, self.hand, self.selector, self.hub, *self.numbers):
             self.node.add_child(child)
         # the state layer rides on the selector
         self.surface.set(width=self.SELECTOR, height=self.SELECTOR, corner_radius=half,
                          x=centre - half, y=centre - half)
+
+    def _ring_numbers(self, radius: float) -> list[Any]:
+        """Twelve number labels on a ring of `radius`, the first at the top."""
+        half = self.SELECTOR / 2
+        numbers = []
+        for i in range(12):
+            x, y = self._tip(i * 30.0, radius)
+            numbers.append(self.window.create("text", text="", position="absolute", x=x - half, y=y - 12.0,
+                                              width=self.SELECTOR, height=24.0, font_family="Roboto", font_size=16.0,
+                                              text_align="center", hit_testable=False, a11y_hidden=True))
+        return numbers
 
     def _ring_around(self) -> Any:
         return self.face
@@ -2147,8 +2173,16 @@ class TimePickerDial(Control):
     def _paint(self, animate: bool) -> None:
         hour, minute, mode, disabled = self.hour.get(), self.minute.get(), self.mode.get(), self.disabled.get()
         maximum = 23 if mode == "hour" else 59
+        twelve = self.twelve.get()
         self.node.set(value=float(hour if mode == "hour" else minute), value_min=0.0, value_max=float(maximum),
                       value_step=1.0 if mode == "hour" else 5.0)
+        a11y.describe(self.node, value_text=(f"{minute} minutes" if mode == "minute" else
+                                             f"{hour % 12 or 12} {'pm' if hour >= 12 else 'am'}" if twelve else f"{hour} hours"))
+        ring = mode == "hour" and not twelve  # the 24-hour hour face: two rings
+        if ring and not self.inner_numbers:
+            self.inner_numbers = self._ring_numbers(self.INNER)
+            for number in self.inner_numbers:
+                self.node.add_child(number)
         on_surface = self.color("on_surface")
         accent = with_alpha(on_surface, DISABLED_CONTENT) if disabled else self.color("primary")
         self.face.set(fill=with_alpha(on_surface, DISABLED_CONTAINER) if disabled
@@ -2157,12 +2191,19 @@ class TimePickerDial(Control):
         self.selector.set(fill=accent)
         self.hub.set(fill=accent)
         chosen = (hour % 12) if mode == "hour" else (minute // 5 if minute % 5 == 0 else None)
+        outer_chosen = chosen if not (ring and self._on_inner(hour)) else None
+        inner_chosen = chosen if ring and self._on_inner(hour) else None
+
+        def ink(chosen_here: bool) -> RGBA:
+            return self.color("on_primary") if chosen_here and not disabled else (
+                with_alpha(on_surface, DISABLED_CONTENT) if disabled else on_surface)
+
         for i, number in enumerate(self.numbers):
             label = str(12 if i == 0 else i) if mode == "hour" else f"{i * 5:02d}"
-            ink = self.color("on_primary") if i == chosen and not disabled else (
-                with_alpha(on_surface, DISABLED_CONTENT) if disabled else on_surface)
-            number.set(text=label, fill=ink)
-        x, y = self._tip(self._angle())
+            number.set(text=label, fill=ink(i == outer_chosen))
+        for i, number in enumerate(self.inner_numbers):
+            number.set(text=f"{12 + i if i else 0:02d}" if ring else "", fill=ink(i == inner_chosen))
+        x, y = self._tip(self._angle(), self._radius())
         centre = self.SIZE / 2
         ms = self._ms(animate and not self._dragging, "medium1")
         easing = Theme.easing("emphasized_decelerate")
@@ -2182,11 +2223,16 @@ class TimePickerDial(Control):
         pass  # a press has already pointed the hand
 
     def _point(self, x: float, y: float) -> None:
-        centre = self.SIZE / 2
-        degrees = math.degrees(math.atan2(x - centre, centre - y)) % 360.0
+        center = self.SIZE / 2
+        degrees = math.degrees(math.atan2(x - center, center - y)) % 360.0
         if self.mode.get() == "hour":
             position = math.floor(degrees / 30.0 + 0.5) % 12
-            self.hour.set(position + (12 if self.hour.get() >= 12 else 0))
+            if self.twelve.get():
+                self.hour.set(position + (12 if self.hour.get() >= 12 else 0))
+            elif math.hypot(x - center, y - center) < (self.RADIUS + self.INNER) / 2:  # the radius picks the ring
+                self.hour.set(position + 12 if position else 0)
+            else:
+                self.hour.set(position or 12)
         else:
             self.minute.set((math.floor(degrees / 30.0 + 0.5) % 12) * 5)
 
@@ -2227,8 +2273,11 @@ class TimePickerDial(Control):
             return
         before = (self.hour.get(), self.minute.get())
         if self.mode.get() == "hour":
-            half = 12 if self.hour.get() >= 12 else 0
-            self.hour.set(half + (self.hour.get() % 12 + by) % 12)
+            if self.twelve.get():
+                half = 12 if self.hour.get() >= 12 else 0
+                self.hour.set(half + (self.hour.get() % 12 + by) % 12)
+            else:
+                self.hour.set((self.hour.get() + by) % 24)
         else:
             self.minute.set((self.minute.get() // 5 * 5 + 5 * by) % 60)
         if (self.hour.get(), self.minute.get()) != before:

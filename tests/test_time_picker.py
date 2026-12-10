@@ -1,5 +1,7 @@
 """#190, #191, #192, #194: the Material 3 time picker -- the time at the top, the dial, typed fields, Cancel and OK."""
 
+import math
+
 import pytest
 
 from tess_ui import App, Signal, ViewModel, tokens
@@ -233,10 +235,72 @@ def test_a_time_changed_on_the_dial_is_what_the_typed_fields_start_from(tmp_path
     assert view.node("root.tp.panel.fields.hour_field.box.body.input").get("text") == "04"
 
 
-def test_twenty_four_hour_time_opens_on_the_fields_with_no_dial_and_no_keyboard_button(tmp_path):
+def at(view, degrees, radius):
+    node = dial(view).node
+    center = dial(view).SIZE / 2
+    return (node.get("layout_x") + center + radius * math.sin(math.radians(degrees)),
+            node.get("layout_y") + center - radius * math.cos(math.radians(degrees)))
+
+
+def test_twenty_four_hour_time_opens_on_the_dial_with_a_two_digit_hour_and_no_period_selector(tmp_path):
+    view, _ = opened(tmp_path, "Twelve: false")
+    assert "root.tp.panel.fields" not in view._built.specs and "root.tp.panel.header.period" not in view._built.specs
+    assert shown(view) == "14:35"
+    assert dial(view).twelve.get() is False and dial(view).hour.get() == 14
+    assert [n.get("text") for n in dial(view).inner_numbers] == ["00"] + [str(i) for i in range(13, 24)]
+    assert (p(view, "header.hour_button").get("layout_width"), p(view, "header.minute_button").get("layout_width")) == (114.0, 114.0)
+    assert p(view, "footer.mode_button").get("label") == "Switch to typing"
+
+
+def test_midnight_reads_00_in_twenty_four_hour_time_and_the_dial_is_named_after_its_mode(tmp_path):
+    view, _ = opened(tmp_path, "Twelve: false", hour=0, minute=5)
+    assert shown(view) == "00:05"
+    assert dial(view).node.get("label") == "Hour" and dial(view).node.get("value_text") == "0 hours"
+    view.window.simulate("click", node=p(view, "header.minute_button"))
+    settle(view, 6)
+    assert dial(view).node.get("label") == "Minute" and dial(view).node.get("value_text") == "5 minutes"
+
+
+def test_a_press_on_the_inner_ring_sets_a_afternoon_hour_and_ok_stores_it(tmp_path):
     view, vm = opened(tmp_path, "Twelve: false")
-    assert "root.tp.panel.dial" not in view._built.specs and "root.tp.panel.header" not in view._built.specs
-    assert "root.tp.panel.footer.mode_button" not in view._built.specs
+    inner, outer = dial(view).INNER, dial(view).RADIUS
+    x, y = at(view, 90, inner)
+    view.window.simulate("pointer_down", x=x, y=y)
+    view.window.simulate("pointer_up", x=x, y=y)
+    settle(view, 6)
+    assert shown(view).startswith("15") and dial(view).mode.get() == "minute"
+    view.window.simulate("click", node=p(view, "header.hour_button"))
+    settle(view, 6)
+    x, y = at(view, 90, outer)
+    view.window.simulate("pointer_down", x=x, y=y)
+    view.window.simulate("pointer_up", x=x, y=y)
+    settle(view, 6)
+    assert shown(view).startswith("03")
+    x, y = at(view, 0, inner)
+    view.window.simulate("click", node=p(view, "header.hour_button"))
+    settle(view, 6)
+    view.window.simulate("pointer_down", x=x, y=y)
+    view.window.simulate("pointer_up", x=x, y=y)
+    settle(view, 6)
+    assert shown(view).startswith("00")
+    view.window.simulate("click", node=p(view, "footer.ok"))
+    settle(view, 6)
+    assert (vm.h.get(), vm.m.get()) == (0, 35)
+
+
+def test_the_keys_step_the_twenty_four_hour_dial_by_one_through_the_day(tmp_path):
+    view, _ = opened(tmp_path, "Twelve: false", hour=23)
+    press_key_on_dial(view, "arrow_up")
+    assert shown(view) == "00:35" and dial(view).hour.get() == 0
+    press_key_on_dial(view, "arrow_down", 2)
+    assert shown(view) == "22:35"
+
+
+def test_the_keyboard_button_swaps_the_twenty_four_hour_dial_for_24_hour_fields_and_back(tmp_path):
+    view, vm = opened(tmp_path, "Twelve: false")
+    view.window.simulate("click", node=p(view, "footer.mode_button"))
+    settle(view, 6)
+    assert "root.tp.panel.dial" not in view._built.specs
     hour = view.node("root.tp.panel.fields.hour_field.box.body.input")
     assert hour.get("text") == "14"
     hour.focus()
@@ -244,9 +308,19 @@ def test_twenty_four_hour_time_opens_on_the_fields_with_no_dial_and_no_keyboard_
     hour.set(text="")
     view.window.simulate("input", text="22")
     settle(view, 6)
+    view.window.simulate("click", node=p(view, "footer.mode_button"))
+    settle(view, 6)
+    assert dial(view).hour.get() == 22 and shown(view) == "22:35"
     view.window.simulate("click", node=p(view, "footer.ok"))
     settle(view, 6)
     assert vm.h.get() == 22
+
+
+def test_the_twelve_hour_dial_is_the_same_as_before(tmp_path):
+    view, _ = opened(tmp_path)
+    assert dial(view).twelve.get() is True and dial(view).inner_numbers == []
+    assert p(view, "header.hour_button").get("layout_width") == 96.0 and "root.tp.panel.header.period" in view._built.specs
+    assert dial(view).node.get("label") == "Hour" and dial(view).node.get("value_text") == "2 pm"
 
 
 def test_letting_go_on_an_hour_moves_the_dial_and_the_header_on_to_the_minutes(tmp_path):

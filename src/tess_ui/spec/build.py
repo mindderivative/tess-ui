@@ -66,7 +66,7 @@ _NODE_KEYS = frozenset({
     "dock", "dock_panel", "split_handle",  # a Dock, a DockPanel and the handle between split panels, made containers (0.4.4)
     "min", "max", "step",  # a SpinBox's (M58)
     "spin",  # a SpinBox's decimals, prefix, suffix, wrap and vertical
-    "dial",  # a TimePickerDial's mode and auto_advance
+    "dial",  # a TimePickerDial's mode, auto_advance and twelve
     "colour", "hue",  # a colour control's channel and roles, and the hue its picker remembers
     "files",  # a FileBrowser's properties, as one mapping
     "mind",  # the properties of one of the controls that draw nothing (`tess_ui.mind`), as one mapping
@@ -1355,6 +1355,7 @@ def _control(ctx: _Context, node: dict[str, Any], style: dict[str, Any], built: 
             control = controls.TimePickerDial(ctx.window, hour=int(node.get("hour") or 0),
                                               minute=int(node.get("minute") or 0), size=size.get("width", 256.0),
                                               mode=(node.get("dial") or {}).get("mode") or "hour", auto_advance=(node.get("dial") or {}).get("auto_advance") is not False,
+                                              twelve=(node.get("dial") or {}).get("twelve") is not False,
                                               **common)
     if node.get("disabled") is not None:  # M70: a control's static `disabled:` is its own
         control.disabled.set(bool(node["disabled"]))
@@ -1543,6 +1544,7 @@ def _patch_control(ctx: _Context, node: dict[str, Any], style: dict[str, Any], c
         control.minute.set(int(node.get("minute") or 0) % 60)
         if (node.get("dial") or {}).get("mode") in ("hour", "minute"):
             control.mode.set(node["dial"]["mode"])
+        control.twelve.set((node.get("dial") or {}).get("twelve") is not False)
 
 
 def control_shape(node: dict[str, Any], layers: tuple[Optional[Sheet], ...]) -> tuple[Any, ...]:

@@ -28841,7 +28841,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "12-hour time with a dial and an AM / PM selector; otherwise only the typed fields."
+            "description": "12-hour time with an AM / PM selector; otherwise 24-hour time, with an inner ring on the dial and hours 00 to 23."
           },
           "title": {
             "anyOf": [
@@ -28920,7 +28920,7 @@
           },
           "twelve": {
             "type": "boolean",
-            "doc": "12-hour time with a dial and an AM / PM selector; otherwise only the typed fields.",
+            "doc": "12-hour time with an AM / PM selector; otherwise 24-hour time, with an inner ring on the dial and hours 00 to 23.",
             "default": true
           },
           "title": {
@@ -29091,6 +29091,18 @@
             ],
             "description": "Letting go in hour mode moves on to the minutes."
           },
+          "twelve": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "12-hour time: one ring of twelve hours. Off, the hour face has two rings (12 and 1 to 11 outside, 00 and 13 to 23 inside) and a press picks the ring by its distance from the center."
+          },
           "label": {
             "anyOf": [
               {
@@ -29133,6 +29145,7 @@
             "minute",
             "mode",
             "auto_advance",
+            "twelve",
             "label"
           ]
         }

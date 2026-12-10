@@ -1840,11 +1840,13 @@ class TimePickerDial(
     mode: str = 'hour',
     auto_advance: bool = True,
     size: float = 256.0,
+    twelve: bool = True,
+    selector: float = 48.0,
     **kwargs: Any
 ) -> None  # extends Control
 ```
 
-MD3's time picker dial: a 256 px `surface_container_highest` face with the twelve hours (or the minutes, in fives) around it, a `primary` hand from the centre to a 48 px `primary` selector, which shows its number in `on_primary`.
+MD3's time picker dial: a 256 px `surface_container_highest` face with the twelve hours (or the minutes, in fives) around it, a `primary` hand from the center to a 48 px `primary` selector, which shows its number in `on_primary`. With `twelve=False` (24-hour time) the hour face has two rings, as MD3's 24-hour dial does: 12 and 1 to 11 outside, 00 and 13 to 23 inside (00 at the top, 13 at one o'clock); the radius of a press picks the ring, and the minute face is the same as ever.
 
 Also has everything `Control` has.
 

@@ -10,17 +10,15 @@ format.
 ## In Tesserae
 
 Four pieces. `TimePickerDial` is a Tesserae control (`TimePickerDial`): `Hour`, `Minute` and `Mode` (`hour` or `minute`; letting go on an hour moves on to the
-minutes unless `Auto_Advance` is off; the arrow keys step the hour by one or the minute by five, and a screen reader can increment and decrement it). `PeriodSelector` is a view: two 40 pixel halves, `Period` `AM` or `PM` (two-way), with an `On_Change` handler for after a choice; it is one Tab stop and the up and down arrows move and choose.
+minutes unless `Auto_Advance` is off; the arrow keys step the hour by one or the minute by five, and a screen reader can increment and decrement it). With `Twelve: false` the hour face has two rings, as Material 3's 24-hour dial does: 12 and 1 to 11 outside, 00 and 13 to 23 inside (00 at the top, 13 at one o'clock); the distance of a press from the center picks the ring, the arrow keys step the hour through all 24, and the minute face is the same. `PeriodSelector` is a view: two 40 pixel halves, `Period` `AM` or `PM` (two-way), with an `On_Change` handler for after a choice; it is one Tab stop and the up and down arrows move and choose.
 `TimeInput` is a view: an hour field, a colon, a minute field and, in 12-hour time, a period selector, where `Hour` and `Minute` are two-way and a number that does
 not fit is left out (the fields are filled from the time when they appear). `TimePicker` is the dialog of Material 3.
 
 `TimePicker`'s `Open` is two-way (Escape and a press on the scrim close it). `Hour` (0 to 23) and `Minute` are two-way and change only when OK is pressed; Cancel, Escape and the
-scrim leave them. `Twelve` (the default) is 12-hour time with a dial and a period selector; `Twelve: false` opens straight on the typed fields, with no dial and no keyboard
-button. `On_Ok` is called after OK.
+scrim leave them. `Twelve` (the default) is 12-hour time with a dial and a period selector; `Twelve: false` is 24-hour time: the hour reads 00 to 23 in a wider box, there is no period selector, and the dial's hour face has the inner ring. Both forms have the keyboard button for the typed fields. `On_Ok` is called after OK.
 
 The picker shows the time as an hour and a minute you press to choose which the dial sets, the period selector, the 256 pixel dial, a keyboard button that
-swaps the dial for the typed fields (and back), and Cancel and OK. Reopening it starts from the time as it then is. Not built: a 24-hour dial with an inner ring,
-limits on the times that can be chosen, and the times as a locale writes them.
+swaps the dial for the typed fields (and back), and Cancel and OK. Reopening it starts from the time as it then is. Not built: limits on the times that can be chosen, and the times as a locale writes them.
 
 ## How it is built
 
@@ -28,14 +26,14 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `TimePicker`
 
-The Material 3 modal time picker: a dialog with the time at the top (an hour and a minute you press to choose which the dial sets, and an AM / PM selector), a 256 pixel dial, a keyboard button that swaps the dial for typed fields, and Cancel and OK. `Hour` (0 to 23) and `Minute` are two-way and change only when OK is pressed; Cancel, Escape and a press on the scrim leave them. `Open` is two-way. `On_Ok` is called after OK. 24-hour time has no dial here (the face is the twelve hours): `Twelve: false` opens straight on the typed fields.
+The Material 3 modal time picker: a dialog with the time at the top (an hour and a minute you press to choose which the dial sets, and an AM / PM selector), a 256 pixel dial, a keyboard button that swaps the dial for typed fields, and Cancel and OK. `Hour` (0 to 23) and `Minute` are two-way and change only when OK is pressed; Cancel, Escape and a press on the scrim leave them. `Open` is two-way. `On_Ok` is called after OK. `Twelve: false` is 24-hour time: the hour reads 00 to 23, there is no AM / PM selector, and the dial's hour face has an inner ring (00 and 13 to 23) inside the ring of 12 and 1 to 11.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `Open` | `bool` | `false` | Whether the picker is showing. Two-way: give it a bare reference and the view writes it back. |
 | `Hour` | `int` | `0` | 0 to 23; set by OK. Two-way: give it a bare reference and the view writes it back. |
 | `Minute` | `int` | `0` | 0 to 59; set by OK. Two-way: give it a bare reference and the view writes it back. |
-| `Twelve` | `bool` | `true` | 12-hour time with a dial and an AM / PM selector; otherwise only the typed fields. |
+| `Twelve` | `bool` | `true` | 12-hour time with an AM / PM selector; otherwise 24-hour time, with an inner ring on the dial and hours 00 to 23. |
 | `Title` | `str` | `"Select time"` | The small heading. |
 | `On_Ok` | `handler` |  | Called after OK has set hour and minute. |
 
@@ -67,6 +65,7 @@ The clock face of a time picker.
 | `Minute` | `float` |  | 0 to 59, in fives on the face. Two-way. |
 | `Mode` | `hour` or `minute` | `hour` | Which hand the face shows and sets; letting go in hour mode moves on to minutes. Two-way. |
 | `Auto_Advance` | `bool` | `true` | Letting go in hour mode moves on to the minutes. |
+| `Twelve` | `bool` | `true` | 12-hour time: one ring of twelve hours. Off, the hour face has two rings (12 and 1 to 11 outside, 00 and 13 to 23 inside) and a press picks the ring by its distance from the center. |
 | `Label` | `str` |  | What a screen reader calls it. |
 
 ## Using it

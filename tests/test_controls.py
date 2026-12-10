@@ -775,6 +775,106 @@ def test_the_keys_and_assistive_technology_step_the_active_hand():
     assert dial.minute.get() == 0
 
 
+def _at(dial, degrees, radius):
+    center = dial.SIZE / 2
+    return (dial.node.get("layout_x") + center + radius * math.sin(math.radians(degrees)),
+            dial.node.get("layout_y") + center - radius * math.cos(math.radians(degrees)))
+
+
+def _press(dial, window, degrees, radius):
+    x, y = _at(dial, degrees, radius)
+    window.simulate("pointer_down", x=x, y=y)
+    window.simulate("pointer_up", x=x, y=y)
+
+
+def test_a_twelve_hour_dial_has_no_inner_ring():
+    dial, window, _ = _dial(hour=14)
+    assert dial.inner_numbers == [] and dial._radius() == dial.RADIUS
+    assert dial.node.get("value_text") == "2 pm"
+
+
+def test_a_twenty_four_hour_dial_has_an_inner_ring_of_00_and_13_to_23():
+    dial, window, _ = _dial(hour=14, twelve=False)
+    assert [n.get("text") for n in dial.numbers] == ["12"] + [str(i) for i in range(1, 12)]
+    assert [n.get("text") for n in dial.inner_numbers] == ["00"] + [str(i) for i in range(13, 24)]
+    # 14 is the inner ring's second hour (two o'clock): its number is under the selector, the outer 2 is not
+    assert dial.inner_numbers[2].get("fill") == tokens.BASELINE["on_primary"]
+    assert dial.numbers[2].get("fill") == tokens.BASELINE["on_surface"]
+    assert (dial.selector.get("translate_x"), dial.selector.get("translate_y")) == pytest.approx(
+        (dial.INNER * math.sin(math.radians(60)), -dial.INNER * math.cos(math.radians(60))))
+    assert _numbers(dial.hand.get("data")) == pytest.approx(
+        [128.0, 128.0, 128 + dial.INNER * math.sin(math.radians(60)), 128 - dial.INNER * math.cos(math.radians(60))], abs=1e-2)
+    assert dial.node.get("value") == 14.0 and dial.node.get("value_max") == 23.0 and dial.node.get("value_text") == "14 hours"
+
+
+def test_the_outer_hours_of_a_twenty_four_hour_dial_are_1_to_12_and_12_o_clock_is_outside():
+    dial, window, _ = _dial(hour=12, twelve=False)
+    assert dial.numbers[0].get("fill") == tokens.BASELINE["on_primary"]
+    assert all(n.get("fill") == tokens.BASELINE["on_surface"] for n in dial.inner_numbers)
+    assert (dial.selector.get("translate_x"), dial.selector.get("translate_y")) == pytest.approx((0.0, -dial.RADIUS))
+    dial.hour.set(0)
+    _frames(window, Theme.duration("medium1") + 16)
+    assert dial.inner_numbers[0].get("fill") == tokens.BASELINE["on_primary"] and dial.numbers[0].get("fill") == tokens.BASELINE["on_surface"]
+    assert (dial.selector.get("translate_x"), dial.selector.get("translate_y")) == pytest.approx((0.0, -dial.INNER), abs=0.01)
+
+
+def test_the_radius_of_a_press_picks_the_ring_of_a_twenty_four_hour_dial():
+    dial, window, _ = _dial(hour=0, twelve=False, auto_advance=False)
+    middle = (dial.RADIUS + dial.INNER) / 2
+    for degrees, radius, hour in ((90, dial.RADIUS, 3), (90, dial.INNER, 15), (0, dial.RADIUS, 12), (0, dial.INNER, 0),
+                                  (330, dial.INNER, 23), (330, dial.RADIUS, 11), (180, middle + 4, 6), (180, middle - 4, 18),
+                                  (30, 6, 13)):  # the middle of the face is the inner ring's
+        _press(dial, window, degrees, radius)
+        assert dial.hour.get() == hour, (degrees, radius)
+    # the AM/PM half has no meaning here: an outer hour stays an outer hour whatever it was
+    dial.hour.set(20)
+    _press(dial, window, 150, dial.RADIUS)
+    assert dial.hour.get() == 5
+
+
+def test_a_twenty_four_hour_press_reports_one_change_and_moves_on_to_the_minutes_on_the_usual_face():
+    dial, window, _ = _dial(hour=9, minute=10, twelve=False)
+    seen = []
+    dial.on_change(seen.append)
+    _press(dial, window, 270, dial.INNER)
+    assert seen == [(21, 10)] and dial.mode.get() == "minute"
+    window.advance(16)
+    assert [n.get("text") for n in dial.numbers][:3] == ["00", "05", "10"]
+    assert [n.get("text") for n in dial.inner_numbers] == [""] * 12  # the minutes have one ring
+    assert dial._radius() == dial.RADIUS and dial.node.get("value_text") == "10 minutes"
+    _press(dial, window, 180, dial.INNER)  # the radius does not matter in minute mode
+    assert dial.minute.get() == 30 and dial.hour.get() == 21
+
+
+def test_the_keys_step_a_twenty_four_hour_dial_through_all_24_hours():
+    dial, window, before = _dial(hour=22, twelve=False)
+    before.focus()
+    window.simulate("key_down", key="tab")
+    for expected in (23, 0, 1):
+        window.simulate("key_down", key="arrow_up")
+        assert dial.hour.get() == expected
+    window.simulate("a11y_action", node=dial.node, action="decrement")
+    window.simulate("key_down", key="arrow_left")
+    assert dial.hour.get() == 23
+    dial.hour.set(12)
+    window.simulate("key_down", key="arrow_up")
+    assert dial.hour.get() == 13  # from the outer ring to the inner one
+
+
+@pytest.mark.parametrize("size, selector", [(256.0, 48.0), (224.0, 40.0), (192.0, 32.0)])
+def test_the_two_rings_scale_with_the_density(size, selector):
+    dial, window, _ = _dial(size=size, selector=selector, hour=0, twelve=False, auto_advance=False)
+    assert dial.RADIUS == size / 2 - selector / 2 - 4 and dial.INNER == dial.RADIUS - selector
+    assert 2 * dial.RADIUS * math.sin(math.radians(15)) >= selector  # neighboring selectors on the outer ring do not overlap
+    assert dial.INNER > 24  # the inner ring never collapses on the hub
+    for degrees, radius, hour in ((90, dial.RADIUS, 3), (90, dial.INNER, 15), (0, dial.INNER, 0)):
+        _press(dial, window, degrees, radius)
+        assert dial.hour.get() == hour
+    first = dial.inner_numbers[1]  # 13, at one o'clock on the inner ring (the label's center, in the dial's own coordinates)
+    assert (first.get("layout_x") - dial.node.get("layout_x") + selector / 2, first.get("layout_y") - dial.node.get("layout_y") + 12.0) == pytest.approx(
+        (size / 2 + dial.INNER * math.sin(math.radians(30)), size / 2 - dial.INNER * math.cos(math.radians(30))), abs=0.5)
+
+
 def test_a_disabled_dial_ignores_input():
     dial, window, _ = _dial(hour=3, disabled=True)
     x, y = _on_dial(dial, 180)

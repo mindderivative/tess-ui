@@ -195,6 +195,7 @@ declare("TimePickerDial", {"hour": P("float", default=0.0, model=True, doc="0 to
                            "mode": P("enum", choices=("hour", "minute"), default="hour", model=True,
                                      doc="Which hand the face shows and sets; letting go in hour mode moves on to minutes."),
                            "auto_advance": P("bool", default=True, doc="Letting go in hour mode moves on to the minutes."),
+                           "twelve": P("bool", default=True, doc="12-hour time: one ring of twelve hours. Off, the hour face has two rings (12 and 1 to 11 outside, 00 and 13 to 23 inside) and a press picks the ring by its distance from the center."),
                            "label": P("str", doc="What a screen reader calls it.")},
         doc="The clock face of a time picker.")
 
