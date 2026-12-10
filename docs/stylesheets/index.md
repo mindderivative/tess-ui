@@ -74,6 +74,7 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Text fields**: [`TextField`](text-fields/text-field.md)
 - **Spin box**: [`SpinBoxField`](spin-boxes/spin-box-field.md)
 - **Date picker**: [`DatePicker`](date-pickers/date-picker.md), [`DatePickerDay`](date-pickers/date-picker-day.md)
+- **Date range picker**: [`DateRangePicker`](date-range-picker/date-range-picker.md), [`DateRangeDay`](date-range-picker/date-range-day.md)
 - **Time picker**: [`TimePicker`](time-pickers/time-picker.md), [`PeriodSelector`](time-pickers/period-selector.md)
 - **Colour picker**: [`ColourPicker`](colour-pickers/colour-picker.md)
 - **Icon picker**: [`IconPicker`](icon-pickers/icon-picker.md), [`IconPickerPanel`](icon-pickers/icon-picker-panel.md)

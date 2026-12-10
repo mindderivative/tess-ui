@@ -349,6 +349,9 @@
         "DataTable",
         "DatePicker",
         "DatePickerDay",
+        "DateRange",
+        "DateRangeDay",
+        "DateRangePicker",
         "Dialog",
         "Divider",
         "Dock",
@@ -7820,6 +7823,1206 @@
             "type": "boolean",
             "doc": "Dimmed, and not pressable.",
             "default": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "DateRange"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "range_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The first day of the committed range, year-month-day, empty for none; a completed change writes it. Code that sets only one of `range_start` and `range_end`, or an end before the start, is ignored with one warning."
+          },
+          "range_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The last day of the committed range, year-month-day, empty for none; a completed change writes it."
+          },
+          "start_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the Start field holds: the view's field writes it as the person types; a commit and code set it."
+          },
+          "end_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the End field holds: the view's field writes it as the person types; a commit and code set it."
+          },
+          "earliest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The earliest day that can be chosen, year-month-day; empty for none."
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The latest day that can be chosen, year-month-day; empty for none."
+          },
+          "max_span_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The most days a range may hold, both ends counted; 0 for no limit."
+          },
+          "presets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Comma separated names from TODAY, LAST_7_DAYS, LAST_30_DAYS and THIS_MONTH, in the order written; an unknown name is ignored with one warning."
+          },
+          "first_day_of_week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "MONDAY, SUNDAY or SATURDAY."
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether both days must be given: typed empty fields are an error."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The density level the sizes follow: `default`, `compact` or `dense`."
+          },
+          "popup_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the popup is open: going true begins a draft on the committed range; going false drops it. The control writes false when the window loses the focus."
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The field the popup was opened from, `start` or `end`: from the End field with a start, the end is the next day chosen."
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What to do, written as text that starts with a number that is new each time (`7 key arrow_down`): `key arrow_down shift`, `click 2026-03-05`, `hover 2026-03-05`, `leave`, `preset TODAY`, `prev`, `next`, `focus`, `blur`, `commit`."
+          },
+          "panels": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The months the calendar draws: each {key, title, first, last, weekdays, weeks}, a week being seven cells (see `tess_ui.daterange.RangeModel.panels`); empty while the popup is closed."
+          },
+          "preset_rows": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The quick ranges: each {name, label, text, enabled, reason, description}."
+          },
+          "focus_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The day the keyboard is on while the calendar has it, year-month-day, else empty."
+          },
+          "geo": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. How many months the window has room for: {panels}."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The message of the typed pair under the fields, empty when there is none."
+          },
+          "error_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The field the message is about: `start`, `end` or empty."
+          },
+          "announce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. What a polite live region says: the first day, the range, the months shown."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "range_start",
+            "range_end",
+            "start_text",
+            "end_text",
+            "earliest",
+            "latest",
+            "max_span_days",
+            "presets",
+            "first_day_of_week",
+            "required",
+            "level",
+            "popup_open",
+            "origin",
+            "command",
+            "panels",
+            "preset_rows",
+            "focus_day",
+            "geo",
+            "error",
+            "error_field",
+            "announce"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "DateRangeDay"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The number shown."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name: the full date and whether it starts, ends or is in the range."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Why the day cannot be chosen, for a screen reader."
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The start day or the end day."
+          },
+          "today": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Today."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Dimmed, and not pressable."
+          },
+          "circle": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A filled circle: the start or the end of the range."
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A 1 dp outline of `primary`: today, or the day the preview ends on."
+          },
+          "band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "",
+                  "full",
+                  "left",
+                  "right"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The range band: across the cell, or the left or right half of it."
+          },
+          "cap_left": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The band's left end is rounded."
+          },
+          "cap_right": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The band's right end is rounded."
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "enum": [
+                  "",
+                  "solid",
+                  "dashed"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The 2 dp bar along the bottom of the band."
+          },
+          "ring": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The keyboard is on this day: draw the focus ring."
+          },
+          "blank": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A cell of the grid that holds no day (a day of the neighboring month, which the neighboring panel shows): nothing is drawn and nothing is read out."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "day",
+            "label",
+            "description",
+            "selected",
+            "today",
+            "disabled",
+            "circle",
+            "edge",
+            "band",
+            "cap_left",
+            "cap_right",
+            "bar",
+            "ring",
+            "blank"
+          ]
+        },
+        "x-names": {
+          "day": {
+            "type": "string",
+            "doc": "The number shown.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name: the full date and whether it starts, ends or is in the range.",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "doc": "Why the day cannot be chosen, for a screen reader.",
+            "default": ""
+          },
+          "selected": {
+            "type": "boolean",
+            "doc": "The start day or the end day.",
+            "default": false
+          },
+          "today": {
+            "type": "boolean",
+            "doc": "Today.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed, and not pressable.",
+            "default": false
+          },
+          "circle": {
+            "type": "boolean",
+            "doc": "A filled circle: the start or the end of the range.",
+            "default": false
+          },
+          "edge": {
+            "type": "boolean",
+            "doc": "A 1 dp outline of `primary`: today, or the day the preview ends on.",
+            "default": false
+          },
+          "band": {
+            "type": "string",
+            "doc": "The range band: across the cell, or the left or right half of it.",
+            "default": ""
+          },
+          "cap_left": {
+            "type": "boolean",
+            "doc": "The band's left end is rounded.",
+            "default": false
+          },
+          "cap_right": {
+            "type": "boolean",
+            "doc": "The band's right end is rounded.",
+            "default": false
+          },
+          "bar": {
+            "type": "string",
+            "doc": "The 2 dp bar along the bottom of the band.",
+            "default": ""
+          },
+          "ring": {
+            "type": "boolean",
+            "doc": "The keyboard is on this day: draw the focus ring.",
+            "default": false
+          },
+          "blank": {
+            "type": "boolean",
+            "doc": "A cell of the grid that holds no day (a day of the neighboring month, which the neighboring panel shows): nothing is drawn and nothing is read out.",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "DateRangePicker"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The first day of the range, year-month-day; empty for none. Both `start` and `end` are set or both empty."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The last day of the range, year-month-day; empty for none."
+          },
+          "earliest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The earliest day that can be chosen, year-month-day; empty for none."
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The latest day that can be chosen, year-month-day; empty for none."
+          },
+          "max_span_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The most days a range may hold, both ends counted (3 March to 9 March is 7); 0 for no limit."
+          },
+          "presets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Quick ranges, comma separated, in the order written: TODAY, LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH."
+          },
+          "first_day_of_week": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MONDAY",
+                  "SUNDAY",
+                  "SATURDAY"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The day the weeks start on."
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Both days must be given: two empty fields are an error when typed."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the pair (the form row beside it shows the visible label)."
+          },
+          "on_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called once after a completed change; `start` and `end` hold the range (both empty when it was cleared)."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "start",
+            "end",
+            "earliest",
+            "latest",
+            "max_span_days",
+            "presets",
+            "first_day_of_week",
+            "required",
+            "label",
+            "on_change"
+          ]
+        },
+        "x-names": {
+          "start": {
+            "type": "string",
+            "doc": "The first day of the range, year-month-day; empty for none. Both `start` and `end` are set or both empty.",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "doc": "The last day of the range, year-month-day; empty for none.",
+            "default": ""
+          },
+          "earliest": {
+            "type": "string",
+            "doc": "The earliest day that can be chosen, year-month-day; empty for none.",
+            "default": ""
+          },
+          "latest": {
+            "type": "string",
+            "doc": "The latest day that can be chosen, year-month-day; empty for none.",
+            "default": ""
+          },
+          "max_span_days": {
+            "type": "number",
+            "doc": "The most days a range may hold, both ends counted (3 March to 9 March is 7); 0 for no limit.",
+            "default": 0
+          },
+          "presets": {
+            "type": "string",
+            "doc": "Quick ranges, comma separated, in the order written: TODAY, LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH.",
+            "default": ""
+          },
+          "first_day_of_week": {
+            "type": "string",
+            "doc": "The day the weeks start on.",
+            "default": "MONDAY"
+          },
+          "required": {
+            "type": "boolean",
+            "doc": "Both days must be given: two empty fields are an error when typed.",
+            "default": false
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the pair (the form row beside it shows the visible label).",
+            "default": "Date range"
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called once after a completed change; `start` and `end` hold the range (both empty when it was cleared)."
+          },
+          "shown": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "origin": {
+            "type": "string",
+            "doc": ""
+          },
+          "cmd": {
+            "type": "string",
+            "doc": ""
+          },
+          "n": {
+            "type": "number",
+            "doc": ""
+          },
+          "start_text": {
+            "type": "string",
+            "doc": ""
+          },
+          "end_text": {
+            "type": "string",
+            "doc": ""
+          },
+          "panels": {
+            "type": "array",
+            "doc": ""
+          },
+          "preset_rows": {
+            "type": "array",
+            "doc": ""
+          },
+          "focus_day": {
+            "type": "string",
+            "doc": ""
+          },
+          "geo": {
+            "type": "string",
+            "doc": ""
+          },
+          "error": {
+            "type": "string",
+            "doc": ""
+          },
+          "error_field": {
+            "type": "string",
+            "doc": ""
+          },
+          "said": {
+            "type": "string",
+            "doc": ""
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          },
+          "within": {
+            "type": "boolean",
+            "doc": ""
           }
         }
       }

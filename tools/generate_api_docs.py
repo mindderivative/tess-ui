@@ -48,6 +48,7 @@ SECTIONS = (
     ("tess_ui.list_controls", "List editor", "The list editor's items and edits, with no window.", ("ListModel", "choices_of", "KINDS")),
     ("tess_ui.combobox_controls", "Combo box", "The combo box's options, text, list and keys, with no window.", ("ComboboxModel",)),
     ("tess_ui.palette", "Command palette", "The command palette's commands, matching, ranking, rows and keys, with no window.", ("PaletteModel", "prepare", "geometry", "announcement")),
+    ("tess_ui.daterange", "Date range picker", "The date range picker's selection, limits, keys, calendar cells and typed checks, with no window.", ("RangeModel", "validate", "sizes", "panel_count", "preset_range", "prepare_presets")),
     ("tess_ui.token_controls", "Token list", "The token button's tokens, search and cursor, with no window.", ("TokenList", "rows_of")),
     ("tess_ui.docking", "Docking", "Panels the user can drag between zones."),
     ("tess_ui.interaction", "Interaction", "State layer, ripple and focus ring."),

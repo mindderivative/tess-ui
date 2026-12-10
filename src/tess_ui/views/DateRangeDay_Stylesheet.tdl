@@ -1,0 +1,28 @@
+---
+TDL: 0.2
+Name: DateRangeDay
+Tesserae: "0.6"
+---
+# The look of DateRangeDay: the start and the end day are a primary circle with on_primary text; today and the day a preview ends on have a 1 pixel primary outline; the range band is
+# surface_container_highest with a 2 pixel primary bar along its bottom edge (the preview's bar is dashed); the numbers are on_surface, a disabled day's at 38 percent; the focus ring is
+# 3 pixels of secondary, painted over the band.
+Styles {
+  Rule { Widget: DateRangeDay, Part: band, Style { Background: surface_container_highest } }
+  Rule { Widget: DateRangeDay, Part: bar, Style { Background: primary } }
+  Rule { Widget: DateRangeDay, Part: dash, Style { Background: primary } }
+  Rule {
+    Widget: DateRangeDay
+    Part: circle
+    Style {
+      Background: <| 'primary' if circle else 'transparent' |>
+      Border_Width: <| 1 if edge else 0 |>
+      Border_Color: primary
+    }
+  }
+  Rule {
+    Widget: DateRangeDay
+    Part: number
+    Style { Foreground: <| 'on_primary' if circle else ('on_surface@38%' if disabled else 'on_surface') |> }
+  }
+  Rule { Widget: DateRangeDay, Part: ring, Style { Border_Width: 3, Border_Color: secondary } }
+}

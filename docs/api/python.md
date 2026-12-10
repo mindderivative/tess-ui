@@ -23,6 +23,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [List editor](#list-editor): The list editor's items and edits, with no window.
 - [Combo box](#combo-box): The combo box's options, text, list and keys, with no window.
 - [Command palette](#command-palette): The command palette's commands, matching, ranking, rows and keys, with no window.
+- [Date range picker](#date-range-picker): The date range picker's selection, limits, keys, calendar cells and typed checks, with no window.
 - [Token list](#token-list): The token button's tokens, search and cursor, with no window.
 - [Docking](#docking): Panels the user can drag between zones.
 - [Interaction](#interaction): State layer, ripple and focus ring.
@@ -500,7 +501,7 @@ The font size, weight, line height and tracking of the MD3 type role `role`, or 
 - `DRAG_START_PX` = `4.0`
 - `LAYER_FLIP_THRESHOLD` = `0.0`
 - `LAYER_VIEWPORT_MARGIN` = `8.0`
-- `DENSITY` = `dict of 42`
+- `DENSITY` = `dict of 46`
 - `DENSITY_LEVELS` = `('default', 'compact', 'dense')`
 - `DENSE_TEXT_SIZE` = `13.0`
 - `ELEVATION_LEVELS` = `dict of 6`
@@ -2496,6 +2497,87 @@ announcement(query: str, matches: int, total: int) -> str
 ```
 
 What is said once the person stops typing: "5 results", "1 result", "No commands match"; an emptied query says how many commands there are.
+
+## Date range picker
+
+`tess_ui.daterange`: The date range picker's selection, limits, keys, calendar cells and typed checks, with no window.
+
+### `RangeModel`
+
+```python
+class RangeModel(level: str = 'default') -> None
+```
+
+See the module's note. `begin` opens the popup; `pick`, `key`, `hover`, `leave`, `preset`, `shift` and `set_panels` are what the person does in it; `result` holds a commit until it is taken (`take`).
+
+- `begin(start: str, end: str, *, origin: str = '', panels: int = 2, today: Optional[datetime.date] = None) -> None`: Opens the popup on the committed range.
+- `configure(*, earliest: Any = '', latest: Any = '', max_span: Any = 0, first_day: Any = 'MONDAY', presets: list[str] | None = None, level: Any = None) -> None`: The limits and the settings the view hands over (the texts that are not a day count as none).
+- `enabled(day: datetime.date) -> bool`: Whether `day` can be chosen.
+- `end_open() -> None`: The popup closed without a commit (Escape, a press outside, focus loss): the draft is dropped.
+- `hover(iso: str) -> None`: The pointer is over a day (empty or a day that cannot be chosen: none).
+- `key(name: str, shift: bool = False) -> None`: A key in the grid (AC-DTP-3 of the Date Picker, across both panels).
+- `leave() -> None`: The pointer left the grid: the preview goes.
+- `nearest_enabled(day: datetime.date) -> Optional[datetime.date]`: `day` if it can be chosen, else the nearest day that can (the later one first), else None.
+- `panels() -> list[dict[str, Any]]`: The panels: `title`, the seven `weekdays` ({initial, name}), six `weeks` of seven cells, and `first` / `last` (the previous and next buttons sit on them).
+- `pick(iso: str) -> bool`: A press, Enter or Space on a day (see the module's note).
+- `preset(name: str) -> bool`: A quick range: committed at once and the popup closes; False for one that is not offered or that breaks a limit.
+- `preset_rows() -> list[dict[str, Any]]`: The quick ranges, in the order written: `name`, `label`, `text` (the range), `enabled`, `reason` and `description` (the reason, else the range).
+- `preview_days() -> list[str]`: The days of the preview band, in order (empty when there is none).
+- `range_reason(start: datetime.date, end: datetime.date) -> str`: Why the range cannot be applied as a quick range (never clipped): outside the limits, or longer than `max_span`.
+- `reason(day: datetime.date) -> str`: Why `day` cannot be chosen: `Outside the allowed dates`, `More than N days from the start`, or empty.
+- `set_committed(start: str, end: str) -> None`: The committed range changed from outside the popup (code, a typed pair): while the popup is closed the draft follows it.
+- `set_panels(panels: int) -> None`: The window changed width: one panel or two; the day with the keyboard stays in view.
+- `shift(months: int) -> bool`: The previous and next buttons: both panels move by `months`; the day with the keyboard moves with them (the same day number, else the last).
+- `take() -> Optional[tuple[str, str]]`: The commit waiting to be told (`(start, end)`), once; None when there is none.
+
+### `validate`
+
+```python
+validate(
+    start: str,
+    end: str,
+    *,
+    last: str = 'end',
+    earliest: str = '',
+    latest: str = '',
+    max_span: int = 0,
+    required: bool = False
+) -> Validation
+```
+
+The rules of the typed pair (spec, Behavior, typed mode). `last` is the field changed last: only it is named in an error, when both are wrong.
+
+### `sizes`
+
+```python
+sizes(level: str, panels: int = 2, presets: bool = False) -> dict[str, float]
+```
+
+The sizes of the spec's table: `pitch` (the day, the field height), `panel` (7 pitches), `gap` (between panels and before the presets), `padding`, `presets` (the column's width), `width` (the popup, with the presets column when there is one and it is beside the panels) and `height` (8 pitches and the padding, without the presets that wrap above one panel).
+
+### `panel_count`
+
+```python
+panel_count(window_width: float, level: str, presets: bool) -> int
+```
+
+Two panels when the window less 24 dp on each side holds the two-month popup (with the presets column when there are presets), else one.
+
+### `preset_range`
+
+```python
+preset_range(name: str, today: datetime.date) -> tuple[datetime.date, datetime.date]
+```
+
+The range of the quick range `name` with `today` the current day.
+
+### `prepare_presets`
+
+```python
+prepare_presets(value: Any, said: Optional[set[str]] = None) -> list[str]
+```
+
+The names of the `Presets` (comma separated or a list), in the order written; an unknown name is ignored with one warning (`said` keeps what has been said).
 
 ## Token list
 

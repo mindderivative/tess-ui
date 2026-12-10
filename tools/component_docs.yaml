@@ -1827,7 +1827,7 @@ components:
       The dialog shows the chosen date in `headline_large` and a keyboard button that swaps the grid for a typed field (`####-##-##`; text that is not a real day is left out), the month with arrows between months, the
       weekday initials, six weeks of days, and Cancel and OK. Today is outlined, the chosen day is a `primary` circle, and the days of the months either side are faint and move
       the view to their month when pressed. The arrow keys move around the grid. A `DatePickerDay` has `Day`, `Selected`, `Today`, `Outside` and `Disabled`. The dates are worked out with
-      the expression language's `date_add_days`, `date_weekday`, `days_in_month`, `format_date` and `current_date`, which are there for any view. Not built: a range picker,
+      the expression language's `date_add_days`, `date_weekday`, `days_in_month`, `format_date` and `current_date`, which are there for any view. The range form is the [date range picker](date-range-picker.md). Not built:
       a docked picker under a field, month and year selectors, Page Up and Page Down by month, and the names of the months and days in another language.
     usage_view: |
       Container {
@@ -1849,6 +1849,67 @@ components:
       from tess_ui.widgets import date_picker_day
 
       day = date_picker_day(app.window, 7, selected=True)
+
+  - slug: date-range-picker
+    title: Date range picker
+    group: Selection and input
+    views: [DateRangePicker, DateRangeDay]
+    widgets: [DateRange]
+    md3: |
+      Material Design 3 has a date range picker as a modal dialog with the range as a band between two filled circles. This is the docked form for a desktop form: a pair of date fields and a popup calendar with one or
+      two months, the range band, an optional column of quick ranges and a typed mode, built on the same rules as the [date picker](date-pickers.md).
+    built: |
+      `DateRangePicker` is a view Tesserae ships (`DateRangePicker_View.tdl`, `DateRangePicker_Stylesheet.tdl`) with a day view, `DateRangeDay` (`DateRangeDay_View.tdl`), and a mind, the `DateRange` widget
+      (`daterange_controls.py`), over the rules in `tess_ui/daterange.py`, which hold the selection, the limits, the keys and the typed checks with no window. `Start` and `End` are text, `year-month-day` ("2026-03-05",
+      or empty for none), two-way, both set or both empty; code that sets only one of them, or an end before the start, is ignored with one warning. `Earliest` and `Latest` (the spec's `Min` and `Max`, which TDL reserves
+      as names) are the first and last day that can be chosen, `Max_Span_Days` the most days a range may hold (both ends counted: 3 March to 9 March is 7), `Presets` a comma separated list of `TODAY`, `LAST_7_DAYS`,
+      `LAST_30_DAYS` and `THIS_MONTH` in the order written (an unknown name is ignored with one warning), `First_Day_Of_Week` is `MONDAY` (the default), `SUNDAY` or `SATURDAY`, `Required` makes two empty fields an error, `Label`
+      names the pair and `On_Change` is called once for each completed change.
+
+      The pair is a Start field, an en dash, an End field and a calendar button; the fields take `####-##-##` and are as high as the control height of the density (40, 32 and 28 dp), and stack with no dash when the
+      room is narrower than two fields. Alt+Down in a field, or the button, opens the popup under the pair, above it when there is no room. It is a flyout of `surface_container_high` with 16 dp corners at elevation 3, with the
+      day pitch equal to the control height: two months of 7 pitches side by side (616, 488 and 420 dp wide at default, compact and dense, 352, 280 and 240 high) when the window less 24 dp on each side holds them
+      (664 dp at default; 816 with presets), else one (312, 248 and 212 dp). Days of the neighboring month are blank cells, so a day is never drawn twice; the previous and next buttons move both months by one. The presets are a
+      column of text buttons before the months (above them, wrapping, in one panel), each described by its range, and disabled, with the reason, when it breaks a limit.
+
+      The first day chosen is a draft: it sets the start and clears the end; the second sets the end, commits and closes; a second day before the start swaps them; the same day twice is a one-day range; a day after a complete range starts a
+      new draft. Opened from the End field with a start, the end is chosen next. Escape, a press outside and the window losing the focus close without writing and drop the draft. While the end is to choose the band previews up to
+      the day under the pointer, else the day the keyboard is on, with a dashed bar and an outline on the day it ends on. A range is a `primary` circle on the start and the end day, a `surface_container_highest` band between with a 2 dp
+      `primary` bar along its bottom edge (rounded at the first and last day of a row and of a month), so it is never carried by color alone; a one-day range is the circle only. Days outside `Earliest` and `Latest`, and while the end is
+      to choose those more than `Max_Span_Days` from the start, are disabled and skipped by the keys.
+
+      The calendar is one Tab stop for both months and keeps the keyboard focus: Left and Right (a day), Up and Down (a week), Home and End (the first and last day of the week), Page Up and Page Down (a month, with
+      Shift a year, the same day number else the last day) move across the border between the months and shift both when they leave the outer one; Enter and Space choose. The day with the keyboard is the calendar's active descendant and
+      has a 3 dp `secondary` ring over the band. The initial focus is the start day, else today, else the nearest enabled day.
+
+      The typed fields are checked when Enter is pressed or the keyboard leaves the pair (not while it moves from one field to the other), and on every change after an error: the message is one line under the pair and only the field
+      changed last is in error ("End date must be on or after the start date 2026-03-05", "The period is at most 7 days", "Enter a date as year-month-day between 2026-03-01 and 2026-03-31", "Enter an end date, or clear both dates",
+      "Enter a start and an end date"); a valid pair commits. Both fields empty is a valid empty range unless `Required`.
+
+      For assistive technology the pair is a `group`, the fields are `textbox` named "Start date" and "End date" described by "Year-month-day, for example 2026-03-03", the button is "Choose dates", the popup is a non-modal
+      `dialog` named "Choose date range", each month is a `grid` named by its title with `columnheader` weekdays and a `row` per week, and each real day is a `gridcell` named by its full date and ", range start", ", range end" or
+      ", in range" (only the start and the end are selected; today is `current: date`; a disabled day is described by "Outside the allowed dates" or "More than 7 days from the start"). A polite live region says "Start date March 3,
+      choose an end date", "March 3 to March 9, 7 days", "March 3, 1 day", "Date range cleared" and the new titles once ("April 2026 and May 2026"); typing says nothing. The calendar button, "Previous month" and "Next month"
+      have tooltips; the days and the fields have none.
+
+      Not built: the touch pitch of 48 dp, a right-to-left layout, month and weekday names of another locale, a focus ring offset 2 dp outside the day (it is drawn inside the cell), the Tab wrap inside the popup (Tab goes on
+      to the next control of the window), and the window edge margin of 24 dp on the popup (the engine keeps it in the window).
+    usage_view: |
+      Container {
+        Name: report
+        Style { Width: 640, Height: 120, Padding: 16 }
+        Children {
+          DateRangePicker {
+            Start: <| from_day |>
+            End: <| to_day |>
+            Latest: "2026-12-31"
+            Max_Span_Days: 90
+            Presets: "LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH"
+            On_Change: period_changed
+          }
+        }
+      }
+    see: [components/date-pickers.md, guide/bindings.md]
 
   - slug: time-pickers
     title: Time picker

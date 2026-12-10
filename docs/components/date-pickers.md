@@ -17,7 +17,7 @@ when OK is pressed. The days before `Earliest` and after `Latest` are disabled, 
 The dialog shows the chosen date in `headline_large` and a keyboard button that swaps the grid for a typed field (`####-##-##`; text that is not a real day is left out), the month with arrows between months, the
 weekday initials, six weeks of days, and Cancel and OK. Today is outlined, the chosen day is a `primary` circle, and the days of the months either side are faint and move
 the view to their month when pressed. The arrow keys move around the grid. A `DatePickerDay` has `Day`, `Selected`, `Today`, `Outside` and `Disabled`. The dates are worked out with
-the expression language's `date_add_days`, `date_weekday`, `days_in_month`, `format_date` and `current_date`, which are there for any view. Not built: a range picker,
+the expression language's `date_add_days`, `date_weekday`, `days_in_month`, `format_date` and `current_date`, which are there for any view. The range form is the [date range picker](date-range-picker.md). Not built:
 a docked picker under a field, month and year selectors, Page Up and Page Down by month, and the names of the months and days in another language.
 
 ## How it is built

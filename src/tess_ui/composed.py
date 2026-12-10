@@ -294,6 +294,7 @@ class ComposedView(View):
         self._dismissed_open: set[str] = set()  # overlays closed by the user whose `open` is not a Signal: not reopened until `open` goes false
         self._anchor_hidden: set[str] = set()  # the anchored nodes hidden because their anchor is not there or not shown (the node's own `visible:` is not this)
         self._anchored: dict[str, tuple] = {}  # a node placed against another by its style: its id -> (the anchor's id, placement, offset) as last set; or ('gone',) while hidden
+        self._range_focused: set[str] = set()  # each `DateRangePicker` whose popup has taken the keyboard focus for the calendar since it opened
         self._timer_code: dict[str, Any] = {}
         self._timer_scopes: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
         self._watch_root()
@@ -431,6 +432,7 @@ class ComposedView(View):
             untrack(self._wire_menubars)
             untrack(self._wire_comboboxes)
             untrack(self._wire_palettes)
+            untrack(self._wire_range_pickers)
             untrack(lambda: datatable.wire(self))
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
@@ -1603,6 +1605,31 @@ class ComposedView(View):
                 node = self._built.nodes.get(f"{inst.id}.layer.surface.list.item[row_{place}]") if entry["kind"] == "row" else None
                 if node is not None and node.get("disabled") != (not entry["enabled"]):
                     node.set(disabled=not entry["enabled"])
+
+    def _wire_range_pickers(self) -> None:
+        """The popup of a `DateRangePicker`: when it has opened, the calendar takes the keyboard focus once (focus on open is the day, not a quick range); when it has closed and the keyboard is nowhere (Escape,
+        a commit; a press on another control has moved it there) the field or button it was opened from takes it back. While the calendar has the focus the day the keyboard is on is its `active_descendant`
+        (the days are gridcells that take no focus of their own: one Tab stop for both months)."""
+        for inst in self.handle.composition.walk():
+            if inst.id not in self._built.outer or not any(i.widget == "DateRangePicker" and i.part is None for i in inst.identities):
+                continue
+            calendar = self._built.nodes.get(f"{inst.id}.layer.surface.months.calendar")
+            if calendar is None or self._shown_layers.get(f"{inst.id}.layer") is None:
+                if inst.id in self._range_focused:
+                    self._range_focused.discard(inst.id)
+                    opener = {"start": "pair.start_box.start_input", "end": "pair.end_box.end_input"}.get(inst.state["origin"].get(), "pair.calendar_button")
+                    node = self._built.nodes.get(f"{inst.id}.{opener}")
+                    if node is not None and not any(n.get("focused") is True for n in self._built.nodes.values()):
+                        node.focus()
+                continue
+            if inst.id not in self._range_focused:
+                self._range_focused.add(inst.id)
+                calendar.focus()
+            iso = inst.state["focus_day"].get()
+            prefix = f"{inst.id}.layer.surface.months.calendar.panel[{iso[:7]}]."
+            day = next((n for key, n in self._built.nodes.items() if key.startswith(prefix) and key.endswith(f".day[{iso}]")), None) if iso else None
+            if calendar.get("active_descendant") != day:
+                calendar.set(active_descendant=day)
 
     def _wire_menubars(self) -> None:
         """The keys of a `MenuBar` that no node of it can hear: F10 and a bare Alt (press and release with no other key between) make the bar active; Alt and a title's mnemonic opens its menu from anywhere in

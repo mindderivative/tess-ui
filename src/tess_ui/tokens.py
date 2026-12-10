@@ -104,6 +104,10 @@ DENSITY: dict[str, tuple[float, float, float]] = {
     "palette_width": (560.0, 480.0, 420.0),
     "palette_row_reason": (60.0, 48.0, 40.0),
     "palette_header": (32.0, 28.0, 24.0),
+    "range_gap": (24.0, 16.0, 12.0),
+    "range_padding": (16.0, 12.0, 8.0),
+    "range_presets": (128.0, 112.0, 96.0),
+    "range_field": (112.0, 104.0, 96.0),
 }
 
 

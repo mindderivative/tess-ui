@@ -132,6 +132,7 @@ nav:
           - Text fields: components/text-fields.md
           - Spin box: components/spin-boxes.md
           - Date picker: components/date-pickers.md
+          - Date range picker: components/date-range-picker.md
           - Time picker: components/time-pickers.md
           - Colour picker: components/colour-pickers.md
           - Icon picker: components/icon-pickers.md
@@ -230,6 +231,9 @@ nav:
           - Date picker:
               - DatePicker: stylesheets/date-pickers/date-picker.md
               - DatePickerDay: stylesheets/date-pickers/date-picker-day.md
+          - Date range picker:
+              - DateRangePicker: stylesheets/date-range-picker/date-range-picker.md
+              - DateRangeDay: stylesheets/date-range-picker/date-range-day.md
           - Time picker:
               - TimePicker: stylesheets/time-pickers/time-picker.md
               - PeriodSelector: stylesheets/time-pickers/period-selector.md

@@ -1,0 +1,126 @@
+---
+TDL: 0.2
+Name: DateRangeDay
+Tesserae: "0.6"
+---
+# One day of a date range picker (ux spec Date Range Picker): a square as wide and high as the control height of the density (40, 32, 28), holding a circle as large with the number in `body_medium`
+# (13 at dense), and behind the circle the range band. The start and the end day are a `primary` circle with `on_primary` text; the day the preview ends on is outlined; today is outlined in
+# `primary`. The band is a strip as high as the day: `full` across the whole cell, or `left` / `right` as far as the center of the circle that ends it, rounded at `cap_left` and `cap_right`
+# (the first and last day of a row and of a month), with a 2 dp bar of `primary` along its bottom edge (`solid` for a range, `dashed` for the preview), so the range is never carried by color alone.
+# `ring` draws the focus ring of the day the keyboard is on (the calendar holds the keyboard focus and this is its active descendant). It is pressable; `handlers: {on_press: ..., on_hover_enter: ...}`
+# on the call is what a press and the pointer do. A gridcell named by its full date, selected for the start and the end day, `current: date` for today.
+Container {
+  Params {
+    Day { Type: str, Default: "", Doc: "The number shown." }
+    Label { Type: str, Default: "", Doc: "The accessible name: the full date and whether it starts, ends or is in the range." }
+    Description { Type: str, Default: "", Doc: "Why the day cannot be chosen, for a screen reader." }
+    Selected { Type: bool, Default: false, Doc: "The start day or the end day." }
+    Today { Type: bool, Default: false, Doc: Today. }
+    Disabled { Type: bool, Default: false, Doc: "Dimmed, and not pressable." }
+    Circle { Type: bool, Default: false, Doc: "A filled circle: the start or the end of the range." }
+    Edge { Type: bool, Default: false, Doc: "A 1 dp outline of `primary`: today, or the day the preview ends on." }
+    Band { Type: enum, Choices: ["", full, left, right], Default: "", Doc: "The range band: across the cell, or the left or right half of it." }
+    Cap_Left { Type: bool, Default: false, Doc: "The band's left end is rounded." }
+    Cap_Right { Type: bool, Default: false, Doc: "The band's right end is rounded." }
+    Bar { Type: enum, Choices: ["", solid, dashed], Default: "", Doc: "The 2 dp bar along the bottom of the band." }
+    Ring { Type: bool, Default: false, Doc: "The keyboard is on this day: draw the focus ring." }
+    Blank { Type: bool, Default: false, Doc: "A cell of the grid that holds no day (a day of the neighboring month, which the neighboring panel shows): nothing is drawn and nothing is read out." }
+  }
+  Interaction: true
+  Disabled: <| disabled or blank |>
+  A11y {
+    Role: gridcell
+    Label: <| label or day |>
+    Description: <| description |>
+    Selected: <| selected |>
+    Current: <| 'date' if today else False |>
+    Focusable: false
+    Hidden: <| blank |>
+  }
+  Style {
+    Width: <| density_token(density or 'default', 'control_height') |>
+    Height: <| density_token(density or 'default', 'control_height') |>
+    Align_Content: center
+    Corner_Radius: full
+    Clip_Children: false
+  }
+  Children {
+    If <| band != '' |> {
+      Container {
+        Name: band
+        Style {
+          Position: absolute
+          X: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
+          Y: 0
+          Width: <| density_token(density or 'default', 'control_height') if band == 'full' else density_token(density or 'default', 'control_height') / 2 |>
+          Height: <| density_token(density or 'default', 'control_height') |>
+          Pointer_Events: none
+          Corner_Radius: <| {'top_left': 'full' if cap_left else 0, 'bottom_left': 'full' if cap_left else 0, 'top_right': 'full' if cap_right else 0, 'bottom_right': 'full' if cap_right else 0} |>
+        }
+      }
+    }
+    If <| bar == 'solid' |> {
+      Container {
+        Name: bar
+        Style {
+          Position: absolute
+          X: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
+          Bottom: 0
+          Width: <| density_token(density or 'default', 'control_height') if band == 'full' else density_token(density or 'default', 'control_height') / 2 |>
+          Height: 2
+          Pointer_Events: none
+          Corner_Radius: <| {'top_left': 'full' if cap_left else 0, 'bottom_left': 'full' if cap_left else 0, 'top_right': 'full' if cap_right else 0, 'bottom_right': 'full' if cap_right else 0} |>
+        }
+      }
+    }
+    If <| bar == 'dashed' |> {
+      Container {
+        Name: dashes
+        Style {
+          Position: absolute
+          X: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
+          Bottom: 0
+          Flex_Direction: horizontal
+          Align_Content: left
+          Gap: 4
+          Height: 2
+          Pointer_Events: none
+        }
+        Children {
+          For k In <| range(int((density_token(density or 'default', 'control_height') if band == 'full' else density_token(density or 'default', 'control_height') / 2) // 8)) |> Key <| k |> {
+            Container {
+              Name: dash
+              Style { Width: 4, Height: 2, Pointer_Events: none }
+            }
+          }
+        }
+      }
+    }
+    If <| not blank |> {
+      Container {
+        Name: circle
+        Style {
+          Width: <| density_token(density or 'default', 'control_height') |>
+          Height: <| density_token(density or 'default', 'control_height') |>
+          Corner_Radius: full
+          Align_Content: center
+        }
+        Children {
+          Text {
+            Name: number
+            Text: <| day |>
+            Typography_Role: body_medium
+            Font_Size: <| dense_text_size(density) |>
+            Text_Align: center
+          }
+        }
+      }
+    }
+    If <| ring |> {
+      Container {
+        Name: ring
+        Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Corner_Radius: full, Pointer_Events: none }
+      }
+    }
+  }
+}

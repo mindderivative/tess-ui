@@ -364,6 +364,30 @@ declare("Palette", {
     "ran": P("any", model=True, doc=_MIND_OUT + " The command last run, as the host gave it, written just before `on_input` is called."),
 }, doc="The command palette's mind: it draws nothing. It holds the commands, the query, the rows and the active row, does what the keys mean and tells the view through the names it is bound to.")
 
+declare("DateRange", {
+    "range_start": P("str", default="", model=True, doc="The first day of the committed range, year-month-day, empty for none; a completed change writes it. Code that sets only one of `range_start` and `range_end`, or an end before the start, is ignored with one warning."),
+    "range_end": P("str", default="", model=True, doc="The last day of the committed range, year-month-day, empty for none; a completed change writes it."),
+    "start_text": P("str", default="", model=True, doc="What the Start field holds: the view's field writes it as the person types; a commit and code set it."),
+    "end_text": P("str", default="", model=True, doc="What the End field holds: the view's field writes it as the person types; a commit and code set it."),
+    "earliest": P("str", default="", doc="The earliest day that can be chosen, year-month-day; empty for none."),
+    "latest": P("str", default="", doc="The latest day that can be chosen, year-month-day; empty for none."),
+    "max_span_days": P("int", default=0, doc="The most days a range may hold, both ends counted; 0 for no limit."),
+    "presets": P("str", default="", doc="Comma separated names from TODAY, LAST_7_DAYS, LAST_30_DAYS and THIS_MONTH, in the order written; an unknown name is ignored with one warning."),
+    "first_day_of_week": P("str", default="MONDAY", doc="MONDAY, SUNDAY or SATURDAY."),
+    "required": P("bool", default=False, doc="Whether both days must be given: typed empty fields are an error."),
+    "level": P("str", default="default", doc="The density level the sizes follow: `default`, `compact` or `dense`."),
+    "popup_open": P("bool", default=False, model=True, doc="Whether the popup is open: going true begins a draft on the committed range; going false drops it. The control writes false when the window loses the focus."),
+    "origin": P("str", default="", doc="The field the popup was opened from, `start` or `end`: from the End field with a start, the end is the next day chosen."),
+    "command": P("str", default="", doc=_MIND_COMMAND + "`key arrow_down shift`, `click 2026-03-05`, `hover 2026-03-05`, `leave`, `preset TODAY`, `prev`, `next`, `focus`, `blur`, `commit`."),
+    "panels": P("list", model=True, doc=_MIND_OUT + " The months the calendar draws: each {key, title, first, last, weekdays, weeks}, a week being seven cells (see `tess_ui.daterange.RangeModel.panels`); empty while the popup is closed."),
+    "preset_rows": P("list", model=True, doc=_MIND_OUT + " The quick ranges: each {name, label, text, enabled, reason, description}."),
+    "focus_day": P("str", default="", model=True, doc=_MIND_OUT + " The day the keyboard is on while the calendar has it, year-month-day, else empty."),
+    "geo": P("dict", model=True, doc=_MIND_OUT + " How many months the window has room for: {panels}."),
+    "error": P("str", default="", model=True, doc=_MIND_OUT + " The message of the typed pair under the fields, empty when there is none."),
+    "error_field": P("str", default="", model=True, doc=_MIND_OUT + " The field the message is about: `start`, `end` or empty."),
+    "announce": P("str", default="", model=True, doc=_MIND_OUT + " What a polite live region says: the first day, the range, the months shown."),
+}, doc="The date range picker's mind: it draws nothing. It holds the committed range, the two typed fields and their rules, the draft and the months of the popup, does what the keys mean and tells the view through the names it is bound to.")
+
 declare("NodeGraph", {"edges": P("list", doc="The links: each {from: id, to: id}, the ids of the GraphNodes."),
                       "snap": P("float", default=0.0, doc="A node the user moves lands on a multiple of this many pixels; 0 is no grid."),
                       "arrows": P("bool", doc="Each edge ends in an arrowhead."),

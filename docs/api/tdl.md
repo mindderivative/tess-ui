@@ -108,6 +108,9 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`DataTable`](../components/data-table.md) | Records as rows and fields as columns under a header row (the WAI-ARIA grid pattern; Material 3 has no data table): sortable and resizable columns, o… |
 | [`DatePicker`](../components/date-pickers.md) | The Material 3 modal date picker: a dialog with the chosen date at the top (and a button that swaps the grid for a typed field), the month with arrow… |
 | [`DatePickerDay`](../components/date-pickers.md) | One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large`. |
+| [`DateRange`](../components/date-range-picker.md) | The date range picker's mind: it draws nothing. |
+| [`DateRangeDay`](../components/date-range-picker.md) | One day of a date range picker (ux spec Date Range Picker): a square as wide and high as the control height of the density (40, 32, 28), holding a ci… |
+| [`DateRangePicker`](../components/date-range-picker.md) | The Material 3 date range picker as a docked field pair (ux spec Date Range Picker): a Start field, an en dash, an End field and a calendar button; t… |
 | [`Dialog`](../components/dialogs.md) | The Material 3 dialog, basic or (`Fullscreen: true`) full-screen: a modal panel over a scrim, with an optional icon, a headline, supporting text or y… |
 | [`Divider`](../components/dividers.md) | The Material 3 divider: a thin line that separates content. |
 | [`Dock`](../components/dock.md) | Panels docked around a centre. |
@@ -464,7 +467,7 @@ Theme {
 | `Typography.<Name>.Tracking` | a number | Extra space between letters, in pixels (Material 3's tracking: `tokens.MD3_TRACKING`). |
 | `Components` | a block | Per-component shape and elevation. |
 | `Styles` | a list | Style rules, in order. |
-| `Styles[].Kind` | one of 35 names | Every node of this kind. |
+| `Styles[].Kind` | one of 36 names | Every node of this kind. |
 | `Styles[].Classes` | a list | Nodes with all of these classes. |
 | `Styles[].Id` | text | The node with this id. |
 | `Styles[].Style` | a `Style` block | How the matching nodes look. |

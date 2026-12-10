@@ -1,0 +1,444 @@
+---
+TDL: 0.2
+Name: DateRangePicker
+Tesserae: "0.6"
+---
+# The Material 3 date range picker as a docked field pair (ux spec Date Range Picker): a Start field, an en dash, an End field and a calendar button; the popup under the pair has one or two months
+# side by side, an optional column of quick ranges and the range as a band between the start and the end day. `start` and `end` are two-way text, `year-month-day` ("2026-03-05", empty for none); they are
+# both set or both empty, and a completed change writes them: the second day chosen, a quick range or a valid typed pair (a day typed in a field is checked when Enter is pressed or the keyboard leaves
+# the pair, and again on every change after an error; the message is one line under the pair). The first day chosen is a draft: it starts the range and the end is chosen next; a second day before it swaps
+# them, the same day twice is a one-day range, and Escape, a press outside or losing the window's focus drops the draft. While the end is to choose the band previews up to the day under the pointer, else the
+# day the keyboard is on. `earliest` and `latest` (the `Min` and `Max` of the spec, which TDL reserves as names) bound the days, `max_span_days` the length of a range (both ends counted), `presets` is a comma separated list of TODAY, LAST_7_DAYS, LAST_30_DAYS and THIS_MONTH,
+# `first_day_of_week` is MONDAY (the default), SUNDAY or SATURDAY. Alt+Down in a field or the calendar button opens the popup; opened from the End field with a start the end is chosen next. In the calendar
+# (one Tab stop for both months): Left, Right, Up and Down move a day or a week and cross the border of the months, Home and End the first and last day of the week, Page Up and Page Down a month, with Shift a year,
+# Enter and Space choose the day. `on_change` is called once for each completed change (and not after the first day, Escape, or code setting `start` and `end`).
+Container {
+  Params {
+    Start { Type: str, Default: "", Model: true, Doc: "The first day of the range, year-month-day; empty for none. Both `start` and `end` are set or both empty." }
+    End { Type: str, Default: "", Model: true, Doc: "The last day of the range, year-month-day; empty for none." }
+    Earliest { Type: str, Default: "", Doc: "The earliest day that can be chosen, year-month-day; empty for none." }
+    Latest { Type: str, Default: "", Doc: "The latest day that can be chosen, year-month-day; empty for none." }
+    Max_Span_Days { Type: int, Default: 0, Doc: "The most days a range may hold, both ends counted (3 March to 9 March is 7); 0 for no limit." }
+    Presets { Type: str, Default: "", Doc: "Quick ranges, comma separated, in the order written: TODAY, LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH." }
+    First_Day_Of_Week { Type: enum, Choices: [MONDAY, SUNDAY, SATURDAY], Default: MONDAY, Doc: "The day the weeks start on." }
+    Required { Type: bool, Default: false, Doc: "Both days must be given: two empty fields are an error when typed." }
+    Label { Type: str, Default: "Date range", Doc: "The accessible name of the pair (the form row beside it shows the visible label)." }
+    On_Change { Type: handler, Doc: "Called once after a completed change; `start` and `end` hold the range (both empty when it was cleared)." }
+  }
+  State {
+    Shown: false
+    Origin: ""
+    Cmd: ""
+    N: 0
+    Start_Text: ""
+    End_Text: ""
+    Panels: []
+    Preset_Rows: []
+    Focus_Day: ""
+    Geo: <| {'panels': 2} |>
+    Error: ""
+    Error_Field: ""
+    Said: ""
+    Avail: 0
+    Within: false
+  }
+  A11y { Role: group, Label: <| label |> }
+  Measured_Width: <| avail |>
+  Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0 }
+  Children {
+    DateRange {
+      Name: mind
+      Range_Start: <| start |>
+      Range_End: <| end |>
+      Start_Text: <| start_text |>
+      End_Text: <| end_text |>
+      Earliest: <| earliest |>
+      Latest: <| latest |>
+      Max_Span_Days: <| max_span_days |>
+      Presets: <| presets |>
+      First_Day_Of_Week: <| first_day_of_week |>
+      Required: <| required |>
+      Level: <| density or 'default' |>
+      Popup_Open: <| shown |>
+      Origin: <| origin |>
+      Command: <| cmd |>
+      Panels: <| panels |>
+      Preset_Rows: <| preset_rows |>
+      Focus_Day: <| focus_day |>
+      Geo: <| geo |>
+      Error: <| error |>
+      Error_Field: <| error_field |>
+      Announce: <| said |>
+      Handlers {
+        On_Input {
+          Set { Target: shown, Value: <| False |> }
+          Call { Action: "on_change" }
+        }
+      }
+    }
+    Container {
+      Name: pair
+      Handlers {
+        On_Focus_Enter {
+          Set { Target: within, Value: <| True |> }
+        }
+        On_Focus_Exit {
+          Set { Target: within, Value: <| False |> }
+          Set { Target: n, Value: <| n + 1 |> }
+          Call { Action: after, Args: [<| 0 |>, <| "cmd = str(n) + ' commit' if not within else cmd" |>] }
+        }
+      }
+      Style {
+        Flex_Direction: <| 'vertical' if (avail > 0 and avail < 2 * density_token(density or 'default', 'range_field') + 16 + 2 * density_token(density or 'default', 'icon_label_gap') + density_token(density or 'default', 'control_height')) else 'horizontal' |>
+        Align_Content: left
+        Gap: <| density_token(density or 'default', 'icon_label_gap') if (avail == 0 or avail >= 2 * density_token(density or 'default', 'range_field') + 16 + 2 * density_token(density or 'default', 'icon_label_gap') + density_token(density or 'default', 'control_height')) else 8 |>
+        Width: 100%
+      }
+      Children {
+        Container {
+          Name: start_box
+          Handlers {
+            On_Press { Call { Action: "focus", Args: [<| 'start_input' |>] } }
+          }
+          Style {
+            Flex_Direction: horizontal
+            Align_Content: left
+            Flex: fill
+            Min_Width: <| density_token(density or 'default', 'range_field') |>
+            Border_Color: <| 'error' if error_field == 'start' else None |>
+            Height: <| density_token(density or 'default', 'control_height') |>
+            Padding: <| {'left': density_token(density or 'default', 'field_padding_x'), 'right': density_token(density or 'default', 'field_padding_x'), 'top': 0, 'bottom': 0} |>
+          }
+          Children {
+            TextInput {
+              Name: start_input
+              Text: <| start_text |>
+              Mask: "####-##-##"
+              Max_Length: 10
+              Placeholder: "yyyy-mm-dd"
+              Typography_Role: body_medium
+              Font_Size: <| dense_text_size(density) |>
+              A11y { Label: "Start date", Description: "Year-month-day, for example 2026-03-03", Invalid: <| error_field == 'start' |> }
+              Handlers {
+                On_Key {
+                  Set { Target: origin, Value: <| 'start' if (event.key == 'arrow_down' and event.alt) else origin |> }
+                  Set { Target: shown, Value: <| True if (event.key == 'arrow_down' and event.alt) else shown |> }
+                }
+                On_Submit {
+                  Set { Target: n, Value: <| n + 1 |> }
+                  Set { Target: cmd, Value: <| str(n) + ' commit' |> }
+                }
+              }
+              Style { Flex: fill, Min_Height: 24 }
+            }
+          }
+        }
+        If <| avail == 0 or avail >= 2 * density_token(density or 'default', 'range_field') + 16 + 2 * density_token(density or 'default', 'icon_label_gap') + density_token(density or 'default', 'control_height') |> {
+          Text {
+            Name: separator
+            Text: "–"
+            Typography_Role: body_medium
+            Font_Size: <| dense_text_size(density) |>
+            A11y { Hidden: true }
+          }
+        }
+        Container {
+          Name: end_box
+          Handlers {
+            On_Press { Call { Action: "focus", Args: [<| 'end_input' |>] } }
+          }
+          Style {
+            Flex_Direction: horizontal
+            Align_Content: left
+            Flex: fill
+            Min_Width: <| density_token(density or 'default', 'range_field') |>
+            Border_Color: <| 'error' if error_field == 'end' else None |>
+            Height: <| density_token(density or 'default', 'control_height') |>
+            Padding: <| {'left': density_token(density or 'default', 'field_padding_x'), 'right': density_token(density or 'default', 'field_padding_x'), 'top': 0, 'bottom': 0} |>
+          }
+          Children {
+            TextInput {
+              Name: end_input
+              Text: <| end_text |>
+              Mask: "####-##-##"
+              Max_Length: 10
+              Placeholder: "yyyy-mm-dd"
+              Typography_Role: body_medium
+              Font_Size: <| dense_text_size(density) |>
+              A11y { Label: "End date", Description: "Year-month-day, for example 2026-03-03", Invalid: <| error_field == 'end' |> }
+              Handlers {
+                On_Key {
+                  Set { Target: origin, Value: <| 'end' if (event.key == 'arrow_down' and event.alt) else origin |> }
+                  Set { Target: shown, Value: <| True if (event.key == 'arrow_down' and event.alt) else shown |> }
+                }
+                On_Submit {
+                  Set { Target: n, Value: <| n + 1 |> }
+                  Set { Target: cmd, Value: <| str(n) + ' commit' |> }
+                }
+              }
+              Style { Flex: fill, Min_Height: 24 }
+            }
+          }
+        }
+        IconButton {
+          Name: calendar_button
+          Icon: calendar_month
+          Label: "Choose dates"
+          Handlers {
+            On_Click {
+              Set { Target: origin, Value: <| '' |> }
+              Set { Target: shown, Value: <| True |> }
+            }
+          }
+        }
+      }
+    }
+    If <| error != '' |> {
+      Text {
+        Name: error_line
+        Text: <| error |>
+        Typography_Role: body_small
+        A11y { Role: alert, Live: polite }
+      }
+    }
+    Text {
+      Name: live
+      Text: <| said |>
+      Typography_Role: body_small
+      A11y { Live: polite }
+      Style { Position: absolute, Width: 0, Height: 0 }
+    }
+    Overlay {
+      Name: layer
+      Open: <| shown |>
+      Anchor: pair
+      Placement: below
+      Children {
+        If <| shown |> {
+          Container {
+            Name: surface
+            A11y { Role: dialog, Label: "Choose date range" }
+            Style {
+              Flex_Direction: <| 'horizontal' if geo['panels'] > 1 else 'vertical' |>
+              Align_Content: top_left
+              Gap: <| density_token(density or 'default', 'range_gap') |>
+              Padding: <| density_token(density or 'default', 'range_padding') |>
+            }
+            Children {
+              If <| len(preset_rows) > 0 |> {
+                Container {
+                  Name: presets
+                  Focus_Group: both
+                  A11y { Role: group, Label: "Quick ranges" }
+                  Style {
+                    Flex_Direction: <| 'vertical' if geo['panels'] > 1 else 'horizontal' |>
+                    Flex_Wrap: <| 'no_wrap' if geo['panels'] > 1 else 'wrap' |>
+                    Align_Content: top_left
+                    Gap: 4
+                    Width: <| density_token(density or 'default', 'range_presets') if geo['panels'] > 1 else 7 * density_token(density or 'default', 'control_height') |>
+                  }
+                  Children {
+                    For row In <| preset_rows |> Key <| row['name'] |> {
+                      Button {
+                        Name: preset
+                        Label: <| row['label'] |>
+                        Variant: text
+                        Disabled: <| not row['enabled'] |>
+                        A11y { Description: <| row['description'] |> }
+                        Handlers {
+                          On_Click {
+                            Set { Target: n, Value: <| n + 1 |> }
+                            Set { Target: cmd, Value: <| str(n) + ' preset ' + row['name'] |> }
+                          }
+                        }
+                      }
+                    }
+                    If <| geo['panels'] > 1 |> {
+                      Container {
+                        Name: divider
+                        A11y { Hidden: true }
+                        Style {
+                          Position: absolute
+                          X: <| density_token(density or 'default', 'range_presets') + density_token(density or 'default', 'range_gap') / 2 |>
+                          Y: 0
+                          Width: 1
+                          Height: <| 8 * density_token(density or 'default', 'control_height') |>
+                          Pointer_Events: none
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              Container {
+                Name: months
+                Style { Flex_Direction: vertical, Align_Content: top_left }
+                Children {
+                  Container {
+                    Name: bar
+                    Style { Flex_Direction: horizontal, Align_Content: left, Gap: <| density_token(density or 'default', 'range_gap') |> }
+                    Children {
+                      For panel In <| panels |> Key <| panel['key'] |> {
+                        Container {
+                          Name: month_bar
+                          Style { Flex_Direction: horizontal, Align_Content: center, Width: <| 7 * density_token(density or 'default', 'control_height') |>, Height: <| density_token(density or 'default', 'control_height') |> }
+                          Children {
+                            If <| panel['first'] |> {
+                              IconButton {
+                                Name: previous
+                                Icon: chevron_left
+                                Label: "Previous month"
+                                Handlers {
+                                  On_Click {
+                                    Set { Target: n, Value: <| n + 1 |> }
+                                    Set { Target: cmd, Value: <| str(n) + ' prev' |> }
+                                  }
+                                }
+                              }
+                            }
+                            If <| not panel['first'] |> {
+                              Container {
+                                Name: lead
+                                Style { Width: <| density_token(density or 'default', 'control_height') |> }
+                              }
+                            }
+                            Text {
+                              Name: month
+                              Text: <| panel['title'] |>
+                              Typography_Role: title_small
+                              Font_Size: <| dense_text_size(density) |>
+                              Text_Align: center
+                              Style { Flex: fill }
+                            }
+                            If <| panel['last'] |> {
+                              IconButton {
+                                Name: next
+                                Icon: chevron_right
+                                Label: "Next month"
+                                Handlers {
+                                  On_Click {
+                                    Set { Target: n, Value: <| n + 1 |> }
+                                    Set { Target: cmd, Value: <| str(n) + ' next' |> }
+                                  }
+                                }
+                              }
+                            }
+                            If <| not panel['last'] |> {
+                              Container {
+                                Name: trail
+                                Style { Width: <| density_token(density or 'default', 'control_height') |> }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  Container {
+                    Name: calendar
+                    A11y { Role: group, Label: "Calendar", Focusable: true, Description: "Arrow keys move by day, Page Up and Page Down by month" }
+                    Handlers {
+                      On_Key {
+                        Set { Target: n, Value: <| n + 1 |> }
+                        Set {
+                          Target: cmd
+                          Value: <| (str(n) + ' key ' + event.key + (' shift' if event.shift else '')) if (event.key in ['arrow_left', 'arrow_right', 'arrow_up', 'arrow_down', 'home', 'end', 'page_up', 'page_down', 'enter', 'space', ' '] and not (event.ctrl or event.alt or event.meta)) else cmd |>
+                        }
+                      }
+                      On_Focus_Enter {
+                        Set { Target: n, Value: <| n + 1 |> }
+                        Set { Target: cmd, Value: <| str(n) + ' focus' |> }
+                      }
+                      On_Focus_Exit {
+                        Set { Target: n, Value: <| n + 1 |> }
+                        Set { Target: cmd, Value: <| str(n) + ' blur' |> }
+                      }
+                      On_Hover_Exit {
+                        Set { Target: n, Value: <| n + 1 |> }
+                        Set { Target: cmd, Value: <| str(n) + ' leave' |> }
+                      }
+                    }
+                    Style { Flex_Direction: horizontal, Align_Content: top_left, Gap: <| density_token(density or 'default', 'range_gap') |> }
+                    Children {
+                      For panel In <| panels |> Key <| panel['key'] |> {
+                        Container {
+                          Name: panel
+                          A11y { Role: grid, Label: <| panel['title'] |> }
+                          Style { Flex_Direction: vertical, Align_Content: top_left, Width: <| 7 * density_token(density or 'default', 'control_height') |> }
+                          Children {
+                            Container {
+                              Name: weekdays
+                              A11y { Role: row }
+                              Style { Flex_Direction: horizontal, Align_Content: left }
+                              Children {
+                                For k, wd In <| enumerate(panel['weekdays']) |> Key <| k |> {
+                                  Container {
+                                    Name: weekday
+                                    A11y { Role: columnheader, Label: <| wd['name'] |> }
+                                    Style { Width: <| density_token(density or 'default', 'control_height') |>, Height: <| density_token(density or 'default', 'control_height') |>, Align_Content: center }
+                                    Children {
+                                      Text {
+                                        Name: initial
+                                        Text: <| wd['initial'] |>
+                                        Typography_Role: label_medium
+                                        Text_Align: center
+                                        A11y { Hidden: true }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                            For w, week In <| enumerate(panel['weeks']) |> Key <| w |> {
+                              Container {
+                                Name: week
+                                A11y { Role: row }
+                                Style { Flex_Direction: horizontal, Align_Content: left }
+                                Children {
+                                  For cell In <| week |> Key <| cell['key'] |> {
+                                    DateRangeDay {
+                                      Name: day
+                                      Blank: <| cell['blank'] |>
+                                      Day: <| cell['day'] |>
+                                      Label: <| cell['label'] |>
+                                      Description: <| cell['description'] |>
+                                      Selected: <| cell['selected'] |>
+                                      Today: <| cell['today'] |>
+                                      Disabled: <| cell['disabled'] |>
+                                      Circle: <| cell['circle'] |>
+                                      Edge: <| cell['outline'] |>
+                                      Band: <| cell['band'] |>
+                                      Cap_Left: <| cell['cap_left'] |>
+                                      Cap_Right: <| cell['cap_right'] |>
+                                      Bar: <| cell['bar'] |>
+                                      Ring: <| cell['focused'] |>
+                                      Handlers {
+                                        On_Click {
+                                          Set { Target: n, Value: <| n + 1 |> }
+                                          Set { Target: cmd, Value: <| str(n) + ' click ' + cell['iso'] |> }
+                                          Call { Action: "focus", Args: [<| 'calendar' |>] }
+                                        }
+                                        On_Hover_Enter {
+                                          Set { Target: n, Value: <| n + 1 |> }
+                                          Set { Target: cmd, Value: <| str(n) + ' hover ' + cell['iso'] |> }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

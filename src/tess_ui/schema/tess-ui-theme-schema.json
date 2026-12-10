@@ -2884,6 +2884,7 @@
             "ColourSwatches",
             "Combobox",
             "Container",
+            "DateRange",
             "FileBrowser",
             "FontBrowser",
             "GraphNode",

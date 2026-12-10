@@ -1,4 +1,4 @@
-"""The base of the controls that draw nothing and are a view's mind: `IconBrowser`, `FontBrowser`, `ChordRecorder`, `ListModel`, `TokenList`, `Combobox` and `Palette`.
+"""The base of the controls that draw nothing and are a view's mind: `IconBrowser`, `FontBrowser`, `ChordRecorder`, `ListModel`, `TokenList`, `Combobox`, `Palette` and `DateRange`.
 
 A view cannot keep a search, a cursor, a list that is cut to fit it and a chord in step by itself (a called view has no ViewModel, and an expression cannot call a
 method or read a disk), so each of these widgets is a shipped view of ordinary nodes plus one of these controls, which holds the state in Python and talks to the view
@@ -33,6 +33,7 @@ KINDS: dict[str, str] = {
     "TokenList": "tess_ui.token_controls:TokenListControl",
     "Combobox": "tess_ui.combobox_controls:ComboboxControl",
     "Palette": "tess_ui.palette_controls:PaletteControl",
+    "DateRange": "tess_ui.daterange_controls:DateRangeControl",
 }
 
 

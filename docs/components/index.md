@@ -61,6 +61,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Text fields](text-fields.md) | `TextField`, `TextInput` |
 | [Spin box](spin-boxes.md) | `SpinBoxField`, `SpinBox` |
 | [Date picker](date-pickers.md) | `DatePicker`, `DatePickerDay` |
+| [Date range picker](date-range-picker.md) | `DateRangePicker`, `DateRangeDay`, `DateRange` |
 | [Time picker](time-pickers.md) | `TimePicker`, `PeriodSelector`, `TimePickerDial` |
 | [Colour picker](colour-pickers.md) | `ColourPicker`, `ColourPickerPanel`, `ColourArea`, `ColourStrip`, `ColourField`, `ColourSwatches` |
 | [Icon picker](icon-pickers.md) | `IconPicker`, `IconPickerPanel`, `IconBrowser` |

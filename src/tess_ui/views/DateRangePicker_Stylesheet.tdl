@@ -1,0 +1,33 @@
+---
+TDL: 0.2
+Name: DateRangePicker
+Tesserae: "0.6"
+---
+# The look of DateRangePicker (Material 3, ux spec Date Range Picker): the two fields are outlined boxes (1 pixel outline, 4 pixel corners; 2 pixels of primary while the field has the keyboard, error
+# while it is the field the message is about), the popup a surface_container_high flyout with 16 pixel corners at elevation 3, the months in title_small and on_surface_variant, the weekday initials
+# on_surface_variant, a 1 pixel outline_variant line after the quick ranges, the error line in error.
+Styles {
+  Rule { Widget: DateRangePicker, Part: start_box, Style { Border_Width: 1, Border_Color: outline, Corner_Radius: 4 } }
+  Rule { Widget: DateRangePicker, Part: end_box, Style { Border_Width: 1, Border_Color: outline, Corner_Radius: 4 } }
+  Rule { Widget: DateRangePicker, Part: start_box, State: hovered, Style { Border_Color: on_surface } }
+  Rule { Widget: DateRangePicker, Part: end_box, State: hovered, Style { Border_Color: on_surface } }
+  Rule { Widget: DateRangePicker, Part: start_box, State: focused, Style { Border_Width: 2, Border_Color: primary } }
+  Rule { Widget: DateRangePicker, Part: end_box, State: focused, Style { Border_Width: 2, Border_Color: primary } }
+  Rule { Widget: DateRangePicker, Part: start_input, Style { Foreground: on_surface, Background: transparent } }
+  Rule { Widget: DateRangePicker, Part: end_input, Style { Foreground: on_surface, Background: transparent } }
+  Rule { Widget: DateRangePicker, Part: separator, Style { Foreground: on_surface_variant } }
+  Rule { Widget: DateRangePicker, Part: error_line, Style { Foreground: error } }
+  Rule { Widget: DateRangePicker, Part: live, Style { Foreground: on_surface_variant } }
+  Rule {
+    Widget: DateRangePicker
+    Part: surface
+    Style {
+      Background: surface_container_high
+      Corner_Radius: 16
+      Elevation: 3
+    }
+  }
+  Rule { Widget: DateRangePicker, Part: divider, Style { Background: outline_variant } }
+  Rule { Widget: DateRangePicker, Part: month, Style { Foreground: on_surface_variant } }
+  Rule { Widget: DateRangePicker, Part: initial, Style { Foreground: on_surface_variant } }
+}
