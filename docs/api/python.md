@@ -1799,7 +1799,8 @@ class SpinBox(
     decimals: Optional[int] = None,
     prefix: str = '',
     suffix: str = '',
-    wrap: bool = False
+    wrap: bool = False,
+    vertical: bool = False
 ) -> None
 ```
 

@@ -15,9 +15,13 @@ value's text back if what was typed did not. A button whose step would pass a bo
 lands on the other and the buttons never disable. `Decimals` fixes how many places show (without it, only as many as the number needs). `Prefix` and `Suffix` (a currency sign,
 a unit) are shown with the number, and typing may include them or not. `Label` is the name for a screen reader.
 
-Holding a button steps again after 400 milliseconds and then every 80, until it is let go or reaches a bound; Page Up and Page Down step ten at a time.
+Holding a button steps again after 400 milliseconds and then every 80; after 2 seconds held the steps come every 40 milliseconds and after 5 seconds every 20. The hold ends when the button is
+let go, when the pointer leaves it or when a bound is reached (there is none with `Wrap`), and the release that ends a hold is not another step. A key held in the field steps at the
+system's key repeat, so it stops at a bound by itself. In the field Up and Down step by `Step`, Page Up and Page Down by ten steps, and Home and End set `Min` and `Max` when they are given;
+a key with Shift, Ctrl, Alt or Meta held does nothing here. `Vertical` stacks the buttons at the end of the field, increase above decrease, each half the control's height and 24 pixels wide, for a narrow
+cell such as a table cell; it steps, holds and disables exactly as the row does.
 `SpinBoxField` is a view Tesserae ships that adds a visible `Label` above and a line of `Supporting` or `Error` text under it (`Least` and `Most` are its
-bounds, `Min` and `Max` being reserved names). Not built: a hold that speeds up the longer it is held, and a spin box in a vertical arrangement.
+bounds, `Min` and `Max` being reserved names).
 
 ## How it is built
 
@@ -40,6 +44,7 @@ A spin box with a visible label above it and a line of supporting or error text 
 | `Prefix` | `str` |  | Shown before the number. |
 | `Suffix` | `str` |  | Shown after the number (a unit). |
 | `Wrap` | `bool` | `false` | A step past one bound lands on the other. |
+| `Vertical` | `bool` | `false` | The step buttons stacked at the end of the field, increase above decrease. |
 | `Disabled` | `bool` | `false` | Dimmed and not steppable. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `label` (Text), `box` (SpinBox), `help` (Text).
@@ -48,7 +53,7 @@ Its look is in [`SpinBoxField_Stylesheet.tdl`](../stylesheets/spin-boxes/spin-bo
 
 ### `SpinBox`
 
-A number with step buttons. Holding a button repeats the step; Page Up and Page Down step by ten.
+A number with step buttons. Holding a button repeats the step, faster the longer it is held; Page Up and Page Down step by ten.
 
 | Property | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -62,6 +67,7 @@ A number with step buttons. Holding a button repeats the step; Page Up and Page 
 | `Prefix` | `str` |  | Shown before the number, such as a currency sign. |
 | `Suffix` | `str` |  | Shown after the number, such as a unit. |
 | `Wrap` | `bool` |  | A step past one bound lands on the other (needs min and max). |
+| `Vertical` | `bool` |  | The buttons stacked at the end of the field, increase above decrease, each half its height: for a narrow cell. |
 
 ## Using it
 

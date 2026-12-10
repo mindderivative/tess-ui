@@ -1779,9 +1779,13 @@ components:
       lands on the other and the buttons never disable. `Decimals` fixes how many places show (without it, only as many as the number needs). `Prefix` and `Suffix` (a currency sign,
       a unit) are shown with the number, and typing may include them or not. `Label` is the name for a screen reader.
 
-      Holding a button steps again after 400 milliseconds and then every 80, until it is let go or reaches a bound; Page Up and Page Down step ten at a time.
+      Holding a button steps again after 400 milliseconds and then every 80; after 2 seconds held the steps come every 40 milliseconds and after 5 seconds every 20. The hold ends when the button is
+      let go, when the pointer leaves it or when a bound is reached (there is none with `Wrap`), and the release that ends a hold is not another step. A key held in the field steps at the
+      system's key repeat, so it stops at a bound by itself. In the field Up and Down step by `Step`, Page Up and Page Down by ten steps, and Home and End set `Min` and `Max` when they are given;
+      a key with Shift, Ctrl, Alt or Meta held does nothing here. `Vertical` stacks the buttons at the end of the field, increase above decrease, each half the control's height and 24 pixels wide, for a narrow
+      cell such as a table cell; it steps, holds and disables exactly as the row does.
       `SpinBoxField` is a view Tesserae ships that adds a visible `Label` above and a line of `Supporting` or `Error` text under it (`Least` and `Most` are its
-      bounds, `Min` and `Max` being reserved names). Not built: a hold that speeds up the longer it is held, and a spin box in a vertical arrangement.
+      bounds, `Min` and `Max` being reserved names).
     usage_view: |
       Container {
         Name: order

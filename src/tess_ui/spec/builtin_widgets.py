@@ -174,7 +174,8 @@ declare("SpinBox", {
     "prefix": P("str", default="", doc="Shown before the number, such as a currency sign."),
     "suffix": P("str", default="", doc="Shown after the number, such as a unit."),
     "wrap": P("bool", doc="A step past one bound lands on the other (needs min and max)."),
-}, doc="A number with step buttons. Holding a button repeats the step; Page Up and Page Down step by ten.")
+    "vertical": P("bool", doc="The buttons stacked at the end of the field, increase above decrease, each half its height: for a narrow cell."),
+}, doc="A number with step buttons. Holding a button repeats the step, faster the longer it is held; Page Up and Page Down step by ten.")
 _TRACK = P("str", doc="The colour role of the track behind the indicator.")
 declare("CircularProgress", {"value": P("float", doc="0 to 1; leave out, or give nothing, for a wait with no end."), "track": _TRACK,
                              "wavy": P("bool", doc="The arc is a wave whose crests flow round the ring (MD3 Expressive)."),

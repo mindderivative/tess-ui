@@ -558,7 +558,7 @@ def test_typing_a_number_sets_it_and_leaving_restores_bad_text():
     seen = []
     sb.on_change(seen.append)
     sb.input.focus()
-    window.simulate("key_down", key="end")
+    window.simulate("key_down", key="a", ctrl=True)  # select the text: Home and End are the spin box's (min and max), not the caret's
     window.simulate("key_down", key="backspace")
     window.simulate("input", text="8")
     assert sb.value.get() == 8 and seen == [8]

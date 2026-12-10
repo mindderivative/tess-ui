@@ -65,7 +65,7 @@ _NODE_KEYS = frozenset({
     "window",  # a root `kind: Window`, made a container (0.4.4): the OS window's title, borderless, sizes
     "dock", "dock_panel", "split_handle",  # a Dock, a DockPanel and the handle between split panels, made containers (0.4.4)
     "min", "max", "step",  # a SpinBox's (M58)
-    "spin",  # a SpinBox's decimals, prefix, suffix and wrap
+    "spin",  # a SpinBox's decimals, prefix, suffix, wrap and vertical
     "dial",  # a TimePickerDial's mode and auto_advance
     "colour", "hue",  # a colour control's channel and roles, and the hue its picker remembers
     "files",  # a FileBrowser's properties, as one mapping

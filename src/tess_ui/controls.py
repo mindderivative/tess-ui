@@ -1325,8 +1325,11 @@ class SpinBox:
     leaving the field puts back the value's text if what was typed didn't.
     A button whose step would pass a bound is disabled, unless `wrap` is
     on (a step past one bound lands on the other). Holding a button
-    repeats the step after `HOLD` milliseconds, every `REPEAT`; Page Up and
-    Page Down step by ten. `decimals` fixes
+    repeats the step after `HOLD` milliseconds, every `REPEAT`, faster the
+    longer it is held (`SPEED_UP`); a key held in the field steps at the
+    system's key repeat; Page Up and Page Down step by ten. `vertical`
+    stacks the buttons at the field's end, increase above decrease, each
+    half the control's height, for a narrow cell. `decimals` fixes
     how many places show, and `prefix` and `suffix` (a unit, a currency
     sign) are shown with the number and accepted, or not, when it is typed.
     `on_change` hears the user's changes. Not a `Control`: it's three
@@ -1336,11 +1339,16 @@ class SpinBox:
     FIELD = (64.0, 40.0)
     #: how long a held button waits before it repeats, and how often it then steps (milliseconds)
     HOLD, REPEAT = 400.0, 80.0
+    #: the repeat interval once a button has been held this long (milliseconds held, milliseconds between steps): 40 from 2 s, 20 from 5 s
+    SPEED_UP = ((2000.0, 40.0), (5000.0, 20.0))
+    #: a vertical spin box's buttons: each half the field's height, as wide as `STACK`
+    STACK = 24.0
 
     def __init__(self, window: Any, *, value: float = 0, min: Optional[float] = None, max: Optional[float] = None,
                  step: float = 1, theme: Optional[Theme] = None, label: Optional[str] = None,
                  disabled: bool = False, listen: Optional[Listen] = None, decimals: Optional[int] = None,
-                 prefix: str = "", suffix: str = "", wrap: bool = False) -> None:
+                 prefix: str = "", suffix: str = "", wrap: bool = False,
+                 vertical: bool = False) -> None:
         if step <= 0:
             raise ValueError(f"a spin box's step must be positive, got {step!r}")
         if min is not None and max is not None and max < min:
@@ -1349,6 +1357,7 @@ class SpinBox:
         self.theme = initial_theme(window, theme, self)  # the app's, followed, without one (M50)
         self.min, self.max, self.step = min, max, step
         self.decimals, self.prefix, self.suffix, self.wrap = decimals, prefix, suffix, bool(wrap)
+        self.vertical = bool(vertical)
         self._holds: dict[int, Any] = {}  # direction -> the running timer of a held button
         self._repeated = False  # a hold stepped: the click that ends it must not step again
         self.value = Signal(self._fit(value))
@@ -1368,8 +1377,15 @@ class SpinBox:
         a11y.describe(self.input, **bounds)  # a spinbutton states its range and step (AC-SPN-10)
         self._undo.append(Effect(lambda: a11y.describe(self.input, value=float(self.value.get()))).dispose)
         self.increment, self._inc_icon, self._inc_it = self._button("add", "Increase", 1)
-        for child in (self.decrement, self.field, self.increment):
-            self.node.add_child(child)
+        if self.vertical:  # the buttons stacked at the field's end: increase above decrease
+            stack = window.create("box", flex_direction="vertical", width=self.STACK, height=self.FIELD[1])
+            stack.add_child(self.increment)
+            stack.add_child(self.decrement)
+            self.node.add_child(self.field)
+            self.node.add_child(stack)
+        else:
+            for child in (self.decrement, self.field, self.increment):
+                self.node.add_child(child)
         for event, handler in (("change", self._on_typed), ("unfocus", self._on_leave_field),
                                ("key_down", self._on_key)):
             self._undo.append(self._listen(self.input, event, handler))
@@ -1415,10 +1431,12 @@ class SpinBox:
     # -- internals -----------------------------------------------------------------
 
     def _button(self, icon: str, label: str, direction: int) -> tuple[Any, Any, Interaction]:
-        button = self.window.create("box", width=self.BUTTON, height=self.BUTTON, corner_radius=self.BUTTON / 2,
+        width, height = (self.STACK, self.FIELD[1] / 2) if self.vertical else (self.BUTTON, self.BUTTON)
+        button = self.window.create("box", width=width, height=height, corner_radius=4.0 if self.vertical else self.BUTTON / 2,
                                     align_items="center", justify_content="center", focusable=True,
                                     role="button", label=label, cursor="pointer")
-        glyph = self.window.create("path", data=icon_path(icon), view_box=icon_view_box(icon), width=24.0, height=24.0,
+        size = 16.0 if self.vertical else 24.0
+        glyph = self.window.create("path", data=icon_path(icon), view_box=icon_view_box(icon), width=size, height=size,
                                    hit_testable=False, a11y_hidden=True)
         button.add_child(glyph)
         it = Interaction(self.window, button, self.color("on_surface_variant"), self._listen, self.color("secondary"))
@@ -1434,20 +1452,38 @@ class SpinBox:
             return
         self._bump(direction)
 
+    def _interval(self, held: float) -> float:
+        """The milliseconds between two steps of a button that has been held `held` ms: `REPEAT`, then the faster ones of `SPEED_UP` as their time is reached."""
+        interval = self.REPEAT
+        for after, faster in self.SPEED_UP:
+            if held >= after:
+                interval = faster
+        return interval
+
     def _hold(self, direction: int) -> None:
-        """A button held down steps again, after `HOLD` ms and then every `REPEAT` ms, until it is let go or cannot step."""
+        """A button held down steps again after `HOLD` ms, then every `REPEAT` ms, the interval falling as `SPEED_UP` says, until it is let go, leaves the button or cannot step."""
         self._release()
         self._repeated = False
 
         def start() -> None:
+            held = self.HOLD  # the time of the step being taken, counted in the steps' own gaps, so the clock the window runs on decides
+            gap = self._interval(held)
+
             def step() -> None:
+                nonlocal held, gap
                 if not self._can(direction):
                     self._release()
                     return
                 self._repeated = True
                 self._bump(direction)
+                faster = self._interval(held)  # the gap after this step
+                if faster != gap:
+                    self._holds[direction].cancel()
+                    self._holds[direction] = self.window.every(faster, step)
+                    gap = faster
+                held += gap
 
-            self._holds[direction] = self.window.every(self.REPEAT, step)
+            self._holds[direction] = self.window.every(gap, step)
             step()
 
         self._holds[direction] = self.window.after(self.HOLD, start)
@@ -1529,6 +1565,9 @@ class SpinBox:
             self.input.set(text=self._format(self.value.get()))
 
     def _on_key(self, event: Any) -> None:
+        """The keys of the field. A held key arrives as repeated `key_down`s at the system's repeat rate and each one steps, so the hold stops at a bound by itself (a step that cannot be taken does nothing)."""
+        if any(getattr(event, held, False) for held in ("shift", "ctrl", "alt", "meta")):
+            return  # a modified key has no action here: it goes on to what holds the field
         key = str(event.key).lower()
         if key == "arrow_up":
             self._bump(1)
@@ -1538,7 +1577,12 @@ class SpinBox:
             self._bump(1, 10)
         elif key == "page_down":
             self._bump(-1, 10)
-
+        elif key in ("home", "end") and not self.disabled.get():
+            bound = self.min if key == "home" else self.max
+            if bound is not None:  # without the bound the key is the text field's, moving the caret
+                self._user_set(bound)
+                if hasattr(event, "stop"):
+                    event.stop()
 
     def _render(self) -> None:
         self.value.get()

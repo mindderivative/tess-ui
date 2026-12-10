@@ -24800,6 +24800,18 @@
               }
             ],
             "description": "A step past one bound lands on the other (needs min and max)."
+          },
+          "vertical": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The buttons stacked at the end of the field, increase above decrease, each half its height: for a narrow cell."
           }
         },
         "required": [
@@ -24836,7 +24848,8 @@
             "decimals",
             "prefix",
             "suffix",
-            "wrap"
+            "wrap",
+            "vertical"
           ]
         }
       }
@@ -25084,6 +25097,18 @@
             ],
             "description": "A step past one bound lands on the other."
           },
+          "vertical": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The step buttons stacked at the end of the field, increase above decrease."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -25134,6 +25159,7 @@
             "prefix",
             "suffix",
             "wrap",
+            "vertical",
             "disabled"
           ]
         },
@@ -25188,6 +25214,11 @@
           "wrap": {
             "type": "boolean",
             "doc": "A step past one bound lands on the other.",
+            "default": false
+          },
+          "vertical": {
+            "type": "boolean",
+            "doc": "The step buttons stacked at the end of the field, increase above decrease.",
             "default": false
           },
           "disabled": {

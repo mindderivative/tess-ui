@@ -18,6 +18,7 @@ Container {
     Prefix { Type: str, Default: "", Doc: "Shown before the number." }
     Suffix { Type: str, Default: "", Doc: "Shown after the number (a unit)." }
     Wrap { Type: bool, Default: false, Doc: "A step past one bound lands on the other." }
+    Vertical { Type: bool, Default: false, Doc: "The step buttons stacked at the end of the field, increase above decrease." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not steppable." }
   }
   Style { Flex_Direction: vertical, Gap: 4 }
@@ -39,6 +40,7 @@ Container {
       Prefix: <| prefix |>
       Suffix: <| suffix |>
       Wrap: <| wrap |>
+      Vertical: <| vertical |>
       Disabled: <| disabled |>
       Label: <| label |>
     }

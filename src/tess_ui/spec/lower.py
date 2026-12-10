@@ -121,8 +121,8 @@ def _lower(inst: Instance) -> dict[str, Any]:
         folded = set(values) - {"disabled"}
         node["mind"] = {k: v for k, v in values.items() if k != "disabled"}
     elif widget == "SpinBox":
-        folded = {"decimals", "prefix", "suffix", "wrap", "label"}
-        node["spin"] = {k: values[k] for k in ("decimals", "prefix", "suffix", "wrap") if values.get(k) not in (None, "")}
+        folded = {"decimals", "prefix", "suffix", "wrap", "vertical", "label"}
+        node["spin"] = {k: values[k] for k in ("decimals", "prefix", "suffix", "wrap", "vertical") if values.get(k) not in (None, "")}
     elif widget == "NodeGraph":
         folded = {"snap", "arrows", "fit"}
         node["graph"] = {k: values[k] for k in folded if values.get(k) not in (None, False, 0, 0.0)}

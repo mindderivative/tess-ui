@@ -380,7 +380,7 @@ def test_a_number_typed_in_the_spin_box_is_written_on_change(tmp_path):
     view, vm = opened(tmp_path, options=", Item_Kind: number, Least: 0, Most: 100", items=[1])
     box = number(view, 0)
     box.input.focus()
-    view.window.simulate("key_down", key="end")
+    view.window.simulate("key_down", key="a", ctrl=True)  # select the text: Home and End are the spin box's
     view.window.simulate("key_down", key="backspace")
     view.window.simulate("input", text="42")
     settle(view, 4)
