@@ -5,7 +5,7 @@ Tesserae: "0.6"
 ---
 # One section of an accordion: a 56 pixel header button (the title, and a chevron that turns over when it opens) and, while `expanded`, the content (the children). A press,
 # Enter or Space toggles it; `expanded` is two-way. A screen reader hears a button that says whether it is expanded and what it controls. `AccordionGroup` makes several
-# of them behave as one set.
+# of them behave as one set. The content's height eases open and shut (it stays built while it closes); with reduced motion it does not.
 Container {
   Params {
     Title { Type: str, Default: "", Doc: "The header's text." }
@@ -13,6 +13,7 @@ Container {
     Disabled { Type: bool, Default: false, Doc: "Dimmed, and it does not toggle." }
     On_Toggle { Type: handler, Doc: "Called after the header has been pressed (a group uses it to close the others)." }
   }
+  State { Closing: false }
   Style { Flex_Direction: vertical, Width: 100% }
   Children {
     Container {
@@ -51,7 +52,7 @@ Container {
       A11y { Role: group, Label: <| title |>, Hidden: <| not expanded |> }
       Style { Flex_Direction: vertical, Width: 100% }
       Children {
-        If <| expanded |> {
+        If <| expanded or closing |> {
           Container {
             Name: inner
             Style { Flex_Direction: vertical, Width: 100% }

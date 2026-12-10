@@ -171,3 +171,35 @@ def test_a_label_still_names_a_fab_and_an_extended_one_has_no_tooltip_AC_FAB_8(t
     for _ in range(40):
         view.window.advance(16)
     assert not view._tips
+
+
+def test_collapsing_and_extending_ease_the_width_over_300_ms(tmp_path):
+    view, vm = opened(tmp_path, "Label: Compose, Collapsed: <| small |>")
+    wide = f(view).get("layout_width")
+    vm.small.set(True)
+    for _ in range(4):
+        view.window.advance(16)
+    assert 56.0 < f(view).get("layout_width") < wide
+    settle(view)
+    assert f(view).get("layout_width") == 56.0
+    vm.small.set(False)
+    for _ in range(4):
+        view.window.advance(16)
+    assert 56.0 < f(view).get("layout_width") < wide
+    settle(view)
+    assert f(view).get("layout_width") == wide
+
+
+def test_under_reduced_motion_the_width_changes_at_once(tmp_path):
+    (tmp_path / "Views").mkdir(exist_ok=True)
+    opened(tmp_path, "Label: Compose, Collapsed: <| small |>")
+    app = App(root=tmp_path, reduced_motion=True)
+    app.bind(VM)
+    view = app.open_view("Main")
+    app.show("main")
+    settle(view, 4)
+    wide = f(view).get("layout_width")
+    app.bindings.viewmodel_for("main").small.set(True)
+    view.window.advance(16)
+    view.window.advance(16)
+    assert wide > 56.0 and f(view).get("layout_width") == 56.0

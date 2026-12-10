@@ -4413,3 +4413,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - The container a `Window` makes for its children had the id `<root>.content`, which an author's `Name: content` child also got: a reload failed with `cannot add a node as a child of its own descendant`. The Window's container is `<root>.window_content` now (nothing in the toolkit, its tests or docs read the old id). Test: `test_a_child_named_content_does_not_collide...` (it fails on the old id).
 
+
+## 2026-12-09 Eased motion for Accordion, Fab and the modal edge sheets
+
+- Accordion content height and opacity ease open and shut (`tess_ui/accordion.py`, a `closing` State keeps the content built while it closes); the Fab width is a number in both forms (`fab_width`) with `Transition { Width: 300 }`; a modal `Overlay` whose sheet sits against the window's start or end edge slides in (`composed._slide_in`). Slide out of the modal sheets is not done: the layer is hidden in the frame the modal closes (input and focus return then), as for the Python sheets. Tests settle past the durations; reduced motion is immediate.

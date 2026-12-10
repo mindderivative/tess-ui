@@ -26,7 +26,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `Accordion`
 
-One section of an accordion: a 56 pixel header button (the title, and a chevron that turns over when it opens) and, while `Expanded`, the content (the children). A press, Enter or Space toggles it; `Expanded` is two-way. A screen reader hears a button that says whether it is expanded and what it controls. `AccordionGroup` makes several of them behave as one set.
+One section of an accordion: a 56 pixel header button (the title, and a chevron that turns over when it opens) and, while `Expanded`, the content (the children). A press, Enter or Space toggles it; `Expanded` is two-way. A screen reader hears a button that says whether it is expanded and what it controls. `AccordionGroup` makes several of them behave as one set. The content's height eases open and shut (it stays built while it closes); with reduced motion it does not.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |

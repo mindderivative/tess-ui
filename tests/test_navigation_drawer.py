@@ -268,3 +268,15 @@ Container {{
     for _ in range(24):
         app.window.advance(16)
     assert app.current_screen.get() == "b" and b.node("root.d.row[3].item").get("current") == "page"
+
+
+def test_the_modal_drawer_slides_in_from_the_start_edge_over_400_ms(tmp_path):
+    view, vm = opened(tmp_path, widget="NavigationDrawerModal")
+    vm.open.set(False)
+    settle(view, 4)
+    vm.open.set(True)
+    settle(view, 3)
+    sheet = view.node("root.d.sheet")
+    assert -360.0 < sheet.get("translate_x") < 0.0
+    settle(view, 40)
+    assert sheet.get("translate_x") == 0.0 and sheet.get("layout_x") == 0.0

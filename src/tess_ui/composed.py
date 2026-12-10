@@ -22,7 +22,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, behavior, breadcrumb, datatable, skeleton, stepper, tabs, tokens, urls
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, motion, skeleton, stepper, tabs, tokens, urls
+from tess_ui.theme import Theme
 from tess_ui.scrim import Scrim
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
@@ -433,6 +434,7 @@ class ComposedView(View):
             untrack(lambda: datatable.wire(self))
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
+            untrack(lambda: accordion.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: self.root.get("visible") != visible and self.root.set(visible=visible))
         finally:
@@ -1272,12 +1274,29 @@ class ComposedView(View):
             if scrim is None or scrim.layer is not layer:
                 scrim = self._scrims[inst.id] = Scrim(self.window, layer)
             scrim.shown()
+            self._slide_in(inst, layer)
         if inst.value("focus_first") is True:
             if not self._focus_into(inst) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
                 self._focus_when_ready(inst, 8)
         self._start_layer_timeout(inst, layer)
         if inst.value("modal"):  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
+
+    def _slide_in(self, inst: Instance, layer: Any) -> None:
+        """A modal layer whose first child (the sheet) sits against the window's start or end edge, as a drawer or a side sheet does, slides in from that edge over 400 ms
+        (`medium4`, `emphasized_decelerate`; no time under reduced motion). A dialog, which is centered, does not."""
+        sheet = next((self._built.nodes[c.id] for c in inst.children if c.id in self._built.nodes), None)
+        ms = motion.duration(self.window, Theme.duration("medium4"))
+        if sheet is None or not ms:
+            return
+        left, width, whole = float(sheet.get("layout_x") or 0.0), float(sheet.get("layout_width") or 0.0), float(layer.get("layout_width") or 0.0)
+        if width <= 0.0 or width >= whole:
+            return
+        travel = -width if left <= 0.5 else width if abs(left + width - whole) <= 0.5 else 0.0
+        if travel:
+            sheet.stop_animation("translate_x")
+            sheet.set(translate_x=travel)
+            sheet.animate("translate_x", 0.0, ms, easing=Theme.easing("emphasized_decelerate"))
 
     def _focus_when_ready(self, inst: Instance, tries: int) -> None:
         def look() -> None:

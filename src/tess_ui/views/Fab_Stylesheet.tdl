@@ -11,7 +11,7 @@ Styles {
     Widget: Fab
     Style {
       Elevation: 3
-      Transition { Elevation: 200, Corner_Radius: 200 }
+      Transition { Elevation: 200, Corner_Radius: 200, Width: 300 }
       Height: 56
       Width: auto
       Corner_Radius: 16
@@ -20,11 +20,11 @@ Styles {
   Rule { Widget: Fab, Size: small, Style { Height: 40, Corner_Radius: 12 } }
   Rule { Widget: Fab, Size: medium, Style { Height: 56, Corner_Radius: 16 } }
   Rule { Widget: Fab, Size: large, Style { Height: 96, Corner_Radius: 28 } }
-  # the shape: a square one for an icon alone, otherwise as wide as it needs
+  # the shape: a square one for an icon alone, otherwise as wide as it needs; the width is a number in both forms so that collapsing and extending ease it (300 ms, none under reduced motion)
   Rule {
     Widget: Fab
     Style {
-      Width: <| {'small': 40, 'medium': 56, 'large': 96}[size] if (label == '' or collapsed) else 'auto' |>
+      Width: <| fab_width(label, icon, size, collapsed) |>
       Height: <| 56 if (label != '' and not collapsed) else {'small': 40, 'medium': 56, 'large': 96}[size] |>
       Padding: <| {'left': 16, 'right': 20, 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 |>
       Gap: 8

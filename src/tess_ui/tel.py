@@ -284,7 +284,18 @@ def _chevron_hit(x: Any, level: Any, density: str = "") -> bool:
     return left <= float(x) < left + box
 
 
+def _fab_width(label: str, icon: str, size: str, collapsed: bool) -> float:
+    """The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after. A number
+    in both forms (not `auto`), so that a change between them eases."""
+    side = {"small": 40.0, "medium": 56.0, "large": 96.0}[size]
+    if label == "" or collapsed:
+        return side
+    glyph = (36.0 if size == "large" else 24.0) + 8.0 if icon != "" else 0.0
+    return 16.0 + glyph + float(breadcrumb.text_width(label, 14.0, 500.0)) + 20.0
+
+
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
+    "fab_width": _fab_width,
     "format_number": _format_number, "pluralize": _pluralize, "date_add_days": _date_add_days, "date_weekday": _date_weekday,
     "days_in_month": _days_in_month, "format_date": _format_date, "current_date": _today,
     "density_token": tokens.density_token,

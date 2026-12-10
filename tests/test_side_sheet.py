@@ -206,6 +206,7 @@ def test_the_modal_panel_is_surface_container_low_with_16_pixel_corners_on_its_o
 
 def test_the_modal_sheet_can_come_from_the_start(tmp_path):
     view, _ = modal(tmp_path, "Side: start")
+    settle(view, 30)
     sheet = s(view, "sheet")
     assert sheet.get("layout_x") == 0.0 and sheet.get("corner_radius") == (0.0, 16.0, 16.0, 0.0)
 
@@ -256,3 +257,48 @@ def test_the_modal_sheet_has_the_same_header_content_and_actions(tmp_path):
     view.window.simulate("click", node=s(view, "sheet.panel.header.back"))
     assert vm.log == ["back"]
     assert s(view, "body").get("layout_y") >= 56 and s(view, "ok").get("layout_y") > 300
+
+
+# -- motion -----------------------------------------------------------------------------------------------------------------
+
+
+def reopen(view, vm):
+    vm.open.set(False)
+    for _ in range(4):
+        view.window.advance(16)
+    vm.open.set(True)
+
+
+def test_the_modal_sheet_slides_in_from_its_edge_over_400_ms(tmp_path):
+    view, vm = opened(tmp_path, widget="SideSheetModal")
+    reopen(view, vm)
+    sheet = view.node("root.s.sheet")
+    for _ in range(3):
+        view.window.advance(16)
+    assert 0.0 < sheet.get("translate_x") < 360.0
+    for _ in range(40):
+        view.window.advance(16)
+    assert sheet.get("translate_x") == 0.0 and sheet.get("layout_x") == 340.0
+
+
+def test_a_modal_sheet_from_the_start_slides_in_from_the_left(tmp_path):
+    view, vm = opened(tmp_path, "Side: start", widget="SideSheetModal")
+    reopen(view, vm)
+    for _ in range(3):
+        view.window.advance(16)
+    assert -360.0 < view.node("root.s.sheet").get("translate_x") < 0.0
+
+
+def test_under_reduced_motion_the_modal_sheet_is_in_place_at_once(tmp_path):
+    (tmp_path / "Views").mkdir(exist_ok=True)
+    opened(tmp_path, widget="SideSheetModal")
+    app = App(root=tmp_path, width=700, height=400, reduced_motion=True)
+    app.bind(VM)
+    view = app.open_view("Main")
+    app.show("main")
+    vm = app.bindings.viewmodel_for("main")
+    for _ in range(4):
+        view.window.advance(16)
+    reopen(view, vm)
+    view.window.advance(16)
+    assert view.node("root.s.sheet").get("translate_x") == 0.0

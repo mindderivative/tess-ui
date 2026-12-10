@@ -92,6 +92,11 @@
       "signature": "enumerate(items)",
       "doc": "Pairs of an index and the item, for a `For` with `i, item`."
     },
+    "fab_width": {
+      "type": "function",
+      "signature": "fab_width(label, icon, size, collapsed)",
+      "doc": "The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after."
+    },
     "float": {
       "type": "function",
       "signature": "float(x)",
@@ -731,6 +736,10 @@
           "on_toggle": {
             "type": "any",
             "doc": "Called after the header has been pressed (a group uses it to close the others)."
+          },
+          "closing": {
+            "type": "boolean",
+            "doc": ""
           }
         }
       }

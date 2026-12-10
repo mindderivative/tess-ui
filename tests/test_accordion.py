@@ -131,7 +131,7 @@ def test_pressing_again_closes_it(tmp_path):
     view.window.simulate("click", node=header(view))
     settle(view, 4)
     view.window.simulate("click", node=header(view))
-    settle(view, 4)
+    settle(view, 20)
     assert vm.on.get() is False and "root.ac.content.inner" not in view._built.specs
 
 
@@ -156,7 +156,7 @@ def test_the_content_is_16_pixels_in_and_the_header_controls_it_and_it_is_hidden
     content = view.node("root.ac.content")
     assert content.get("a11y_hidden") is True
     vm.on.set(True)
-    settle(view, 4)
+    settle(view, 20)
     assert content.get("a11y_hidden") is False and view.node("root.ac.block").get("layout_x") == 16.0 and content.get("layout_height") == 30 + 16
     assert header(view).get("controls") == [content] or header(view).get("controls") is not None
 
@@ -218,3 +218,71 @@ def test_a_group_with_no_binding_still_works(tmp_path):
     view.window.simulate("click", node=head(view, "a"))
     settle(view, 6)
     assert [head(view, k).get("expanded") for k in "abc"] == [True, False, False]
+
+
+# -- motion -------------------------------------------------------------------------------------------------------------------
+
+
+BODY = "Text { Name: body, Text: Hello, Typography_Role: body_medium, Style { Foreground: on_surface } }"
+
+
+def test_the_content_height_eases_open_in_250_ms_and_ends_where_it_always_did(tmp_path):
+    view, _ = single(tmp_path, children=BODY)
+    content = view.node("root.ac.content")
+    view.window.simulate("click", node=header(view))
+    settle(view, 3)  # 48 ms
+    early = content.get("layout_height")
+    settle(view, 3)
+    middle = content.get("layout_height")
+    settle(view, 20)
+    end = content.get("layout_height")
+    assert 16.0 <= early < middle < end and end == 36.0 and content.get("height") == "auto"
+
+
+def test_the_content_fades_in_with_the_height(tmp_path):
+    view, _ = single(tmp_path, children=BODY)
+    view.window.simulate("click", node=header(view))
+    settle(view, 4)
+    assert 0.0 < view.node("root.ac.content.inner").get("opacity") < 1.0
+    settle(view, 20)
+    assert view.node("root.ac.content.inner").get("opacity") == 1.0
+
+
+def test_the_content_stays_while_it_eases_shut_in_200_ms_and_then_goes(tmp_path):
+    view, vm = single(tmp_path, children=BODY)
+    content = view.node("root.ac.content")
+    view.window.simulate("click", node=header(view))
+    settle(view, 20)
+    view.window.simulate("click", node=header(view))
+    settle(view, 4)  # 64 ms
+    assert vm.on.get() is False and "root.ac.content.inner" in view._built.specs
+    assert 16.0 < content.get("layout_height") < 36.0
+    settle(view, 20)
+    assert "root.ac.content.inner" not in view._built.specs and content.get("layout_height") == 16.0
+
+
+def test_opening_again_while_it_closes_ends_open(tmp_path):
+    view, vm = single(tmp_path, children=BODY)
+    view.window.simulate("click", node=header(view))
+    settle(view, 20)
+    view.window.simulate("click", node=header(view))
+    settle(view, 4)
+    view.window.simulate("click", node=header(view))
+    settle(view, 30)
+    assert vm.on.get() is True and view.node("root.ac.content").get("layout_height") == 36.0
+
+
+def test_under_reduced_motion_it_opens_and_closes_at_once(tmp_path):
+    (tmp_path / "Views").mkdir(exist_ok=True)
+    single(tmp_path, children=BODY)
+    app = App(root=tmp_path, width=400, height=500, reduced_motion=True)
+    app.bind(VM)
+    view = app.open_view("Main")
+    app.show("main")
+    settle(view, 4)
+    view.window.simulate("click", node=header(view))
+    settle(view, 1)
+    assert view.node("root.ac.content").get("layout_height") == 36.0 and view.node("root.ac.content.inner").get("opacity") == 1.0
+    view.window.simulate("click", node=header(view))
+    settle(view, 1)
+    assert "root.ac.content.inner" not in view._built.specs

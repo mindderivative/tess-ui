@@ -20,7 +20,7 @@ Styles {
     Widget: Fab
     Style {
       Elevation: 3
-      Transition { Elevation: 200, Corner_Radius: 200 }
+      Transition { Elevation: 200, Corner_Radius: 200, Width: 300 }
       Height: 56
       Width: auto
       Corner_Radius: 16
@@ -29,11 +29,11 @@ Styles {
   Rule { Widget: Fab, Size: small, Style { Height: 40, Corner_Radius: 12 } }
   Rule { Widget: Fab, Size: medium, Style { Height: 56, Corner_Radius: 16 } }
   Rule { Widget: Fab, Size: large, Style { Height: 96, Corner_Radius: 28 } }
-  # the shape: a square one for an icon alone, otherwise as wide as it needs
+  # the shape: a square one for an icon alone, otherwise as wide as it needs; the width is a number in both forms so that collapsing and extending ease it (300 ms, none under reduced motion)
   Rule {
     Widget: Fab
     Style {
-      Width: <| {'small': 40, 'medium': 56, 'large': 96}[size] if (label == '' or collapsed) else 'auto' |>
+      Width: <| fab_width(label, icon, size, collapsed) |>
       Height: <| 56 if (label != '' and not collapsed) else {'small': 40, 'medium': 56, 'large': 96}[size] |>
       Padding: <| {'left': 16, 'right': 20, 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 |>
       Gap: 8
@@ -70,7 +70,7 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
 | always | `Elevation` | `3` | A shadow level, 0 to 5. |
-| always | `Transition` | `{ Elevation: 200, Corner_Radius: 200 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
+| always | `Transition` | `{ Elevation: 200, Corner_Radius: 200, Width: 300 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
 | always | `Height` | `56` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Width` | `auto` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Corner_Radius` | `16` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
@@ -80,7 +80,7 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 | `Size: medium` | `Corner_Radius` | `16` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | `Size: large` | `Height` | `96` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | `Size: large` | `Corner_Radius` | `28` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| always | `Width` | `<\| {'small': 40, 'medium': 56, 'large': 96}[size] if (label == '' or collapsed) else 'auto' \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Width` | `<\| fab_width(label, icon, size, collapsed) \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| 56 if (label != '' and not collapsed) else {'small': 40, 'medium': 56, 'large': 96}[size] \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Padding` | `<\| {'left': 16, 'right': 20, 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Gap` | `8` | Space between its children. |
