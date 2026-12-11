@@ -733,6 +733,9 @@ components:
       the pointer capture lost, cancels and nothing moves. With the keyboard, Alt+Up and Alt+Down move the focused row one place (the first row does not go up, the last not down), and a live region says
       `Moved to position 3 of 7`. Nothing animates, so reduced motion changes nothing: the rows jump when the app's list does. Not built: the screen reader's own move up and move down actions (the toolkit has no
       custom action for a row), and reordering a `VirtualList`.
+
+      The rows lie along the container's `Flex_Direction` (a `Container` with none is horizontal, as in the engine): rows in a row move with Alt+Left and Alt+Right and a vertical gap line, and a row that wraps
+      takes the gap in the line the pointer is nearest to. `Reorder_Items: name` makes only the children of that name rows, and a `ScrollView` takes `Reorderable` too. `Tabs` and `ChipGroup` use this (`Reorderable` and `On_Reorder`).
     usage_view: |
       Container {
         Name: mail
@@ -1082,7 +1085,12 @@ components:
       When the tabs do not fit (the number of tabs times 72 is more than the bar is wide) the bar scrolls instead: each tab takes the width of its content, from 72 to 264 pixels, a label that is
       still too wide ends with an ellipsis and the tab has a tooltip with the whole label, and a scrollbar thumb shows under the divider. The wheel, a drag of the thumb and the keys scroll it;
       the chosen tab and the tab with the focus are scrolled fully into view, also when the bar is resized (over 250 ms, at once when the app reduces motion); the indicator and the divider scroll
-      with the tabs. The widths are worked out in `tess_ui/tabs.py`. Not built: the manual activation mode, the `tabpanel` role and `controls`, and the disabled tab.
+      with the tabs. The widths are worked out in `tess_ui/tabs.py`.
+
+      `Reorderable: true` lets the user move a tab: press it and drag along the bar (the tab is dragged with a ghost, a 2 pixel `primary` line shows the gap it would go to, and a bar that scrolls
+      scrolls sideways near its edge; Escape cancels), or press Alt+Left or Alt+Right on it. The bar never changes `Tabs`: it calls `On_Reorder` with `event.from_index`, `event.to_index` (where the tab ends
+      up) and `event.reason` (`pointer` or `keyboard`), for example `On_Reorder: "move_tab(event.from_index, event.to_index)"`, and the ViewModel moves the item. `Selected` is a value, so the chosen tab
+      stays the tab that moved; a live region says `Moved to position N of M`. Not built: the manual activation mode, the `tabpanel` role and `controls`, and the disabled tab.
     usage_view: |
       Container {
         Name: trips
@@ -1641,8 +1649,12 @@ components:
       `Chips` (`{Value, Label}` and optionally `{Icon, Avatar_Text, Disabled}`) and a `Mode`: `none` (assist or suggestion chips; the last pressed goes to
       `Chosen`), `single` or `multiple` (filter chips; `Selected` is the value or the list of values), or `input` (chips with a close, and a field: Enter adds a
       chip, the close removes one, and `Chips` is two-way; `Entry` is what is typed and `Placeholder` its hint). In `none` mode `Variant` is `assist` or `suggestion`, and
-      `elevated` raises every chip. The group is one Tab stop and the arrow keys move the focus along the chips (in `single` mode the focus carries the choice with it). Not built:
-      dragging chips to reorder, and a chip group that scrolls sideways.
+      `elevated` raises every chip. The group is one Tab stop and the arrow keys move the focus along the chips (in `single` mode the focus carries the choice with it).
+
+      `Reorderable: true` on a `ChipGroup` lets the user move a chip: press it and drag (also onto another line of a group that wraps; a ghost follows the pointer and a 2 pixel `primary` line shows the
+      gap), or press Alt+Left or Alt+Right on it. The group never changes `Chips`: it calls `On_Reorder` with `event.from_index`, `event.to_index` (where the chip ends up) and `event.reason` (`pointer` or
+      `keyboard`), for example `On_Reorder: "move_chip(event.from_index, event.to_index)"`, and the ViewModel moves the item (an input group's text field is not a chip). A live region says `Moved to
+      position N of M`. Not built: a chip group that scrolls sideways.
     usage_view: |
       Container {
         Name: filters

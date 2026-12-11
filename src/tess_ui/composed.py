@@ -1615,6 +1615,8 @@ class ComposedView(View):
 
             def on_key(event: Any, group: Instance = group, items: list = items, hold: Callable = hold, index_of: Callable = index_of) -> None:
                 key = getattr(event, "key", "")
+                if getattr(event, "alt", False) and "reorderable" in group.props and group.value("reorderable"):
+                    return  # Alt with an arrow moves the item (`reorder`), not the focus
                 current = index_of(event.target)
                 if current is None:
                     return

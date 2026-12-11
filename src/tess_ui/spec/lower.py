@@ -78,12 +78,12 @@ def _lower(inst: Instance) -> dict[str, Any]:
         folded = {"src", "fit", "alt", "frame"}
         node["image"] = {k: values[k] for k in ("src", "fit") if k in values}
     elif widget == "Container":
-        folded = {"measured_width", "measured_height", "selection_mode", "selection", "select_all_key", "selection_announce", "selection_key", "item_selectable", "reorderable"}  # the view writes the outputs and wires the selection (`_wire_measures`, `_wire_selection`)
+        folded = {"measured_width", "measured_height", "selection_mode", "selection", "select_all_key", "selection_announce", "selection_key", "item_selectable", "reorderable", "reorder_items"}  # the view writes the outputs and wires the selection (`_wire_measures`, `_wire_selection`)
     elif widget == "Svg":
         folded = {"src", "content", "alt"}
         node["svg"] = {k: values[k] for k in ("src", "content") if k in values}
     elif widget in ("ScrollView", "VirtualList"):
-        folded = {"scroll_offset", "at_top", "at_end", "scroll_direction", "item_height", "overscan", "active", "orientation", "snap"}  # the outputs are the renderer's to write
+        folded = {"scroll_offset", "at_top", "at_end", "scroll_direction", "item_height", "overscan", "active", "orientation", "snap", "reorderable", "reorder_items"}  # the outputs are the renderer's to write
         if inst.virtual is not None:  # the whole list's height is its length; the rows built are placed in it
             node["virtual"] = {"count": inst.virtual.count, "extent": float(inst.virtual.extent())}
         if values.get("orientation") not in (None, "vertical", "horizontal", "both"):

@@ -21,8 +21,12 @@ A filter chip flips `Selected` itself (`Flip: false` leaves that to you); `Handl
 `Chips` (`{Value, Label}` and optionally `{Icon, Avatar_Text, Disabled}`) and a `Mode`: `none` (assist or suggestion chips; the last pressed goes to
 `Chosen`), `single` or `multiple` (filter chips; `Selected` is the value or the list of values), or `input` (chips with a close, and a field: Enter adds a
 chip, the close removes one, and `Chips` is two-way; `Entry` is what is typed and `Placeholder` its hint). In `none` mode `Variant` is `assist` or `suggestion`, and
-`elevated` raises every chip. The group is one Tab stop and the arrow keys move the focus along the chips (in `single` mode the focus carries the choice with it). Not built:
-dragging chips to reorder, and a chip group that scrolls sideways.
+`elevated` raises every chip. The group is one Tab stop and the arrow keys move the focus along the chips (in `single` mode the focus carries the choice with it).
+
+`Reorderable: true` on a `ChipGroup` lets the user move a chip: press it and drag (also onto another line of a group that wraps; a ghost follows the pointer and a 2 pixel `primary` line shows the
+gap), or press Alt+Left or Alt+Right on it. The group never changes `Chips`: it calls `On_Reorder` with `event.from_index`, `event.to_index` (where the chip ends up) and `event.reason` (`pointer` or
+`keyboard`), for example `On_Reorder: "move_chip(event.from_index, event.to_index)"`, and the ViewModel moves the item (an input group's text field is not a chip). A live region says `Moved to
+position N of M`. Not built: a chip group that scrolls sideways.
 
 ## How it is built
 
@@ -52,7 +56,7 @@ Its look is in [`Chip_Stylesheet.tdl`](../stylesheets/chips/chip.md).
 
 ### `ChipGroup`
 
-A group of chips, wrapping onto new rows. `Chips` is a list of {value, label} and optionally {icon, avatar_text, disabled}. `Mode` says how they behave: `none` suggestion/assist chips that act (the last one pressed goes to `Chosen`); `single` and `Multiple` filter chips (`Selected` is the chosen value, or the list of them); `input` chips with a close button and a text field after them, so typing and pressing Enter adds a chip, and the close removes one (`Chips` is two-way: the list the user has built). One Tab stop; the arrows move the focus along the chips (and, for `single`, the choice).
+A group of chips, wrapping onto new rows. `Chips` is a list of {value, label} and optionally {icon, avatar_text, disabled}. `Mode` says how they behave: `none` suggestion/assist chips that act (the last one pressed goes to `Chosen`); `single` and `Multiple` filter chips (`Selected` is the chosen value, or the list of them); `input` chips with a close button and a text field after them, so typing and pressing Enter adds a chip, and the close removes one (`Chips` is two-way: the list the user has built). One Tab stop; the arrows move the focus along the chips (and, for `single`, the choice). `Reorderable: true` lets the user move a chip (drag, or Alt+Left and Alt+Right) and calls `On_Reorder`; the group never changes `Chips`.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -64,6 +68,8 @@ A group of chips, wrapping onto new rows. `Chips` is a list of {value, label} an
 | `Elevated` | `bool` | `false` | Raised chips instead of outlined ones. |
 | `Placeholder` | `str` | `Add` | Input mode: the hint in the text field. |
 | `Entry` | `str` |  | Input mode: what is typed in the field. Two-way: give it a bare reference and the view writes it back. |
+| `Reorderable` | `bool` | `false` | The user can move a chip: drag it (also onto another line of a wrapped group), or Alt+Left and Alt+Right on it. The group never changes `Chips`: it calls `On_Reorder`, and the ViewModel moves the chip. The text field of an input group is not a chip. |
+| `On_Reorder` | `handler` |  | Called when a chip is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the chip ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: "move_chip(event.from_index, event.to_index)"`. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `chip` (Chip), `entry` (TextField).
 

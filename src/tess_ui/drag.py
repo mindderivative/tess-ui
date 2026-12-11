@@ -8,7 +8,7 @@ The source keeps the pointer captured, so the session does the hit testing itsel
 last registered target that contains the pointer, takes the payload's kind and `accepts` it, is the one. A target hears `on_over(payload, pos)` on every move over it and `on_leave()` when the pointer goes to
 another target, off all of them, or the session ends.
 
-The functions are the arithmetic of a vertical list and need nothing else: `slot_at` (the gap between rows the pointer is nearest), `move_target` (the index a move to a gap is, once the row has left its
+The functions are the arithmetic of a column or a row of items and need nothing else: `slot_at` (the gap between rows of a column the pointer is nearest), `flow_lines` and `gap_at` (the same for a row, which may wrap onto new lines, and for either), `move_target` (the index a move to a gap is, once the item has left its
 place), `edge_step` (how far to scroll for a pointer near the edge of a viewport), `exceeds` (the drag threshold). `Ghost` and `DropLine` are the two nodes a drag shows, each a layer of its own in the window.
 """
 
@@ -21,7 +21,7 @@ from typing import Any, Optional
 
 from tess_ui import tokens
 
-__all__ = ["AUTOSCROLL_MAX", "AUTOSCROLL_ZONE", "DragSession", "DropLine", "DropRegistry", "DropTarget", "Ghost", "contains", "edge_step", "exceeds", "inflate", "move_target", "slot_at"]
+__all__ = ["AUTOSCROLL_MAX", "AUTOSCROLL_ZONE", "DragSession", "DropLine", "DropRegistry", "DropTarget", "Ghost", "contains", "edge_step", "exceeds", "flow_lines", "gap_at", "inflate", "move_target", "slot_at"]
 
 #: How near (dp) to the edge of a scrolling viewport the pointer starts a drag scrolling it.
 AUTOSCROLL_ZONE = 24.0
@@ -58,6 +58,50 @@ def slot_at(spans: Sequence[tuple[float, float]], pointer: float) -> int:
 def move_target(source: int, slot: int) -> int:
     """The index row `source` has once it is taken out and put into gap `slot` (as `slot_at` counts them): the same as `source` when the gap is right before or after it, so nothing moves."""
     return slot - 1 if slot > source else slot
+
+
+def flow_lines(rects: Sequence[Rect]) -> list[tuple[int, int]]:
+    """The lines a row of items that may wrap is laid out in, as `(first, stop)` index ranges from the first item to the last: an item starts a new line when its top is at or below the bottom of the line so far.
+    A row that does not wrap is one line."""
+    lines: list[tuple[int, int]] = []
+    first, bottom = 0, 0.0
+    for i, (_, top, _, height) in enumerate(rects):
+        if i and top >= bottom - 0.5:
+            lines.append((first, i))
+            first, bottom = i, top + height
+        else:
+            bottom = top + height if not i else max(bottom, top + height)
+    if rects:
+        lines.append((first, len(rects)))
+    return lines
+
+
+def gap_at(rects: Sequence[Rect], pos: Point, axis: str = "vertical", across: tuple[float, float] = (0.0, 0.0)) -> tuple[int, float, float, float]:
+    """The gap among items the pointer at `pos` is nearest, as `(slot, x, y, length)`: `slot` is the index of the item after the gap (`len(rects)` is the gap after the last; `move_target` turns it into an
+    index), and the indicator for it is a line of `length` at `(x, y)`: across the column (a horizontal line, `across` being its `(left, width)`) for the `vertical` axis, along the height of the
+    line the gap is in (a vertical line) for the `horizontal` axis. An item is passed once the pointer is beyond its middle. A horizontal row may wrap: the line nearest the pointer's height is the one chosen."""
+    if axis != "horizontal":
+        slot = slot_at([(r[1], r[3]) for r in rects], pos[1])
+        y = rects[slot][1] if slot < len(rects) else (rects[-1][1] + rects[-1][3] if rects else 0.0)
+        return slot, across[0], y, across[1]
+    lines = flow_lines(rects)
+    if not lines:
+        return 0, across[0], 0.0, 0.0
+
+    def reach(line: tuple[int, int]) -> float:
+        top, bottom = min(r[1] for r in rects[line[0]:line[1]]), max(r[1] + r[3] for r in rects[line[0]:line[1]])
+        return max(top - pos[1], pos[1] - bottom, 0.0)
+
+    first, stop = min(lines, key=reach)
+    slot = first + sum(1 for r in rects[first:stop] if pos[0] > r[0] + r[2] / 2)
+    if slot >= stop:
+        x = rects[stop - 1][0] + rects[stop - 1][2]
+    elif slot == first:
+        x = rects[slot][0]
+    else:
+        x = (rects[slot - 1][0] + rects[slot - 1][2] + rects[slot][0]) / 2
+    top = min(r[1] for r in rects[first:stop])
+    return slot, x, top, max(r[1] + r[3] for r in rects[first:stop]) - top
 
 
 def edge_step(pointer: float, low: float, high: float, zone: float = AUTOSCROLL_ZONE, top_speed: float = AUTOSCROLL_MAX) -> float:
@@ -208,7 +252,7 @@ class Ghost:
 
 
 class DropLine:
-    """The drop indicator between rows: a 2 dp line in `color` across `[x, x + width)` at `y`, a layer of its own. Not hit tested and not in the accessibility tree."""
+    """The drop indicator between items: a 2 dp line in `color`, a layer of its own: across `[x, x + length)` at `y` for a column, down `[y, y + length)` at `x` for a row. Not hit tested and not in the accessibility tree."""
 
     def __init__(self, window: Any, color: tuple[int, ...]) -> None:
         self.window = window
@@ -216,9 +260,12 @@ class DropLine:
                                   hit_testable=False, a11y_hidden=True)
         self.up = False
 
-    def show(self, x: float, y: float, width: float) -> None:
-        """The line's middle is at `y`."""
-        self.node.set(x=float(x), y=float(y) - LINE_THICKNESS / 2, width=max(1.0, float(width)))
+    def show(self, x: float, y: float, length: float, vertical: bool = False) -> None:
+        """The line's middle is at `y` (`x` when `vertical`)."""
+        if vertical:
+            self.node.set(x=float(x) - LINE_THICKNESS / 2, y=float(y), width=LINE_THICKNESS, height=max(1.0, float(length)))
+        else:
+            self.node.set(x=float(x), y=float(y) - LINE_THICKNESS / 2, width=max(1.0, float(length)), height=LINE_THICKNESS)
         if not self.up:
             self.window.show_layer(self.node, modal=False, dismissible=False)
             self.up = True

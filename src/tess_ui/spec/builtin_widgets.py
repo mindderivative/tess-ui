@@ -18,6 +18,12 @@ _TEXT_OVERFLOWS = ("clip", "ellipsis")
 
 declare("Slot", doc="Where a caller's children go in a view (a default slot, or a named one).")
 _DISABLED = {"disabled": P("bool", doc="Dimmed, not focusable, and its handlers do not run.")}
+_REORDER = {
+    "reorderable": P("bool", default=False, doc="Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row (Alt+Left and Alt+Right when the rows lie in a row: "
+                                                "a `flex_direction` of `horizontal`, or a `ScrollView` that scrolls sideways). The toolkit never changes the app's list: a move runs "
+                                                "`on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."),
+    "reorder_items": P("str", default="", doc="With `reorderable`: the `name` the rows have. Only the children of that name are rows (and counted); an indicator or a field among them stays where it is. Empty: every child is a row."),
+}
 declare("Rect", _DISABLED, container=True, doc="A filled box that can hold children.")
 declare("Container", {**_DISABLED,
                        "measured_width": P("float", model=True, doc="Output: how wide it is laid out. Bind a Signal or a state name to read it (written after layout and when the window resizes)."),
@@ -29,8 +35,7 @@ declare("Container", {**_DISABLED,
                                                                 "until its child is chosen or cleared again."),
                        "select_all_key": P("bool", default=True, doc="With a `selection_mode` of `multiple`: Ctrl+A chooses every child that can be chosen; false leaves the key to the app."),
                        "selection_announce": P("str", doc="What assistive technology reads when the selection changes, `{count}` being how many; empty is silent."),
-                       "reorderable": P("bool", default=False, doc="Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row. The toolkit never changes the app's list: a move runs "
-                                                                   "`on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."),
+                       **_REORDER,
                        "selection_key": P("any", doc="On a child of a container with a `selection_mode`: what names it in `selection`."),
                        "item_selectable": P("bool", default=True, doc="On a child of a container with a `selection_mode`: false keeps it from being chosen or reached by Tab and click.")}, container=True, doc="A box with an optional fill that lays out its children.")
 
@@ -104,6 +109,7 @@ declare("ScrollView", {
     "at_top": P("bool", model=True, doc="Output: whether it is scrolled to the start. Bind a Signal or a state name to read it."),
     "at_end": P("bool", model=True, doc="Output: whether it is scrolled as far as it goes."),
     "scroll_direction": P("str", model=True, doc="Output: 'down' or 'up' (a horizontal one: 'right' or 'left') for the last scroll, 'none' before the first."),
+    **_REORDER,
 }, container=True, doc="A scrolling viewport for its children.")
 
 declare("VirtualList", {

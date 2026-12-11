@@ -53,8 +53,13 @@ class MainViewModel(ViewModel):
 with `On_File_Drop { Call { Action: "opened", Args: [<| event |>] } }` in the view.
 
 For a drop anywhere on the window, `app.on_file_drop(handler)`. The OS gives no position to a file drag while it is
-over the window, so the node that hears it is the one under the pointer's last known place. A file drop doesn't work
-on Wayland.
+over the window (a hover tells the app that files are over the window, not where), so the node that hears it is the
+one under the pointer's last known place.
+
+**Where file drops work.** File drops arrive on X11 and under the engine's `simulate` only. On Wayland a dropped file does not
+arrive, on a node or through `app.on_file_drop`, until the engine gets a Wayland drop target; and a hover never has a position
+(see above). An app that must run on Wayland needs another way to take a file (a file dialog, a path field): do not make a drop
+the only way in. Tests are not affected: `simulate` delivers the events on any display.
 
 ## The mouse
 
@@ -66,6 +71,15 @@ node keeps hearing the pointer outside itself: [Dragging](view-language.md#dragg
 A `Container` with `Reorderable: true` lets the user move its rows (its children) by dragging one with the pointer or with Alt+Up and Alt+Down. The toolkit never changes your list: it runs
 `On_Reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. The drag is a `tess_ui.drag.DragSession` (the payload, its kind, the
 source holding the pointer, the targets it hit tests, Escape to cancel), which is also what a typed drag and drop between containers will use. See [Lists](../components/lists.md).
+
+The rows lie along an axis, which is the container's `Flex_Direction` (a `Container` with none is horizontal, as in the engine; a `ScrollView` that scrolls sideways is horizontal). For rows in a column the keys are
+Alt+Up and Alt+Down and the gap line runs across the column; for rows in a row they are Alt+Left and Alt+Right and the gap line is vertical, and a row that wraps onto new lines (a chip group) takes the gap in
+the line the pointer is nearest to. When some children are not rows (the indicator of a tab bar, the text field after the chips of an input group), `Reorder_Items: name` makes only the children of that
+name rows. `ScrollView` takes `Reorderable` too: it scrolls itself while the pointer is within 24 pixels of its edge, along its own axis.
+
+The shipped views use the same core. `Tabs { Reorderable: true, On_Reorder: "move_tab(event.from_index, event.to_index)" }` moves a tab by dragging it along the bar or with Alt+Left and Alt+Right; `Selected`
+is a value, so the chosen tab stays the tab that moved. `ChipGroup { Reorderable: true, On_Reorder: ... }` does the same for chips (a drag may end on another line of a group that wraps). Both only
+call `On_Reorder`: the ViewModel moves the item in its list. Each move is announced as `Moved to position N of M`. See [Tabs](../components/tabs.md) and [Chips](../components/chips.md).
 
 ## Testing
 

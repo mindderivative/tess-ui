@@ -29,6 +29,9 @@ the pointer capture lost, cancels and nothing moves. With the keyboard, Alt+Up a
 `Moved to position 3 of 7`. Nothing animates, so reduced motion changes nothing: the rows jump when the app's list does. Not built: the screen reader's own move up and move down actions (the toolkit has no
 custom action for a row), and reordering a `VirtualList`.
 
+The rows lie along the container's `Flex_Direction` (a `Container` with none is horizontal, as in the engine): rows in a row move with Alt+Left and Alt+Right and a vertical gap line, and a row that wraps
+takes the gap in the line the pointer is nearest to. `Reorder_Items: name` makes only the children of that name rows, and a `ScrollView` takes `Reorderable` too. `Tabs` and `ChipGroup` use this (`Reorderable` and `On_Reorder`).
+
 ## How it is built
 
 A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made of) with a `<Name>_Stylesheet.tdl` (how it looks). Use it by name: `ListItem { ... }`. A file of the same name in your project replaces it.

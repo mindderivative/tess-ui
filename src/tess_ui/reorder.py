@@ -1,12 +1,17 @@
-"""A `Container` with `Reorderable: true`: its rows can be moved by the pointer and the keyboard, and the app hears what moved.
+"""A `Container` or `ScrollView` with `Reorderable: true`: its rows can be moved by the pointer and the keyboard, and the app hears what moved. The shipped `Tabs` and `ChipGroup` views use it.
 
-The rows are the children of the container (a `For` over the app's list keeps each row's identity by its key). The toolkit never changes the app's list: a move runs `On_Reorder` with `event.from_index`,
-`event.to_index` (the row's place after it is taken out and put back, so `to_index` is where it ends up) and `event.reason` (`pointer` or `keyboard`), and the ViewModel changes its list.
+The rows are the children of the container (a `For` over the app's list keeps each row's identity by its key), or when `Reorder_Items` names them only the children of that name (an indicator or a text field among
+them stays out of it). The toolkit never changes the app's list: a move runs `On_Reorder` with `event.from_index`, `event.to_index` (the row's place after it is taken out and put back, so `to_index` is where it
+ends up) and `event.reason` (`pointer` or `keyboard`), and the ViewModel changes its list.
+
+The rows lie along an axis, the container's `Flex_Direction` (a `ScrollView` that scrolls sideways: horizontal; no `Flex_Direction` on a `Container`: horizontal, the engine's default). A horizontal row may wrap
+onto new lines (a chip group does): the gap is looked for in the line the pointer is nearest to.
 
 Pointer: a press on a row, then moving `DRAG_START_PX` or more, starts a `tess_ui.drag.DragSession` of kind `list-row`; the container captures the pointer, the row shows the dragged state layer, a ghost of the row
-follows the pointer, a 2 dp line in `primary` shows the gap the row would go to, and the nearest scrolling ancestor scrolls while the pointer is within 24 dp of its edge. Letting go in the list moves the row;
-Escape, or the pointer capture lost, ends the drag and nothing moves. Keyboard: Alt+Up and Alt+Down on a row (or in it) move it one place, and a live region says `Moved to position N of M`. Nothing here animates,
-so reduced motion has nothing to turn off: the rows jump when the app's list changes.
+follows the pointer, a 2 dp line in `primary` shows the gap the row would go to (across a column, down a row), and the scrolling view (the list itself when it is a `ScrollView`, else the nearest scrolling ancestor)
+scrolls along its own axis while the pointer is within 24 dp of its edge. Letting go in the list moves the row;
+Escape, or the pointer capture lost, ends the drag and nothing moves. Keyboard: Alt+Up and Alt+Down (a horizontal row: Alt+Left and Alt+Right) on a row (or in it) move it one place, and a live region says
+`Moved to position N of M`. Nothing here animates, so reduced motion has nothing to turn off: the rows jump when the app's list changes.
 
 `wire(view)` runs after each build (`ComposedView._sync`); a drag in progress survives it, and ends when its container is gone.
 """
@@ -24,7 +29,7 @@ __all__ = ["KIND", "announcement", "close", "wire"]
 #: The payload kind of a dragged row.
 KIND = "list-row"
 _SCROLLERS = ("ScrollView", "VirtualList")
-_STEP_KEYS = {"arrow_up": -1, "arrow_down": 1}
+_STEP_KEYS = {"vertical": {"arrow_up": -1, "arrow_down": 1}, "horizontal": {"arrow_left": -1, "arrow_right": 1}}
 _TICK_MS = 16
 
 
@@ -40,6 +45,23 @@ def _rect(node: Any) -> Optional[drag.Rect]:
     return float(x), float(y), float(w), float(h)
 
 
+def _sideways(scroller: Any) -> bool:
+    """Whether a scrolling view scrolls along x."""
+    try:
+        return bool(scroller.value("orientation") == "horizontal")
+    except KeyError:
+        return False
+
+
+def _axis_of(inst: Any) -> str:
+    """The way the rows of a reorderable container lie: `horizontal` for a `ScrollView` that scrolls sideways, else its `Flex_Direction` (`vertical` or, as in the engine, horizontal when it has none)."""
+    if inst.widget == "ScrollView":
+        if _sideways(inst):
+            return "horizontal"
+        return "horizontal" if inst.effective_style().get("flex_direction", "vertical") == "horizontal" else "vertical"
+    return "vertical" if inst.effective_style().get("flex_direction", "horizontal") == "vertical" else "horizontal"
+
+
 class _Row:
     """The payload of a dragged row: which list, which place."""
 
@@ -53,6 +75,7 @@ class _Reorder:
         self.registry = DropRegistry()
         self.undos: list[Any] = []
         self.lists: dict[str, tuple[Any, Any]] = {}  # a reorderable container's id -> its instance and its node
+        self.axes: dict[str, str] = {}  # and the way its rows lie: `vertical` or `horizontal`
         self.session: Optional[DragSession] = None
         self.session_list: Optional[str] = None
         self.drag_undos: list[Any] = []
@@ -71,12 +94,14 @@ class _Reorder:
         self.undos = []
         self.registry.clear()
         self.lists = {}
+        self.axes = {}
         view = self.view
         for inst in view.handle.composition.walk():
-            if inst.widget != "Container" or "reorderable" not in inst.props or not inst.value("reorderable") or inst.id not in view._built.outer:
+            if inst.widget not in ("Container", "ScrollView") or "reorderable" not in inst.props or not inst.value("reorderable") or inst.id not in view._built.outer:
                 continue
             node = view._built.outer[inst.id]
             self.lists[inst.id] = (inst, node)
+            self.axes[inst.id] = _axis_of(inst)
             self.undos.append(self.registry.add(self._target(inst.id)))
             for event, fn in (("pointer_down", self._down), ("pointer_move", self._move), ("pointer_up", self._up), ("pointer_cancel", self._cancel), ("pointer_leave", self._left), ("key_down", self._key)):
                 self.undos.append(view._listen(node, event, lambda e, fn=fn, key=inst.id: fn(key, e)))
@@ -107,7 +132,14 @@ class _Reorder:
     def _rows(self, list_id: str) -> list[tuple[Any, Any]]:
         inst, _ = self.lists[list_id]
         outer = self.view._built.outer
-        return [(child, outer[child.id]) for child in inst.children if child.id in outer]
+        named = inst.value("reorder_items") if "reorder_items" in inst.props else ""
+        return [(child, outer[child.id]) for child in inst.children if child.id in outer and (not named or child.name == named)]
+
+    def _rects(self, list_id: str) -> Optional[list[drag.Rect]]:
+        """Where every row is now, or None when there are none or one has not been laid out."""
+        boxes = [_rect(node) for _, node in self._rows(list_id)]
+        found = [b for b in boxes if b is not None]
+        return found if found and len(found) == len(boxes) else None
 
     def _index_of(self, rows: list[tuple[Any, Any]], node: Any) -> Optional[int]:
         while node is not None:
@@ -122,7 +154,8 @@ class _Reorder:
         return None if scroller is None else _rect(self.view._built.outer[scroller.id])
 
     def _scroller(self, inst: Any) -> Optional[Any]:
-        above = inst.parent
+        """What scrolls the list: itself when it is a `ScrollView`, else the nearest scrolling ancestor."""
+        above = inst if inst.widget == "ScrollView" and inst.id in self.view._built.outer else inst.parent
         while above is not None:
             if above.widget in _SCROLLERS and above.id in self.view._built.outer:
                 return above
@@ -136,7 +169,7 @@ class _Reorder:
             return
         if self.session is not None:
             return
-        step = _STEP_KEYS.get(getattr(event, "key", "") or "")
+        step = _STEP_KEYS[self.axes[list_id]].get(getattr(event, "key", "") or "")
         if step is None or not getattr(event, "alt", False) or getattr(event, "ctrl", False) or getattr(event, "meta", False) or getattr(event, "shift", False):
             return
         target = getattr(event, "target", None)
@@ -268,7 +301,8 @@ class _Reorder:
         box = _rect(outer)
         if box is None:
             return
-        step = drag.edge_step(session.pos[1], box[1], box[1] + box[3])
+        sideways = _sideways(scroller)
+        step = drag.edge_step(session.pos[0], box[0], box[0] + box[2]) if sideways else drag.edge_step(session.pos[1], box[1], box[1] + box[3])
         if not step:
             return
         before = float(outer.get("scroll_offset") or 0.0)
@@ -281,19 +315,17 @@ class _Reorder:
         line = self.line
         if line is None or payload.list_id not in self.lists:
             return
-        rows = self._rows(payload.list_id)
-        boxes = [_rect(node) for _, node in rows]
+        rects = self._rects(payload.list_id)
         list_box = _rect(self.lists[payload.list_id][1])
-        if not rows or list_box is None or any(b is None for b in boxes):
+        if rects is None or list_box is None:
             line.hide()
             return
-        spans = [(b[1], b[3]) for b in boxes if b is not None]
-        slot = drag.slot_at(spans, pos[1])
+        axis = self.axes[payload.list_id]
+        slot, x, y, length = drag.gap_at(rects, pos, axis, (list_box[0], list_box[2]))
         if drag.move_target(payload.index, slot) == payload.index:
             line.hide()
             return
-        y = spans[slot][0] if slot < len(spans) else spans[-1][0] + spans[-1][1]
-        line.show(list_box[0], y, list_box[2])
+        line.show(x, y, length, vertical=axis == "horizontal")
 
     def _clear_line(self) -> None:
         if self.line is not None:
@@ -302,15 +334,11 @@ class _Reorder:
     def _dropped(self, payload: _Row, pos: drag.Point) -> None:
         if payload.list_id not in self.lists:
             return
-        rows = self._rows(payload.list_id)
-        spans = []
-        for _, node in rows:
-            box = _rect(node)
-            if box is None:
-                return
-            spans.append((box[1], box[3]))
-        to = drag.move_target(payload.index, drag.slot_at(spans, pos[1]))
-        self._commit(payload.list_id, payload.index, to, "pointer")
+        rects = self._rects(payload.list_id)
+        if rects is None:
+            return
+        slot = drag.gap_at(rects, pos, self.axes[payload.list_id])[0]
+        self._commit(payload.list_id, payload.index, drag.move_target(payload.index, slot), "pointer")
 
     def _ended(self, dropped: bool) -> None:
         """Takes down everything the drag showed and gives the pointer back."""

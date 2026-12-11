@@ -8,7 +8,7 @@ Tesserae: "0.6"
 # wide as the label's share of the tab) or `secondary` (48 tall, a 2 dp indicator across the whole tab). The tabs are `tab_width` wide each, or the bar's width over the tab count when that is less, but
 # never under 72 dp: a fixed bar. When count times 72 dp is more than the bar is wide it scrolls instead: each tab takes the width of its content (72 to 264 dp), the divider and indicator move with the
 # scroll, a scrollbar thumb shows under the divider, and the chosen tab and the tab with the focus are scrolled fully into view (also when the bar is resized). The widths are in `tess_ui/tabs.py`.
-# Arrow keys move the focus along the bar and choose the tab (one Tab stop); the panel each tab shows is yours to switch on `selected` (the component builds no panel, so a tab has no `controls`). The bar is named by `label`; each tab hears its place, "2 of 5".
+# `reorderable: true` lets the user move a tab (drag it along the bar, or Alt+Left and Alt+Right) and calls `on_reorder`; the bar never changes `tabs` and the chosen tab stays the one with the same `value`. Arrow keys move the focus along the bar and choose the tab (one Tab stop); the panel each tab shows is yours to switch on `selected` (the component builds no panel, so a tab has no `controls`). The bar is named by `label`; each tab hears its place, "2 of 5".
 Container {
   Params {
     Tabs { Type: list, Default: [], Doc: "The tabs, each {value, label} and optionally {icon, badge}." }
@@ -20,6 +20,8 @@ Container {
       Doc: "primary has a short rounded indicator; secondary one across the tab."
     }
     Label { Type: str, Default: "", Doc: "The accessible name of the tab bar, for example \"Settings sections\"; a screen reader needs one." }
+    Reorderable { Type: bool, Default: false, Doc: "The user can move a tab: drag it along the bar, or Alt+Left and Alt+Right on it. The bar never changes `tabs`: it calls `on_reorder`, and the ViewModel moves the tab. The chosen tab stays the one with the same `value`, so the selection follows the tab that moved." }
+    On_Reorder { Type: handler, Doc: "Called when a tab is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the tab ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_tab(event.from_index, event.to_index)\"`." }
     Tab_Width { Type: float, Default: 120, Doc: "How wide each tab is, or less when the tabs do not fit (never under 72); with more tabs than fit at 72 the bar scrolls and each tab is as wide as its content (72 to 264)." }
   }
   State { Avail: 0 }
@@ -30,6 +32,9 @@ Container {
       Name: bar
       Orientation: horizontal
       Focus_Group: horizontal
+      Reorderable: <| reorderable |>
+      Reorder_Items: tab
+      Handlers { On_Reorder { Call { Action: "on_reorder", Args: [<| event |>] } } }
       A11y { Role: tablist, Label: <| label |>, Focusable: false }
       Style {
         Width: 100%

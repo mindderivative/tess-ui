@@ -6,7 +6,7 @@ Tesserae: "0.6"
 # A group of chips, wrapping onto new rows. `chips` is a list of {value, label} and optionally {icon, avatar_text, disabled}. `mode` says how they behave:
 # `none` suggestion/assist chips that act (the last one pressed goes to `chosen`); `single` and `multiple` filter chips (`selected` is the chosen value, or the
 # list of them); `input` chips with a close button and a text field after them, so typing and pressing Enter adds a chip, and the close removes one (`chips`
-# is two-way: the list the user has built). One Tab stop; the arrows move the focus along the chips (and, for `single`, the choice).
+# is two-way: the list the user has built). One Tab stop; the arrows move the focus along the chips (and, for `single`, the choice). `reorderable: true` lets the user move a chip (drag, or Alt+Left and Alt+Right) and calls `on_reorder`; the group never changes `chips`.
 Container {
   Params {
     Chips {
@@ -27,8 +27,13 @@ Container {
     Elevated { Type: bool, Default: false, Doc: "Raised chips instead of outlined ones." }
     Placeholder { Type: str, Default: Add, Doc: "Input mode: the hint in the text field." }
     Entry { Type: str, Default: "", Model: true, Doc: "Input mode: what is typed in the field." }
+    Reorderable { Type: bool, Default: false, Doc: "The user can move a chip: drag it (also onto another line of a wrapped group), or Alt+Left and Alt+Right on it. The group never changes `chips`: it calls `on_reorder`, and the ViewModel moves the chip. The text field of an input group is not a chip." }
+    On_Reorder { Type: handler, Doc: "Called when a chip is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the chip ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_chip(event.from_index, event.to_index)\"`." }
   }
   Focus_Group: both
+  Reorderable: <| reorderable |>
+  Reorder_Items: chip
+  Handlers { On_Reorder { Call { Action: "on_reorder", Args: [<| event |>] } } }
   A11y { Role: group }
   Style {
     Flex_Direction: horizontal

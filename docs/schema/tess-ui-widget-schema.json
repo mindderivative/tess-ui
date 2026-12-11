@@ -3935,6 +3935,30 @@
               }
             ],
             "description": "Input mode: what is typed in the field."
+          },
+          "reorderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can move a chip: drag it (also onto another line of a wrapped group), or Alt+Left and Alt+Right on it. The group never changes `chips`: it calls `on_reorder`, and the ViewModel moves the chip. The text field of an input group is not a chip."
+          },
+          "on_reorder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when a chip is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the chip ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_chip(event.from_index, event.to_index)\"`."
           }
         },
         "required": [
@@ -3970,7 +3994,9 @@
             "variant",
             "elevated",
             "placeholder",
-            "entry"
+            "entry",
+            "reorderable",
+            "on_reorder"
           ]
         },
         "x-names": {
@@ -4013,6 +4039,15 @@
             "type": "string",
             "doc": "Input mode: what is typed in the field.",
             "default": ""
+          },
+          "reorderable": {
+            "type": "boolean",
+            "doc": "The user can move a chip: drag it (also onto another line of a wrapped group), or Alt+Left and Alt+Right on it. The group never changes `chips`: it calls `on_reorder`, and the ViewModel moves the chip. The text field of an input group is not a chip.",
+            "default": false
+          },
+          "on_reorder": {
+            "type": "any",
+            "doc": "Called when a chip is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the chip ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_chip(event.from_index, event.to_index)\"`."
           }
         }
       }
@@ -7354,7 +7389,19 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row. The toolkit never changes the app's list: a move runs `on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."
+            "description": "Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row (Alt+Left and Alt+Right when the rows lie in a row: a `flex_direction` of `horizontal`, or a `ScrollView` that scrolls sideways). The toolkit never changes the app's list: a move runs `on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."
+          },
+          "reorder_items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `reorderable`: the `name` the rows have. Only the children of that name are rows (and counted); an indicator or a field among them stays where it is. Empty: every child is a row."
           },
           "selection_key": {
             "description": "On a child of a container with a `selection_mode`: what names it in `selection`."
@@ -7406,6 +7453,7 @@
             "select_all_key",
             "selection_announce",
             "reorderable",
+            "reorder_items",
             "selection_key",
             "item_selectable"
           ]
@@ -22264,6 +22312,30 @@
               }
             ],
             "description": "Output: 'down' or 'up' (a horizontal one: 'right' or 'left') for the last scroll, 'none' before the first."
+          },
+          "reorderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row (Alt+Left and Alt+Right when the rows lie in a row: a `flex_direction` of `horizontal`, or a `ScrollView` that scrolls sideways). The toolkit never changes the app's list: a move runs `on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."
+          },
+          "reorder_items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `reorderable`: the `name` the rows have. Only the children of that name are rows (and counted); an indicator or a field among them stays where it is. Empty: every child is a row."
           }
         },
         "required": [
@@ -22297,7 +22369,9 @@
             "scroll_offset",
             "at_top",
             "at_end",
-            "scroll_direction"
+            "scroll_direction",
+            "reorderable",
+            "reorder_items"
           ]
         }
       }
@@ -27657,6 +27731,30 @@
             ],
             "description": "The accessible name of the tab bar, for example \"Settings sections\"; a screen reader needs one."
           },
+          "reorderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can move a tab: drag it along the bar, or Alt+Left and Alt+Right on it. The bar never changes `tabs`: it calls `on_reorder`, and the ViewModel moves the tab. The chosen tab stays the one with the same `value`, so the selection follows the tab that moved."
+          },
+          "on_reorder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when a tab is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the tab ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_tab(event.from_index, event.to_index)\"`."
+          },
           "tab_width": {
             "anyOf": [
               {
@@ -27700,6 +27798,8 @@
             "selected",
             "variant",
             "label",
+            "reorderable",
+            "on_reorder",
             "tab_width"
           ]
         },
@@ -27723,6 +27823,15 @@
             "type": "string",
             "doc": "The accessible name of the tab bar, for example \"Settings sections\"; a screen reader needs one.",
             "default": ""
+          },
+          "reorderable": {
+            "type": "boolean",
+            "doc": "The user can move a tab: drag it along the bar, or Alt+Left and Alt+Right on it. The bar never changes `tabs`: it calls `on_reorder`, and the ViewModel moves the tab. The chosen tab stays the one with the same `value`, so the selection follows the tab that moved.",
+            "default": false
+          },
+          "on_reorder": {
+            "type": "any",
+            "doc": "Called when a tab is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the tab ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_tab(event.from_index, event.to_index)\"`."
           },
           "tab_width": {
             "type": "number",
