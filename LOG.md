@@ -4478,3 +4478,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - The columns are exact numbers once the bar is measured (`1fr auto 1fr` before), so a long message cannot push the center. Widths use `breadcrumb.text_width` (estimate when no window).
 - Pinned counts unchanged (no view or stylesheet rule added); `statusbar_layout` added to the host-function sets of `test_tel`/`test_expressions` and to `bindings.md`. Tests: `tests/test_status_bar.py` (narrow rule), `tests/test_split_button.py` (Up, Escape, choosing).
 
+## 2026-12-10 PLAN: Windows and macOS are dropped for now, in the same words as the decision
+
+- `PLAN.md` said Windows and macOS were 'not planned beyond what CI shows' while the OS-frame decision in the design vault assumes them. Both now say what the owner decided on 2026-12-02: Linux only; the other platforms' code stays in the tree, unsupported.
+

@@ -17,4 +17,4 @@ Where tess-ui stands and what comes next. History is in `LOG.md` and `docs/chang
 
 ## Not planned
 
-- Anything for macOS and Windows beyond what CI shows; the maintainer's machine is Linux.
+- Windows and macOS: dropped for now (owner decision, 2026-12-02), for every Tesserae project. Tesserae is Linux only (Wayland and X11). The code paths for the other platforms (installers, `.exe` naming, platform checks in `tess_ui.build` and `windowstate`) stay in the tree but are unsupported: no CI covers them, nothing is promised for them, and a design that mentions them (the OS frame of a window, the title bar's button layout) is written for Linux first.
