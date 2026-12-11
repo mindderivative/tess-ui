@@ -6,8 +6,9 @@ Tesserae: "0.6"
 # The Material 3 menu: a list of choices on a temporary surface next to the node it comes from (`anchor`, the name of a node in the view that has the menu). `items` is
 # a list of {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing
 # an item sets `chosen` to its `value` and closes the menu; `mode: check` makes pressing an item flip its check (kept in `checks`, the list of checked values) and
-# `mode: radio` keeps one checked (`selected`). An item with a `submenu` list opens another menu beside it (with Right, or a press). Escape and a press outside
-# close it (writing false to `open`); the arrows move, Enter chooses, typing the start of a label jumps to it.
+# `mode: radio` keeps one checked (`selected`). An item with a `submenu` list opens another menu beside it (with Right, Enter or Space, or a press; opened from the keyboard its first
+# row has the focus). Escape and a press outside close it (writing false to `open`); in a submenu Left and Escape close only that submenu and the focus goes back to its parent row. The arrows
+# move (and wrap), Home and End go to the first and last row, Enter chooses, typing the start of a label jumps to it.
 Overlay {
   Params {
     Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
@@ -43,7 +44,7 @@ Overlay {
     If <| open |> {
       Container {
         Name: surface
-        State { Subrow: -1 }
+        State { Subrow: -1, Keyed: false }
         Focus_Group: vertical
         A11y { Role: menu, Label: <| label |> }
         Style { Flex_Direction: vertical, Width: <| min(280, max(112, width)) |> }
@@ -98,9 +99,16 @@ Overlay {
                     Expanded: <| open and subrow == i |>
                     Disabled: <| it.get('disabled', False) |>
                     Handlers {
+                      On_Press { Set { Target: keyed, Value: <| False |> } }
                       On_Click { Set { Target: subrow, Value: <| i |> } }
-                      On_Hover_Enter { Set { Target: subrow, Value: <| i |> } }
-                      On_Key { Set { Target: subrow, Value: <| i if event.key == 'arrow_right' else subrow |> } }
+                      On_Hover_Enter {
+                        Set { Target: keyed, Value: <| False |> }
+                        Set { Target: subrow, Value: <| i |> }
+                      }
+                      On_Key {
+                        Set { Target: keyed, Value: <| True if event.key in ('arrow_right', 'enter', 'space', ' ') else keyed |> }
+                        Set { Target: subrow, Value: <| i if event.key == 'arrow_right' else subrow |> }
+                      }
                     }
                   }
                 }
@@ -108,6 +116,7 @@ Overlay {
                   Menu {
                     Name: sub
                     Open: <| open and subrow == i |>
+                    Focus_First: <| keyed |>
                     Anchor: parent
                     Label: <| it['label'] |>
                     Placement: end

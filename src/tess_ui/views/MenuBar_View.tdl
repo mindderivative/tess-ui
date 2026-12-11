@@ -6,8 +6,8 @@ Tesserae: "0.6"
 # The desktop menu bar: a row of titles (File, Edit, View ...) across the top of a window, each opening a `Menu` of commands (ux spec Menu Bar; Material 3 has none). `menus` is a list of
 # {label, items} and optionally {disabled}: `label` may mark a mnemonic letter with `&` (`&File`: the F is underlined while the bar is active, and Alt+F opens the menu from anywhere in
 # the window), `items` are the rows of a Menu ({value, label} and optionally {icon, shortcut, checked, disabled, submenu}, {divider: true}); pressing a row sets `chosen` to its `value`. The bar is
-# one Tab stop; Left and Right (and Home, End, a letter) move between the titles, Down, Up, Enter and Space open the menu with its first row in focus; with a menu open Left and Right on a row
-# without a submenu open the previous and the next title's menu, and the pointer moving over another title opens that one at once. Alt pressed and released alone, or F10, makes the bar active
+# one Tab stop; Left and Right (and Home, End, a letter) move between the titles, Down, Up, Enter and Space open the menu with its first row in focus; with a menu open Left on a row of a title's own menu and Right on a row
+# without a submenu (at any depth) open the previous and the next title's menu (Left in a submenu closes that submenu), and the pointer moving over another title opens that one at once. Alt pressed and released alone, or F10, makes the bar active
 # (focus on its first title, mnemonics shown); Escape leaves it. A shortcut shown in a row is the caller's to bind: the menu only shows it. The role is `group` named `label` until the engine has `menubar`.
 Container {
   Params {

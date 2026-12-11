@@ -1120,8 +1120,10 @@ components:
       default), and `Frosted: true` makes the surface translucent and blurred.
 
       A `MenuItem` has a `Label`, an `Icon`, `Trailing_Text` (a shortcut), `Checked` (true shows a check, false keeps the room, empty is not checkable), `Submenu` (a chevron) and
-      `Disabled`. An item with a `Submenu` list opens another `Menu` beside it, on a press or the Right arrow, and choosing in it closes both. The arrows move between rows,
-      Enter chooses, typing the start of a label jumps to it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
+      `Disabled`. An item with a `Submenu` list opens another `Menu` beside it, on a press, the Right arrow, Enter or Space, and choosing in it closes all of them. Opened from the keyboard, the submenu
+      has the focus on its first row; opened with the pointer, the focus stays where it was. The submenus nest to any depth, and the keys follow the WAI-ARIA menu pattern: Up and Down move between rows and wrap,
+      Home and End go to the first and the last, typing the start of a label jumps to the next row that starts with it, Enter chooses. Left or Escape in a submenu closes that submenu only and the focus
+      goes back to the row that opened it; Escape in the first menu closes it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
       on a `menu(...)` opens it at the pointer on a right-click. Not built: a right-click opener in a view, and the exposed dropdown under a text field.
     usage_view: |
       Container {
@@ -1238,7 +1240,8 @@ components:
       the `value` of the row pressed goes to `Chosen`. A `&` in a label marks the mnemonic letter (`&File`), underlined while the bar is active (`Mnemonics: on_alt`, the default; `always`, `never`).
 
       The bar is one Tab stop; Left and Right (Home, End, a letter) move between titles and skip a disabled one, and Down, Up, Enter and Space open the menu with its first row in focus. With a menu open,
-      Left and Right on a row that has no submenu open the previous and the next title's menu, and the pointer over another title opens that one at once; pressing an open title closes it. Alt pressed and released
+      Left on a row of a title's own menu and Right on a row that has no submenu, however deep the submenu it is in, open the previous and the next title's menu (all the open submenus close with the
+      menu); Left in a submenu closes that submenu and Escape closes one level at a time, as in a plain `Menu`. The pointer over another title opens that one at once; pressing an open title closes it. Alt pressed and released
       alone, or F10, focus the first title and make the bar active (the same again, or Escape, gives the focus back); Alt and the mnemonic letter open that menu from anywhere in the window. The bar
       and its titles are as high as a control of the density (40, 32, 28), and its menus take the same density. A shortcut shown in a row is the caller's to bind; the menu only shows it.
 

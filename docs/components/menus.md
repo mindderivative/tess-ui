@@ -18,8 +18,10 @@ check` pressing an item flips its check (the checked values are `checks`); with 
 default), and `Frosted: true` makes the surface translucent and blurred.
 
 A `MenuItem` has a `Label`, an `Icon`, `Trailing_Text` (a shortcut), `Checked` (true shows a check, false keeps the room, empty is not checkable), `Submenu` (a chevron) and
-`Disabled`. An item with a `Submenu` list opens another `Menu` beside it, on a press or the Right arrow, and choosing in it closes both. The arrows move between rows,
-Enter chooses, typing the start of a label jumps to it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
+`Disabled`. An item with a `Submenu` list opens another `Menu` beside it, on a press, the Right arrow, Enter or Space, and choosing in it closes all of them. Opened from the keyboard, the submenu
+has the focus on its first row; opened with the pointer, the focus stays where it was. The submenus nest to any depth, and the keys follow the WAI-ARIA menu pattern: Up and Down move between rows and wrap,
+Home and End go to the first and the last, typing the start of a label jumps to the next row that starts with it, Enter chooses. Left or Escape in a submenu closes that submenu only and the focus
+goes back to the row that opened it; Escape in the first menu closes it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
 on a `menu(...)` opens it at the pointer on a right-click. Not built: a right-click opener in a view, and the exposed dropdown under a text field.
 
 ## How it is built
@@ -28,7 +30,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `Menu`
 
-The Material 3 menu: a list of choices on a temporary surface next to the node it comes from (`Anchor`, the name of a node in the view that has the menu). `Items` is a list of {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing an item sets `Chosen` to its `Value` and closes the menu; `Mode: check` makes pressing an item flip its check (kept in `Checks`, the list of checked values) and `Mode: radio` keeps one checked (`Selected`). An item with a `Submenu` list opens another menu beside it (with Right, or a press). Escape and a press outside close it (writing false to `Open`); the arrows move, Enter chooses, typing the start of a label jumps to it.
+The Material 3 menu: a list of choices on a temporary surface next to the node it comes from (`Anchor`, the name of a node in the view that has the menu). `Items` is a list of {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing an item sets `Chosen` to its `Value` and closes the menu; `Mode: check` makes pressing an item flip its check (kept in `Checks`, the list of checked values) and `Mode: radio` keeps one checked (`Selected`). An item with a `Submenu` list opens another menu beside it (with Right, Enter or Space, or a press; opened from the keyboard its first row has the focus). Escape and a press outside close it (writing false to `Open`); in a submenu Left and Escape close only that submenu and the focus goes back to its parent row. The arrows move (and wrap), Home and End go to the first and last row, Enter chooses, typing the start of a label jumps to it.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |

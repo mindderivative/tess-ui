@@ -295,6 +295,7 @@ class ComposedView(View):
         self._overlay_undos: list[Callable[[], None]] = []
         self._menubar_undos: list[Callable[[], None]] = []
         self._menubar_held: dict[str, Any] = {"alt_clean": False, "back": None}
+        self._menu_key_undos: list[Callable[[], None]] = []
         self._dismissed_open: set[str] = set()  # overlays closed by the user whose `open` is not a Signal: not reopened until `open` goes false
         self._anchor_hidden: set[str] = set()  # the anchored nodes hidden because their anchor is not there or not shown (the node's own `visible:` is not this)
         self._anchored: dict[str, tuple] = {}  # a node placed against another by its style: its id -> (the anchor's id, placement, offset) as last set; or ('gone',) while hidden
@@ -434,6 +435,7 @@ class ComposedView(View):
             untrack(self._wire_states)
             untrack(self._wire_focus_groups)
             untrack(self._wire_menubars)
+            untrack(self._wire_menu_keys)
             untrack(self._wire_comboboxes)
             untrack(self._wire_palettes)
             untrack(self._wire_range_pickers)
@@ -1785,7 +1787,9 @@ class ComposedView(View):
                 current = state["open_menu"].get()
                 if current >= 0 and key in ("arrow_left", "arrow_right") and not (alt or ctrl or meta or shift):
                     target = instance_of(getattr(event, "target", None) or focused_node())
-                    if menus_of(target, bar) != 1 or (key == "arrow_right" and target is not None and any(i.widget == "MenuItem" and i.part is None and bool(i.get("submenu")) for i in target.identities)):
+                    depth = menus_of(target, bar)
+                    opens_submenu = target is not None and any(i.widget == "MenuItem" and i.part is None and bool(i.get("submenu")) for i in target.identities)
+                    if depth < 1 or (key == "arrow_left" and depth != 1) or (key == "arrow_right" and opens_submenu):  # Left in a submenu closes it (`_wire_menu_keys`); Right on a row that opens one opens it
                         continue
                     order = enabled(bar)
                     if order and current in order:
@@ -1806,9 +1810,34 @@ class ComposedView(View):
         self._menubar_undos.append(self._listen(self.window.root, "key_down", key_down))
         for bar in bars:  # a menu is a layer of its own: the keys of its rows reach its layer, not the window's root
             for inst in bar.walk():
-                if inst.widget == "Overlay" and inst.id in self._built.nodes and menus_of(inst, bar) == 1:
+                if inst.widget == "Overlay" and inst.id in self._built.nodes and menus_of(inst, bar) >= 1:
                     self._menubar_undos.append(self._listen(self._built.nodes[inst.id], "key_down", key_down))
         self._menubar_undos.append(self._listen(self.window.root, "key_up", key_up))
+
+    def _wire_menu_keys(self) -> None:
+        """Left in a submenu of a `Menu` closes that submenu only (Escape does the same through the layer's own `dismiss`): the layer hides and the focus goes back to the row that held it
+        when the submenu opened, the row with the submenu. A title's own menu is no submenu: Left there is the menu bar's (`_wire_menubars`), and in a plain menu it does nothing."""
+        for undo in self._menu_key_undos:
+            undo()
+        self._menu_key_undos = []
+
+        def is_menu(inst: Instance) -> bool:
+            return any(i.widget == "Menu" and i.part is None for i in inst.identities)
+
+        for inst in self.handle.composition.walk():
+            if inst.widget != "Overlay" or inst.id not in self._built.nodes or not is_menu(inst):
+                continue
+            outer = inst.parent
+            while outer is not None and not is_menu(outer):
+                outer = outer.parent
+            if outer is None:
+                continue
+
+            def left(event: Any, inst: Instance = inst) -> None:
+                if str(getattr(event, "key", "")).lower() == "arrow_left" and not any(getattr(event, n, False) for n in ("alt", "ctrl", "meta", "shift")):
+                    self._dismiss_layer(inst)
+
+            self._menu_key_undos.append(self._listen(self._built.nodes[inst.id], "key_down", left))
 
     def _selects_many(self, group: Instance) -> bool:
         return "selection_mode" in group.props and group.value("selection_mode") == "multiple"
@@ -2026,7 +2055,7 @@ class ComposedView(View):
             undo()
         for inst_id in list(self._shown_layers):
             self._hide_layer(inst_id)
-        for undo in self._menubar_undos:
+        for undo in (*self._menubar_undos, *self._menu_key_undos):
             undo()
         for undo in self._overlay_undos:
             undo()
