@@ -24,6 +24,9 @@ on takes the other shape. A filled or tonal button lifts to level 1 when hovered
 focus ring are the node's interaction. The look is in the stylesheet: write a `Button_Stylesheet.tdl` in your project to change it. Not built: the
 container colour at 12% for a disabled filled button (a disabled button fades as a whole).
 
+`Action: name` takes the label and the icon from the action `name` of `app.actions`, follows its enabled state (the button is disabled while the action is) and runs the action on a press. For a toggle action (one with a checked state) the button is a
+toggle that shows that state and the action flips it. A `Label` or `Icon` the call sets itself wins; `Disabled: true` on the call disables the button whatever the action says. `Handlers { On_Click: ... }` on the call still runs, after the action.
+
 ## How it is built
 
 A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made of) with a `<Name>_Stylesheet.tdl` (how it looks). Use it by name: `Button { ... }`. A file of the same name in your project replaces it.
@@ -41,6 +44,7 @@ The Material 3 button: filled, tonal, elevated, outlined or text, in five sizes,
 | `Icon` | `str` |  | A leading icon. |
 | `Trailing_Icon` | `str` |  | An icon after the label. |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
+| `Action` | `str` |  | The name of an action in `app.actions`: the button takes its label, icon and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it. |
 | `Loading` | `bool` | `false` | A spinner in the icon's place; it does not respond while it shows. |
 | `Toggle` | `bool` | `false` | A toggle button: it has an on and an off look, and a press flips `Selected`. |
 | `Flip` | `bool` | `true` | For a toggle: whether a press flips `Selected` itself. Off, the caller decides (a group of buttons does). |

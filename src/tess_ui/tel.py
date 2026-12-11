@@ -323,6 +323,76 @@ def _chevron_hit(x: Any, level: Any, density: str = "") -> bool:
     return left <= float(x) < left + box
 
 
+#: The action table the `action_*` functions read: the one of the `App` made last (module state, as `_app_density` is; `App` sets it).
+_actions: list[Any] = [None]
+
+
+def _action(name: Any) -> Any:
+    """The `Action` called `name` in the app's table; a `ValueError` that names the actions there are when there is none."""
+    table = _actions[0]
+    if table is None:
+        raise ValueError("there is no App with actions to read")
+    if not isinstance(name, str) or name not in table:
+        known = ", ".join(action.name for action in table) or "none"
+        raise ValueError(f"no action named {name!r} (the actions are: {known})")
+    return table.get(name)
+
+
+def _action_enabled(name: str) -> bool:
+    """Whether the action `name` of the app can run now. It follows the action's `enabled` signal."""
+    return bool(_action(name).enabled.get())
+
+
+def _action_label(name: str) -> str:
+    """The label of the action `name` of the app. It follows the action's `label` signal."""
+    return str(_action(name).label.get())
+
+
+def _action_checked(name: str) -> Optional[bool]:
+    """The checked state of the action `name` of the app: `True` or `False` for a toggle, `None` for any other action. It follows the action's `checked` signal."""
+    checked = _action(name).checked.get()
+    return None if checked is None else bool(checked)
+
+
+def _action_icon(name: str) -> str:
+    """The icon of the action `name` of the app (empty when it has none)."""
+    return str(_action(name).icon)
+
+
+def _action_shortcut(name: str) -> str:
+    """The shortcut of the action `name` of the app as text, such as `Ctrl+S` (empty when it has none)."""
+    return str(_action(name).shortcut)
+
+
+def _action_commands(which: Any = True) -> list[dict[str, Any]]:
+    """The enabled actions of the app as Command Palette commands (`title`, `description`, `shortcut`, `icon`, `action`), all of them for `True` or the ones named in a list, in that order."""
+    table = _actions[0]
+    if table is None:
+        raise ValueError("there is no App with actions to read")
+    if which is True:
+        chosen = list(table)
+    elif isinstance(which, (list, tuple)):
+        chosen = [_action(name) for name in which]
+    else:
+        raise ValueError(f"Actions is true or a list of action names, not {which!r}")
+    return [{"title": str(a.label.get()), "description": a.description, "shortcut": a.shortcut, "icon": a.icon, "action": a.name} for a in chosen if a.enabled.get()]
+
+
+#: The functions that read an action's signals: an expression that calls one follows them (see `Expr.is_reactive`).
+ACTION_FUNCTIONS = frozenset({"action_enabled", "action_label", "action_checked", "action_icon", "action_shortcut", "action_commands"})
+
+
+def _calls_actions(text: str) -> bool:
+    """Whether the expression `text` calls one of `ACTION_FUNCTIONS`."""
+    if "action_" not in text:
+        return False
+    try:
+        tree = ast.parse(f"({text}\n)", mode="eval")
+    except SyntaxError:
+        return False
+    return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ACTION_FUNCTIONS for n in ast.walk(tree))
+
+
 def _fab_width(label: str, icon: str, size: str, collapsed: bool) -> float:
     """The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after. A number
     in both forms (not `auto`), so that a change between them eases."""
@@ -370,6 +440,12 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "skeleton_count": skeleton.count_of,
     "skeleton_columns": skeleton.columns,
     "skeleton_diameter": skeleton.diameter,
+    "action_enabled": _action_enabled,
+    "action_label": _action_label,
+    "action_checked": _action_checked,
+    "action_icon": _action_icon,
+    "action_shortcut": _action_shortcut,
+    "action_commands": _action_commands,
 }
 
 
@@ -493,7 +569,7 @@ def _strip(source: str, origin: Optional[Origin]) -> Optional[Origin]:
 class Expr:
     """A compiled expression. `names` are the free names it reads (comprehension variables excluded); `paths` the attribute chains on them."""
 
-    __slots__ = ("source", "origin", "names", "paths", "_expression", "_bare")
+    __slots__ = ("source", "origin", "names", "paths", "_expression", "_bare", "_acts")
 
     def __init__(self, expression: Any, source: str, origin: Optional[Origin]) -> None:
         self._expression = expression
@@ -502,9 +578,12 @@ class Expr:
         self.names: frozenset[str] = expression.names
         self.paths: frozenset[str] = expression.paths
         self._bare = self.source if self.source.isidentifier() and self.names == {self.source} else None
+        self._acts = _calls_actions(self.source)
 
     def is_reactive(self, scope: Any) -> bool:
-        """Whether any name it reads is reactive in `scope` (conservative: a name that may hold a Signal counts)."""
+        """Whether any name it reads is reactive in `scope` (conservative: a name that may hold a Signal counts), or it calls an `action_*` function (it reads the action's signals)."""
+        if self._acts:
+            return True
         check = getattr(scope, "is_reactive", None)
         return check is not None and any(check(name) for name in self.names)
 

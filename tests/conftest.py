@@ -143,3 +143,13 @@ def _the_apps_density_does_not_outlive_its_test():
     tel._app_density.set("")
     yield
     tel._app_density.set("")
+
+
+@pytest.fixture(autouse=True)
+def _the_apps_actions_do_not_outlive_its_test():
+    """The `action_*` functions of an expression read the action table of the app made last (`tel._actions`, module state): a test starts and ends with none."""
+    from tess_ui import tel
+
+    tel._actions[0] = None
+    yield
+    tel._actions[0] = None

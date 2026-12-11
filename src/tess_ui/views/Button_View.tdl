@@ -26,6 +26,7 @@ Container {
     Icon { Type: str, Default: "", Doc: "A leading icon." }
     Trailing_Icon { Type: str, Default: "", Doc: "An icon after the label." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed, not focusable, and it does not respond." }
+    Action { Type: str, Default: "", Doc: "The name of an action in `app.actions`: the button takes its label, icon and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it." }
     Loading { Type: bool, Default: false, Doc: "A spinner in the icon's place; it does not respond while it shows." }
     Toggle { Type: bool, Default: false, Doc: "A toggle button: it has an on and an off look, and a press flips `selected`." }
     Flip {

@@ -108,9 +108,17 @@ def event_shift(event: Any) -> bool:
     return bool(getattr(event, "shift", False))
 
 
+def _app_actions(view: Any) -> Any:
+    """The action table of the app whose window `view` is on."""
+    app = app_of(view.window)
+    if app is None:
+        raise ValueError("invoke_action() and invoke_command() need the view on an App's window")
+    return app.actions
+
+
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -128,6 +136,10 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda values: view.tree_load(scope, values)
         if path == "crumb_refocus":
             return lambda index, had_focus=None: view.breadcrumb_refocus(scope, int(index), had_focus)
+        if path == "invoke_action":  # the app's action by name: its handler runs unless it is disabled (`app.actions.invoke`)
+            return lambda name: _app_actions(view).invoke(name)
+        if path == "invoke_command":  # what a palette command stands for: the action its `action` key names; any other command has none
+            return lambda command: bool(isinstance(command, dict) and command.get("action") and _app_actions(view).invoke(command["action"]))
         if path == "open_url":
             return lambda url: urls.open_url(url)
         if path == "copy":
@@ -191,7 +203,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
     resolve.names = ("focus", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "tree_focus", "tree_load", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
-                     "navigate_to", "navigate_route", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
+                     "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
 

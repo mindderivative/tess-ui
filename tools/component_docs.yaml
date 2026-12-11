@@ -40,6 +40,9 @@ components:
       on takes the other shape. A filled or tonal button lifts to level 1 when hovered, an elevated one rests at level 1 and lifts to 2. The state layer, ripple and
       focus ring are the node's interaction. The look is in the stylesheet: write a `Button_Stylesheet.tdl` in your project to change it. Not built: the
       container colour at 12% for a disabled filled button (a disabled button fades as a whole).
+
+      `Action: name` takes the label and the icon from the action `name` of `app.actions`, follows its enabled state (the button is disabled while the action is) and runs the action on a press. For a toggle action (one with a checked state) the button is a
+      toggle that shows that state and the action flips it. A `Label` or `Icon` the call sets itself wins; `Disabled: true` on the call disables the button whatever the action says. `Handlers { On_Click: ... }` on the call still runs, after the action.
     usage_view: |
       Container {
         Name: actions
@@ -178,6 +181,10 @@ components:
 
       The state layer, ripple and focus ring are the node's interaction; a pressed circle squares off. Not built: the 12% container of a disabled filled
       button, and the 48 pixel touch target around a 40 pixel button.
+
+      `Action: name` takes the label (its tooltip and accessible name), the icon and the shortcut (written after the label in the tooltip) from the action `name` of `app.actions`, follows its enabled state and runs the action on a press. For a toggle action
+      (one with a checked state) the button is a toggle that shows that state. A `Label`, `Icon` or `Shortcut` the call sets itself wins; `Disabled: true` on the call disables the button whatever the action says. `Handlers { On_Click: ... }` on the call
+      still runs, after the action.
     usage_view: |
       Container {
         Name: toolbar
@@ -1137,6 +1144,10 @@ components:
       Home and End go to the first and the last, typing the start of a label jumps to the next row that starts with it, Enter chooses. Left or Escape in a submenu closes that submenu only and the focus
       goes back to the row that opened it; Escape in the first menu closes it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
       on a `menu(...)` opens it at the pointer on a right-click. Not built: a right-click opener in a view, and the exposed dropdown under a text field.
+
+      `Action: name` on a `MenuItem` takes the label, the icon, the shortcut text (`Trailing_Text`) and the checked state from the action `name` of `app.actions`, follows its enabled state (the row is disabled while the action is) and runs the action on a
+      press. A `Label`, `Icon`, `Trailing_Text` or `Checked` the call sets itself wins. The rows of a `Menu`'s `Items` are data: write them with `action_label(name)`, `action_shortcut(name)` and `action_enabled(name)`, and
+      call `invoke_action(name)` in `On_Pick` (see the Actions & Shortcuts page).
     usage_view: |
       Container {
         Name: editor
@@ -2910,7 +2921,11 @@ components:
       "Commands" and each command an `option` named by its title, described by its group, its description (its reason when disabled) and its shortcut; headers are hidden. Once, 300 ms after the last edit, a polite live region says "5 results",
       "1 result" or "No commands match", and "30 commands" for an emptied query; the arrow keys say nothing of the count.
 
-      Not built: the Go to modes (a leading `@` or `:` is an ordinary character), commands with arguments, recent commands kept across runs of the app, matching by subsequence, a per-command handler (`On_Run` hears the one `Ran`), a refusal
+      `Actions: true` (or a list of action names) adds the enabled actions of `app.actions` after `Commands`, each as a command with the action's label as its title, its description, its shortcut text and its icon; picking one runs
+      the action (a disabled action is left out of the list). A command of `Commands` with an `action` key names an action it runs too. The action runs after the palette has closed and the focus is back, just before `On_Run`, which gets the command
+      in `Ran` (the generated command has the action's name under `action`).
+
+      Not built: the Go to modes (a leading `@` or `:` is an ordinary character), commands with arguments, recent commands kept across runs of the app, matching by subsequence, a per-command handler other than an action (`On_Run` hears the one `Ran`), a refusal
       to open while a dialog is open and the closing of an open popup first (the host's: it opens the palette), the engine running no window shortcut but the open chord while the palette is up, the open chord itself, the 150 ms fade of the scrim and
       the container (the scrim fades in over 500 ms as every modal scrim does), the 48 dp rows of a touch context, a pixel check at scale 2.0, and the configuration application's command table as the first source.
     usage_view: |

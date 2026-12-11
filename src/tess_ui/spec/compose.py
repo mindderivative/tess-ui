@@ -43,6 +43,8 @@ __all__ = ["Composer", "Composition", "Instance", "Scope"]
 MAX_DEPTH = 64
 #: Names a param, a loop variable or a state variable may not take (spec 8.7).
 RESERVED = frozenset({"hovered", "focused", "pressed", "event", "app", "True", "False", "None"}) | BUILTIN_NAMES
+#: The widgets that take `Action: name` (their views declare an `Action` param): what it fills in is `Composer._follow_action`.
+ACTION_WIDGETS = frozenset({"MenuItem", "IconButton", "Button"})
 
 
 class _StateValues(dict):
@@ -1017,6 +1019,56 @@ class Composer:
         holder._release.append(effect.dispose)
         return local
 
+    def _follow_action(self, ctx: _Ctx, node: Node, values: dict[str, Any], models: set[str], call_scope: "Scope", holder: Instance) -> list[tuple[str, Handler]]:
+        """`Action: name` on a MenuItem, an IconButton or a Button: what the node does not say itself (label, icon, shortcut text, checked) comes from the action of the app's table
+        and follows its signals, the node is disabled while the action is (or the node says so), and a press invokes the action. Returns the handlers to add."""
+        at = node.prop_at.get("action", node.at)
+        name = values["action"]
+        if isinstance(name, (Signal, Computed)) or not isinstance(name, str):
+            raise self._fail(ctx, at, f"{node.widget}: the name of an action is plain text and cannot change while the view is open")
+        app = getattr(self.actions, "app", lambda: None)()
+        table = getattr(app, "actions", None)
+        if table is None:
+            raise self._fail(ctx, at, f"{node.widget}: Action '{name}' needs the view on an App's window", "the actions are the app's own: app.actions.add(...)")
+        if name not in table:
+            known = [action.name for action in table]
+            near = difflib.get_close_matches(name, known, n=3)
+            hint = f"did you mean {' or '.join(repr(n) for n in near)}? " if near else ""
+            raise self._fail(ctx, at, f"{node.widget}: no action named '{name}'",
+                             f"{hint}the actions are {', '.join(known)}" if known else "the app has no actions yet: add them with app.actions.add(...)")
+        action = table.get(name)
+
+        def follow(compute: Callable[[], Any]) -> Computed:
+            computed = Computed(compute)
+            holder._release.append(_release_computed(computed))
+            return computed
+
+        def held(value: Any) -> Any:
+            return value.get() if isinstance(value, (Signal, Computed)) else value
+
+        given = node.props
+        if "label" not in given:
+            values["label"] = action.label
+        if action.icon and "icon" not in given:
+            values["icon"] = action.icon
+        shortcut_param = {"MenuItem": "trailing_text", "IconButton": "shortcut"}.get(node.widget)
+        if action.shortcut and shortcut_param is not None and shortcut_param not in given:
+            values[shortcut_param] = action.shortcut
+        explicit = values["disabled"]
+        values["disabled"] = follow(lambda: bool(held(explicit)) or not action.enabled.get())
+        if node.widget == "MenuItem":
+            if "checked" not in given:
+                values["checked"] = action.checked
+        elif action.checked.get() is not None and "selected" not in given:  # a toggle action: the button is a toggle that shows its state
+            values["selected"] = self._local_copy(follow(lambda: bool(action.checked.get())), holder)
+            models.add("selected")
+            if node.widget == "Button" and "flip" not in given:
+                values["flip"] = False  # the action flips its state, and the button shows it
+            if "toggle" not in given:
+                values["toggle"] = True
+        source = f"invoke_action({name!r})"
+        return [("on_click", Handler(source, statements=compile_statements(source), at=at))]
+
     def _coercer(self, ctx: _Ctx, node: Node, decl: Optional[WidgetDecl], name: str) -> Optional[Callable[[Any], Any]]:
         prop = decl.properties.get(name) if decl else None
         if prop is None and name == "visible":  # the key every node has, when the widget declares no property of the name
@@ -1254,6 +1306,10 @@ class Composer:
             else:
                 values[pname] = prop.default
 
+        action_handlers: list[tuple[str, Handler]] = []
+        if node.widget in ACTION_WIDGETS and "action" in decl.properties and values.get("action"):
+            action_handlers = self._follow_action(ctx, node, values, models, call_scope, holder)
+
         available = self._slots_of(doc)
         content: dict[str, list[tuple[int, Node]]] = {}
         for index, child in enumerate(node.children):
@@ -1289,7 +1345,7 @@ class Composer:
                 inst.tooltip[name] = [(self._bind(label, call_scope, inst), (handler, call_scope)) for label, handler in value]
             else:
                 inst.tooltip[name] = self._bind(value, call_scope, inst)
-        for event, handler in node.handlers.items():
+        for event, handler in [*action_handlers, *node.handlers.items()]:
             self._check_handler(ctx, handler, call_scope)
             if event in inst.handlers:  # the view's own root handler runs first, then the call's
                 inst.chained.setdefault(event, []).append((handler, call_scope))

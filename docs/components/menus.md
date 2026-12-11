@@ -24,6 +24,10 @@ Home and End go to the first and the last, typing the start of a label jumps to 
 goes back to the row that opened it; Escape in the first menu closes it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
 on a `menu(...)` opens it at the pointer on a right-click. Not built: a right-click opener in a view, and the exposed dropdown under a text field.
 
+`Action: name` on a `MenuItem` takes the label, the icon, the shortcut text (`Trailing_Text`) and the checked state from the action `name` of `app.actions`, follows its enabled state (the row is disabled while the action is) and runs the action on a
+press. A `Label`, `Icon`, `Trailing_Text` or `Checked` the call sets itself wins. The rows of a `Menu`'s `Items` are data: write them with `action_label(name)`, `action_shortcut(name)` and `action_enabled(name)`, and
+call `invoke_action(name)` in `On_Pick` (see the Actions & Shortcuts page).
+
 ## How it is built
 
 A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made of) with a `<Name>_Stylesheet.tdl` (how it looks). Use it by name: `Menu { ... }`. A file of the same name in your project replaces it.
@@ -67,6 +71,7 @@ One row of a menu (Material 3): 48 pixels tall, `label_large` text, an optional 
 | `Submenu` | `bool` | `false` | A chevron at the end: the item opens another menu. |
 | `Expanded` | `bool` | `false` | A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state). |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
+| `Action` | `str` |  | The name of an action in `app.actions`: the item takes its label, icon, shortcut text and checked state from it (what the call sets itself wins), follows its enabled state and a press invokes it. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `lead` (Icon), `lead_space` (Container), `label` (Text), `filler` (Container), `trailing` (Text), `chevron` (Icon).
 

@@ -1,7 +1,7 @@
 # Actions & Shortcuts
 
 An action is a command with a name: its label, key shortcut, icon, enabled state, checked state and handler live in one place, so a menu item, a toolbar button and
-a palette row for the same command can never disagree. This page covers the Python side; `app.actions` is the table every app has.
+a palette row for the same command can never disagree. The first sections cover the Python side (`app.actions` is the table every app has), the last one how a view uses it.
 
 ```python
 from tess_ui import App
@@ -45,3 +45,55 @@ matches. Another window can have its own table: make an `ActionTable` and call `
 - In a text input, Ctrl or Meta with A, C, V, X, Y or Z is the input's own editing, not an action's.
 - A disabled action's shortcut does nothing.
 - The existing `On_Key` handlers keep working. They run on the node first, and a handler that calls `event.stop()` keeps the press from reaching the table.
+
+## In a view
+
+A view names an action; the app's table holds what it is. `Action: name` goes on a `MenuItem`, an `IconButton` or a `Button`:
+
+```text
+Container {
+  Children {
+    MenuItem { Action: save }
+    IconButton { Action: save }
+    Button { Action: save, Variant: tonal }
+    Button { Action: wrap }
+  }
+}
+```
+
+The node takes from the action what it does not say itself, and follows the action's signals, so a change in the table shows everywhere at once:
+
+| | `MenuItem` | `IconButton` | `Button` |
+|---|---|---|---|
+| label | `Label` | `Label` (its tooltip and accessible name) | `Label` |
+| icon | `Icon` | `Icon` | `Icon` |
+| shortcut text | `Trailing_Text` | `Shortcut` (in the tooltip) | none |
+| checked state | `Checked` (a check shows) | a toggle that shows it | a toggle that shows it |
+| enabled | `Disabled` while the action is disabled | the same | the same |
+
+- **What the node sets wins.** A `Label`, `Icon`, `Trailing_Text`, `Shortcut` or `Checked` on the call is used instead of the action's. `Disabled` is the exception that adds up: the node is disabled
+  when the action is or when `Disabled` on the call says so, so a disabled action cannot be enabled by one view.
+- **A press invokes the action.** It calls `app.actions.invoke(name)` once, and a disabled node takes no press, so a disabled action's handler never runs from a click. A toggle action flips in
+  the table and the node follows it. An `On_Click` on the call still runs after the action.
+- **A name the table does not have is an error** when the view is built, with the line of the key; it names the action and lists the ones there are.
+- The name is plain text and cannot change while the view is open, and the view has to be on an `App`'s window (the table is `app.actions`). Add the actions before the view is built.
+
+### In an expression
+
+`action_enabled(name)`, `action_label(name)`, `action_checked(name)`, `action_icon(name)` and `action_shortcut(name)` read one action in any expression, and follow its signals:
+
+```text
+Text { Text: <| 'Saved' if not action_enabled('save') else action_label('save') |> }
+Menu {
+  Items: <| [{'value': 'save', 'label': action_label('save'), 'shortcut': action_shortcut('save'), 'disabled': not action_enabled('save')}] |>
+  On_Pick: "invoke_action(chosen)"
+}
+```
+
+They read the table of the app made last. `invoke_action(name)` is the handler call that does what a press on an action node does: it runs the action unless it is disabled (and says whether it did).
+
+### The command palette
+
+`CommandPalette { Actions: true }` lists the enabled actions after the palette's own `Commands`; `Actions: [save, open]` lists only those, in that order. Each is a command with the action's label as its
+title and its description, shortcut text and icon. Picking one closes the palette, puts the command in `Ran` (it has the action's name under `action`), runs the action and then calls `On_Run`. A disabled action is not listed, and the
+list is the one the palette opens with. A command you write in `Commands` with an `action: name` key runs that action in the same way.

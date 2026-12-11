@@ -28,6 +28,7 @@ Container {
       Doc: "A circle, or a rounded square. A toggle swaps to the other shape while selected."
     }
     Disabled { Type: bool, Default: false, Doc: "Dimmed, not focusable, and it does not respond." }
+    Action { Type: str, Default: "", Doc: "The name of an action in `app.actions`: the button takes its label, icon, shortcut and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it." }
     Toggle { Type: bool, Default: false, Doc: "A press flips `selected`." }
     Selected { Type: bool, Default: false, Model: true, Doc: "For a toggle: whether it is on." }
     Tint {

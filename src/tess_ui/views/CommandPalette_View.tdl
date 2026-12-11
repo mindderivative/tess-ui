@@ -9,11 +9,12 @@ Tesserae: "0.6"
 # list is a snapshot taken when the palette opens. A word of the query matches a title or a keyword by containing text, in any order; the matched letters are in weight 500; with no query the
 # recent commands come first and then one header for each group. The focus stays in the field: Down and Up (wrapping), Page Down, Page Up and, with no query, Home and End move the active row, which is
 # the field's active descendant; Enter or a press runs it. A disabled command ({enabled: false}) shows its description as the reason, can be reached by the keys and runs nothing. Running a
-# command closes the palette, puts the command in `ran`, then calls `on_run`. Not built: the go to modes, commands with arguments, recents kept across runs of the app, matching by subsequence.
+# command closes the palette, puts the command in `ran`, then calls `on_run`. `actions` adds the app's actions to `commands` as commands that run the action when picked (a command of `commands` with an `action` key names the action it runs too). Not built: the go to modes, commands with arguments, recents kept across runs of the app, matching by subsequence.
 Container {
   Params {
     Open { Type: bool, Default: false, Model: true, Doc: "Whether the palette is showing; Escape, a press on the scrim and running a command write false." }
     Commands { Type: list, Default: [], Doc: "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens." }
+    Actions { Type: any, Default: false, Doc: "`true` lists every enabled action of `app.actions` as a command, a list of action names only those, in that order, after `commands`. A command is {title: the label, description, shortcut: its text, icon, action: the name}; picking one runs the action (`invoke_action`) and puts the command in `ran`. A disabled action is left out." }
     Placeholder { Type: str, Default: "Type a command", Doc: "Shown in the empty field." }
     Max_Results { Type: int, Default: 8, Doc: "How many single-line rows show before the list scrolls; the list holds every match." }
     Ran { Type: any, Default: "", Model: true, Doc: "The command last run, as the host gave it, written before `on_run` is called: bind it to a name the caller reads in its `On_Run`." }
@@ -36,7 +37,7 @@ Container {
     Palette {
       Name: mind
       Open: <| open |>
-      Commands: <| commands |>
+      Commands: <| (list(commands) + action_commands(actions)) if actions else commands |>
       Max_Results: <| max_results |>
       Level: <| density or 'default' |>
       Text: <| text |>
@@ -52,7 +53,7 @@ Container {
       Handlers {
         On_Input {
           Set { Target: open, Value: <| False |> }
-          Call { Action: after, Args: [<| 0 |>, <| 'on_run' |>, <| 'run' |>] }
+          Call { Action: after, Args: [<| 0 |>, <| 'invoke_command(ran); on_run()' |>, <| 'run' |>] }
         }
       }
     }

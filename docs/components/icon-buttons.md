@@ -20,6 +20,10 @@ instead. `Tint` sets a standard button's icon colour to a colour role. A button 
 The state layer, ripple and focus ring are the node's interaction; a pressed circle squares off. Not built: the 12% container of a disabled filled
 button, and the 48 pixel touch target around a 40 pixel button.
 
+`Action: name` takes the label (its tooltip and accessible name), the icon and the shortcut (written after the label in the tooltip) from the action `name` of `app.actions`, follows its enabled state and runs the action on a press. For a toggle action
+(one with a checked state) the button is a toggle that shows that state. A `Label`, `Icon` or `Shortcut` the call sets itself wins; `Disabled: true` on the call disables the button whatever the action says. `Handlers { On_Click: ... }` on the call
+still runs, after the action.
+
 ## How it is built
 
 A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made of) with a `<Name>_Stylesheet.tdl` (how it looks). Use it by name: `IconButton { ... }`. A file of the same name in your project replaces it.
@@ -39,6 +43,7 @@ The Material 3 icon button: standard, filled, tonal or outlined, in five sizes a
 | `Width_Kind` | `narrow` or `default` or `wide` | `default` | narrow, as tall as it is, or wide. |
 | `Shape` | `round` or `square` | `round` | A circle, or a rounded square. A toggle swaps to the other shape while selected. |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
+| `Action` | `str` |  | The name of an action in `app.actions`: the button takes its label, icon, shortcut and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it. |
 | `Toggle` | `bool` | `false` | A press flips `Selected`. |
 | `Selected` | `bool` | `false` | For a toggle: whether it is on. Two-way: give it a bare reference and the view writes it back. |
 | `Tint` | `str` |  | A standard button's icon color, a color role such as on_primary_container (on_surface_variant when empty). |

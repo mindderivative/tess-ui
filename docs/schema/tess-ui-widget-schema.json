@@ -8,6 +8,36 @@
       "signature": "abs(x)",
       "doc": "The absolute value of a number."
     },
+    "action_checked": {
+      "type": "function",
+      "signature": "action_checked(name)",
+      "doc": "The checked state of the action `name` of the app: `True` or `False` for a toggle, `None` for any other action."
+    },
+    "action_commands": {
+      "type": "function",
+      "signature": "action_commands(which=True)",
+      "doc": "The enabled actions of the app as Command Palette commands (`title`, `description`, `shortcut`, `icon`, `action`), all of them for `True` or the ones named in a list, in that order."
+    },
+    "action_enabled": {
+      "type": "function",
+      "signature": "action_enabled(name)",
+      "doc": "Whether the action `name` of the app can run now."
+    },
+    "action_icon": {
+      "type": "function",
+      "signature": "action_icon(name)",
+      "doc": "The icon of the action `name` of the app (empty when it has none)."
+    },
+    "action_label": {
+      "type": "function",
+      "signature": "action_label(name)",
+      "doc": "The label of the action `name` of the app."
+    },
+    "action_shortcut": {
+      "type": "function",
+      "signature": "action_shortcut(name)",
+      "doc": "The shortcut of the action `name` of the app as text, such as `Ctrl+S` (empty when it has none)."
+    },
     "all": {
       "type": "function",
       "signature": "all(items)",
@@ -2011,6 +2041,18 @@
             ],
             "description": "Dimmed, not focusable, and it does not respond."
           },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of an action in `app.actions`: the button takes its label, icon and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it."
+          },
           "loading": {
             "anyOf": [
               {
@@ -2093,6 +2135,7 @@
             "icon",
             "trailing_icon",
             "disabled",
+            "action",
             "loading",
             "toggle",
             "flip",
@@ -2134,6 +2177,11 @@
             "type": "boolean",
             "doc": "Dimmed, not focusable, and it does not respond.",
             "default": false
+          },
+          "action": {
+            "type": "string",
+            "doc": "The name of an action in `app.actions`: the button takes its label, icon and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it.",
+            "default": ""
           },
           "loading": {
             "type": "boolean",
@@ -7033,6 +7081,9 @@
             ],
             "description": "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens."
           },
+          "actions": {
+            "description": "`true` lists every enabled action of `app.actions` as a command, a list of action names only those, in that order, after `commands`. A command is {title: the label, description, shortcut: its text, icon, action: the name}; picking one runs the action (`invoke_action`) and puts the command in `ran`. A disabled action is left out."
+          },
           "placeholder": {
             "anyOf": [
               {
@@ -7101,6 +7152,7 @@
             "children",
             "open",
             "commands",
+            "actions",
             "placeholder",
             "max_results",
             "ran",
@@ -7117,6 +7169,11 @@
             "type": "array",
             "doc": "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens.",
             "default": []
+          },
+          "actions": {
+            "type": "any",
+            "doc": "`true` lists every enabled action of `app.actions` as a command, a list of action names only those, in that order, after `commands`. A command is {title: the label, description, shortcut: its text, icon, action: the name}; picking one runs the action (`invoke_action`) and puts the command in `ran`. A disabled action is left out.",
+            "default": false
           },
           "placeholder": {
             "type": "string",
@@ -13740,6 +13797,18 @@
             ],
             "description": "Dimmed, not focusable, and it does not respond."
           },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of an action in `app.actions`: the button takes its label, icon, shortcut and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it."
+          },
           "toggle": {
             "anyOf": [
               {
@@ -13812,6 +13881,7 @@
             "width_kind",
             "shape",
             "disabled",
+            "action",
             "toggle",
             "selected",
             "tint"
@@ -13862,6 +13932,11 @@
             "type": "boolean",
             "doc": "Dimmed, not focusable, and it does not respond.",
             "default": false
+          },
+          "action": {
+            "type": "string",
+            "doc": "The name of an action in `app.actions`: the button takes its label, icon, shortcut and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it.",
+            "default": ""
           },
           "toggle": {
             "type": "boolean",
@@ -18276,6 +18351,18 @@
               }
             ],
             "description": "Dimmed, not focusable, and it does not respond."
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of an action in `app.actions`: the item takes its label, icon, shortcut text and checked state from it (what the call sets itself wins), follows its enabled state and a press invokes it."
           }
         },
         "required": [
@@ -18311,7 +18398,8 @@
             "checked",
             "submenu",
             "expanded",
-            "disabled"
+            "disabled",
+            "action"
           ]
         },
         "x-names": {
@@ -18353,6 +18441,11 @@
             "type": "boolean",
             "doc": "Dimmed, not focusable, and it does not respond.",
             "default": false
+          },
+          "action": {
+            "type": "string",
+            "doc": "The name of an action in `app.actions`: the item takes its label, icon, shortcut text and checked state from it (what the call sets itself wins), follows its enabled state and a press invokes it.",
+            "default": ""
           }
         }
       }

@@ -472,6 +472,7 @@ class App:
         #: The app's named actions and their shortcuts (`tess_ui.actions`): one key listener at the window's root invokes the enabled action a press matches.
         self.actions = ActionTable()
         self.actions.attach(self, self._keys, window_root)
+        tel._actions[0] = self.actions  # the `action_*` functions of an expression read the table of the app made last
         #: While `run(hot_reload=True)` runs: the loop's handle, every
         #: watcher started, and each component file's watcher (M51).
         self._hot_handle: Any = None

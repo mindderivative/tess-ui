@@ -16,6 +16,7 @@ Container {
     Submenu { Type: bool, Default: false, Doc: "A chevron at the end: the item opens another menu." }
     Expanded { Type: bool, Default: false, Doc: "A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state)." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed, not focusable, and it does not respond." }
+    Action { Type: str, Default: "", Doc: "The name of an action in `app.actions`: the item takes its label, icon, shortcut text and checked state from it (what the call sets itself wins), follows its enabled state and a press invokes it." }
   }
   Interaction: true
   Disabled: <| disabled |>
