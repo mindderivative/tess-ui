@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, motion, reorder, skeleton, stepper, tabs, tokens, urls
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, dragdrop, motion, reorder, skeleton, stepper, tabs, tokens, urls
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -445,6 +445,7 @@ class ComposedView(View):
             untrack(lambda: accordion.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: reorder.wire(self))
+            untrack(lambda: dragdrop.wire(self))
             untrack(lambda: self.root.get("visible") != visible and self.root.set(visible=visible))
         finally:
             self._syncing = False
@@ -2051,6 +2052,7 @@ class ComposedView(View):
         if self._timers is not None:
             self._timers.cancel_all()
         reorder.close(self)
+        dragdrop.close(self)
         for inst_id in list(self._tips):
             self._hide_tip(inst_id)
         for undo in (*self._tip_undos, *self._link_undos, *self._field_undos):

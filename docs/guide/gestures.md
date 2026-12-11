@@ -70,7 +70,7 @@ node keeps hearing the pointer outside itself: [Dragging](view-language.md#dragg
 
 A `Container` with `Reorderable: true` lets the user move its rows (its children) by dragging one with the pointer or with Alt+Up and Alt+Down. The toolkit never changes your list: it runs
 `On_Reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. The drag is a `tess_ui.drag.DragSession` (the payload, its kind, the
-source holding the pointer, the targets it hit tests, Escape to cancel), which is also what a typed drag and drop between containers will use. See [Lists](../components/lists.md).
+source holding the pointer, the targets it hit tests, Escape to cancel), which is also what [dragging something to another container](#dragging-something-to-another-container) uses. See [Lists](../components/lists.md).
 
 The rows lie along an axis, which is the container's `Flex_Direction` (a `Container` with none is horizontal, as in the engine; a `ScrollView` that scrolls sideways is horizontal). For rows in a column the keys are
 Alt+Up and Alt+Down and the gap line runs across the column; for rows in a row they are Alt+Left and Alt+Right and the gap line is vertical, and a row that wraps onto new lines (a chip group) takes the gap in
@@ -80,6 +80,48 @@ name rows. `ScrollView` takes `Reorderable` too: it scrolls itself while the poi
 The shipped views use the same core. `Tabs { Reorderable: true, On_Reorder: "move_tab(event.from_index, event.to_index)" }` moves a tab by dragging it along the bar or with Alt+Left and Alt+Right; `Selected`
 is a value, so the chosen tab stays the tab that moved. `ChipGroup { Reorderable: true, On_Reorder: ... }` does the same for chips (a drag may end on another line of a group that wraps). Both only
 call `On_Reorder`: the ViewModel moves the item in its list. Each move is announced as `Moved to position N of M`. See [Tabs](../components/tabs.md) and [Chips](../components/chips.md).
+
+## Dragging something to another container
+
+A node with `Drag_Source: true` is picked up with the pointer (a press, then 4 pixels) and carries a typed payload; a node with `Drop_Target: true` takes the kinds it names. The toolkit never changes your data:
+the source stays where it is, and the ViewModel does what the drop means in `On_Drop`.
+
+```text
+Container {
+  Name: file_row
+  Drag_Source: true
+  Drag_Kind: "file-row"
+  Drag_Payload: <| row |>
+  Handlers {
+    On_Drag_Start { Set { Target: dragging, Value: <| row.id |> } }
+    On_Drag_End { Set { Target: dragging, Value: <| '' |> } }
+  }
+  ...
+}
+Container {
+  Name: trash
+  Drop_Target: true
+  Drop_Accepts: ["file-row"]
+  Handlers { On_Drop { Call { Action: move_to_trash, Args: [<| event.payload.id |>] } } }
+  ...
+}
+```
+
+Both are on `Container`, `Rect`, `ScrollView` and `VirtualList`; to drag a text or a picture, put the source on a container around it. `Drag_Kind` is required (a source without one is an error when the view is built), and a target with no `Drop_Accepts`
+takes nothing. The events, each with `event.payload`, `event.kind`, `event.x` and `event.y` (window coordinates) and `event.source` (the source node's id):
+
+- `On_Drag_Start` on the source, once the pointer is 4 pixels from the press; a plain click is never a drag.
+- `On_Drag_Over` on a target that takes the kind, on every pointer move over it, with `event.local_x` and `event.local_y` from the target's top left corner. The handler may do nothing.
+- `On_Drop` on the target the pointer is let go over, once, with `event.local_x` and `event.local_y`.
+- `On_Drag_End` on the source, once, whatever the end: `event.dropped` or `event.cancelled`. After a drop it runs after `On_Drop`.
+
+What the user sees: the source has the dragged state layer and a ghost of it follows the pointer; a target that takes the kind shows a 2 pixel outline in `primary` with a 12% fill while the pointer is over it. Over a target
+that does not take the kind (or is disabled) there is no highlight, the ghost dims and the pointer is `not_allowed`; letting go there, or over no target, drops nowhere. Escape, or the pointer capture lost, cancels: `On_Drag_End` with
+`event.cancelled` and no `On_Drop`. A `ScrollView` or `VirtualList` scrolls while the pointer is in it within 24 pixels of its edge. Nested sources: the nearest one to the press is picked up. A row of a `Reorderable` container that holds a source is
+not moved by the pointer (the source takes the press); Alt+Up and Alt+Down still move it.
+
+**Keyboard and assistive technology.** A drag needs a pointer, and there is no keyboard drag. An app must offer the same action another way: a menu item or a shortcut (Move to..., Delete) for the focused row, with the target's
+action as its command. Do not make a drop the only way to do something.
 
 ## Testing
 

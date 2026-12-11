@@ -13,6 +13,8 @@ scrolls along its own axis while the pointer is within 24 dp of its edge. Lettin
 Escape, or the pointer capture lost, ends the drag and nothing moves. Keyboard: Alt+Up and Alt+Down (a horizontal row: Alt+Left and Alt+Right) on a row (or in it) move it one place, and a live region says
 `Moved to position N of M`. Nothing here animates, so reduced motion has nothing to turn off: the rows jump when the app's list changes.
 
+A row that is, or holds, a `Drag_Source` (`tess_ui.dragdrop`) is not moved by the pointer: the nearer of the source and the list takes the press, and a source takes it from the list it is in. Alt+Up and Alt+Down still move the row.
+
 `wire(view)` runs after each build (`ComposedView._sync`); a drag in progress survives it, and ends when its container is gone.
 """
 
@@ -21,10 +23,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any, Optional
 
-from tess_ui import a11y, behavior, drag, tokens
+from tess_ui import a11y, behavior, drag, dragdrop, tokens
 from tess_ui.drag import DragSession, DropLine, DropRegistry, DropTarget, Ghost
 
-__all__ = ["KIND", "announcement", "close", "wire"]
+__all__ = ["KIND", "announcement", "close", "list_nodes", "wire"]
 
 #: The payload kind of a dragged row.
 KIND = "list-row"
@@ -38,25 +40,10 @@ def announcement(position: int, count: int) -> str:
     return f"Moved to position {position} of {count}"
 
 
-def _rect(node: Any) -> Optional[drag.Rect]:
-    x, y, w, h = (node.get(k) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
-    if None in (x, y, w, h):
-        return None
-    return float(x), float(y), float(w), float(h)
-
-
-def _sideways(scroller: Any) -> bool:
-    """Whether a scrolling view scrolls along x."""
-    try:
-        return bool(scroller.value("orientation") == "horizontal")
-    except KeyError:
-        return False
-
-
 def _axis_of(inst: Any) -> str:
     """The way the rows of a reorderable container lie: `horizontal` for a `ScrollView` that scrolls sideways, else its `Flex_Direction` (`vertical` or, as in the engine, horizontal when it has none)."""
     if inst.widget == "ScrollView":
-        if _sideways(inst):
+        if drag.scrolls_sideways(inst):
             return "horizontal"
         return "horizontal" if inst.effective_style().get("flex_direction", "vertical") == "horizontal" else "vertical"
     return "vertical" if inst.effective_style().get("flex_direction", "horizontal") == "vertical" else "horizontal"
@@ -113,7 +100,7 @@ class _Reorder:
             found = self.lists.get(list_id)
             if found is None:
                 return None
-            box = _rect(found[1])
+            box = drag.rect_of(found[1])
             view_box = self._viewport(found[0])
             if box is None:
                 return None
@@ -137,7 +124,7 @@ class _Reorder:
 
     def _rects(self, list_id: str) -> Optional[list[drag.Rect]]:
         """Where every row is now, or None when there are none or one has not been laid out."""
-        boxes = [_rect(node) for _, node in self._rows(list_id)]
+        boxes = [drag.rect_of(node) for _, node in self._rows(list_id)]
         found = [b for b in boxes if b is not None]
         return found if found and len(found) == len(boxes) else None
 
@@ -151,7 +138,7 @@ class _Reorder:
 
     def _viewport(self, inst: Any) -> Optional[drag.Rect]:
         scroller = self._scroller(inst)
-        return None if scroller is None else _rect(self.view._built.outer[scroller.id])
+        return None if scroller is None else drag.rect_of(self.view._built.outer[scroller.id])
 
     def _scroller(self, inst: Any) -> Optional[Any]:
         """What scrolls the list: itself when it is a `ScrollView`, else the nearest scrolling ancestor."""
@@ -203,6 +190,8 @@ class _Reorder:
         if index is None or rows[index][0].id in self.view._disabled_on:
             return
         inst, node = self.lists[list_id]
+        if dragdrop.source_within(self.view, target, node):  # a `Drag_Source` in the row (or the list itself) is nearer than the list: the press is its drag
+            return
         self.session_list = list_id
         self.session = DragSession(KIND, _Row(list_id, index), node, (float(event.window_x), float(event.window_y)), self.registry,
                                    threshold=tokens.DRAG_START_PX, on_start=self._started, on_end=self._ended)
@@ -255,7 +244,7 @@ class _Reorder:
             self._forget()
             return
         row_inst, row_node = rows[payload.index]
-        box = _rect(row_node)
+        box = drag.rect_of(row_node)
         scheme = view._scheme or tokens.BASELINE
         label = view._item_label(row_inst, row_node)
         text = view._tip_text("body_large")
@@ -298,10 +287,10 @@ class _Reorder:
         if scroller is None:
             return
         outer = self.view._built.outer[scroller.id]
-        box = _rect(outer)
+        box = drag.rect_of(outer)
         if box is None:
             return
-        sideways = _sideways(scroller)
+        sideways = drag.scrolls_sideways(scroller)
         step = drag.edge_step(session.pos[0], box[0], box[0] + box[2]) if sideways else drag.edge_step(session.pos[1], box[1], box[1] + box[3])
         if not step:
             return
@@ -316,7 +305,7 @@ class _Reorder:
         if line is None or payload.list_id not in self.lists:
             return
         rects = self._rects(payload.list_id)
-        list_box = _rect(self.lists[payload.list_id][1])
+        list_box = drag.rect_of(self.lists[payload.list_id][1])
         if rects is None or list_box is None:
             line.hide()
             return
@@ -405,6 +394,12 @@ def _state_of(view: Any) -> _Reorder:
     if state is None:
         state = view.__dict__["_reorder"] = _Reorder(view)
     return state
+
+
+def list_nodes(view: Any) -> list[Any]:
+    """The nodes of the view's reorderable containers (what `tess_ui.dragdrop` looks for above a press, to know a row of a list is nearer than a drag source further up)."""
+    state = view.__dict__.get("_reorder")
+    return [] if state is None else [node for _, node in state.lists.values()]
 
 
 def wire(view: Any) -> None:

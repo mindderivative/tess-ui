@@ -9,7 +9,7 @@ last registered target that contains the pointer, takes the payload's kind and `
 another target, off all of them, or the session ends.
 
 The functions are the arithmetic of a column or a row of items and need nothing else: `slot_at` (the gap between rows of a column the pointer is nearest), `flow_lines` and `gap_at` (the same for a row, which may wrap onto new lines, and for either), `move_target` (the index a move to a gap is, once the item has left its
-place), `edge_step` (how far to scroll for a pointer near the edge of a viewport), `exceeds` (the drag threshold). `Ghost` and `DropLine` are the two nodes a drag shows, each a layer of its own in the window.
+place), `edge_step` (how far to scroll for a pointer near the edge of a viewport), `exceeds` (the drag threshold). `Ghost`, `DropLine` and `DropOutline` are the nodes a drag shows, each a layer of its own in the window.
 """
 
 from __future__ import annotations
@@ -21,7 +21,8 @@ from typing import Any, Optional
 
 from tess_ui import tokens
 
-__all__ = ["AUTOSCROLL_MAX", "AUTOSCROLL_ZONE", "DragSession", "DropLine", "DropRegistry", "DropTarget", "Ghost", "contains", "edge_step", "exceeds", "flow_lines", "gap_at", "inflate", "move_target", "slot_at"]
+__all__ = ["AUTOSCROLL_MAX", "AUTOSCROLL_ZONE", "DragSession", "DropLine", "DropOutline", "DropRegistry", "DropTarget", "Ghost", "contains", "edge_step", "exceeds", "flow_lines", "gap_at", "inflate", "move_target", "rect_of",
+           "scrolls_sideways", "slot_at"]
 
 #: How near (dp) to the edge of a scrolling viewport the pointer starts a drag scrolling it.
 AUTOSCROLL_ZONE = 24.0
@@ -32,6 +33,22 @@ LINE_THICKNESS = 2.0
 
 Point = tuple[float, float]
 Rect = tuple[float, float, float, float]
+
+
+def rect_of(node: Any) -> Optional[Rect]:
+    """Where a node is laid out, `(x, y, width, height)` in window coordinates, or `None` before its first layout."""
+    x, y, w, h = (node.get(k) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
+    if None in (x, y, w, h):
+        return None
+    return float(x), float(y), float(w), float(h)
+
+
+def scrolls_sideways(scroller: Any) -> bool:
+    """Whether a scrolling view (its instance) scrolls along x."""
+    try:
+        return bool(scroller.value("orientation") == "horizontal")
+    except KeyError:
+        return False
 
 
 def contains(rect: Rect, x: float, y: float) -> bool:
@@ -266,6 +283,31 @@ class DropLine:
             self.node.set(x=float(x) - LINE_THICKNESS / 2, y=float(y), width=LINE_THICKNESS, height=max(1.0, float(length)))
         else:
             self.node.set(x=float(x), y=float(y) - LINE_THICKNESS / 2, width=max(1.0, float(length)), height=LINE_THICKNESS)
+        if not self.up:
+            self.window.show_layer(self.node, modal=False, dismissible=False)
+            self.up = True
+
+    def hide(self) -> None:
+        if self.up:
+            self.up = False
+            self.window.hide_layer(self.node)
+
+
+class DropOutline:
+    """What shows a container is taking the drag: `primary` at 12% with a 2 dp outline in `primary`, a layer of its own over `rect` (`x, y, width, height`). Not hit tested and not in the accessibility tree."""
+
+    ALPHA = 0x1F
+    WIDTH = 2.0
+
+    def __init__(self, window: Any, color: tuple[int, ...]) -> None:
+        self.window = window
+        r, g, b = color[:3]
+        self.node = window.create("box", position="absolute", x=0.0, y=0.0, width=1.0, height=1.0, fill=(r, g, b, self.ALPHA), stroke_width=self.WIDTH, stroke_color=(r, g, b, 0xFF),
+                                  corner_radius=4.0, hit_testable=False, a11y_hidden=True)
+        self.up = False
+
+    def show(self, rect: Rect) -> None:
+        self.node.set(x=float(rect[0]), y=float(rect[1]), width=max(1.0, float(rect[2])), height=max(1.0, float(rect[3])))
         if not self.up:
             self.window.show_layer(self.node, modal=False, dismissible=False)
             self.up = True

@@ -7303,6 +7303,57 @@
             ],
             "description": "Dimmed, not focusable, and its handlers do not run."
           },
+          "drag_source": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can pick it up with the pointer (a press, then 4 pixels) and drop it on a node with `drop_target`. It needs a `drag_kind`; `drag_payload` is what is carried. The toolkit never changes the app's data: `on_drag_start`, `on_drag_end` (`event.dropped`, `event.cancelled`) and the target's `on_drop` tell the ViewModel. A row of a `reorderable` container that holds a source is not moved by the pointer. Offer the same action as a menu item or a shortcut: there is no keyboard drag."
+          },
+          "drag_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drag_source`: what kind of thing it carries (`file-row`); a `drop_target` takes it only when its `drop_accepts` names the kind."
+          },
+          "drag_payload": {
+            "description": "With `drag_source`: what is carried, read when the pointer is pressed (an expression: the row's data, an id). It is `event.payload` in the target's `on_drop` and `on_drag_over`."
+          },
+          "drop_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A drag can be dropped on it. It takes a drag whose kind `drop_accepts` names and shows a 2 pixel outline in `primary` while the pointer is over it; `on_drop` runs on a drop with `event.payload`, `event.kind`, `event.x`, `event.y`, `event.local_x`, `event.local_y` and `event.source` (the source's id), and `on_drag_over` on each move over it. Over a node that does not take the kind the drag shows not allowed and drops nowhere."
+          },
+          "drop_accepts": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."
+          },
           "measured_width": {
             "anyOf": [
               {
@@ -7446,6 +7497,11 @@
             "tesserae",
             "children",
             "disabled",
+            "drag_source",
+            "drag_kind",
+            "drag_payload",
+            "drop_target",
+            "drop_accepts",
             "measured_width",
             "measured_height",
             "selection_mode",
@@ -22088,6 +22144,57 @@
               }
             ],
             "description": "Dimmed, not focusable, and its handlers do not run."
+          },
+          "drag_source": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can pick it up with the pointer (a press, then 4 pixels) and drop it on a node with `drop_target`. It needs a `drag_kind`; `drag_payload` is what is carried. The toolkit never changes the app's data: `on_drag_start`, `on_drag_end` (`event.dropped`, `event.cancelled`) and the target's `on_drop` tell the ViewModel. A row of a `reorderable` container that holds a source is not moved by the pointer. Offer the same action as a menu item or a shortcut: there is no keyboard drag."
+          },
+          "drag_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drag_source`: what kind of thing it carries (`file-row`); a `drop_target` takes it only when its `drop_accepts` names the kind."
+          },
+          "drag_payload": {
+            "description": "With `drag_source`: what is carried, read when the pointer is pressed (an expression: the row's data, an id). It is `event.payload` in the target's `on_drop` and `on_drag_over`."
+          },
+          "drop_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A drag can be dropped on it. It takes a drag whose kind `drop_accepts` names and shows a 2 pixel outline in `primary` while the pointer is over it; `on_drop` runs on a drop with `event.payload`, `event.kind`, `event.x`, `event.y`, `event.local_x`, `event.local_y` and `event.source` (the source's id), and `on_drag_over` on each move over it. Over a node that does not take the kind the drag shows not allowed and drops nowhere."
+          },
+          "drop_accepts": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."
           }
         },
         "required": [
@@ -22116,7 +22223,12 @@
             "expects",
             "tesserae",
             "children",
-            "disabled"
+            "disabled",
+            "drag_source",
+            "drag_kind",
+            "drag_payload",
+            "drop_target",
+            "drop_accepts"
           ]
         }
       }
@@ -22336,6 +22448,57 @@
               }
             ],
             "description": "With `reorderable`: the `name` the rows have. Only the children of that name are rows (and counted); an indicator or a field among them stays where it is. Empty: every child is a row."
+          },
+          "drag_source": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can pick it up with the pointer (a press, then 4 pixels) and drop it on a node with `drop_target`. It needs a `drag_kind`; `drag_payload` is what is carried. The toolkit never changes the app's data: `on_drag_start`, `on_drag_end` (`event.dropped`, `event.cancelled`) and the target's `on_drop` tell the ViewModel. A row of a `reorderable` container that holds a source is not moved by the pointer. Offer the same action as a menu item or a shortcut: there is no keyboard drag."
+          },
+          "drag_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drag_source`: what kind of thing it carries (`file-row`); a `drop_target` takes it only when its `drop_accepts` names the kind."
+          },
+          "drag_payload": {
+            "description": "With `drag_source`: what is carried, read when the pointer is pressed (an expression: the row's data, an id). It is `event.payload` in the target's `on_drop` and `on_drag_over`."
+          },
+          "drop_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A drag can be dropped on it. It takes a drag whose kind `drop_accepts` names and shows a 2 pixel outline in `primary` while the pointer is over it; `on_drop` runs on a drop with `event.payload`, `event.kind`, `event.x`, `event.y`, `event.local_x`, `event.local_y` and `event.source` (the source's id), and `on_drag_over` on each move over it. Over a node that does not take the kind the drag shows not allowed and drops nowhere."
+          },
+          "drop_accepts": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."
           }
         },
         "required": [
@@ -22371,7 +22534,12 @@
             "at_end",
             "scroll_direction",
             "reorderable",
-            "reorder_items"
+            "reorder_items",
+            "drag_source",
+            "drag_kind",
+            "drag_payload",
+            "drop_target",
+            "drop_accepts"
           ]
         }
       }
@@ -32878,6 +33046,57 @@
               }
             ],
             "description": "Output: 'down' or 'up' for the last scroll, 'none' before the first."
+          },
+          "drag_source": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can pick it up with the pointer (a press, then 4 pixels) and drop it on a node with `drop_target`. It needs a `drag_kind`; `drag_payload` is what is carried. The toolkit never changes the app's data: `on_drag_start`, `on_drag_end` (`event.dropped`, `event.cancelled`) and the target's `on_drop` tell the ViewModel. A row of a `reorderable` container that holds a source is not moved by the pointer. Offer the same action as a menu item or a shortcut: there is no keyboard drag."
+          },
+          "drag_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drag_source`: what kind of thing it carries (`file-row`); a `drop_target` takes it only when its `drop_accepts` names the kind."
+          },
+          "drag_payload": {
+            "description": "With `drag_source`: what is carried, read when the pointer is pressed (an expression: the row's data, an id). It is `event.payload` in the target's `on_drop` and `on_drag_over`."
+          },
+          "drop_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A drag can be dropped on it. It takes a drag whose kind `drop_accepts` names and shows a 2 pixel outline in `primary` while the pointer is over it; `on_drop` runs on a drop with `event.payload`, `event.kind`, `event.x`, `event.y`, `event.local_x`, `event.local_y` and `event.source` (the source's id), and `on_drag_over` on each move over it. Over a node that does not take the kind the drag shows not allowed and drops nowhere."
+          },
+          "drop_accepts": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."
           }
         },
         "required": [
@@ -32913,7 +33132,12 @@
             "scroll_offset",
             "at_top",
             "at_end",
-            "scroll_direction"
+            "scroll_direction",
+            "drag_source",
+            "drag_kind",
+            "drag_payload",
+            "drop_target",
+            "drop_accepts"
           ]
         }
       }

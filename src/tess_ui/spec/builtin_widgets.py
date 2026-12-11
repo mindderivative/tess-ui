@@ -24,8 +24,18 @@ _REORDER = {
                                                 "`on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."),
     "reorder_items": P("str", default="", doc="With `reorderable`: the `name` the rows have. Only the children of that name are rows (and counted); an indicator or a field among them stays where it is. Empty: every child is a row."),
 }
-declare("Rect", _DISABLED, container=True, doc="A filled box that can hold children.")
-declare("Container", {**_DISABLED,
+_DRAG = {
+    "drag_source": P("bool", default=False, doc="The user can pick it up with the pointer (a press, then 4 pixels) and drop it on a node with `drop_target`. It needs a `drag_kind`; `drag_payload` is what is carried. The toolkit never changes the app's data: "
+                                                "`on_drag_start`, `on_drag_end` (`event.dropped`, `event.cancelled`) and the target's `on_drop` tell the ViewModel. A row of a `reorderable` container that holds a source is not moved by the pointer. "
+                                                "Offer the same action as a menu item or a shortcut: there is no keyboard drag."),
+    "drag_kind": P("str", doc="With `drag_source`: what kind of thing it carries (`file-row`); a `drop_target` takes it only when its `drop_accepts` names the kind."),
+    "drag_payload": P("any", doc="With `drag_source`: what is carried, read when the pointer is pressed (an expression: the row's data, an id). It is `event.payload` in the target's `on_drop` and `on_drag_over`."),
+    "drop_target": P("bool", default=False, doc="A drag can be dropped on it. It takes a drag whose kind `drop_accepts` names and shows a 2 pixel outline in `primary` while the pointer is over it; `on_drop` runs on a drop with `event.payload`, `event.kind`, "
+                                                "`event.x`, `event.y`, `event.local_x`, `event.local_y` and `event.source` (the source's id), and `on_drag_over` on each move over it. Over a node that does not take the kind the drag shows not allowed and drops nowhere."),
+    "drop_accepts": P("list", doc="With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."),
+}
+declare("Rect", {**_DISABLED, **_DRAG}, container=True, doc="A filled box that can hold children.")
+declare("Container", {**_DISABLED, **_DRAG,
                        "measured_width": P("float", model=True, doc="Output: how wide it is laid out. Bind a Signal or a state name to read it (written after layout and when the window resizes)."),
                        "measured_height": P("float", model=True, doc="Output: how tall it is laid out."),
                        "selection_mode": P("enum", choices=("none", "single", "multiple"), default="none",
@@ -110,6 +120,7 @@ declare("ScrollView", {
     "at_end": P("bool", model=True, doc="Output: whether it is scrolled as far as it goes."),
     "scroll_direction": P("str", model=True, doc="Output: 'down' or 'up' (a horizontal one: 'right' or 'left') for the last scroll, 'none' before the first."),
     **_REORDER,
+    **_DRAG,
 }, container=True, doc="A scrolling viewport for its children.")
 
 declare("VirtualList", {
@@ -122,6 +133,7 @@ declare("VirtualList", {
     "at_top": P("bool", model=True, doc="Output: whether it is scrolled to the start."),
     "at_end": P("bool", model=True, doc="Output: whether it is scrolled as far as it goes."),
     "scroll_direction": P("str", model=True, doc="Output: 'down' or 'up' for the last scroll, 'none' before the first."),
+    **_DRAG,
 }, container=True, doc="A scrolling list of equal rows that builds only the rows in view: its one child is a `for:`.")
 declare("Splitter", {
     "orientation": P("enum", choices=("horizontal", "vertical"), default="horizontal", doc="horizontal puts the panes side by side, vertical one above the other."),

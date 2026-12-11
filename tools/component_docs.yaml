@@ -736,6 +736,10 @@ components:
 
       The rows lie along the container's `Flex_Direction` (a `Container` with none is horizontal, as in the engine): rows in a row move with Alt+Left and Alt+Right and a vertical gap line, and a row that wraps
       takes the gap in the line the pointer is nearest to. `Reorder_Items: name` makes only the children of that name rows, and a `ScrollView` takes `Reorderable` too. `Tabs` and `ChipGroup` use this (`Reorderable` and `On_Reorder`).
+
+      A row can also be dragged to another container: `Drag_Source: true` with a `Drag_Kind` and a `Drag_Payload` on the row (a `Container` around its content), and `Drop_Target: true` with `Drop_Accepts: ["file-row"]` and `On_Drop` on the container
+      that takes it (the payload is `event.payload`; the ViewModel moves the data). The target outlines in `primary` while a drag it takes is over it, a target that does not take the kind shows not allowed, and Escape cancels. A row that is a source is
+      not moved by the pointer inside a `Reorderable` list (Alt+Up and Alt+Down still work); there is no keyboard drag, so offer the same action as a menu item or a shortcut. See [Gestures](../guide/gestures.md#dragging-something-to-another-container).
     usage_view: |
       Container {
         Name: mail

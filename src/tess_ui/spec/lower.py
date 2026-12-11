@@ -24,6 +24,8 @@ _KIND = {"TextInput": "TextField", "VirtualList": "ScrollView"}
 #: Properties the renderer acts on (it has no builder equivalent), so they are not part of the lowered spec.
 _RENDERER_ONLY = {"TextInput": {"max_length", "read_only", "mask", "typing_effect", "caret_effect", "typing_duration", "flash_color", "flash_opacity", "glide_duration", "caret_blink", "syntax_spans", "line_numbers", "highlight_current_line", "folding", "fold_ranges", "wrap", "syntax_of"}}
 _PLACEHOLDER = "composed"
+#: What a drag source and a drop target say (`tess_ui.dragdrop` wires them): the builder has no use for them.
+_DRAG_KEYS = {"drag_source", "drag_kind", "drag_payload", "drop_target", "drop_accepts"}
 
 
 def lower(inst: Instance) -> dict[str, Any]:
@@ -129,6 +131,7 @@ def _lower(inst: Instance) -> dict[str, Any]:
     elif widget == "Canvas":
         folded = {"draw"}
         node["canvas"] = {"draw": values.get("draw")}
+    folded |= _DRAG_KEYS
     node.update({k: v for k, v in values.items() if k not in folded})  # the rest stay flat: `disabled`, `checked`, `value`, ...
     style = inst.effective_style()
     if inst.virtual_index is not None and inst.parent is not None and inst.parent.virtual is not None:  # a row of a VirtualList sits at its place in it
