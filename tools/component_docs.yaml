@@ -135,8 +135,9 @@ components:
       of the row pressed goes to `Chosen`. `Variant` and `Size` are `Button`'s and both parts take them.
 
       The inner corners are small (4 pixels) and the outer ones round; while the menu is open the trailing part is round on every corner and its chevron is turned over. Each part is its
-      own Tab stop; the trailing part says it is expanded while its menu shows. Arrow-down on either part opens the menu and moves the focus to its first row (a press opens it
-      without moving the focus). Not built: a toggle form.
+      own Tab stop; the trailing part says it is expanded while its menu shows. Arrow-down on either part opens the menu and moves the focus to its first row, and arrow-up on the trailing part to its last row (a press opens it
+      without moving the focus). Choosing a row, like Escape, returns the focus to the trailing part. The toggle form (a trailing part that is checkable) is this open state: the
+      chevron turned over, the trailing part round and `Expanded` set; it has no selected look of its own, so there is no separate form.
     usage_view: |
       Container {
         Name: compose
@@ -2966,8 +2967,13 @@ components:
       one with no end. `Clicked` is two-way: the `Value` of the item last pressed.
 
       An item with a `Value` is a button: it has a state layer, a tooltip if it has one, and pressing it sets `Clicked`. The centre section is centred on the
-      bar whatever the sides hold. The bar is announced politely when its items change. Not built: items that can be dragged or hidden when the window is
-      narrow.
+      bar whatever the sides hold. Each text is one line with an ellipsis, and each
+      message or item is announced politely by its own text, not the whole bar.
+
+      When the bar is too narrow, space is taken in a fixed order. First the start message shrinks to an ellipsis, down to 120 pixels, and its whole text becomes its tooltip. Then the
+      center items drop and then the end items: within a section the order of `Items` is the priority, so the last item goes first and the first item last (a start item beyond the
+      message goes only after those). The widths are measured, and the center stays centered however much the sides hold. A dropped item is gone from the bar; keep the command it
+      stood for somewhere else, such as a menu. Not built: an error look for a message, and a limit of one announcement a second.
     usage_view: |
       Container {
         Name: editor

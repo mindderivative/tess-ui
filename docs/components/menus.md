@@ -44,6 +44,7 @@ The Material 3 menu: a list of choices on a temporary surface next to the node i
 | `Placement` | `below` or `above` or `start` or `end` | `below` | Which side of the anchor; it flips or shifts to fit. |
 | `Width` | `float` | `200` | How wide the menu is, from 112 to 280 pixels. |
 | `Focus_First` | `bool` | `false` | When it opens, the focus moves to its first row (a menu opened with the keyboard). |
+| `Focus_Last` | `bool` | `false` | When it opens, the focus moves to its last row (a menu opened with the up arrow). Focus_First wins when both are set. |
 | `On_Pick` | `handler` |  | Called after an item has been chosen (a submenu uses it to close the menu it came from). |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `surface` (Container), `row` (Container), `divider` (Divider), `heading` (Text), `item` (MenuItem), `parent_item` (MenuItem), `sub` (Menu).

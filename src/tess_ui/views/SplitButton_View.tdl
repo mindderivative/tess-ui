@@ -6,7 +6,7 @@ Tesserae: "0.6"
 # The Material 3 split button: a main action and, 2 pixels beside it, a menu button whose chevron turns over while its menu is open. `variant` and `size` are Button's (filled, tonal,
 # elevated, outlined, text; xs to xl). The main part has a `label` and an optional `icon` and calls `on_click`; the trailing part opens a `Menu` of `items` ({value, label} and the
 # rest of Menu's rows) and pressing a row sets `chosen`. The inner corners are small and the outer ones round, and the trailing part is round on both sides while its menu is open.
-# Tab reaches both parts; Enter or Space on either does what pressing it does.
+# Tab reaches both parts; Enter or Space on either does what pressing it does; Down on either opens the menu on its first row and Up on the trailing part on its last.
 Container {
   Params {
     Label { Type: str, Default: "", Doc: "The main action's text." }
@@ -18,7 +18,7 @@ Container {
     On_Click { Type: handler, Doc: "What the main part does." }
     Disabled { Type: bool, Default: false, Doc: "Both parts are dimmed and do not respond." }
   }
-  State { Menu_Open: false, Keyed: false }
+  State { Menu_Open: false, Keyed: false, Last: false }
   A11y { Role: group, Label: <| label |> }
   Style {
     Flex_Direction: horizontal
@@ -37,6 +37,7 @@ Container {
         On_Click { Call { Action: "on_click" } }
         On_Key {
           Set { Target: keyed, Value: <| True if event.key == 'arrow_down' else keyed |> }
+          Set { Target: last, Value: <| False if event.key == 'arrow_down' else last |> }
           Set { Target: menu_open, Value: <| True if event.key == 'arrow_down' else menu_open |> }
         }
       }
@@ -53,11 +54,13 @@ Container {
       Handlers {
         On_Click {
           Set { Target: keyed, Value: <| False |> }
+          Set { Target: last, Value: <| False |> }
           Set { Target: menu_open, Value: <| not menu_open |> }
         }
         On_Key {
-          Set { Target: keyed, Value: <| True if event.key == 'arrow_down' else keyed |> }
-          Set { Target: menu_open, Value: <| True if event.key == 'arrow_down' else menu_open |> }
+          Set { Target: keyed, Value: <| True if event.key == 'arrow_down' else (False if event.key == 'arrow_up' else keyed) |> }
+          Set { Target: last, Value: <| True if event.key == 'arrow_up' else (False if event.key == 'arrow_down' else last) |> }
+          Set { Target: menu_open, Value: <| True if event.key in ('arrow_down', 'arrow_up') else menu_open |> }
         }
       }
       A11y { Label: <| 'More options for ' + label |>, Expanded: <| menu_open |> }
@@ -70,10 +73,12 @@ Container {
         Name: menu
         Open: <| menu_open |>
         Focus_First: <| keyed |>
+        Focus_Last: <| last |>
         Anchor: trailing
         Placement: below
         Items: <| items |>
         Chosen: <| chosen |>
+        On_Pick: "menu_open = False; focus('trailing')"
       }
     }
   }

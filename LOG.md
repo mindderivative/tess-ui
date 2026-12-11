@@ -4470,3 +4470,11 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 
 - Command Palette fades in over 150 ms (`Overlay` `Fade_In_Ms`: scrim and first child); `Checkbox` `Error` also sets `invalid`, and its pressed layer (`Interaction.press_tint`) is `primary` off, `on_surface` on, `error` in error.
+
+## 2026-12-10 Split button keys and the narrow status bar
+
+- Found built already: `SplitButton` has both parts, the 2 px gap, the 4 px inner corners, the round trailing part and the turned chevron while the menu is open, `Expanded`, the name "More options for ...", two Tab stops, Down on either part, a press that opens without focus (`tests/test_split_button.py`). The spec's toggle form is that open state (no separate selected look): nothing to add. Missing and built: Up on the trailing part focuses the last row (`Focus_Last` on `Menu` and the `Overlay` kind, `_focus_into(last=)`), and choosing a row returns the focus to the trailing part (`On_Pick` of the view's menu). Not built: `haspopup` (the toolkit has no such a11y field), the trailing width per density (it is an icon-only button's), the chevron turn animation (an icon swap).
+- Found built already in `StatusBar`: sections, center centered, items with a state layer and tooltip, progress edge, `Clicked`. Missing and built: the narrow rule (`tess_ui/statusbar.py`, `statusbar_layout`: message shrinks to 120 dp with a tooltip, center then end items drop, last of a section first), one-line ellipsis texts, name `Status`, `Live: polite` on each text instead of the bar. Not built: an error look for the message (AC-STB-10), the one-announcement-a-second throttle, the density tokens of the bar, the roving group at five items.
+- The columns are exact numbers once the bar is measured (`1fr auto 1fr` before), so a long message cannot push the center. Widths use `breadcrumb.text_width` (estimate when no window).
+- Pinned counts unchanged (no view or stylesheet rule added); `statusbar_layout` added to the host-function sets of `test_tel`/`test_expressions` and to `bindings.md`. Tests: `tests/test_status_bar.py` (narrow rule), `tests/test_split_button.py` (Up, Escape, choosing).
+

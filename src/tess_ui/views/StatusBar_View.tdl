@@ -3,10 +3,11 @@ TDL: 0.2
 Name: StatusBar
 Tesserae: "0.6"
 ---
-# A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, centre and right. `items` is a
+# A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, center and right. `items` is a
 # list of {text} and optionally {icon, side, value, tooltip}: `side` is start (the default), center or end; an item with a `value` can be pressed, and pressing
 # it sets `clicked` to the value; `tooltip` explains it. `progress` (0 to 1) or `busy` shows a 4 pixel indicator along the top edge. The bar is announced
-# politely when its text changes.
+# politely when its text changes. When the bar is too narrow (its width is measured, see `tess_ui/statusbar.py`) the start message shrinks to an ellipsis first (to 120 dp, with
+# its whole text as a tooltip), then the center items drop, then the end items: within a section the last item in the list goes first.
 Container {
   Params {
     Text { Type: str, Default: "", Doc: "One message at the start, for a bar that only says one thing; the same as a first item {text}." }
@@ -16,10 +17,12 @@ Container {
     Busy { Type: bool, Default: false, Doc: "An indicator with no end along the top edge." }
     Clicked { Type: any, Default: "", Model: true, Doc: "The value of the item last pressed." }
   }
-  A11y { Role: group, Live: polite }
+  State { Avail: 0 }
+  Measured_Width: <| avail |>
+  A11y { Role: group, Label: Status }
   Style {
     Display: grid
-    Grid_Template_Columns: "1fr auto 1fr"
+    Grid_Template_Columns: <| statusbar_layout(text, items, avail)['columns'] |>
     Height: 24
     Width: <| width if width is not None else '100%' |>
     Align_Cells: center
@@ -35,11 +38,11 @@ Container {
           Width: 100%
         }
         Children {
-          For n, it In <| enumerate([x for x in ([{'text': text}] if text != '' else []) + items if x.get('side', 'start') == side and x.get('value') is None]) |> Key <| n |> {
+          For it In <| [x for x in statusbar_layout(text, items, avail)[side] if x['value'] is None] |> Key <| it['key'] |> {
             Container {
               Name: note
-              Style { Flex_Direction: horizontal, Align_Content: center, Gap: 4, Padding { Left: 4, Right: 4, Top: 0, Bottom: 0 } }
-              Tooltip: <| it.get('tooltip', '') |>
+              Style { Flex_Direction: horizontal, Align_Content: center, Gap: 4, Padding { Left: 4, Right: 4, Top: 0, Bottom: 0 }, Width: <| it['width'] if it['width'] > 0 else 'auto' |> }
+              Tooltip: <| it['tooltip'] |>
               Children {
                 If <| it.get('icon', '') != '' |> {
                   Icon {
@@ -51,16 +54,20 @@ Container {
                   Name: note_text
                   Text: <| it['text'] |>
                   Typography_Role: label_small
+                  Max_Lines: 1
+                  Overflow: ellipsis
+                  A11y { Live: polite }
+                  Style { Flex: expand_horizontal, Min_Width: 0 }
                 }
               }
             }
           }
-          For it In <| [x for x in items if x.get('side', 'start') == side and x.get('value') is not None] |> Key <| it['value'] |> {
+          For it In <| [x for x in statusbar_layout(text, items, avail)[side] if x['value'] is not None] |> Key <| it['key'] |> {
             Container {
               Name: item
               Interaction: true
               Style { Flex_Direction: horizontal, Align_Content: center, Gap: 4, Padding { Left: 4, Right: 4, Top: 0, Bottom: 0 }, Corner_Radius: 4 }
-              Tooltip: <| it.get('tooltip', '') |>
+              Tooltip: <| it['tooltip'] |>
               Handlers {
                 On_Click { Set { Target: clicked, Value: <| it['value'] |> } }
               }
@@ -76,6 +83,9 @@ Container {
                   Name: text
                   Text: <| it['text'] |>
                   Typography_Role: label_small
+                  Max_Lines: 1
+                  Overflow: ellipsis
+                  A11y { Live: polite }
                 }
               }
             }

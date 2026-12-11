@@ -15,8 +15,9 @@ The main part has the `Label` and an optional `Icon` and runs `On_Click`; the tr
 of the row pressed goes to `Chosen`. `Variant` and `Size` are `Button`'s and both parts take them.
 
 The inner corners are small (4 pixels) and the outer ones round; while the menu is open the trailing part is round on every corner and its chevron is turned over. Each part is its
-own Tab stop; the trailing part says it is expanded while its menu shows. Arrow-down on either part opens the menu and moves the focus to its first row (a press opens it
-without moving the focus). Not built: a toggle form.
+own Tab stop; the trailing part says it is expanded while its menu shows. Arrow-down on either part opens the menu and moves the focus to its first row, and arrow-up on the trailing part to its last row (a press opens it
+without moving the focus). Choosing a row, like Escape, returns the focus to the trailing part. The toggle form (a trailing part that is checkable) is this open state: the
+chevron turned over, the trailing part round and `Expanded` set; it has no selected look of its own, so there is no separate form.
 
 ## How it is built
 
@@ -24,7 +25,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `SplitButton`
 
-The Material 3 split button: a main action and, 2 pixels beside it, a menu button whose chevron turns over while its menu is open. `Variant` and `Size` are Button's (filled, tonal, elevated, outlined, text; xs to xl). The main part has a `Label` and an optional `Icon` and calls `On_Click`; the trailing part opens a `Menu` of `Items` ({value, label} and the rest of Menu's rows) and pressing a row sets `Chosen`. The inner corners are small and the outer ones round, and the trailing part is round on both sides while its menu is open. Tab reaches both parts; Enter or Space on either does what pressing it does.
+The Material 3 split button: a main action and, 2 pixels beside it, a menu button whose chevron turns over while its menu is open. `Variant` and `Size` are Button's (filled, tonal, elevated, outlined, text; xs to xl). The main part has a `Label` and an optional `Icon` and calls `On_Click`; the trailing part opens a `Menu` of `Items` ({value, label} and the rest of Menu's rows) and pressing a row sets `Chosen`. The inner corners are small and the outer ones round, and the trailing part is round on both sides while its menu is open. Tab reaches both parts; Enter or Space on either does what pressing it does; Down on either opens the menu on its first row and Up on the trailing part on its last.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |

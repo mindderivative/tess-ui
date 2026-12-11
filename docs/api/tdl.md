@@ -174,7 +174,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`SpinBoxField`](../components/spin-boxes.md) | A spin box with a visible label above it and a line of supporting or error text under it, as a text field has them. |
 | [`SplitButton`](../components/split-buttons.md) | The Material 3 split button: a main action and, 2 pixels beside it, a menu button whose chevron turns over while its menu is open. |
 | [`Splitter`](../components/splitter.md) | Two panes with a draggable, keyboard-operable handle between them. |
-| [`StatusBar`](../components/status-bar.md) | A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, centre and right. |
+| [`StatusBar`](../components/status-bar.md) | A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, center and right. |
 | [`Stepper`](../components/stepper.md) | Where the user is in an ordered sequence of steps (a setup flow, a wizard): a marker and a label for each step, connectors between them, a state for… |
 | [`StepperStep`](../components/stepper.md) | One step of a Stepper: a marker (the number, an icon, a check, an alert glyph or a dash) and, unless the form shows markers only, a label with an opt… |
 | [`Svg`](../components/svg.md) | A vector picture. |

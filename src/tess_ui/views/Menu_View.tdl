@@ -31,10 +31,12 @@ Overlay {
     Placement { Type: enum, Choices: [below, above, start, end], Default: below, Doc: "Which side of the anchor; it flips or shifts to fit." }
     Width { Type: float, Default: 200, Doc: "How wide the menu is, from 112 to 280 pixels." }
     Focus_First { Type: bool, Default: false, Doc: "When it opens, the focus moves to its first row (a menu opened with the keyboard)." }
+    Focus_Last { Type: bool, Default: false, Doc: "When it opens, the focus moves to its last row (a menu opened with the up arrow). Focus_First wins when both are set." }
     On_Pick { Type: handler, Doc: "Called after an item has been chosen (a submenu uses it to close the menu it came from)." }
   }
   Open: <| open |>
   Focus_First: <| focus_first |>
+  Focus_Last: <| focus_last |>
   Anchor: <| anchor |>
   Placement: <| placement |>
   Children {

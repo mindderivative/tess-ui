@@ -203,3 +203,43 @@ def test_arrow_down_with_no_items_opens_nothing(tmp_path):
     view.window.simulate("key_down", key="arrow_down")
     settle(view, 8)
     assert not view._shown_layers
+
+
+def test_arrow_up_on_the_trailing_part_opens_the_menu_and_focuses_its_last_row(tmp_path):
+    view, _ = opened(tmp_path)
+    trailing(view).focus()
+    view.window.simulate("key_down", key="arrow_up")
+    settle(view, 8)
+    assert view._shown_layers and trailing(view).get("expanded") is True
+    items = [k for k in view._built.specs if k.startswith("root.sb.menu.surface.row[") and k.endswith(".item")]
+    assert len(items) == 2
+    assert view.node(items[-1]).get("focused") is True and view.node(items[0]).get("focused") is not True
+
+
+def test_arrow_up_on_the_main_part_does_nothing(tmp_path):
+    view, _ = opened(tmp_path)
+    main(view).focus()
+    view.window.simulate("key_down", key="arrow_up")
+    settle(view, 8)
+    assert not view._shown_layers
+
+
+def test_escape_closes_the_menu_and_returns_the_focus_to_the_trailing_part(tmp_path):
+    view, _ = opened(tmp_path)
+    trailing(view).focus()
+    view.window.simulate("key_down", key="arrow_down")
+    settle(view, 8)
+    assert view._shown_layers
+    view.window.simulate("key_down", key="escape")
+    settle(view, 8)
+    assert not view._shown_layers and trailing(view).get("focused") is True and trailing(view).get("expanded") is not True
+
+
+def test_choosing_a_row_with_the_keyboard_closes_the_menu_and_returns_the_focus_to_the_trailing_part(tmp_path):
+    view, vm = opened(tmp_path)
+    trailing(view).focus()
+    view.window.simulate("key_down", key="arrow_down")
+    settle(view, 8)
+    view.window.simulate("key_down", key="enter")
+    settle(view, 8)
+    assert not view._shown_layers and trailing(view).get("focused") is True

@@ -17,8 +17,13 @@ at the start, and `Width` sets the bar's width instead of the place it is put in
 one with no end. `Clicked` is two-way: the `Value` of the item last pressed.
 
 An item with a `Value` is a button: it has a state layer, a tooltip if it has one, and pressing it sets `Clicked`. The centre section is centred on the
-bar whatever the sides hold. The bar is announced politely when its items change. Not built: items that can be dragged or hidden when the window is
-narrow.
+bar whatever the sides hold. Each text is one line with an ellipsis, and each
+message or item is announced politely by its own text, not the whole bar.
+
+When the bar is too narrow, space is taken in a fixed order. First the start message shrinks to an ellipsis, down to 120 pixels, and its whole text becomes its tooltip. Then the
+center items drop and then the end items: within a section the order of `Items` is the priority, so the last item goes first and the first item last (a start item beyond the
+message goes only after those). The widths are measured, and the center stays centered however much the sides hold. A dropped item is gone from the bar; keep the command it
+stood for somewhere else, such as a menu. Not built: an error look for a message, and a limit of one announcement a second.
 
 ## How it is built
 
@@ -26,7 +31,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `StatusBar`
 
-A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, centre and right. `Items` is a list of {text} and optionally {icon, side, value, tooltip}: `Side` is start (the default), center or end; an item with a `Value` can be pressed, and pressing it sets `Clicked` to the value; `Tooltip` explains it. `Progress` (0 to 1) or `Busy` shows a 4 pixel indicator along the top edge. The bar is announced politely when its text changes.
+A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, center and right. `Items` is a list of {text} and optionally {icon, side, value, tooltip}: `Side` is start (the default), center or end; an item with a `Value` can be pressed, and pressing it sets `Clicked` to the value; `Tooltip` explains it. `Progress` (0 to 1) or `Busy` shows a 4 pixel indicator along the top edge. The bar is announced politely when its text changes. When the bar is too narrow (its width is measured, see `tess_ui/statusbar.py`) the start message shrinks to an ellipsis first (to 120 dp, with its whole text as a tooltip), then the center items drop, then the end items: within a section the last item in the list goes first.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |

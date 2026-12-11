@@ -605,5 +605,5 @@ def test_the_status_bar_announces_its_text():
     window = _window()
     s = status_bar(window, "Ready")
     window.advance(16)
-    assert s.node.get("layout_height") == 24.0 and s.node.get("live") == "polite"
+    assert s.node.get("layout_height") == 24.0 and s.part("text").get("live") == "polite"
     assert s.part("text").get("text") == "Ready" and s.part("text").get("fill") == BASE["on_surface_variant"]

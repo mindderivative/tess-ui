@@ -119,9 +119,11 @@ def test_an_item_can_have_an_icon_and_a_tooltip(tmp_path):
     assert [t.get("text") for layer in view._tips.values() for t in layer[0].children()] == ["Go to line"]
 
 
-def test_the_bar_is_announced_politely(tmp_path):
+def test_the_message_and_the_items_are_announced_politely_each_by_its_own_text(tmp_path):
     view, _ = opened(tmp_path)
-    assert view.node("root.s").get("live") == "polite" and view.node("root.s").get("role") == "group"
+    bar = view.node("root.s")
+    assert bar.get("role") == "group" and bar.get("label") == "Status" and bar.get("live") is None
+    assert text(view, "section[start].note[0].note_text").get("live") == "polite" and text(view, "section[end].item[goto].text").get("live") == "polite"
 
 
 def test_it_follows_the_items_it_is_given(tmp_path):
@@ -183,3 +185,110 @@ Container {
     app.show("main")
     view.window.advance(16)
     assert text(view, "section[start].note[0].note_text").get("text") == "Ready" and view.node("root.s").get("layout_width") == 300.0
+
+
+# the narrow-bar rule: the message shrinks first (to 120 dp), then the center items drop, then the end items, the last of a section first
+
+LONG = "Check found 2 problems in 3 files while the project was loading"
+NARROW_ITEMS = [
+    {"text": LONG},
+    {"text": "Saved", "side": "center"},
+    {"text": "Spaces: 4", "side": "center"},
+    {"text": "Ln 4, Col 2", "side": "end", "value": "goto"},
+    {"text": "UTF-8", "side": "end", "value": "encoding"},
+    {"text": "LF", "side": "end", "value": "eol"},
+]
+
+
+def shown(width, items=NARROW_ITEMS):
+    from tess_ui import statusbar
+
+    laid = statusbar.layout("", items, width)
+    return {side: [e["text"] for e in laid[side]] for side in ("start", "center", "end")}, laid
+
+
+@pytest.fixture(autouse=False)
+def estimated():
+    from tess_ui import breadcrumb
+
+    breadcrumb.measure_with(None)  # the estimate stands: the model tests do not depend on a window's fonts
+    yield
+    breadcrumb.measure_with(None)
+
+
+def test_a_bar_that_fits_shows_everything_and_a_bar_not_measured_yet_too(estimated):
+    whole, laid = shown(2000)
+    assert whole == {"start": [LONG], "center": ["Saved", "Spaces: 4"], "end": ["Ln 4, Col 2", "UTF-8", "LF"]}
+    assert laid["start"][0]["width"] == 0 and laid["start"][0]["tooltip"] == ""
+    assert shown(0)[0] == whole and shown(0)[1]["columns"] == "1fr auto 1fr"
+
+
+def test_the_start_message_shrinks_first_and_keeps_its_whole_text_as_a_tooltip(estimated):
+    # at 600 dp the message is cut to what is left beside the center and end; nothing is dropped yet
+    whole, laid = shown(520)
+    assert whole["center"] == ["Saved", "Spaces: 4"] and whole["end"] == ["Ln 4, Col 2", "UTF-8", "LF"]
+    message = laid["start"][0]
+    assert 120 <= message["width"] < 400 and message["tooltip"] == LONG
+
+
+def test_then_the_center_items_drop_last_first_then_the_end_items_last_first(estimated):
+    sets = []
+    for width in range(560, 100, -4):
+        names, _ = shown(width)
+        sets.append((names["center"], names["end"]))
+    center_gone = next(i for i, (c, _e) in enumerate(sets) if c == [])
+    one_center = next(i for i, (c, _e) in enumerate(sets) if c == ["Saved"])
+    assert 0 < one_center < center_gone
+    assert all(e == ["Ln 4, Col 2", "UTF-8", "LF"] for c, e in sets[:center_gone] if c), "the end items hold while the center is not gone"
+    assert any(e == ["Ln 4, Col 2", "UTF-8"] for _c, e in sets) and any(e == ["Ln 4, Col 2"] for _c, e in sets)
+    # the first item of a section is dropped last: no set ever keeps a later item without the earlier ones
+    for c, e in sets:
+        assert c == ["Saved", "Spaces: 4"][:len(c)] and e == ["Ln 4, Col 2", "UTF-8", "LF"][:len(e)]
+    # what is dropped only grows as the bar narrows
+    assert all(len(a[0]) + len(a[1]) >= len(b[0]) + len(b[1]) for a, b in zip(sets, sets[1:]))
+
+
+def test_the_message_never_goes_below_120_dp_while_items_are_dropped(estimated):
+    for width in range(520, 130, -10):
+        _, laid = shown(width)
+        message = laid["start"][0]
+        assert message["width"] == 0 or message["width"] >= 120
+
+
+def test_the_center_stays_centered_whatever_the_sides_hold(estimated):
+    _, laid = shown(520)
+    sizes = [float(v) for v in laid["columns"].split()]
+    assert sizes[0] == sizes[2] and sum(sizes) <= 520 - 16 + 0.01
+
+
+def opened_narrow(tmp_path, width, items=NARROW_ITEMS):
+    body = "\n".join("        Item { " + ", ".join(
+        f"{k.capitalize()}: {v!r}".replace("'", '"') for k, v in item.items()) + " }" for item in items)
+    return opened(tmp_path, f"Width: {width}", items="Items {\n" + body + "\n      }")
+
+
+@pytest.mark.parametrize("width", [500, 420, 340, 260, 200])
+def test_a_narrow_bar_overlaps_nothing_and_clips_nothing(tmp_path, width):
+    view, _ = opened_narrow(tmp_path, width)
+    bar = view.node("root.s")
+    boxes = []
+    for path in view._built.specs:
+        if path.startswith("root.s.section[") and path.count(".") == 3 and (path.rsplit(".", 1)[1].startswith(("note[", "item["))):
+            n = view.node(path)
+            boxes.append((n.get("layout_x"), n.get("layout_x") + n.get("layout_width")))
+    assert boxes
+    boxes.sort()
+    assert boxes[0][0] >= 0 and boxes[-1][1] <= width + 0.5
+    for (_a0, a1), (b0, _b1) in zip(boxes, boxes[1:]):
+        assert a1 <= b0 + 0.5
+    assert bar.get("layout_height") == 24.0
+
+
+def test_the_cut_message_has_an_ellipsis_and_a_tooltip_with_its_whole_text(tmp_path):
+    view, _ = opened_narrow(tmp_path, 340)
+    note = text(view, "section[start].note[0]")
+    assert note.get("layout_width") < 340 and text(view, "section[start].note[0].note_text").get("text") == LONG
+    view.window.simulate("pointer_move", x=note.get("layout_x") + 4, y=note.get("layout_y") + 4)
+    for _ in range(40):
+        view.window.advance(16)
+    assert [t.get("text") for layer in view._tips.values() for t in layer[0].children()] == [LONG]
