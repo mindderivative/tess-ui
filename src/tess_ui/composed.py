@@ -24,7 +24,7 @@ from typing import Any, Callable, Optional
 
 from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, motion, skeleton, stepper, tabs, tokens, urls
 from tess_ui.theme import Theme
-from tess_ui.scrim import Scrim
+from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
 from tess_ui.follow import app_of
 from tess_ui.listeners import handled, listen_window
@@ -1322,17 +1322,32 @@ class ComposedView(View):
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
         if inst.value("modal"):
+            fade = inst.value("fade_in_ms")
+            fade_ms = int(fade) if isinstance(fade, (int, float)) and not isinstance(fade, bool) and fade >= 0 else FADE_IN_MS
             scrim = self._scrims.get(inst.id)
             if scrim is None or scrim.layer is not layer:
                 scrim = self._scrims[inst.id] = Scrim(self.window, layer)
+            scrim.fade_in_ms = fade_ms
             scrim.shown()
             self._slide_in(inst, layer)
+            if fade_ms != FADE_IN_MS:
+                self._fade_sheet(inst, fade_ms)
         if inst.value("focus_first") is True:
             if not self._focus_into(inst) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
                 self._focus_when_ready(inst, 8)
         self._start_layer_timeout(inst, layer)
         if inst.value("modal"):  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
+
+    def _fade_sheet(self, inst: Instance, fade_ms: int) -> None:
+        """The first child (the palette's surface) fades in with the scrim, over `fade_ms` (no time under reduced motion)."""
+        sheet = next((self._built.nodes[c.id] for c in inst.children if c.id in self._built.nodes), None)
+        ms = motion.duration(self.window, fade_ms)
+        if sheet is None or not ms:
+            return
+        sheet.stop_animation("opacity")
+        sheet.set(opacity=0.0)
+        sheet.animate("opacity", 1.0, ms, easing="linear")
 
     def _slide_in(self, inst: Instance, layer: Any) -> None:
         """A modal layer whose first child (the sheet) sits against the window's start or end edge, as a drawer or a side sheet does, slides in from that edge over 400 ms

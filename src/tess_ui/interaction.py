@@ -28,7 +28,7 @@ it directly.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 from tess_ui import focusring, motion, ripple, tokens
 
 __all__ = ["DRAGGED", "FOCUSED", "HOVERED", "Interaction", "PRESSED"]
@@ -83,6 +83,7 @@ class Interaction:
         self.ring_around = self.surface if ring_around is None else ring_around
         self._enabled = True
         self.tint = tint
+        self.press_tint: Optional[RGBA] = None  # the color of the pressed layer (the ripple) when it is not `tint`
         self.ring_color = ring_color
         self.hovered = self.focused = self.dragged = False
         self._ripples: list[_Ripple] = []
@@ -100,7 +101,7 @@ class Interaction:
         if ripple.uses_shader(window):
             self.sparks = window.create("box", x=0, y=0, width="100%", height="100%", **decoration)
             self.clip.add_child(self.sparks)
-            self._shader = ripple.RippleShader(window, self.sparks, tint)
+            self._shader = ripple.RippleShader(window, self.sparks, self.press_tint or tint)
         self.surface.add_child(self.clip)
         if self.ring is not None:
             self.ring_around.add_child(self.ring)
@@ -191,9 +192,11 @@ class Interaction:
         second, third = self.glow if self.glow is not None else (self.ring_color, self.ring_color)
         return self.ring_color, second, third
 
-    def retint(self, tint: RGBA, ring_color: RGBA, glow: tuple[RGBA, RGBA] | None = None) -> None:
-        """New colours (a theme change), for the layer, live ripples and ring."""
+    def retint(self, tint: RGBA, ring_color: RGBA, glow: tuple[RGBA, RGBA] | None = None, press: Optional[RGBA] = None) -> None:
+        """New colors (a theme change), for the layer, live ripples and ring. `press` is the color of the pressed layer when it differs from `tint` (a checkbox: `primary` off, `on_surface` on)."""
         self.tint, self.ring_color = tint, ring_color
+        self.press_tint = press
+        shade = press or tint
         if glow is not None:
             self.glow = glow
         self._paint_layers()
@@ -204,9 +207,9 @@ class Interaction:
         if self._glow is not None:
             self._glow.recolor(self._glow_colors(), paint=self.ring_visible)
         for each in self._ripples:
-            each.circle.set(fill=tint)
+            each.circle.set(fill=shade)
         if self._shader is not None:
-            self._shader.retint(tint)
+            self._shader.retint(shade)
 
     def refresh(self) -> None:
         """Follows the node's corners (and, for the ring, its size)."""
@@ -339,7 +342,7 @@ class _Ripple:
         start = min(1.0, INITIAL_SCALE * max(width, height) / (2 * radius))
         self.circle = owner.window.create(
             "box", position="absolute", x=x - radius, y=y - radius, width=2 * radius, height=2 * radius,
-            corner_radius=radius, fill=owner.tint, opacity=0.0, scale=start, hit_testable=False,
+            corner_radius=radius, fill=owner.press_tint or owner.tint, opacity=0.0, scale=start, hit_testable=False,
             a11y_hidden=True)
         owner.clip.add_child(self.circle)
         self.circle.animate("scale", 1.0, motion.duration(owner.window, PRESS_GROW_MS), easing=STANDARD)

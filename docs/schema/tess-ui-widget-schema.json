@@ -20524,6 +20524,18 @@
               }
             ],
             "description": "Closes itself this many milliseconds after it opens, unless the pointer is over it; 0 never."
+          },
+          "fade_in_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A modal overlay: the milliseconds its scrim, and when it is not 500, its first child, take to fade in; the fade out is always 150. No time under reduced motion."
           }
         },
         "required": [
@@ -20560,7 +20572,8 @@
             "modal",
             "dismissible",
             "focus_first",
-            "timeout"
+            "timeout",
+            "fade_in_ms"
           ]
         }
       }

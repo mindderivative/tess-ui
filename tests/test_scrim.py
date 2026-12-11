@@ -260,3 +260,33 @@ def test_a_press_on_the_scrim_closes_the_python_side_sheet_and_the_drawer():
     frames(window, 600)
     press(window, 790, 300)
     assert not drawer.is_open
+
+
+def test_fade_in_sets_the_overlays_scrim_and_card_fade_to_150_ms(tmp_path):
+    view, vm = opened(tmp_path, props="Fade_In_Ms: 150")
+    layer = view._built.nodes["root.d"]
+    vm.shown.set(True)
+    view.window.advance(16)
+    card = view.node("root.d.card")
+    assert 0 < alpha(layer) < FULL and 0.0 <= card.get("opacity") < 1.0  # the first frame is mid-fade
+    advance(view, 48)
+    assert 0 < alpha(layer) < FULL  # still under way at 64 ms of 150
+    advance(view, 160)
+    assert alpha(layer) == FULL and card.get("opacity") == 1.0
+    assert layer.get("fill") == (*view._scheme["scrim"][:3], FULL)
+
+
+def test_a_default_overlay_still_takes_500_ms_and_its_card_is_not_faded(tmp_path):
+    view, vm = opened(tmp_path)
+    layer = view._built.nodes["root.d"]
+    vm.shown.set(True)
+    advance(view, 200)
+    card = view.node("root.d.card")
+    assert 0 < alpha(layer) < FULL and card.get("opacity") == 1.0
+
+
+def test_fade_in_is_immediate_under_reduced_motion(tmp_path):
+    view, vm = opened(tmp_path, props="Fade_In_Ms: 150", reduced_motion=True)
+    vm.shown.set(True)
+    advance(view, 32)
+    assert alpha(view._built.nodes["root.d"]) == FULL and view.node("root.d.card").get("opacity") == 1.0

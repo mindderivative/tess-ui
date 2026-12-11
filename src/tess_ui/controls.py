@@ -111,7 +111,7 @@ class Control:
     def set_theme(self, theme: Theme) -> None:
         """Re-tints the control for `theme`, at once."""
         self.theme = theme
-        self.interaction.retint(self._tint(), self.color("secondary"))
+        self.interaction.retint(self._tint(), self.color("secondary"), press=self._press_tint())
         untrack(lambda: self._paint(animate=False))
 
     def dispose(self) -> None:
@@ -148,6 +148,10 @@ class Control:
         """The state layer and ripple's colour for the current state."""
         return self.color("on_surface")
 
+    def _press_tint(self) -> Optional[RGBA]:
+        """The pressed layer's color when it is not `_tint()`; `None` for the same."""
+        return None
+
     def _focusable(self) -> bool:
         """Whether Tab stops here now (a radio group has one stop)."""
         return not self.disabled.get()
@@ -180,7 +184,7 @@ class Control:
         self.node.set(focusable=self._focusable(), disabled=disabled, cursor="default" if disabled else "pointer")
         self.interaction.enabled = not disabled
         self._paint(animate=self._painted)
-        self.interaction.retint(self._tint(), self.color("secondary"))
+        self.interaction.retint(self._tint(), self.color("secondary"), press=self._press_tint())
         self._painted = True
 
     def _on_click(self, event: Any) -> None:
@@ -224,11 +228,18 @@ class Checkbox(Control):
         # MD3: a selected control's hover and focus layers are `primary` (`error` in error)
         return self._selected() if self.checked.get() is not False else self.color("error") if self.error.get() else self.color("on_surface")
 
+    def _press_tint(self) -> Optional[RGBA]:
+        # the pressed layer: `primary` off and `on_surface` on (the Material Web tokens), `error` in error
+        if self.error.get():
+            return self.color("error")
+        return self.color("on_surface") if self.checked.get() is not False else self._selected()
+
     def _paint(self, animate: bool) -> None:
         checked, disabled, error = self.checked.get(), self.disabled.get(), self.error.get()
         mixed = checked is None
         on = checked is not False
         self.node.set(checked="mixed" if mixed else checked)  # the engine exposes the in-between state as `mixed`
+        a11y.describe(self.node, invalid=error)  # an error is not shown by color alone: assistive technology hears it too
         off = with_alpha(self.color("on_surface"), DISABLED_CONTENT)
         if on:
             fill = off if disabled else self._selected()

@@ -4468,3 +4468,5 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - Owner decision: `App.run()` watches the views the app opened from files (`hot_reload=None` means: on for a normal run that opened a view file; off for `hot_reload=False`, `TESS_UI_HOT_RELOAD=0|false|off|no`, a headless run with `max_frames` or `TESS_UI_MAX_FRAMES`, and a frozen build). `hot_reload=True` still asks for it. Tests: `tests/test_hot_reload_default.py` (the decision, against a fake loop) and a live default run in `tests/test_hot_reload_live.py` (an edit of the view shows without the flag). Guide, tutorial `app.py` (plain `app.run()` with one sentence) and the Window-block draft updated; changelog marks the behavior change.
 
+
+- Command Palette fades in over 150 ms (`Overlay` `Fade_In_Ms`: scrim and first child); `Checkbox` `Error` also sets `invalid`, and its pressed layer (`Interaction.press_tint`) is `primary` off, `on_surface` on, `error` in error.

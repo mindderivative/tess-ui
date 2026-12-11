@@ -61,6 +61,7 @@ Container {
       Open: <| open |>
       Modal: true
       Focus_First: true
+      Fade_In_Ms: 150
       Style { Align_Content: top, Padding: <| {'left': 0, 'right': 0, 'top': geo['top'], 'bottom': 0} |> }
       Children {
         Container {

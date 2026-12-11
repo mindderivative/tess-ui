@@ -23,11 +23,12 @@ FADE_OUT_MS = 150
 
 
 class Scrim:
-    """The fade of one modal `layer`'s fill: call `shown()` right after `window.show_layer(layer, modal=True)` and `hidden()` right after `window.hide_layer(layer)`."""
+    """The fade of one modal `layer`'s fill (in over `fade_in_ms`, 500 unless the overlay says otherwise): call `shown()` right after `window.show_layer(layer, modal=True)` and `hidden()` right after `window.hide_layer(layer)`."""
 
-    def __init__(self, window: Any, layer: Any) -> None:
+    def __init__(self, window: Any, layer: Any, fade_in_ms: int = FADE_IN_MS) -> None:
         self.window = window
         self.layer = layer
+        self.fade_in_ms = fade_in_ms  # per overlay: a dialog's 500 ms, or the 150 ms of a palette that opens often
         self._full: Optional[tuple[int, ...]] = None  # the fill while it is fading in: what it fades to (and is put back to if the layer closes first)
         self._ghost: Optional[Any] = None
         self._up = False
@@ -37,7 +38,7 @@ class Scrim:
         self._drop_ghost()
         self._up = True
         fill = self.layer.get("fill")
-        ms = motion.duration(self.window, FADE_IN_MS)
+        ms = motion.duration(self.window, self.fade_in_ms)
         if not fill or not fill[3] or not ms:
             return
         self._full = tuple(fill)

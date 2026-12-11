@@ -134,6 +134,7 @@ declare("Overlay", {
     "dismissible": P("bool", default=True, doc="Escape and a press outside close it."),
     "focus_first": P("bool", default=False, doc="When it opens, the focus moves to the first thing in it that can take it (a menu's first row)."),
     "timeout": P("float", default=0.0, doc="Closes itself this many milliseconds after it opens, unless the pointer is over it; 0 never."),
+    "fade_in_ms": P("float", default=500.0, doc="A modal overlay: the milliseconds its scrim, and when it is not 500, its first child, take to fade in; the fade out is always 150. No time under reduced motion."),
 }, container=True, doc="A layer over the window: a menu, a dialog, a popover. `on_dismiss` runs when it closes itself, or the user closes it.")
 _CONTROL_LABEL = P("str", doc="Text beside it that is part of what you press, and what a screen reader calls it.")
 declare("Checkbox", {"checked": P("bool", model=True, doc="true, false, or empty (null) for a box that is neither: a parent of some checked children."),

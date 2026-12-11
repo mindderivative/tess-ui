@@ -168,3 +168,30 @@ def test_the_mixed_box_at_each_density_is_the_size_of_its_level(tmp_path):
         view, _ = opened(tmp_path, "    Checkbox { Name: c, Checked: null, Density: " + level + " }\n")
         c = control(view)
         assert c.box.get("layout_width") == Checkbox.SIZES[level] == box and c.mark.get("data") == c.DASH
+
+
+def test_an_error_box_is_invalid_to_assistive_technology(tmp_path):
+    view, vm = opened(tmp_path, "    Checkbox { Name: c, Error: <| bad |> }\n")
+    n = view.node("root.c")
+    assert not n.get("invalid")
+    vm.bad.set(True)
+    settle(view)
+    assert n.get("invalid") is True
+    vm.bad.set(False)
+    settle(view)
+    assert not n.get("invalid")
+
+
+def test_the_pressed_layer_is_primary_off_and_on_surface_on_and_error_in_error(tmp_path):
+    view, vm = opened(tmp_path, "    Checkbox { Name: c, Checked: <| agree |>, Error: <| bad |> }\n")
+    c = control(view)
+    assert c.interaction.press_tint == role(view, "primary")
+    vm.agree.set(True)
+    settle(view)
+    assert c.interaction.press_tint == role(view, "on_surface")
+    vm.bad.set(True)
+    settle(view)
+    assert c.interaction.press_tint == role(view, "error")
+    vm.agree.set(False)
+    settle(view)
+    assert c.interaction.press_tint == role(view, "error")
