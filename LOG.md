@@ -4513,3 +4513,8 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - `Tabs` and `ChipGroup` got params `Reorderable` and `On_Reorder` (handler, called with the event; the view forwards it to the `bar` ScrollView / the root container). The focus group ignores Alt with an arrow when its container is reorderable (otherwise Alt+Right would also move the focus and, in a tab bar, choose the next tab). The chosen tab follows the moved tab because `Selected` is a value.
 - Decision for the owner: a reorderable `Container` with no `Flex_Direction` is now horizontal (it was treated as a column); a column must say `Flex_Direction: vertical` (the PR A docs and tests do).
 - `docs/guide/gestures.md`: 'Moving a row' extended (axis, `Reorder_Items`, Tabs, ChipGroup); the file-drop caveat is explicit (X11 and `simulate` only; Wayland does not deliver; a hover has no position). Component docs for lists, tabs and chips from `tools/component_docs.yaml` ('Not built: dragging chips to reorder' removed). Tests: `tests/test_reorder_horizontal.py` (not run; suites run on CI). Not built: autoscroll of a sideways bar was not exercised by a test (no way to read the scroll in a headless drag); reordering `Tree` rows (out of scope).
+
+## 2026-12-11 Audit: dead code removed
+
+- A reference count over src, tests, apps, tools and docs found one top-level function that nothing calls: `widgets.structural._icon_spec`. Removed. (Every other top-level function and class in `src/tess_ui` is referenced at least once.)
+

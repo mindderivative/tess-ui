@@ -368,11 +368,6 @@ def list_item(
     return widget
 
 
-def _icon_spec(node_id: str, name: str, size: float = 24.0, foreground: str = "on_surface_variant") -> dict[str, Any]:
-    return {"id": node_id, "kind": "Icon", "icon": {"name": name},
-            "style": {"width": size, "height": size, "foreground": foreground}}
-
-
 _CHIPS = {"assist": "assist", "filter": "filter", "input": "input", "suggestion": "suggestion"}
 
 
