@@ -19,8 +19,15 @@ A `VirtualList` keeps a current row by its place in the list: bind `Active` and 
 and building it; `scroll_to_index('list', 5000, 'center')` in a handler scrolls any row into view. Not built: skipping disabled rows, type-ahead, Enter and Space on the current row.
 
 Your own content goes in the `Leading` and `Trailing` slots (`Slot: trailing` on a child): a switch, a checkbox, a button. `Handlers { On_Click: ... }` on
-the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. Not built: swipe actions, drag to
-reorder, and the dragged state.
+the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. Not built: swipe actions.
+
+A list the user can reorder is a `Container` with `Reorderable: true` whose children are the rows (a `For` over the app's list with a `Key`, so each row keeps its identity). The toolkit never
+changes the app's list: a move runs `On_Reorder` with `event.from_index`, `event.to_index` (where the row ends up) and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item, for example
+`On_Reorder { Call { Action: move_row, Args: [<| event.from_index |>, <| event.to_index |>] } }`. With the pointer, press a row and move 4 pixels: the row shows the dragged state, a ghost of it follows
+the pointer, a 2 pixel line in `primary` shows the gap it would go to, and a scrolling parent scrolls while the pointer is within 24 pixels of its edge. Letting go in the list moves the row; Escape, or
+the pointer capture lost, cancels and nothing moves. With the keyboard, Alt+Up and Alt+Down move the focused row one place (the first row does not go up, the last not down), and a live region says
+`Moved to position 3 of 7`. Nothing animates, so reduced motion changes nothing: the rows jump when the app's list does. Not built: the screen reader's own move up and move down actions (the toolkit has no
+custom action for a row), and reordering a `VirtualList`.
 
 ## How it is built
 

@@ -61,6 +61,12 @@ on Wayland.
 For a drag with the mouse, use `on_press`, `on_move` and `on_release` with `capture()`, so the
 node keeps hearing the pointer outside itself: [Dragging](view-language.md#dragging).
 
+## Moving a row
+
+A `Container` with `Reorderable: true` lets the user move its rows (its children) by dragging one with the pointer or with Alt+Up and Alt+Down. The toolkit never changes your list: it runs
+`On_Reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. The drag is a `tess_ui.drag.DragSession` (the payload, its kind, the
+source holding the pointer, the targets it hit tests, Escape to cancel), which is also what a typed drag and drop between containers will use. See [Lists](../components/lists.md).
+
 ## Testing
 
 `window.simulate` delivers all of these without a display: `touch_start`, `touch_move`, `touch_end`,

@@ -29,6 +29,8 @@ declare("Container", {**_DISABLED,
                                                                 "until its child is chosen or cleared again."),
                        "select_all_key": P("bool", default=True, doc="With a `selection_mode` of `multiple`: Ctrl+A chooses every child that can be chosen; false leaves the key to the app."),
                        "selection_announce": P("str", doc="What assistive technology reads when the selection changes, `{count}` being how many; empty is silent."),
+                       "reorderable": P("bool", default=False, doc="Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row. The toolkit never changes the app's list: a move runs "
+                                                                   "`on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."),
                        "selection_key": P("any", doc="On a child of a container with a `selection_mode`: what names it in `selection`."),
                        "item_selectable": P("bool", default=True, doc="On a child of a container with a `selection_mode`: false keeps it from being chosen or reached by Tab and click.")}, container=True, doc="A box with an optional fill that lays out its children.")
 

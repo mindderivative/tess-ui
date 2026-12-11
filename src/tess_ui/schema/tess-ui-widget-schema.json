@@ -7344,6 +7344,18 @@
             ],
             "description": "What assistive technology reads when the selection changes, `{count}` being how many; empty is silent."
           },
+          "reorderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row. The toolkit never changes the app's list: a move runs `on_reorder` with `event.from_index`, `event.to_index` and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item. A live region says `Moved to position N of M`."
+          },
           "selection_key": {
             "description": "On a child of a container with a `selection_mode`: what names it in `selection`."
           },
@@ -7393,6 +7405,7 @@
             "selection",
             "select_all_key",
             "selection_announce",
+            "reorderable",
             "selection_key",
             "item_selectable"
           ]
