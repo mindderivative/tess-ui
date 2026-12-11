@@ -250,6 +250,9 @@ declare("FileBrowser", {
     "problem": P("str", model=True, doc=_FB_OUT + " Why the save name will not do."),
     "can_back": P("bool", model=True, doc=_FB_OUT), "can_forward": P("bool", model=True, doc=_FB_OUT), "can_up": P("bool", model=True, doc=_FB_OUT),
     "filter_items": P("list", model=True, doc=_FB_OUT + " The file types as menu items: {value, label}."),
+    "with_places": P("bool", default=True, doc="Whether the dialog opens with a list of places (read when it opens): false reads nothing and leaves `places` empty."),
+    "places_source": P("list", default=[], doc="The places to offer, each {name, path, icon} (`name` and `icon` optional; `~` is home); none given means `tess_ui.filesystem.places`: Home, Desktop, Documents, Downloads and the mounted volumes. Read when the dialog opens."),
+    "places": P("list", model=True, doc=_FB_OUT + " The places that may be entered (those inside `root`): each {name, path, icon}. `goto` with a place's path goes there."),
 }, doc="The file dialog's mind: it draws nothing. It reads folders through `tess_ui.filesystem`, keeps the history, the selection and the rules, and tells the view through the names it is bound to.")
 
 _MIND_OUT = "Output: written to the name it is bound to."

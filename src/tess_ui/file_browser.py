@@ -196,6 +196,19 @@ class FileBrowser:
         except OSError:
             return False
 
+    def offer(self, places: Iterable[Any]) -> list[dict[str, str]]:
+        """The places a sidebar may show, from `places` (each a mapping with a `path` and optionally a `name`, default the folder's name, and an `icon`, default `folder`): `~` read as home,
+        the path made normal, an entry with no path, one that is listed twice and one outside the root left out."""
+        offered: list[dict[str, str]] = []
+        for item in places:
+            path = str(item.get("path") or "") if isinstance(item, dict) else ""
+            if not path:
+                continue
+            path = self._normal(self._tilde(path))
+            if self._inside(path) and all(path != other["path"] for other in offered):
+                offered.append({"name": str(item.get("name") or os.path.basename(path) or path), "path": path, "icon": str(item.get("icon") or "folder")})
+        return offered
+
     def _start(self, start: str) -> None:
         """Opens the first folder: `start`, else the root, else the working folder; one that cannot be opened gives way to the nearest folder above it that can,
         and the message says what went wrong with the first."""

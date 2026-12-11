@@ -2096,6 +2096,7 @@ One file dialog's state. See the module's note.
 - `make_folder(name: str) -> bool`: Makes the folder `name` in the current one and selects it.
 - `move(to: int, *, extend: bool = False) -> None`: Puts the keyboard on row `to` (held to the rows there are) and selects it; `extend` (several allowed) keeps the rows from the anchor to it.
 - `navigate(target: str) -> bool`: Goes to the folder `target` (`~` is home; a relative one is read from the current folder).
+- `offer(places: Iterable[Any]) -> list[dict[str, str]]`: The places a sidebar may show, from `places` (each a mapping with a `path` and optionally a `name`, default the folder's name, and an `icon`, default `folder`): `~` read as home, the path made normal, an entry with no path, one that is listed twice and one outside the root left out.
 - `on_change(fn: Callable[[], None]) -> Callable[[], None]`: Calls `fn()` after each operation that may have changed anything.
 - `press(key: str, *, shift: bool = False, ctrl: bool = False, alt: bool = False) -> str`: A key pressed in the list (`key` as the engine names it: `arrow_up`, `page_down`, `enter`, `a`).
 - `problem` *(property)*: Why a save name will not do (empty when it will, or when none is typed yet).

@@ -594,13 +594,21 @@ components:
       Alt+Left and Alt+Right are Back and Forward; Ctrl+A picks every file (with `multiple`); letters jump to the next name that starts with them. The list scrolls to keep the cursor in view. A screen reader
       hears a `dialog` named by `Headline` (`Open file`, `Save file` or `Choose folder` when left out), a `list` of `listitem`s each named by its file and `Selected` when picked, labelled buttons, and an `alert` for a message.
 
+      Places. At the start edge of the panel, beside the trail and the list, is a column named Places, 160 pixels wide (120 at the dense level) and shown only when the panel is 600 or more wide. It holds Home,
+      then Desktop, Documents and Downloads that exist (where the person's `user-dirs.dirs` puts them, else under home), then the mounted volumes (on Linux the mount points under `/run/media`, `/media` and `/mnt`,
+      on macOS `/Volumes`, on Windows the drives); each row is an icon and a name. A press on a row, or Up, Down and Enter once the column has the focus, goes to that folder as Home does, a step Back undoes, and the row of
+      the folder shown is picked. `Places` is `false` to leave the column out (nothing is looked up then); `Places_Source` is a list of `{name, path, icon}` to offer instead of the system's (`name` and `icon` are optional,
+      `~` is home). With a `Root` the places outside it are left out. The system's places are found by `tess_ui.filesystem.places(fs)` when the dialog opens, from the file system's `home()`, so a test that gives
+      its own file system, or replaces `places`, never reads the real home.
+
       The list is a `VirtualList`: it builds only the rows in view (`Rows` of them, 8 by default, and three past each edge), and a folder is read once, when entered, with one listing and one `stat` for each entry,
       so a folder of ten thousand files opens at once. The disk is reached only through `tess_ui.filesystem` (`FileSystem`: `list_dir`, `is_dir`, `exists`, `make_dir`, `real_path`, `home`, `cwd`), which `filesystem.use()`
       swaps for a test or for something that is not a disk. What the dialog keeps (the folder, the history, the picks, the rules above) is `tess_ui.file_browser.FileBrowser`, which has no window and can be used
       alone; the view reaches it through `FileBrowser`, a control that draws nothing (`tess_ui.file_controls`).
 
-      The look is in `FileDialog_Stylesheet.tdl`: write one in your project to change the panel, the rows and the message. Not built: bookmarks and a places sidebar, a preview, drag and drop, renaming and deleting,
-      sorting by a column, a column for the file type, hidden attributes other than a leading dot (Windows' hidden flag), a folder tree, drives on their own (a Windows drive letter is the first step of the trail).
+      The look is in `FileDialog_Stylesheet.tdl`: write one in your project to change the panel, the rows and the message. Not built: bookmarks (nothing in the toolkit stores them; an app that keeps its own
+      lists them in `Places_Source`), a preview, drag and drop, renaming and deleting, sorting by a column, a column for the file type, hidden attributes other than a leading dot (Windows' hidden flag), a folder tree
+      (a Windows drive letter is the first step of the trail; the drives are places).
     usage_view: |
       Container {
         Name: documents

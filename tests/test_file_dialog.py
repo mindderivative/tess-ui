@@ -96,16 +96,16 @@ def node(view, name):
 
 def row_ids(view):
     """The rows built, top to bottom (the nodes of a row that has gone and come back are made again, so their order in the view is not the list's)."""
-    ids = [k for k in view._built.nodes if k.startswith(f"{PANEL}.list_group.list_box.list.row[") and k.endswith("]")]
+    ids = [k for k in view._built.nodes if k.startswith(f"{PANEL}.body.browse.list_group.list_box.list.row[") and k.endswith("]")]
     return sorted(ids, key=lambda k: view._built.nodes[k].get("layout_y"))
 
 
 def shown_names(view):
-    return [os.path.basename(k[len(f"{PANEL}.list_group.list_box.list.row["):-1]) for k in row_ids(view)]
+    return [os.path.basename(k[len(f"{PANEL}.body.browse.list_group.list_box.list.row["):-1]) for k in row_ids(view)]
 
 
 def row(view, path):
-    return view._built.nodes[f"{PANEL}.list_group.list_box.list.row[{path}]"]
+    return view._built.nodes[f"{PANEL}.body.browse.list_group.list_box.list.row[{path}]"]
 
 
 def press(view, target, n=3, **mods):
@@ -120,7 +120,7 @@ def click(view, name, n=4):
 
 def key(view, name, n=3, **mods):
     """A key in the list (its node holds the focus first)."""
-    list_node = view._built.nodes[f"{PANEL}.list_group.list_box"]
+    list_node = view._built.nodes[f"{PANEL}.body.browse.list_group.list_box"]
     if not list_node.get("focused"):
         list_node.focus()
     view.window.simulate("key_down", key=name, **mods)
@@ -202,7 +202,7 @@ def test_it_lists_the_folder_folders_first_and_shows_the_path_and_the_trail(tmp_
     assert shown_names(view) == ["Alpha", "beta", "A.TDL", "b.txt", "c.tdl", "notes.md"]
     assert ctl(view).folder.get() == str(base)
     assert view._built.nodes[f"{PANEL}.toolbar.path_field.box.body.input"].get("text") == str(base)
-    trail = [k[len(f"{PANEL}.crumbs.crumb["):-len("].crumb_button")] for k in view._built.nodes if k.endswith("].crumb_button")]
+    trail = [k[len(f"{PANEL}.body.browse.crumbs.crumb["):-len("].crumb_button")] for k in view._built.nodes if k.endswith("].crumb_button")]
     assert trail[0] == os.path.splitdrive(str(base))[0] + os.sep and trail[-1] == str(base) and len(trail) == len(ctl(view).crumbs.get())
     assert not ctl(view).valid.get()  # nothing is picked: OK is off
     assert node(view, "actions.accept").get("disabled")
@@ -242,7 +242,7 @@ def test_escape_cancels_once(tmp_path):
     base = tree(tmp_path)
     view, vm = opened(tmp_path, f'Start: "{base}"')
     pick(view, "b.txt")
-    view._built.nodes[f"{PANEL}.list_group.list_box"].focus()
+    view._built.nodes[f"{PANEL}.body.browse.list_group.list_box"].focus()
     view.window.simulate("key_down", key="escape")
     settle(view)
     assert vm.shown.get() is False and vm.got.get() == "" and vm.log == [("cancel",)]
@@ -377,7 +377,7 @@ def test_up_back_forward_and_the_trail_move_the_dialog_and_the_path_bar(tmp_path
     assert not node(view, "toolbar.forward").get("disabled")
     click(view, "toolbar.forward")
     assert ctl(view).folder.get() == str(base)
-    crumb = f"crumbs.crumb[{os.path.dirname(base)}].crumb_button"
+    crumb = f"body.browse.crumbs.crumb[{os.path.dirname(base)}].crumb_button"
     click(view, crumb)
     assert ctl(view).folder.get() == str(tmp_path) and "data" in shown_names(view) and "Views" in shown_names(view)
 
@@ -501,7 +501,7 @@ def test_the_keys_in_the_list_move_the_cursor_and_the_list_follows_it(tmp_path):
     for i in range(40):
         (data / f"f{i:02d}.txt").write_text("")
     view, vm = opened(tmp_path, f'Start: "{data}", Rows: 6')
-    scroller = view._built.outer[f"{PANEL}.list_group.list_box.list"]
+    scroller = view._built.outer[f"{PANEL}.body.browse.list_group.list_box.list"]
     assert len(row_ids(view)) <= 12 and ctl(view).cursor.get() == -1
     key(view, "arrow_down")
     key(view, "arrow_down")
@@ -581,7 +581,7 @@ def test_the_dialog_the_list_and_the_buttons_have_roles_and_labels(tmp_path):
     view, vm = opened(tmp_path, f'Start: "{base}"')
     panel = view._built.nodes[PANEL]
     assert panel.get("role") == "dialog" and panel.get("label") == "Open file"
-    assert node(view, "list_group.list_box").get("role") == "list" and node(view, "list_group.list_box").get("label") == "Files and folders"
+    assert node(view, "body.browse.list_group.list_box").get("role") == "list" and node(view, "body.browse.list_group.list_box").get("label") == "Files and folders"
     for name, label in (("back", "Back"), ("forward", "Forward"), ("up", "Up"), ("home", "Home"), ("refresh", "Refresh")):
         assert node(view, f"toolbar.{name}").get("label") == label, name
     first = row(view, str(base / "Alpha"))
@@ -595,7 +595,7 @@ def test_the_dialog_the_list_and_the_buttons_have_roles_and_labels(tmp_path):
     third = tmp_path / "third"
     third.mkdir()
     view, vm = opened(third, f'Start: "{base}", Mode: folder')
-    assert view._built.nodes[PANEL].get("label") == "Choose folder" and node(view, "list_group.list_box").get("label") == "Folders"
+    assert view._built.nodes[PANEL].get("label") == "Choose folder" and node(view, "body.browse.list_group.list_box").get("label") == "Folders"
 
 
 def test_an_error_is_announced_as_an_alert(tmp_path):
@@ -801,7 +801,7 @@ def test_showing_again_while_open_replaces_the_request_and_close_calls_nothing(t
 def test_opening_puts_the_focus_in_the_list_so_the_keys_work_at_once(tmp_path):
     base = tree(tmp_path)
     view, vm = opened(tmp_path, f'Start: "{base}"')
-    assert view._built.nodes[f"{PANEL}.list_group.list_box"].get("focused")
+    assert view._built.nodes[f"{PANEL}.body.browse.list_group.list_box"].get("focused")
     view.window.simulate("key_down", key="arrow_down")
     settle(view)
     assert ctl(view).cursor.get() == 0

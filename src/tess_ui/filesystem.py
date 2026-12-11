@@ -6,16 +6,21 @@ is the disk. Every failure that a person can cause or meet (a folder that is not
 is fit to show, and nothing else leaks out of a listing.
 
 A folder is read once, when the dialog enters it, with one `scandir` and one `stat` per entry; nothing walks below it.
+
+The dialog's places sidebar asks one function, `places(fs)`: Home, then Desktop, Documents and Downloads (the folders the person's `user-dirs.dirs` names, else those names
+under home) that are there, then the mounted volumes `volumes()` finds. A test swaps `places` (or hands the dialog its own list), or gives `fs` another `home()`.
 """
 
 from __future__ import annotations
 
 import errno
 import os
+import re
+import sys
 from dataclasses import dataclass
 from typing import Protocol
 
-__all__ = ["Entry", "FileSystem", "FileSystemError", "LocalFileSystem", "default", "use"]
+__all__ = ["Entry", "FileSystem", "FileSystemError", "LocalFileSystem", "default", "places", "use", "volumes", "xdg_user_dirs"]
 
 
 class FileSystemError(Exception):
@@ -167,3 +172,79 @@ def use(filesystem: FileSystem | None) -> FileSystem:
     previous = _default
     _default = filesystem if filesystem is not None else LocalFileSystem()
     return previous
+
+
+# -- the places sidebar ---------------------------------------------------------------------------------------------------------------
+
+#: The fixed places after Home: the name shown, the key of the folder in `user-dirs.dirs`, the icon.
+_FIXED_PLACES = (("Desktop", "DESKTOP", "dock_window"), ("Documents", "DOCUMENTS", "file_document"), ("Downloads", "DOWNLOAD", "download"))
+#: Where a Linux desktop mounts removable volumes (`/proc/mounts` lines under these are volumes).
+_VOLUME_PARENTS = ("/run/media/", "/media/", "/mnt/")
+
+
+def xdg_user_dirs(home: str) -> dict[str, str]:
+    """The folders `user-dirs.dirs` of the person at `home` names: `{"DESKTOP": "/home/u/Schreibtisch", ...}`, absolute paths only, `$HOME` read as `home`; a key that says home itself
+    (the XDG way to switch a folder off) is left out. The file is `$XDG_CONFIG_HOME/user-dirs.dirs` (for the real home, when that is set) or `home/.config/user-dirs.dirs`;
+    there is none, or it cannot be read, is `{}`."""
+    config = os.environ.get("XDG_CONFIG_HOME", "") if home == os.path.expanduser("~") else ""
+    try:
+        with open(os.path.join(config or os.path.join(home, ".config"), "user-dirs.dirs"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except (OSError, UnicodeError):
+        return {}
+    found: dict[str, str] = {}
+    for line in lines:
+        key, _, value = line.strip().partition("=")
+        if not (key.startswith("XDG_") and key.endswith("_DIR")):
+            continue
+        value = value.strip().strip('"')
+        if value.startswith("$HOME"):
+            value = home + value[len("$HOME"):]
+        if os.path.isabs(value) and os.path.normpath(value) != os.path.normpath(home):
+            found[key[len("XDG_"):-len("_DIR")]] = os.path.normpath(value)
+    return found
+
+
+def volumes(mounts: str = "/proc/mounts") -> list[dict[str, str]]:
+    """The mounted volumes a person would browse, each `{name, path, icon}`: on Windows the drives, on macOS the entries of `/Volumes` (the link to the startup disk left out), elsewhere
+    the mount points under `/run/media`, `/media` and `/mnt` that the file `mounts` (the kernel's, `/proc/mounts`) lists, named by their last part. None found, or a list that cannot be read, is `[]`."""
+    found: list[dict[str, str]] = []
+    if os.name == "nt":
+        for drive in getattr(os, "listdrives", lambda: [])():
+            found.append({"name": drive.rstrip("\\"), "path": drive, "icon": "folder_outline"})
+        return found
+    if sys.platform == "darwin":
+        try:
+            with os.scandir("/Volumes") as scan:
+                found = [{"name": item.name, "path": item.path, "icon": "folder_outline"} for item in scan if item.is_dir() and not item.is_symlink()]
+        except OSError:
+            return []
+        return sorted(found, key=lambda volume: volume["name"].lower())
+    try:
+        with open(mounts, encoding="utf-8", errors="replace") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        fields = line.split()
+        if len(fields) < 2:
+            continue
+        point = re.sub(r"\\([0-7]{3})", lambda code: chr(int(code.group(1), 8)), fields[1])  # a space is written \040
+        if point.startswith(_VOLUME_PARENTS) and point.rstrip("/") not in {parent.rstrip("/") for parent in _VOLUME_PARENTS}:
+            found.append({"name": os.path.basename(point.rstrip("/")), "path": os.path.normpath(point), "icon": "folder_outline"})
+    return found
+
+
+def places(fs: FileSystem | None = None) -> list[dict[str, str]]:
+    """What the file dialog's places sidebar offers when its app gave none: each `{name, path, icon}`. Home first, then Desktop, Documents and Downloads that are folders (where the
+    person's `user-dirs.dirs` puts them, else under home; one that is home itself, or listed twice, is left out), then the mounted `volumes()`. `fs` says which home and which folders exist."""
+    fs = fs if fs is not None else default()
+    home = os.path.normpath(fs.home())
+    configured = xdg_user_dirs(home)
+    found = [{"name": "Home", "path": home, "icon": "home"}] if fs.is_dir(home) else []
+    for name, key, icon in _FIXED_PLACES:
+        path = configured.get(key) or os.path.join(home, name)
+        if fs.is_dir(path) and all(path != place["path"] for place in found):
+            found.append({"name": name, "path": path, "icon": icon})
+    found.extend(volume for volume in volumes() if all(volume["path"] != place["path"] for place in found))
+    return found

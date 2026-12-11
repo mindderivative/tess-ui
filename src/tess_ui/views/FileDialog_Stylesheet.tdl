@@ -4,7 +4,8 @@ Name: FileDialog
 Tesserae: "0.6"
 ---
 # The look of FileDialog: a `surface_container_high` panel with 28 pixel corners, 24 pixels of padding and 12 between its parts at level 3, as Dialog has; the title in `on_surface`; the column
-# headings and the list's size and time columns in `on_surface_variant`; a row 40 pixels tall with 12 pixel corners; a message in `error`, or in `on_surface_variant` for the empty folder.
+# headings and the list's size and time columns in `on_surface_variant`; a row 40 pixels tall with 12 pixel corners; a row of the places column with 12 pixel corners and its icon in `on_surface_variant`
+# (the place of the folder shown is filled with `secondary_container` and its name in `on_secondary_container`); a message in `error`, or in `on_surface_variant` for the empty folder.
 Styles {
   Rule {
     Widget: FileDialog
@@ -19,6 +20,8 @@ Styles {
   Rule { Widget: FileDialog, Part: column_modified, Style { Foreground: on_surface_variant } }
   Rule { Widget: FileDialog, Part: row, Style { Corner_Radius: 12 } }
   Rule { Widget: FileDialog, Part: row_icon, Style { Foreground: on_surface_variant, Width: 24, Height: 24 } }
+  Rule { Widget: FileDialog, Part: place, Style { Corner_Radius: 12 } }
+  Rule { Widget: FileDialog, Part: place_icon, Style { Foreground: on_surface_variant } }
   Rule { Widget: FileDialog, Part: row_name, Style { Foreground: on_surface } }
   Rule { Widget: FileDialog, Part: row_size, Style { Foreground: on_surface_variant } }
   Rule { Widget: FileDialog, Part: row_modified, Style { Foreground: on_surface_variant } }

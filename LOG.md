@@ -4482,3 +4482,12 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 - `PLAN.md` said Windows and macOS were 'not planned beyond what CI shows' while the OS-frame decision in the design vault assumes them. Both now say what the owner decided on 2026-12-02: Linux only; the other platforms' code stays in the tree, unsupported.
 
+
+
+## 2026-12-10 File dialog: the places sidebar
+
+- Found built already: nothing of the sidebar (the spec marked it "Not built"); the Home button, `goto`, the `Root` check and `density` as an expression name were there to reuse. Bookmarks: the spec says Ctrl+D adds and a context menu removes but defines no storage, so they are left out (an app can list its own in `Places_Source`).
+- `tess_ui.filesystem`: `places(fs)` (Home, then Desktop, Documents, Downloads that are folders, from `xdg_user_dirs(home)` or the name under home, then `volumes()`), `volumes(mounts)` (Linux: mount points under `/run/media`, `/media`, `/mnt` from `/proc/mounts`; macOS `/Volumes`; Windows `os.listdrives`), `xdg_user_dirs(home)`. They use only `fs.home()` and `fs.is_dir()`, so a fake file system and a monkeypatched `places` or `volumes` keep a test off the real home.
+- `FileBrowser.offer(places)` normalizes a list of places (`~`, normal path, no duplicates, only inside the root). The `FileBrowser` control reads the places when the dialog opens (`with_places`, `places_source`, output `places`); a place is gone to with the existing `goto` command.
+- `FileDialog_View.tdl`: new params `Places` (default true: the spec says Places exists) and `Places_Source`; the crumbs, columns and list moved into `body` > `browse` beside the `places_box` (role `list`, label Places, one tab stop, Up/Down/Enter), rows `place` (role `listitem`, `Selected` when the path is the folder shown) in a `ScrollView`. The column's height is the list's (`rows * 40 + 92`), so the panel does not grow. The first focus group is still the entry list, so the dialog opens with the focus there.
+- Tests: `tests/test_file_dialog_places.py`; `tests/test_file_dialog.py` node ids gain `body.browse`; the shipped rule count is 383.

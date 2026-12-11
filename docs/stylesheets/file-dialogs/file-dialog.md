@@ -1,6 +1,6 @@
 # FileDialog_Stylesheet.tdl
 
-The look of FileDialog: a `surface_container_high` panel with 28 pixel corners, 24 pixels of padding and 12 between its parts at level 3, as Dialog has; the title in `on_surface`; the column headings and the list's size and time columns in `on_surface_variant`; a row 40 pixels tall with 12 pixel corners; a message in `Error`, or in `on_surface_variant` for the empty folder.
+The look of FileDialog: a `surface_container_high` panel with 28 pixel corners, 24 pixels of padding and 12 between its parts at level 3, as Dialog has; the title in `on_surface`; the column headings and the list's size and time columns in `on_surface_variant`; a row 40 pixels tall with 12 pixel corners; a row of the places column with 12 pixel corners and its icon in `on_surface_variant` (the place of the folder shown is filled with `secondary_container` and its name in `on_secondary_container`); a message in `Error`, or in `on_surface_variant` for the empty folder.
 
 The look of [`FileDialog`](../../components/file-dialogs.md) (in [File dialog](../../components/file-dialogs.md)). [How component stylesheets work](../index.md).
 
@@ -13,7 +13,8 @@ Name: FileDialog
 Tesserae: "0.6"
 ---
 # The look of FileDialog: a `surface_container_high` panel with 28 pixel corners, 24 pixels of padding and 12 between its parts at level 3, as Dialog has; the title in `on_surface`; the column
-# headings and the list's size and time columns in `on_surface_variant`; a row 40 pixels tall with 12 pixel corners; a message in `error`, or in `on_surface_variant` for the empty folder.
+# headings and the list's size and time columns in `on_surface_variant`; a row 40 pixels tall with 12 pixel corners; a row of the places column with 12 pixel corners and its icon in `on_surface_variant`
+# (the place of the folder shown is filled with `secondary_container` and its name in `on_secondary_container`); a message in `error`, or in `on_surface_variant` for the empty folder.
 Styles {
   Rule {
     Widget: FileDialog
@@ -28,6 +29,8 @@ Styles {
   Rule { Widget: FileDialog, Part: column_modified, Style { Foreground: on_surface_variant } }
   Rule { Widget: FileDialog, Part: row, Style { Corner_Radius: 12 } }
   Rule { Widget: FileDialog, Part: row_icon, Style { Foreground: on_surface_variant, Width: 24, Height: 24 } }
+  Rule { Widget: FileDialog, Part: place, Style { Corner_Radius: 12 } }
+  Rule { Widget: FileDialog, Part: place_icon, Style { Foreground: on_surface_variant } }
   Rule { Widget: FileDialog, Part: row_name, Style { Foreground: on_surface } }
   Rule { Widget: FileDialog, Part: row_size, Style { Foreground: on_surface_variant } }
   Rule { Widget: FileDialog, Part: row_modified, Style { Foreground: on_surface_variant } }
@@ -111,6 +114,18 @@ Each rule names `Widget: FileDialog` and may add the properties the view declare
 | always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Width` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+
+### `place` (Container)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+
+### `place_icon` (Icon)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `row_name` (Text)
 

@@ -6,8 +6,9 @@ What the view hands it (`mode`, `multiple`, `start`, `root`, `filters`, `open`, 
 path bar), `filename`, `hidden`, `filter`, `scroll` and `confirm` are two-way; and `command` is how the view asks it to do something: text that starts with a number
 that is new each time (a view cannot write to a name it is being told about, so the control does not clear it: it does a command once, when its text differs from the last
 it did) and goes on with a word and its arguments, such as `7 click 3 ctrl`, `8 key arrow_down`, `9 up`, `10 goto`, `11 accept`, `12 new_folder Name` or `13 confirmed`. What it
-knows (`entries`, `selection`, `cursor`, `folder`, `crumbs`, `message`, `valid`, `target`, `chosen`, `exists`, `problem`, `can_back`, `can_forward`, `can_up`, `filter_items`)
-is written to the names the view bound.
+knows (`entries`, `selection`, `cursor`, `folder`, `crumbs`, `message`, `valid`, `target`, `chosen`, `exists`, `problem`, `can_back`, `can_forward`, `can_up`, `filter_items`, `places`)
+is written to the names the view bound. `places` is the places sidebar's list ({name, path, icon}): the view's `places_source` when it gave one, else what `tess_ui.filesystem.places` finds
+(Home, Desktop, Documents, Downloads, mounted volumes), read when the dialog opens and only when `with_places` is true, and only those inside the root; a place is gone to with `goto`.
 
 The control reads no disk until the dialog opens (`open` going true builds a fresh `FileBrowser`, so each opening starts at `start` with the folder as it is now), and
 `on_input` is called when the user has chosen something to finish with, once it needs no confirmation: the view's `on_input` handler then writes `value` and closes.
@@ -56,6 +57,7 @@ class FileBrowserControl:
         self.can_forward = Signal(False)
         self.can_up = Signal(False)
         self.filter_items = Signal([])
+        self.places = Signal([])
         self.path = Signal(str(values.get("path") or ""))
         self.filename = Signal(str(values.get("filename") or ""))
         self.hidden = Signal(bool(values.get("hidden")))
@@ -171,6 +173,11 @@ class FileBrowserControl:
         self.rows = max(1, int(values.get("rows") or 8))
         browser.page_rows, browser.row_height = self.rows, float(values.get("row_height") or 40.0)
         self.filter_items.set([{"value": i, "label": f.label} for i, f in enumerate(browser.filters)])
+        given = values.get("places_source")
+        if values.get("with_places", True):
+            self.places.set(browser.offer(given if given else filesystem.places(browser.fs)))
+        else:
+            self.places.set([])
         self.confirm.set(False)
         self.scroll.set(0.0)
         self._done = str(values.get("command") or "")

@@ -11189,6 +11189,42 @@
               }
             ],
             "description": "Output: written to the name it is bound to. The file types as menu items: {value, label}."
+          },
+          "with_places": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the dialog opens with a list of places (read when it opens): false reads nothing and leaves `places` empty."
+          },
+          "places_source": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The places to offer, each {name, path, icon} (`name` and `icon` optional; `~` is home); none given means `tess_ui.filesystem.places`: Home, Desktop, Documents, Downloads and the mounted volumes. Read when the dialog opens."
+          },
+          "places": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Output: written to the name it is bound to. The places that may be entered (those inside `root`): each {name, path, icon}. `goto` with a place's path goes there."
           }
         },
         "required": [
@@ -11246,7 +11282,10 @@
             "can_back",
             "can_forward",
             "can_up",
-            "filter_items"
+            "filter_items",
+            "with_places",
+            "places_source",
+            "places"
           ]
         }
       }
@@ -11486,6 +11525,30 @@
             ],
             "description": "Whether names that start with a dot are listed when it opens; the person can switch them."
           },
+          "places": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the places column shows at the start edge: Home, Desktop, Documents and Downloads that are there, then the mounted volumes (or `places_source`). It is 160 wide (120 at the dense level) and left out when `width` is below 600."
+          },
+          "places_source": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The places to offer instead of the system's, each {name, path, icon} (`name` and `icon` are optional; `~` is home). A place outside `root` is left out. Read when it opens."
+          },
           "filename": {
             "anyOf": [
               {
@@ -11590,6 +11653,8 @@
             "filters",
             "filter",
             "show_hidden",
+            "places",
+            "places_source",
             "filename",
             "rows",
             "width",
@@ -11648,6 +11713,16 @@
             "type": "boolean",
             "doc": "Whether names that start with a dot are listed when it opens; the person can switch them.",
             "default": false
+          },
+          "places": {
+            "type": "boolean",
+            "doc": "Whether the places column shows at the start edge: Home, Desktop, Documents and Downloads that are there, then the mounted volumes (or `places_source`). It is 160 wide (120 at the dense level) and left out when `width` is below 600.",
+            "default": true
+          },
+          "places_source": {
+            "type": "array",
+            "doc": "The places to offer instead of the system's, each {name, path, icon} (`name` and `icon` are optional; `~` is home). A place outside `root` is left out. Read when it opens.",
+            "default": []
           },
           "filename": {
             "type": "string",
