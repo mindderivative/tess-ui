@@ -30,6 +30,7 @@ THEME_MARKS = ("<!-- api:begin (written by tools/generate_api_docs.py) -->", "<!
 #: (module, heading, one line on what it is[, the names to list, if not the module's `__all__`]), in page order.
 SECTIONS = (
     ("tess_ui.app", "App", "The entry point: screens, one window, the loop.", ("App",)),
+    ("tess_ui.actions", "Actions", "Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them."),
     ("tess_ui.reactive", "Reactivity", "Signals, computed values, effects and the ViewModel base class."),
     ("tess_ui.view", "Views", "A built view: a spec of nodes, reconciled and wired."),
     ("tess_ui.project", "Projects", "A project's files, found by name.", ("Project", "ProjectError")),

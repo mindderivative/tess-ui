@@ -29,6 +29,7 @@ from loguru import logger
 from tess_re import App as _TreApp
 from tess_re import Window
 
+from tess_ui.actions import ActionTable
 from tess_ui.follow import alive, app_of, register_app, register_window, retheme
 from tess_ui.listeners import Listeners, listen_window
 from tess_ui.project import Project, is_name, view_stem
@@ -465,8 +466,12 @@ class App:
         #: mouse's side buttons (M72, on `tess_re` 0.4.1). Key presses and pointer
         #: events bubble to the window's root, wherever they happen.
         self._keys = Listeners()
-        self._keys.listen(self._window.root, "key_down", self._history_key)
-        self._keys.listen(self._window.root, "pointer_down", self._history_button)
+        window_root = self._window.root  # one wrapper: `Listeners` keys a node by identity, and the engine keeps a single listener per node and event
+        self._keys.listen(window_root, "key_down", self._history_key)
+        self._keys.listen(window_root, "pointer_down", self._history_button)
+        #: The app's named actions and their shortcuts (`tess_ui.actions`): one key listener at the window's root invokes the enabled action a press matches.
+        self.actions = ActionTable()
+        self.actions.attach(self, self._keys, window_root)
         #: While `run(hot_reload=True)` runs: the loop's handle, every
         #: watcher started, and each component file's watcher (M51).
         self._hot_handle: Any = None

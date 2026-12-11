@@ -534,9 +534,9 @@ def test_the_watch_reports_a_changed_tdl_file_with_its_bytes_and_ignores_other_f
         assert seen and all(set(report) == {"Shells/A_Shell.tdl"} for report in seen)  # only the `.tdl` file, never the .txt or the temporary one
         assert seen[-1] == {"Shells/A_Shell.tdl": b"two"}  # the last report holds the final bytes
         (folder / "Shells" / "A_Shell.tdl").unlink()
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 20  # a loaded machine reports late: poll to a deadline for the final state
         while seen[-1] != {"Shells/A_Shell.tdl": None} and time.monotonic() < deadline:
-            wait_for(posted)
+            wait_for(posted, timeout=1.0)
         assert seen[-1] == {"Shells/A_Shell.tdl": None}
     finally:
         started = time.monotonic()

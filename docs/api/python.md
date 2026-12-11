@@ -5,6 +5,7 @@ Every public class, function and constant, with its signature and what it does. 
 ## Contents
 
 - [App](#app): The entry point: screens, one window, the loop.
+- [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
 - [Projects](#projects): A project's files, found by name.
@@ -158,6 +159,44 @@ class App(
 - `window_of(name: str) -> Any`: The `AppWindow` named `name`.
 - `window_problems` *(property)*: What is wrong with the root `Window` block as it was last read: one line per value that is not allowed (the window kept the value it had) and per size written both as a key and in `Style`.
 - `windows` *(property)*: The app's other windows by name (not the main one, `app.window`).
+
+## Actions
+
+`tess_ui.actions`: Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
+
+### `Action`
+
+```python
+class Action(
+    name: str,
+    label: str,
+    shortcut: str = '',
+    icon: str = '',
+    description: str = '',
+    enabled: bool = True,
+    checked: bool | None = None,
+    handler: Callable[..., Any] | None = None
+) -> None
+```
+
+A command by name. `shortcut` is a key chord as text (`"Ctrl+S"`, any way `key_chords.normalise` reads) and is kept in its canonical form; `""` is none.
+
+### `ActionTable`
+
+```python
+class ActionTable() -> None
+```
+
+The actions of an app or a window, by name.
+
+- `add(action: Action | None = None, **kwargs: Any) -> Action`: Adds `action`, or one made from `kwargs` (`name`, `label`, ...).
+- `attach(target: Any, listeners: Listeners | None = None, root: Any = None) -> None`: Listens at the root of `target`'s window (an `App`, or a window) for key presses that match an enabled action, and invokes it.
+- `detach() -> None`: Stops listening to the window.
+- `enable(name: str, enabled: bool = True) -> None`: Enables or disables the action `name`.
+- `get(name: str) -> Action`: The action called `name`; `KeyError` naming it when there is none.
+- `invoke(name: str) -> bool`: Runs the action `name`.
+- `match(key: str, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> Action | None`: The enabled action whose shortcut is the press of `key` (the engine's key name) with those modifiers, or `None`.
+- `set_checked(name: str, checked: bool) -> None`: Sets the checked state of the toggle action `name` (the handler is not called).
 
 ## Reactivity
 

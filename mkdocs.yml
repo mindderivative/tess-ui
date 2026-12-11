@@ -76,6 +76,7 @@ nav:
       - Lists: guide/lists.md
       - Widgets in Python: guide/widget-catalog.md
       - Interaction & Accessibility: guide/interaction.md
+      - Actions & Shortcuts: guide/actions.md
       - Controls: guide/controls.md
       - Overlays: guide/overlays.md
       - Windows, Docks & Embedded Views: guide/windows-and-docks.md

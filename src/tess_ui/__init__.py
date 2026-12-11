@@ -12,6 +12,7 @@ taken over from `tess_re`, which removes its copy in 0.3.5 (`tess_re` D5).
 built, reconciled and wired by Tesserae on `tess_re` 0.3.4's building blocks.
 """
 
+from tess_ui.actions import Action, ActionTable
 from tess_ui.app import App
 from tess_ui.fonts import register_font
 from tess_ui.log import configure_logging
@@ -20,6 +21,8 @@ from tess_ui.theme import Theme
 from tess_ui.view import View
 
 __all__ = [
+    "Action",
+    "ActionTable",
     "App",
     "Computed",
     "Effect",
