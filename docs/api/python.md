@@ -1041,7 +1041,9 @@ list_(
     unselectable: list[int] | None = None,
     label: str | None = None,
     select_all_key: bool = True,
-    select_on_focus: bool = False
+    select_on_focus: bool = False,
+    empty_text: str | None = None,
+    on_context: Callable[[int], Any] | None = None
 ) -> Widget
 ```
 

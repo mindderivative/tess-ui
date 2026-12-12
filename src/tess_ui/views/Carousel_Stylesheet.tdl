@@ -3,7 +3,7 @@ TDL: 0.2
 Name: Carousel
 Tesserae: "0.6"
 ---
-# The look of Carousel: the item captions in white over a darkened band.
+# The look of Carousel: the item captions in white over a band of `scrim` at 60 percent (white, because no `on_scrim` color role exists yet).
 Styles {
   Rule { Widget: Carousel, Part: title, Style { Foreground: "#FFFFFF" } }
   Rule { Widget: Carousel, Part: supporting, Style { Foreground: "#FFFFFFCC" } }

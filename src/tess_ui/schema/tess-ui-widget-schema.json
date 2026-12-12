@@ -948,6 +948,18 @@
             ],
             "description": "single: at most one open; multiple: any number."
           },
+          "keep_one_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With mode single: the open section cannot be closed by pressing it (its header is disabled until another is opened); one stays open."
+          },
           "open": {
             "description": "single: the value that is open (empty for none); multiple: the list of values that are open."
           }
@@ -980,6 +992,7 @@
             "children",
             "items",
             "mode",
+            "keep_one_open",
             "open"
           ]
         },
@@ -993,6 +1006,11 @@
             "type": "string",
             "doc": "single: at most one open; multiple: any number.",
             "default": "single"
+          },
+          "keep_one_open": {
+            "type": "boolean",
+            "doc": "With mode single: the open section cannot be closed by pressing it (its header is disabled until another is opened); one stays open.",
+            "default": false
           },
           "open": {
             "type": "any",
@@ -3467,7 +3485,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The items, each {value, title} and optionally {image, supporting}."
+            "description": "The items, each {value, title} and optionally {image, supporting, disabled}."
           },
           "variant": {
             "anyOf": [
@@ -3576,7 +3594,7 @@
         "x-names": {
           "items": {
             "type": "array",
-            "doc": "The items, each {value, title} and optionally {image, supporting}.",
+            "doc": "The items, each {value, title} and optionally {image, supporting, disabled}.",
             "default": []
           },
           "variant": {
@@ -15179,6 +15197,18 @@
           },
           "frame": {
             "description": "A video frame, (rgba, width, height), pushed from a ViewModel."
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Show a placeholder (the image glyph on `surface_container_highest`, in the picture's own box) when there is no `Src` or the file cannot be read, with one warning in the log, instead of the view failing to open."
           }
         },
         "required": [
@@ -15209,7 +15239,8 @@
             "src",
             "fit",
             "alt",
-            "frame"
+            "frame",
+            "placeholder"
           ]
         }
       }

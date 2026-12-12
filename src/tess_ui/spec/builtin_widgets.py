@@ -103,6 +103,8 @@ declare("Image", {
     "fit": P("enum", default="cover", choices=("cover", "contain", "fill"), doc="How the picture fills its box."),
     "alt": P("str", doc="What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one."),
     "frame": P("any", doc="A video frame, (rgba, width, height), pushed from a ViewModel."),
+    "placeholder": P("bool", default=False, doc="Show a placeholder (the image glyph on `surface_container_highest`, in the picture's own box) when there is no `Src` or the file cannot be read, "
+                                                "with one warning in the log, instead of the view failing to open."),
 }, doc="A picture.")
 declare("Icon", {"icon": P("icon", doc="A built-in icon name."),
                  "path": P("str", doc="SVG path data to draw instead of a named icon."),

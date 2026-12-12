@@ -84,7 +84,7 @@ def test_the_item_has_its_title_on_a_darkened_band_at_the_bottom(tmp_path):
     view, _ = opened(tmp_path)
     cap, title = view.node("root.c.item[i0].caption"), view.node("root.c.item[i0].caption.title")
     assert cap.get("layout_y") + cap.get("layout_height") == item(view, 0).get("layout_y") + 200
-    assert title.get("text") == "Item 0" and title.get("fill") == (255, 255, 255, 255) and cap.get("fill")[3] == round(0.32 * 255)
+    assert title.get("text") == "Item 0" and title.get("fill") == (255, 255, 255, 255) and cap.get("fill")[3] == round(0.60 * 255)
 
 
 def test_multi_browse_has_a_large_item_a_medium_one_and_then_small_ones(tmp_path):

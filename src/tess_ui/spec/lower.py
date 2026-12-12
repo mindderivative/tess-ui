@@ -77,8 +77,10 @@ def _lower(inst: Instance) -> dict[str, Any]:
         folded = {"icon", "path", "view_box"}
         node["icon"] = {name: values[key] for name, key in (("name", "icon"), ("path", "path"), ("view_box", "view_box")) if values.get(key) is not None}
     elif widget == "Image":
-        folded = {"src", "fit", "alt", "frame"}
+        folded = {"src", "fit", "alt", "frame", "placeholder"}
         node["image"] = {k: values[k] for k in ("src", "fit") if k in values}
+        if values.get("placeholder") is True:
+            node["image"]["placeholder"] = True
     elif widget == "Container":
         folded = {"measured_width", "measured_height", "selection_mode", "selection", "select_all_key", "selection_announce", "selection_key", "item_selectable", "reorderable", "reorder_items"}  # the view writes the outputs and wires the selection (`_wire_measures`, `_wire_selection`)
     elif widget == "Svg":

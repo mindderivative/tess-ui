@@ -16,7 +16,12 @@ and hidden from one, unless it handles clicks. The path must be relative and sta
 Its shape is `Style.Corner_Radius`: a number, a shape token, `full` for a circle on a square picture, or a different radius on each
 corner (`{top_left: 24}`). The engine clips the picture to it: `full` on a square picture is a circle (an avatar), and on any other a pill. Put it in a rule
 (`Classes: [avatar]`) and every picture with the class takes the shape. Not built: a picture clipped to any other shape (the engine can mask a node with a circle, a rounded rectangle or a path, but no style passes one on).
-A missing or unreadable file stops the view opening, with the widget's name and the file in the message.
+A missing or unreadable file stops the view opening, with the widget's name and the file in the message, unless the picture has `Placeholder: true` (off by default): then a box
+of the picture's own size and shape (`surface_container_highest`, the `image` glyph in `on_surface_variant`) takes its place, with one warning in the log, and the same box shows while there is no `Src`.
+Not built: the outline form of the glyph, a different glyph for an error than for no source, and the error picture's `image-broken-variant` (the icon set has `image` only).
+
+A picture fades in over 200 milliseconds when it appears or its `Src` changes (a behavior change: it used to show at once); under reduced motion it shows at once. The fade is on the picture node itself,
+not on a container.
 
 ## How it is built
 
@@ -30,6 +35,7 @@ A picture.
 | `Fit` | `cover` or `contain` or `fill` | `cover` | How the picture fills its box. |
 | `Alt` | `str` |  | What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one. |
 | `Frame` | `any` |  | A video frame, (rgba, width, height), pushed from a ViewModel. |
+| `Placeholder` | `bool` |  | Show a placeholder (the image glyph on `surface_container_highest`, in the picture's own box) when there is no `Src` or the file cannot be read, with one warning in the log, instead of the view failing to open. |
 
 ## Using it
 
