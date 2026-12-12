@@ -131,6 +131,15 @@ class ActionTable:
         window = getattr(target, "window", target)
         self._undo = (listeners or Listeners()).listen(root if root is not None else window.root, "key_down", self._key)
 
+    def press(self, key: str, *, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> bool:
+        """Invokes the enabled action whose chord is this press and says whether there was one. For an app that reads key presses itself (a root `On_Key` handler stops the event, so the
+        table's own listener never hears it) and wants the table to have the first word: call this from that handler."""
+        action = self.match(key, ctrl, alt, shift, meta)
+        if action is None:
+            return False
+        self.invoke(action.name)
+        return True
+
     def detach(self) -> None:
         """Stops listening to the window."""
         if self._undo is not None:

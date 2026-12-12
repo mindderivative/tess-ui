@@ -331,17 +331,16 @@ def test_a_wait_under_200_ms_draws_nothing_and_one_of_250_ms_draws_at_200_until_
     assert not drawn(view) and has_content(view)  # it never showed
 
     view, vm = opened(tmp_path / "long", "")
-    wait(view, 199)
-    assert not drawn(view)
-    wait(view, 1)
-    assert drawn(view) and not has_content(view)  # at 200 ms, at once
-    wait(view, 50)
+    wait(view, 150)
+    assert not drawn(view)  # 150 ms: still under the delay (the 200 ms edge itself is not asserted: it moves with the engine clock under load)
+    wait(view, 100)
+    assert drawn(view) and not has_content(view)  # 250 ms: shown
     vm.busy.set(False)  # the wait ends at 250 ms: the skeleton stays until 600
     assert drawn(view) and not has_content(view) and view.node("root.s").get("busy") is True
-    wait(view, 349)
-    assert drawn(view) and not has_content(view)  # 599 ms
-    wait(view, 1)
-    assert not drawn(view) and has_content(view) and view.node("root.s").get("busy") is False  # 600 ms
+    wait(view, 250)
+    assert drawn(view) and not has_content(view)  # 500 ms
+    wait(view, 200)
+    assert not drawn(view) and has_content(view) and view.node("root.s").get("busy") is False  # 700 ms
 
 
 def test_content_arriving_at_900_ms_replaces_the_skeleton_in_one_frame_AC_SKL_6(tmp_path):

@@ -12,6 +12,8 @@ from typing import Any
 
 from tess_ui import Computed, Effect, Signal, ViewModel, batch, untrack
 
+from tess_ui.actions import ActionTable
+
 from tess_shell_config.commands import Commands
 from tess_shell_config.fileactions import FileActions
 from tess_shell_config.folder import FileType
@@ -38,7 +40,7 @@ class ShellConfigViewModel(ViewModel):
 
     views = "main"
 
-    def __init__(self, session: ConfigSession) -> None:
+    def __init__(self, session: ConfigSession, actions: ActionTable | None = None) -> None:
         super().__init__()
         self.session = session
         self.file_nodes = Signal([])
@@ -67,7 +69,7 @@ class ShellConfigViewModel(ViewModel):
         self.structure_actions = StructureActions(self)  # the Structure area's actions (`structure_*`, `can_*`, `menu_*`)
         self.file_actions = FileActions(self)  # the Files area's actions (`file_*`, `can_file_*`, the name prompt)
         self.services = Services(self)  # check and the problems list, status, reload, Apply as I edit, the file watch (`problems`, `check_run`, `shell_state`, `disk_*`, ...)
-        self.commands = Commands(self)  # the one table the menu bar, the toolbar and the keyboard map read (`menu_bar`, `tool_items`, `run_command`)
+        self.commands = Commands(self, actions)  # the one table the menu bar, the toolbar and the keyboard map read (`menu_bar`, `tool_items`, `run_command`); its actions are `commands.actions` (`app.actions` when `build` made this)
         self._effects = [Effect(self._file_picked), Effect(self._structure_picked)]
         self.refresh_files()
 

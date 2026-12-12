@@ -112,6 +112,8 @@ Every action works from the keyboard alone; the buttons, the Structure menu and 
 | Ctrl+Shift+D | Duplicate the selected block (a `Name:` becomes a name no other block has) |
 | Menu key, Shift+F10 | The Structure menu, with every action and its shortcut |
 
+Behind the menu bar and the toolbar is one table of actions: each command of `commands.py` (Save, Undo, Check, a theme, a Structure action...) is an `Action` of `app.actions` with its label, icon, enabled and checked state, which follow the same flags the window already computes. The menu and toolbar rows are made from the table, a pick and a key press both invoke it, and a chord that the table owns (Ctrl+N, Ctrl+Q, Ctrl+Shift+A, Ctrl+Shift+L, Ctrl+Shift+U, Alt+Z) is not also bound by hand in `shortcuts.py`. The keys that need the focus or explain why a command cannot run (Delete, Alt+Up and Alt+Down, F6, Ctrl+S, F5) stay in `shortcuts.py`, and their actions keep the shortcut as display text only. See [Actions & Shortcuts](actions.md).
+
 Every area, button, form row and menu entry has an accessible name, and a description (the key's doc line for a form row), for a screen reader.
 
 ## How it is put together

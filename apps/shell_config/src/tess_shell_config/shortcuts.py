@@ -26,6 +26,10 @@ focus is; the text editor takes Tab and the arrow keys itself, so a shortcut is 
 | Menu key, Shift+F10 | The Structure menu, with every action and its shortcut |
 
 Every one of these is also a button or a tree on the window, so nothing needs the pointer.
+
+Ctrl+N, Ctrl+Q, Ctrl+Shift+L, Ctrl+Shift+U, Ctrl+Shift+A and Alt+Z are not handled here: the commands have them as the key chord of their `Action` (`commands.py`), and the action table of the app
+(`app.actions`) listens for them at the window's root, so nothing fires twice. The other keys need the focus (Delete, Alt+Up and Alt+Down, F6) or say why a command cannot run when it is disabled
+(Ctrl+S, F5, F2, Ctrl+Shift+R, the Structure and Files commands), so they stay here and their actions keep the shortcut as display text only.
 """
 
 from __future__ import annotations
@@ -48,13 +52,10 @@ PANEL_TITLES = {"view_pane": "View", "files_pane": "Files", "files_tree": "Files
                 "form_pane": "Properties", "problems_pane": "Problems", "problem_row": "Problems"}
 
 
-#: The Ctrl+Shift+letter shortcuts of the shell and disk actions, by the letter.
+#: The Ctrl+Shift+letter shortcuts of the shell actions, by the letter (Apply as I edit, Keep mine and Reload from disk are the action table's).
 _SERVICES: dict[str, Any] = {
     "r": lambda services: services.reload_shell(),
-    "a": lambda services: services.apply_changed(not services.apply_on_edit.get()),
     "t": lambda services: services.theme_cycle(),
-    "l": lambda services: services.disk_reload(),
-    "u": lambda services: services.disk_keep(),
 }
 
 
@@ -67,6 +68,8 @@ class Shortcuts:
 
     def handle(self, key: str, ctrl: bool = False, shift: bool = False, alt: bool = False) -> bool:
         """Do what the keys mean; returns whether they meant something."""
+        if self.viewmodel.commands.actions.press(key, ctrl=ctrl, alt=alt, shift=shift):  # the chords the action table owns (a root handler stops the key press before the table's own listener hears it)
+            return True
         key = key.lower().replace("_", "")
         files = self.viewmodel.file_actions
         if alt and ctrl and not shift and key == "d":
@@ -74,9 +77,6 @@ class Shortcuts:
             return True
         if alt:
             return self._alt(key, ctrl, shift)
-        if ctrl and not shift and key == "n":
-            files.new()
-            return True
         if key == "f2" and not ctrl and not shift:
             files.rename()
             return True
@@ -89,8 +89,6 @@ class Shortcuts:
             self.viewmodel.structure_actions.remove()
         elif key == "contextmenu" or (key == "f10" and shift and not ctrl):
             self.viewmodel.structure_actions.open_menu()
-        elif ctrl and not shift and key == "q":
-            self.viewmodel.run_command("quit")
         elif ctrl and key == "s":
             self.viewmodel.save()
         elif ctrl and key == "z" and not shift:
@@ -108,10 +106,6 @@ class Shortcuts:
         return True
 
     def _alt(self, key: str, ctrl: bool, shift: bool) -> bool:
-        if not ctrl and not shift and key == "z":
-            if self.viewmodel.has_file.get():  # like the menu entry, which is disabled while no file is open
-                self.viewmodel.services.wrap_changed(not self.viewmodel.services.word_wrap.get())
-            return True
         if ctrl or shift or key not in ("arrowup", "up", "arrowdown", "down"):
             return False
         (self.viewmodel.structure_actions.move_up if key.endswith("up") else self.viewmodel.structure_actions.move_down)()

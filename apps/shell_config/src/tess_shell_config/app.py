@@ -63,7 +63,7 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
     remembered = Settings(session.state_dir).theme
     options.setdefault("density", "compact")  # a configuration tool: the spec's compact level (rows 32, 8 px in, 16 per level), which replaces the tree override the window had
     app = App(root=ROOT, width=width, height=height, title=TITLE, dark=_DARK[remembered] if dark is None else dark, stylesheet=ROOT / "Views" / "Main_Stylesheet.tdl", **options)
-    viewmodel = ShellConfigViewModel(session)
+    viewmodel = ShellConfigViewModel(session, app.actions)  # every command is an action of the app: the menu, the toolbar and the keys of the table read and run the same ones
     viewmodel.services.theme_setter = lambda mode: app.set_dark(_DARK[mode])
     if dark is not None:
         viewmodel.services.set_theme("dark" if dark is True else "light" if dark is False else "system", remember=False)

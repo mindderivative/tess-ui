@@ -196,6 +196,7 @@ The actions of an app or a window, by name.
 - `get(name: str) -> Action`: The action called `name`; `KeyError` naming it when there is none.
 - `invoke(name: str) -> bool`: Runs the action `name`.
 - `match(key: str, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> Action | None`: The enabled action whose shortcut is the press of `key` (the engine's key name) with those modifiers, or `None`.
+- `press(key: str, *, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> bool`: Invokes the enabled action whose chord is this press and says whether there was one.
 - `set_checked(name: str, checked: bool) -> None`: Sets the checked state of the toggle action `name` (the handler is not called).
 
 ## Reactivity

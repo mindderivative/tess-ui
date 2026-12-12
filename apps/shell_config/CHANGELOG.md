@@ -8,6 +8,7 @@ Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes o
 - **Events of a module call:** the Add list of a module call offers the events the module raises itself (a Timer's `On_Finished`), and the form of such a handler shows its Action and the action's arguments.
 - **Values:** the form of a module call has a closed, read-only `Values` group that lists what the module sends (with type and doc) for use in expressions; its rows are built only when the group is opened.
 - **The Editor tab colors the TDL text** (block names, keys, keywords, strings, numbers, constants, comments, punctuation, slot expressions, errors); it needs `tesserae-dl>=0.2.1` (the floor was 0.2.0).
+- **One table of actions behind the menu bar and the toolbar:** every command is an action of the app (`app.actions`) with its label, icon, enabled and checked state, so a menu entry, its toolbar button and its key cannot disagree. Ctrl+N, Ctrl+Q, Ctrl+Shift+A, Ctrl+Shift+L, Ctrl+Shift+U and Alt+Z are run by the table; behavior is unchanged.
 
 ## 0.1.2
 
