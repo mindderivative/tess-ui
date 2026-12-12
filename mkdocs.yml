@@ -104,6 +104,7 @@ nav:
           - Badges: components/badges.md
           - Progress indicators: components/progress-indicators.md
           - Snackbars: components/snackbars.md
+          - Banners: components/banners.md
           - Tooltips: components/tooltips.md
       - Containment:
           - Cards: components/cards.md
@@ -180,6 +181,8 @@ nav:
               - Badge: stylesheets/badges/badge.md
           - Snackbars:
               - Snackbar: stylesheets/snackbars/snackbar.md
+          - Banners:
+              - Banner: stylesheets/banners/banner.md
       - Containment:
           - Cards:
               - Card: stylesheets/cards/card.md

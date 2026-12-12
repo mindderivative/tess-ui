@@ -84,6 +84,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`AccordionGroup`](../components/accordions.md) | Several accordion sections as one set, with a divider between them. |
 | [`Autocomplete`](../components/autocompletes.md) | The combo box (ux spec Autocomplete; the WAI-ARIA combobox with a listbox popup): an outlined text field with a popup list of options that narrows as… |
 | [`Badge`](../components/badges.md) | The Material 3 badge: a 6 dp dot (no value) or a 16 dp pill holding a count or short text. |
+| [`Banner`](../components/banners.md) | A banner (a Tesserae component built on Material 3 roles; Material 3 itself no longer lists one): a persistent message in the layout flow at the top… |
 | [`Breadcrumb`](../components/breadcrumb.md) | A one-line trail of the places that lead to the current one (a folder path, a settings path): each ancestor a link, the last item the current place (… |
 | [`Button`](../components/buttons.md) | The Material 3 button: filled, tonal, elevated, outlined or text, in five sizes, with a leading and a trailing icon, a toggle form, a loading form an… |
 | [`ButtonGroup`](../components/button-groups.md) | The Material 3 button group: buttons that behave as a set. |

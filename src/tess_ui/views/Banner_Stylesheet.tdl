@@ -1,0 +1,60 @@
+---
+TDL: 0.2
+Name: Banner
+Tesserae: "0.6"
+---
+# The look of Banner: a full-width bar with square corners at level 1; info is surface_container_low with on_surface_variant text and primary actions, warning is tertiary_container and error error_container,
+# each with its on_* role for text, icon and actions. Height, padding, gap and icon size follow the density (single line 52, 44 and 36 dp; padding 6 16, 6 12 and 4 8). The text is vertically padded to the
+# control height of the density so the icon and the buttons, which sit at the top of the row, are centered on its first line. High contrast draws a 1 dp outline stroke and no shadow.
+Styles {
+  Rule {
+    Widget: Banner
+    Part: bar
+    Style {
+      Corner_Radius: 0
+      Elevation: <| 0 if app.high_contrast else 1 |>
+      Border_Width: <| 1 if app.high_contrast else 0 |>
+      Border_Color: outline
+      Padding: <| {'left': density_token(density or 'default', 'banner_pad_x'), 'right': density_token(density or 'default', 'banner_pad_x'), 'top': density_token(density or 'default', 'banner_pad_y'), 'bottom': density_token(density or 'default', 'banner_pad_y')} |>
+    }
+  }
+  Rule {
+    Widget: Banner
+    Part: text_box
+    Style { Padding: <| {'left': 0, 'right': 0, 'top': (density_token(density or 'default', 'control_height') - 20) / 2, 'bottom': (density_token(density or 'default', 'control_height') - 20) / 2} |> }
+  }
+  Rule { Widget: Banner, Part: message, Style { Foreground: <| {'info': 'on_surface_variant', 'warning': 'on_tertiary_container', 'error': 'on_error_container'}[variant] |> } }
+  Rule { Widget: Banner, Part: message_alert, Style { Foreground: <| {'info': 'on_surface_variant', 'warning': 'on_tertiary_container', 'error': 'on_error_container'}[variant] |> } }
+  Rule { Widget: Banner, Part: message_urgent, Style { Foreground: <| {'info': 'on_surface_variant', 'warning': 'on_tertiary_container', 'error': 'on_error_container'}[variant] |> } }
+  Rule {
+    Widget: Banner
+    Part: icon
+    Style { Width: <| density_token(density or 'default', 'banner_icon') |>, Height: <| density_token(density or 'default', 'banner_icon') |> }
+  }
+  Rule {
+    Widget: Banner
+    Part: action
+    Style {
+      Height: <| density_token(density or 'default', 'control_height') |>
+      Corner_Radius: full
+      Align_Content: center
+      Padding { Left: 12, Right: 12, Top: 0, Bottom: 0 }
+    }
+  }
+  Rule { Widget: Banner, Part: divider, Style { Background: outline_variant } }
+
+  # info
+  Rule { Widget: Banner, Variant: info, Part: bar, Style { Background: surface_container_low } }
+  Rule { Widget: Banner, Variant: info, Part: icon, Style { Foreground: on_surface_variant } }
+  Rule { Widget: Banner, Variant: info, Part: action_text, Style { Foreground: primary } }
+
+  # warning
+  Rule { Widget: Banner, Variant: warning, Part: bar, Style { Background: tertiary_container } }
+  Rule { Widget: Banner, Variant: warning, Part: icon, Style { Foreground: on_tertiary_container } }
+  Rule { Widget: Banner, Variant: warning, Part: action_text, Style { Foreground: on_tertiary_container } }
+
+  # error
+  Rule { Widget: Banner, Variant: error, Part: bar, Style { Background: error_container } }
+  Rule { Widget: Banner, Variant: error, Part: icon, Style { Foreground: on_error_container } }
+  Rule { Widget: Banner, Variant: error, Part: action_text, Style { Foreground: on_error_container } }
+}

@@ -45,6 +45,7 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 
 - **Badges**: [`Badge`](badges/badge.md)
 - **Snackbars**: [`Snackbar`](snackbars/snackbar.md)
+- **Banners**: [`Banner`](banners/banner.md)
 
 ## Containment
 

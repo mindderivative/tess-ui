@@ -1,0 +1,191 @@
+---
+TDL: 0.2
+Name: Banner
+Tesserae: "0.6"
+---
+# A banner (a Tesserae component built on Material 3 roles; Material 3 itself no longer lists one): a persistent message in the layout flow at the top of a window or a pane, about a condition
+# that stays true until the user acts. It is not an overlay: it takes room, the content below moves down and shrinks, and closed it takes none. It never times out. `variant` is `info`
+# (`surface_container_low`), `warning` (`tertiary_container`) or `error` (`error_container`); each has an icon that says the severity without color (`icon` replaces it, `show_icon` off drops it). `actions` are at most two
+# text buttons at the end, each {label, value} and optionally {keep, disabled}: pressing one writes its value to `result` and closes the banner unless `keep` is true. `dismissible` adds a close button
+# named "Dismiss" and lets Escape close it from inside; closing by dismissal sets `result` to empty. `open` is two-way. The text is the live region: `info` is a polite `status`; `warning` and `error` are an `alert`, polite
+# unless `decision` says the banner asks for a decision that cannot wait (then assertive, on any variant). The container is a `group` named by `summary` (the text when empty). The banner never takes the focus when it appears.
+# Heights follow the density: 52, 44 and 36 dp for one line, one more line adds 20 dp, three lines at most. Narrower than 480 dp the actions move to their own row below the text, at the end.
+# One banner at a time and a queue by severity are the app's: show the next one when `open` goes false.
+Container {
+  Params {
+    Open { Type: bool, Default: true, Model: true, Doc: "Whether it is showing; it writes false when an action (without keep) or the dismiss control or Escape closes it. Closed, it takes no room." }
+    Variant { Type: enum, Choices: [info, warning, error], Default: info, Doc: "The severity: info (a state worth knowing), warning (something may be lost) or error (an operation failed)." }
+    Text { Type: str, Default: "", Doc: "The message, one to three lines." }
+    Summary { Type: str, Default: "", Doc: "The name of the banner for a screen reader (a short heading such as File changed on disk); the text when empty." }
+    Icon { Type: str, Default: "", Doc: "A leading icon in place of the variant's (information, alert or error)." }
+    Show_Icon { Type: bool, Default: true, Doc: "Whether the leading icon shows. Severity then rests on the text alone: keep it on for a warning or an error." }
+    Actions { Type: list, Default: [], Doc: "Up to two text buttons, each {label, value} and optionally {keep, disabled}. The first is the main resolution, the second the alternative; more than two are ignored." }
+    Result { Type: any, Default: "", Model: true, Doc: "The value of the action last pressed; empty when the banner was dismissed." }
+    Dismissible { Type: bool, Default: false, Doc: "A close button named Dismiss at the end, and Escape closes the banner while the focus is in it." }
+    Decision { Type: bool, Default: false, Doc: "The banner asks for a decision that cannot wait (a file changed on disk): an alert that is announced assertively, once." }
+    Divider { Type: bool, Default: false, Doc: "A 1 dp outline_variant rule along the bottom edge." }
+  }
+  State { Avail: 0 }
+  Measured_Width: <| avail |>
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+  Children {
+    If <| open |> {
+      Container {
+        Name: shell
+        Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+        Children {
+          Container {
+            Name: bar
+            A11y { Role: group, Label: <| summary if summary != '' else text |> }
+            Handlers {
+              On_Key {
+                Set { Target: open, Value: <| False if (event.key == 'escape' and dismissible) else open |> }
+                Set { Target: result, Value: <| '' if (event.key == 'escape' and dismissible) else result |> }
+              }
+            }
+            Style {
+              Flex_Direction: <| 'vertical' if (avail > 0 and avail < 480 and len(actions) > 0) else 'horizontal' |>
+              Align_Content: top_left
+              Width: 100%
+              Min_Width: 0
+              Min_Height: <| density_token(density or 'default', 'banner_height') |>
+              Gap: <| density_token(density or 'default', 'banner_gap') |>
+            }
+            Children {
+              Container {
+                Name: lead
+                Style {
+                  Flex_Direction: horizontal
+                  Align_Content: top_left
+                  Flex: <| 'none' if (avail > 0 and avail < 480 and len(actions) > 0) else 'expand_horizontal' |>
+                  Width: <| '100%' if (avail > 0 and avail < 480 and len(actions) > 0) else 'auto' |>
+                  Min_Width: 0
+                  Gap: <| density_token(density or 'default', 'banner_gap') |>
+                }
+                Children {
+                  If <| show_icon |> {
+                    Container {
+                      Name: icon_box
+                      A11y { Hidden: <| variant == 'info' |>, Label: <| {'info': '', 'warning': 'Warning', 'error': 'Error'}[variant] |> }
+                      Style {
+                        Flex_Direction: horizontal
+                        Align_Content: center
+                        Width: <| density_token(density or 'default', 'banner_icon') |>
+                        Height: <| density_token(density or 'default', 'control_height') |>
+                      }
+                      Children {
+                        Icon {
+                          Name: icon
+                          Icon: <| icon if icon != '' else {'info': 'information', 'warning': 'alert', 'error': 'error'}[variant] |>
+                          A11y { Hidden: true }
+                        }
+                      }
+                    }
+                  }
+                  Container {
+                    Name: text_box
+                    Style { Flex_Direction: vertical, Align_Content: top_left, Flex: expand_horizontal, Min_Width: 0 }
+                    Children {
+                      If <| decision |> {
+                        Text {
+                          Name: message_urgent
+                          Text: <| text |>
+                          Typography_Role: body_medium
+                          Wrap: word
+                          Max_Lines: 3
+                          Overflow: ellipsis
+                          A11y { Role: alert, Live: assertive, Label: <| text |> }
+                          Style { Width: 100%, Min_Width: 0 }
+                        }
+                      }
+                      If <| not decision and variant != 'info' |> {
+                        Text {
+                          Name: message_alert
+                          Text: <| text |>
+                          Typography_Role: body_medium
+                          Wrap: word
+                          Max_Lines: 3
+                          Overflow: ellipsis
+                          A11y { Role: alert, Live: polite, Label: <| text |> }
+                          Style { Width: 100%, Min_Width: 0 }
+                        }
+                      }
+                      If <| not decision and variant == 'info' |> {
+                        Text {
+                          Name: message
+                          Text: <| text |>
+                          Typography_Role: body_medium
+                          Wrap: word
+                          Max_Lines: 3
+                          Overflow: ellipsis
+                          A11y { Role: status, Live: polite, Label: <| text |> }
+                          Style { Width: 100%, Min_Width: 0 }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              If <| len(actions) > 0 or dismissible |> {
+                Container {
+                  Name: end
+                  Style {
+                    Flex_Direction: horizontal
+                    Align_Content: left
+                    Align_Self: <| 'top_right' if (avail > 0 and avail < 480 and len(actions) > 0) else 'top_left' |>
+                    Gap: <| density_token(density or 'default', 'banner_gap') |>
+                  }
+                  Children {
+                    For a In <| actions[:2] |> Key <| a['value'] |> {
+                      Container {
+                        Name: action
+                        Interaction: true
+                        Disabled: <| a.get('disabled', False) |>
+                        A11y { Role: button, Label: <| a['label'] |> }
+                        Handlers {
+                          On_Click {
+                            Set { Target: result, Value: <| a['value'] |> }
+                            Set { Target: open, Value: <| open and a.get('keep', False) |> }
+                          }
+                        }
+                        Children {
+                          Text {
+                            Name: action_text
+                            Text: <| a['label'] |>
+                            Typography_Role: label_large
+                            Wrap: none
+                          }
+                        }
+                      }
+                    }
+                    If <| dismissible |> {
+                      IconButton {
+                        Name: dismiss
+                        Icon: close
+                        Label: Dismiss
+                        Tint: <| {'info': 'on_surface_variant', 'warning': 'on_tertiary_container', 'error': 'on_error_container'}[variant] |>
+                        Handlers {
+                          On_Click {
+                            Set { Target: result, Value: <| '' |> }
+                            Set { Target: open, Value: <| False |> }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          If <| divider |> {
+            Container {
+              Name: divider
+              A11y { Hidden: true }
+              Style { Width: 100%, Height: 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

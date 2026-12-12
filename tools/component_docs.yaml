@@ -434,6 +434,62 @@ components:
       bar.open()
     see: [guide/overlays.md]
 
+  - slug: banners
+    title: Banners
+    group: Communication
+    views: [Banner]
+    md3: |
+      Material Design 3 no longer lists a banner (Material Web keeps tokens for one). A banner is a persistent message in the layout flow at the top of a window or a pane about a condition
+      that stays true until the user acts: a file changed on disk, the connection is lost. Unlike a snackbar it never goes by itself and it takes room; unlike a dialog it lets the user keep working.
+    built: |
+      `Banner` is a view Tesserae ships (`Banner_View.tdl`, `Banner_Stylesheet.tdl`). It is an ordinary node of the layout, not an overlay: it is as wide as the place it heads, pushes the content below it down
+      and shrinks it, and takes no room at all while `Open` is false. `Open` is two-way: an action, the dismiss control or Escape writes `false`. It has no timeout.
+
+      `Variant` is `info` (`surface_container_low`, `on_surface_variant` text, `primary` actions), `warning` (`tertiary_container`) or `error` (`error_container`); the last two draw text, icon and action labels in their `on_*` role.
+      The container has square corners and rests at level 1. Severity is never color alone: each variant has its own leading icon (24 dp at default, 20 at compact and dense; `Icon` replaces it, `Show_Icon: false` drops it).
+      The icon of a warning or an error is named "Warning" or "Error" for a screen reader; the info icon is decorative. `Divider` adds a 1 dp `outline_variant` rule along the bottom edge. In high contrast the container
+      has a 1 dp `outline` stroke and no shadow (read when the view is built).
+
+      `Actions` are at most two text buttons at the end (a third is ignored), each `{Label, Value}` and optionally `{Keep, Disabled}`: the first is the main resolution, the second the alternative. Pressing one writes its
+      `Value` to `Result` and closes the banner, unless `Keep` is true (a retry that leaves the banner up). `Dismissible` adds an icon button named "Dismiss" and lets Escape close the banner while the focus is inside it;
+      a dismissed banner sets `Result` to empty, so the caller can tell it from an action. A banner that is not dismissible has no dismiss control and ignores Escape: give it an action that resolves the condition.
+
+      The geometry follows the density: a single line is 52, 44 and 36 dp high, with 16, 12 and 8 dp at the sides, 6, 6 and 4 dp above and below, 8, 8 and 4 dp between the parts and buttons of 40, 32 and 28 dp.
+      The text is `body_medium`, one to three lines (then an ellipsis); every line after the first adds 20 dp. The icon, the actions and the dismiss control sit at the top, centered on the first line. Narrower than 480 dp the
+      actions (and the dismiss control) move to their own row below the text, at the end; the width is measured. Actions never wrap.
+
+      The text is the live region and is in the tree only while the banner shows, so it is announced once when it appears: `info` is a polite `status`; `warning` and `error` are an `alert`, polite. `Decision: true`
+      says the banner asks for a decision that cannot wait and makes it an assertive `alert` on any variant (the three live settings are three nodes of the view, so changing `Decision` while open announces again).
+      The container is a `group` named by `Summary` (the text when empty). The banner never takes the focus when it appears and sits in the Tab order at its place in the layout, so Tab from the content above
+      reaches the first action.
+
+      One banner at a time and a queue by severity are the app's: keep the list, show the most severe first (error, then warning, then info, then by age), replace an entry with the same identity, and set the next one when `Open`
+      goes false (`SnackbarHost` does this for snackbars; there is no `BannerHost`). Not built: that queue, the Alt+Shift+B chord that moves focus to the first action and the return of focus to where it was
+      after an action (AC-BNR-7; the Tab order is built), the height animation on appear and dismiss (AC-BNR-11: the banner appears and goes in one frame, which is also the reduced-motion behavior), a right-to-left layout
+      (the toolkit has none yet), the 48 dp touch hit areas, and a high contrast change while the banner is already showing.
+    usage_view: |
+      Container {
+        Name: editor
+        Style { Flex_Direction: vertical, Width: 640, Height: 320 }
+        Children {
+          Banner {
+            Variant: warning
+            Summary: File changed on disk
+            Text: "settings.tdl was changed by another program."
+            Decision: true
+            Dismissible: true
+            Open: <| changed |>
+            Result: <| choice |>
+            Actions {
+              Item { Label: Reload, Value: reload }
+              Item { Label: "Keep mine", Value: keep }
+            }
+          }
+          Container { Name: content, Style { Flex: fill } }
+        }
+      }
+    see: [guide/layout.md]
+
   - slug: tooltips
     title: Tooltips
     group: Communication

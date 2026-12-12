@@ -108,6 +108,11 @@ DENSITY: dict[str, tuple[float, float, float]] = {
     "range_padding": (16.0, 12.0, 8.0),
     "range_presets": (128.0, 112.0, 96.0),
     "range_field": (112.0, 104.0, 96.0),
+    "banner_height": (52.0, 44.0, 36.0),
+    "banner_pad_x": (16.0, 12.0, 8.0),
+    "banner_pad_y": (6.0, 6.0, 4.0),
+    "banner_gap": (8.0, 8.0, 4.0),
+    "banner_icon": (24.0, 20.0, 20.0),
 }
 
 

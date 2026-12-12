@@ -385,6 +385,7 @@
         "AccordionGroup",
         "Autocomplete",
         "Badge",
+        "Banner",
         "Breadcrumb",
         "Button",
         "ButtonGroup",
@@ -1545,6 +1546,347 @@
             "type": "boolean",
             "doc": "The root is the mark itself, with no wrapper: for a badge a Python widget places and styles. Not with `Anchored`; `Show` is not read.",
             "default": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Banner"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether it is showing; it writes false when an action (without keep) or the dismiss control or Escape closes it. Closed, it takes no room."
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "enum": [
+                  "info",
+                  "warning",
+                  "error"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The severity: info (a state worth knowing), warning (something may be lost) or error (an operation failed)."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The message, one to three lines."
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of the banner for a screen reader (a short heading such as File changed on disk); the text when empty."
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A leading icon in place of the variant's (information, alert or error)."
+          },
+          "show_icon": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the leading icon shows. Severity then rests on the text alone: keep it on for a warning or an error."
+          },
+          "actions": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Up to two text buttons, each {label, value} and optionally {keep, disabled}. The first is the main resolution, the second the alternative; more than two are ignored."
+          },
+          "result": {
+            "description": "The value of the action last pressed; empty when the banner was dismissed."
+          },
+          "dismissible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A close button named Dismiss at the end, and Escape closes the banner while the focus is in it."
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The banner asks for a decision that cannot wait (a file changed on disk): an alert that is announced assertively, once."
+          },
+          "divider": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A 1 dp outline_variant rule along the bottom edge."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "open",
+            "variant",
+            "text",
+            "summary",
+            "icon",
+            "show_icon",
+            "actions",
+            "result",
+            "dismissible",
+            "decision",
+            "divider"
+          ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether it is showing; it writes false when an action (without keep) or the dismiss control or Escape closes it. Closed, it takes no room.",
+            "default": true
+          },
+          "variant": {
+            "type": "string",
+            "doc": "The severity: info (a state worth knowing), warning (something may be lost) or error (an operation failed).",
+            "default": "info"
+          },
+          "text": {
+            "type": "string",
+            "doc": "The message, one to three lines.",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "doc": "The name of the banner for a screen reader (a short heading such as File changed on disk); the text when empty.",
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "doc": "A leading icon in place of the variant's (information, alert or error).",
+            "default": ""
+          },
+          "show_icon": {
+            "type": "boolean",
+            "doc": "Whether the leading icon shows. Severity then rests on the text alone: keep it on for a warning or an error.",
+            "default": true
+          },
+          "actions": {
+            "type": "array",
+            "doc": "Up to two text buttons, each {label, value} and optionally {keep, disabled}. The first is the main resolution, the second the alternative; more than two are ignored.",
+            "default": []
+          },
+          "result": {
+            "type": "any",
+            "doc": "The value of the action last pressed; empty when the banner was dismissed.",
+            "default": ""
+          },
+          "dismissible": {
+            "type": "boolean",
+            "doc": "A close button named Dismiss at the end, and Escape closes the banner while the focus is in it.",
+            "default": false
+          },
+          "decision": {
+            "type": "boolean",
+            "doc": "The banner asks for a decision that cannot wait (a file changed on disk): an alert that is announced assertively, once.",
+            "default": false
+          },
+          "divider": {
+            "type": "boolean",
+            "doc": "A 1 dp outline_variant rule along the bottom edge.",
+            "default": false
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
           }
         }
       }

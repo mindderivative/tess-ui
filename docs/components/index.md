@@ -20,6 +20,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Badges](badges.md) | `Badge` |
 | [Progress indicators](progress-indicators.md) | `LinearProgress`, `CircularProgress`, `LoadingIndicator` |
 | [Snackbars](snackbars.md) | `Snackbar`, `SnackbarHost` |
+| [Banners](banners.md) | `Banner` |
 | [Tooltips](tooltips.md) | see the page |
 
 ## Containment
