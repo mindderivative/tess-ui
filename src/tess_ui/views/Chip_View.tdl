@@ -9,7 +9,7 @@ Tesserae: "0.6"
 # button, `removable`, which sets `removed` to true. `elevated` swaps the outline for a raised surface. `handlers: {on_click: ...}` on the call is what a press does.
 # Delete or Backspace on a focused input chip removes it like its close button does, and the focus goes to the next chip, else the previous one, else the text field beside them.
 # A chip is at most 256 pixels wide: a longer label ends in an ellipsis and the chip's tooltip is the whole label. A filter chip in a group where only one can be on (`exclusive`) is a `radio`, not a `checkbox`.
-# Colours and shapes are in Chip_Stylesheet.tdl.
+# Colors and shapes are in Chip_Stylesheet.tdl.
 Container {
   Params {
     Label { Type: str, Default: "", Doc: "The text." }
