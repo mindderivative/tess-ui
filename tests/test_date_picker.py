@@ -75,8 +75,12 @@ def p(view, path=""):
     return view.node("root.dp.panel" + (("." + path) if path else ""))
 
 
+def day_path(view, iso):
+    return next(k for k in view._built.specs if k.startswith("root.dp.panel.grid.week[") and k.endswith(f".day[{iso}]"))
+
+
 def day(view, iso):
-    return view.node(f"root.dp.panel.grid.day[{iso}]")
+    return view.node(day_path(view, iso))
 
 
 def test_it_is_shipped():
@@ -101,7 +105,7 @@ def test_the_header_shows_the_chosen_date_and_the_month_is_named(tmp_path):
 
 def test_the_grid_is_six_weeks_of_seven_days_starting_on_a_sunday_by_default(tmp_path):
     view, _ = opened(tmp_path)
-    days = [k for k in view._built.specs if k.startswith("root.dp.panel.grid.day[") and k.count(".") == 4]
+    days = [k for k in view._built.specs if k.startswith("root.dp.panel.grid.week[") and k.endswith("]") and ".day[" in k and k.count(".") == 5]
     assert len(days) == 42 and days[0].endswith("[2026-09-27]") and days[-1].endswith("[2026-11-07]")
     first, second = day(view, "2026-09-27"), day(view, "2026-09-28")
     assert second.get("layout_x") == first.get("layout_x") + 48 and day(view, "2026-10-04").get("layout_y") == first.get("layout_y") + 48
@@ -109,22 +113,22 @@ def test_the_grid_is_six_weeks_of_seven_days_starting_on_a_sunday_by_default(tmp
 
 def test_weeks_can_start_on_a_monday(tmp_path):
     view, _ = opened(tmp_path, "Week_Starts: monday")
-    days = [k for k in view._built.specs if k.startswith("root.dp.panel.grid.day[") and k.count(".") == 4]
+    days = [k for k in view._built.specs if k.startswith("root.dp.panel.grid.week[") and k.endswith("]") and ".day[" in k and k.count(".") == 5]
     assert days[0].endswith("[2026-09-28]")
-    assert [p(view, f"weekdays.weekday[{k}].initial").get("text") for k in range(7)] == list("MTWTFSS")
+    assert [p(view, f"grid.weekdays.weekday[{k}].initial").get("text") for k in range(7)] == list("MTWTFSS")
 
 
 def test_the_weekday_initials_start_with_sunday_by_default(tmp_path):
     view, _ = opened(tmp_path)
-    assert [p(view, f"weekdays.weekday[{k}].initial").get("text") for k in range(7)] == list("SMTWTFS")
+    assert [p(view, f"grid.weekdays.weekday[{k}].initial").get("text") for k in range(7)] == list("SMTWTFS")
 
 
 def test_the_chosen_day_is_a_primary_circle_and_days_of_other_months_are_faint(tmp_path):
     view, _ = opened(tmp_path)
     assert day(view, "2026-10-09").get("selected") is True
-    assert view.node("root.dp.panel.grid.day[2026-10-09].circle").get("fill") == role(view, "primary")
-    assert view.node("root.dp.panel.grid.day[2026-09-27].circle.number").get("fill") == role(view, "on_surface_variant")
-    assert view.node("root.dp.panel.grid.day[2026-10-10].circle.number").get("fill") == role(view, "on_surface")
+    assert view.node(day_path(view, "2026-10-09") + ".circle").get("fill") == role(view, "primary")
+    assert view.node(day_path(view, "2026-09-27") + ".circle.number").get("fill") == role(view, "on_surface_variant")
+    assert view.node(day_path(view, "2026-10-10") + ".circle.number").get("fill") == role(view, "on_surface")
 
 
 def test_today_is_outlined(tmp_path, monkeypatch):
@@ -134,7 +138,7 @@ def test_today_is_outlined(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tel, "_local_today", lambda: datetime.date(2026, 10, 14))
     view, _ = opened(tmp_path)
-    c = view.node("root.dp.panel.grid.day[2026-10-14].circle")
+    c = view.node(day_path(view, "2026-10-14") + ".circle")
     assert c.get("stroke_width") == 1.0 and c.get("stroke_color") == role(view, "primary")
 
 

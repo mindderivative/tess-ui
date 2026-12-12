@@ -88,7 +88,7 @@ def test_a_day_outside_the_month_is_on_surface_variant(tmp_path):
 def test_a_press_runs_the_handler_and_a_disabled_day_does_not_respond(tmp_path):
     view, vm = opened(tmp_path)
     view.window.simulate("click", node=d(view))
-    assert vm.clicks.get() == 1 and d(view).get("role") == "button" and d(view).get("label") == "9"
+    assert vm.clicks.get() == 1 and d(view).get("role") == "gridcell" and d(view).get("label") == "9"
     (tmp_path / "x").mkdir()
     off, vm2 = opened(tmp_path / "x", "Disabled: true")
     off.window.simulate("click", node=d(off))

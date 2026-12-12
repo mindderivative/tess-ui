@@ -427,6 +427,8 @@ class ComposedView(View):
     def _sync(self) -> None:
         spec, frames = self._lowered()  # read inside the effect: these are the values the view depends on
         visible = self.handle.visible.get()
+        for panel in self._date_panels():
+            panel.state["foc"].get(), panel.state["grab"].get()  # read here, where the effect follows them: a key that moves the day the keyboard is on wires the grid again
         self._observe()
         self._syncing = True  # the engine can report a scroll while the nodes are patched; what that changes waits for the next frame
         try:
@@ -451,6 +453,7 @@ class ComposedView(View):
             untrack(self._wire_comboboxes)
             untrack(self._wire_palettes)
             untrack(self._wire_range_pickers)
+            untrack(self._wire_date_pickers)
             untrack(lambda: datatable.wire(self))
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
@@ -1709,6 +1712,34 @@ class ComposedView(View):
                 node = self._built.nodes.get(f"{inst.id}.layer.surface.list.item[row_{place}]") if entry["kind"] == "row" else None
                 if node is not None and node.get("disabled") != (not entry["enabled"]):
                     node.set(disabled=not entry["enabled"])
+
+    _DATE_DAY = re.compile(r"\.day\[(\d{4}-\d{2}-\d{2})\]$")
+
+    def _date_panels(self) -> list[Instance]:
+        """The panel of each `DatePicker` that is open: the instance that holds the states `foc` and `grab`."""
+        return [inst for inst in self.handle.composition.walk() if "foc" in inst.state and "grab" in inst.state and any(i.widget == "DatePicker" for i in inst.identities)]
+
+    def _wire_date_pickers(self) -> None:
+        """The day grid of a `DatePicker` (its panel holds the states `foc`, the day the keyboard is on, and `grab`, set when the keyboard focus is to go to that day: when the picker opens and after a key
+        that moves it): one day is the grid's Tab stop, the first one that can be chosen when `foc` is not in the grid, and `grab` gives that day the focus and is then cleared."""
+        for inst in self._date_panels():
+            if inst.id not in self._built.outer:
+                continue
+            prefix = f"{inst.id}.grid.week["
+            days = {m.group(1): node for key, node in self._built.nodes.items() if key.startswith(prefix) and (m := self._DATE_DAY.search(key)) is not None}
+            if not days:
+                continue
+            enabled = {iso: node for iso, node in days.items() if not node.get("disabled")}
+            stop = inst.state["foc"].get()
+            if stop not in enabled:
+                stop = min(enabled, default="")
+            for iso, node in days.items():
+                if node.get("tab_index") != (0 if iso == stop else -1):
+                    node.set(tab_index=0 if iso == stop else -1)
+            if inst.state["grab"].get() and stop != "":
+                inst.state["grab"].set(False)
+                if days[stop].get("focused") is not True:
+                    days[stop].focus()
 
     def _wire_range_pickers(self) -> None:
         """The popup of a `DateRangePicker`: when it has opened, the calendar takes the keyboard focus once (focus on open is the day, not a quick range); when it has closed and the keyboard is nowhere (Escape,

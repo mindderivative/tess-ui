@@ -88,6 +88,21 @@
       "signature": "date_add_days(iso, days)",
       "doc": "The date `days` after `iso` (before, when negative), as `year-month-day`."
     },
+    "date_focus": {
+      "type": "function",
+      "signature": "date_focus(iso, key, shift, week_starts, earliest, latest)",
+      "doc": "The day (`year-month-day`) the keyboard moves to from `iso` on `key`; `iso` for a key the day grid does not use."
+    },
+    "date_start": {
+      "type": "function",
+      "signature": "date_start(date, today, earliest, latest)",
+      "doc": "The day (`year-month-day`) the keyboard starts on in a date picker holding `date` (empty for none) on `today`: `date` if it can be chosen, else `today`, else the nearest day that can."
+    },
+    "date_valid": {
+      "type": "function",
+      "signature": "date_valid(text, earliest, latest)",
+      "doc": "Whether `text` is a day written `year-month-day` that exists and lies between `earliest` and `latest` (empty for no limit)."
+    },
     "date_weekday": {
       "type": "function",
       "signature": "date_weekday(iso)",
@@ -8468,6 +8483,18 @@
             ],
             "description": "The number shown."
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name: the full date, for example Friday, 20 November 2026; the number when empty."
+          },
           "selected": {
             "anyOf": [
               {
@@ -8544,6 +8571,7 @@
             "tesserae",
             "children",
             "day",
+            "label",
             "selected",
             "today",
             "outside",
@@ -8554,6 +8582,11 @@
           "day": {
             "type": "string",
             "doc": "The number shown.",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name: the full date, for example Friday, 20 November 2026; the number when empty.",
             "default": ""
           },
           "selected": {

@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import breadcrumb, datatable, skeleton, statusbar, stepper, tabs, tokens
+from tess_ui import breadcrumb, date_keys, datatable, skeleton, statusbar, stepper, tabs, tokens
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -407,6 +407,7 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "fab_width": _fab_width,
     "format_number": _format_number, "pluralize": _pluralize, "date_add_days": _date_add_days, "date_weekday": _date_weekday,
     "days_in_month": _days_in_month, "format_date": _format_date, "current_date": _today,
+    "date_focus": date_keys.focus_text, "date_start": date_keys.start_text, "date_valid": date_keys.valid_text,
     "density_token": tokens.density_token,
     "body_role": tokens.body_role,
     "toolbar_step": tokens.toolbar_step,

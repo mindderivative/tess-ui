@@ -4,11 +4,12 @@ Name: DatePickerDay
 Tesserae: "0.6"
 ---
 # One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large`. Today is outlined in `primary`; the selected day is a
-# `primary` circle with `on_primary` text; a day outside the month shown is `on_surface_variant`; a disabled day is dimmed. It is pressable; `handlers: {on_click: ...}` on
+# `primary` circle with `on_primary` text; a day outside the month shown is `on_surface_variant`; a disabled day is dimmed. It is pressable, a `gridcell` named by its full date; `handlers: {on_click: ...}` on
 # the call is what a press does. One view for a day's states: normal, selected, today, outside the month and disabled.
 Container {
   Params {
     Day { Type: str, Default: "", Doc: "The number shown." }
+    Label { Type: str, Default: "", Doc: "The accessible name: the full date, for example Friday, 20 November 2026; the number when empty." }
     Selected { Type: bool, Default: false, Doc: "The chosen day." }
     Today { Type: bool, Default: false, Doc: Today. }
     Outside { Type: bool, Default: false, Doc: "A day of the month before or after the one shown." }
@@ -17,8 +18,8 @@ Container {
   Interaction: true
   Disabled: <| disabled |>
   A11y {
-    Role: button
-    Label: <| day |>
+    Role: gridcell
+    Label: <| label or day |>
     Selected: <| selected |>
     Current: <| 'date' if today else False |>
   }
