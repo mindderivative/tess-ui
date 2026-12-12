@@ -15,6 +15,10 @@ The `Headline` is the first line, `Supporting` the line under it and `Overline` 
 `Lines` says. Before the text goes a 24 pixel `Leading_Icon`, a 40 pixel circle holding the letters of `Leading_Text`, or a 56 pixel `Leading_Image`; after it a `Trailing_Text` or a
 `Trailing_Icon`. With `Selectable` a press flips `Selected`, and a selected row is `secondary_container`. `Divider` draws a line along the bottom edge.
 
+In Python, `list_(...)` takes two options (both off by default). `empty_text="No messages"` makes a list with no rows show that text centered (`body_medium`, `on_surface_variant`) and say it politely to a
+screen reader, instead of raising; the list keeps its role and `label`. `on_context(index)` is called with the row's place when its context menu is asked for: a right-click on it, or the Menu key or
+Shift+F10 on the focused row. In a view, `On_Context` on a row (a `ListItem` call or any node) is the same request. Not built: an empty state for a `VirtualList` (it builds nothing for no rows).
+
 A `VirtualList` keeps a current row by its place in the list: bind `Active` and Up, Down, Page Up, Page Down, Home and End move it (a Page is a viewport less a tenth), scrolling the row into view
 and building it; `scroll_to_index('list', 5000, 'center')` in a handler scrolls any row into view. Not built: skipping disabled rows, type-ahead, Enter and Space on the current row.
 

@@ -5,11 +5,12 @@ Tesserae: "0.6"
 ---
 # Several accordion sections as one set, with a divider between them. `items` is a list of {value, title, text} (the text is the section's content; for more than text,
 # use `Accordion` sections yourself). `mode: single` keeps one open (opening one closes the rest), `multiple` lets any number be; `open` is the value that is open, or the list
-# of values with `multiple`, and is two-way. The up and down arrows move between the headers, and Home and End go to the first and last.
+# of values with `multiple`, and is two-way. `keep_one_open` (with `single`) disables the open header, so one section always stays open. The up and down arrows move between the headers, and Home and End go to the first and last.
 Container {
   Params {
     Items { Type: list, Default: [], Doc: "The sections, each {value, title, text}." }
     Mode { Type: enum, Choices: [single, multiple], Default: single, Doc: "single: at most one open; multiple: any number." }
+    Keep_One_Open { Type: bool, Default: false, Doc: "With mode single: the open section cannot be closed by pressing it (its header is disabled until another is opened); one stays open." }
     Open { Type: any, Default: "", Model: true, Doc: "single: the value that is open (empty for none); multiple: the list of values that are open." }
   }
   Focus_Group: vertical
@@ -28,6 +29,7 @@ Container {
           Accordion {
             Name: panel
             Title: <| it['title'] |>
+            Disabled: <| keep_one_open and mode == 'single' and it['value'] == open |>
             Expanded: <| (it['value'] in open) if mode == 'multiple' else (it['value'] == open) |>
             On_Toggle: "open = ([v for v in open if v != it['value']] if it['value'] in open else open + [it['value']]) if mode == 'multiple' else ('' if open == it['value'] else it['value'])"
             Children {

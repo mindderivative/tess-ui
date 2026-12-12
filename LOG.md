@@ -4593,6 +4593,15 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - `time_width` (300, 260 compact and dense) is a design choice so the header row fits; the note gives no dialog width for the time picker.
 - Tests: `tests/test_density_widgets_b.py`.
 
+## 2026-12-12 Accordion, lists, images and the carousel (AC-ACC-7, 8, AC-LST-9, 11, AC-IMG-4, 6, AC-CRS-1, 10, 11, 14)
+
+- `Accordion` content role is `region`; `AccordionGroup` `Keep_One_Open` passes `Disabled` to the open section in `single` mode (the disabled header takes no focus, so it also leaves the arrow-key order: documented).
+- `list_(empty_text=, on_context=)`: a list with no rows and an `empty_text` is a `list` (or `listbox`) with a centered `body_medium` status text whose label is set one tick after the build (a polite announcement); without `empty_text` it still raises. New view event `On_Context` (`spec/nodes.py` EVENTS, wired in `composed._wire_instances`: `secondary_click` plus the `context_menu` key and Shift+F10).
+- `Image` `Placeholder`: `spec/images.py` `_placeholder` swaps the node for a box with the `image` icon (no `image_outline` icon in the set) when there is no `Src` or the file cannot be read, with one loguru warning per file (`_WARNED`). `image_motion.wire` fades a new picture in over 200 ms (`standard`), on the childless image node.
+- `Carousel`: band `scrim@60%`, caption text stays `#FFFFFF` (no `on_scrim` role in the scheme), `Disabled` per item, elevation 1 on hover via stylesheet rules.
+- Not built: empty state for `VirtualList`, error picture distinct from the placeholder, keeping a disabled header in the group's arrow order.
+- Tests: `tests/test_accordion_keep_open.py`, `tests/test_list_empty_context.py`, `tests/test_image_placeholder.py`, `tests/test_carousel_states.py`; `tests/test_carousel.py` band alpha and `tests/test_nodes.py` event list follow.
+
 ## 2026-12-12 Chip, Status Bar and Choice Picker keys (AC-CHP-8, 10 to 12; AC-STB-5, 7, 10, 12; AC-CHO-2, 4, 6)
 
 - `Chip`: Delete and Backspace on an input chip call `chip_key` (a host action like `crumb_refocus`), which sets `removed`, runs `on_remove` and focuses the next chip, else the previous, else the `entry` field; `Max_Width: 256` with a one-line ellipsis label and a tooltip of the label while the measured width is at the cap; `Exclusive` makes a filter chip a `radio`, and `ChipGroup` in `single` mode a `radiogroup`.

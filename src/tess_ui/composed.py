@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, dragdrop, motion, reorder, skeleton, stepper, tabs, tokens, urls
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, dragdrop, image_motion, motion, reorder, skeleton, stepper, tabs, tokens, urls
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -460,6 +460,7 @@ class ComposedView(View):
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
             untrack(lambda: accordion.wire(self))
+            untrack(lambda: image_motion.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: reorder.wire(self))
             untrack(lambda: dragdrop.wire(self))
@@ -524,6 +525,18 @@ class ComposedView(View):
                     self._handler_undos.append(self._listen(
                         node, "change", lambda ev, scope=scope, name=name, node=node, prop=prop, id=inst.id: self._write_typed(scope, name, node, prop, id)))
             for event in inst.handlers:
+                if event == "on_context":  # the context menu is asked for: a right-click, or the Menu key or Shift+F10 while the node has the focus
+                    def context(event_obj: Any, inst: Instance = inst) -> None:
+                        if inst.id not in self._disabled_on:
+                            inst.fire("on_context", event_obj)
+
+                    def context_key(event_obj: Any, context: Callable[[Any], None] = context) -> None:
+                        if event_obj.key == "context_menu" or (event_obj.key == "f10" and getattr(event_obj, "shift", False)):
+                            context(event_obj)
+
+                    self._handler_undos.append(self._listen(node, "secondary_click", handled(context)))
+                    self._handler_undos.append(self._listen(node, "key_down", context_key))
+                    continue
                 tre_event = _EVENTS.get(event) or _KEY_EVENTS.get(event)
                 if tre_event is None:
                     continue

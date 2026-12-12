@@ -4,13 +4,13 @@ Name: Carousel
 Tesserae: "0.6"
 ---
 # The Material 3 carousel: a row of rounded items that scrolls sideways and settles with an item lined up (the scroll view's `snap`). `items` is a list of {value, title}
-# and optionally {image, supporting}; `variant` sets how big they are: `uncontained` (every item `item_width` wide), `multi_browse` (a large item, a medium one, then small ones),
+# and optionally {image, supporting, disabled}; `variant` sets how big they are: `uncontained` (every item `item_width` wide), `multi_browse` (a large item, a medium one, then small ones),
 # `hero` (large items with a peek of the next) and `center_hero` (the item in the middle large, with a peek of the ones either side). `width` and `height` are the carousel's own.
-# Pressing an item sets `chosen` to its `value`; the items are focusable and the arrows move along them. The wheel and a drag scroll it, and so do the arrows once an item
+# Pressing an item sets `chosen` to its `value`; an item with `disabled: true` is dimmed to 38 percent and takes no focus and no press. The items are focusable and the arrows move along them. The wheel and a drag scroll it, and so do the arrows once an item
 # is focused.
 ScrollView {
   Params {
-    Items { Type: list, Default: [], Doc: "The items, each {value, title} and optionally {image, supporting}." }
+    Items { Type: list, Default: [], Doc: "The items, each {value, title} and optionally {image, supporting, disabled}." }
     Variant { Type: enum, Choices: [uncontained, multi_browse, hero, center_hero], Default: uncontained, Doc: "How big the items are." }
     Label { Type: str, Default: Carousel, Doc: "The carousel's accessible name: the collection it shows." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the item last pressed." }
@@ -34,6 +34,7 @@ ScrollView {
       Container {
         Name: item
         Interaction: true
+        Disabled: <| it.get('disabled', False) |>
         Handlers {
           On_Click { Set { Target: chosen, Value: <| it['value'] |> } }
         }
@@ -45,6 +46,7 @@ ScrollView {
           Corner_Radius: 28
           Clip_Children: true
           Background: surface_container_highest
+          Elevation: <| 1 if hovered and not focused and not pressed else 0 |>
         }
         Children {
           If <| it.get('image', '') != '' |> {
@@ -65,7 +67,7 @@ ScrollView {
               Height: <| 64 if density == '' else density_token(density, 'carousel_caption') |>
               Padding: <| {'left': 16 if density == '' else density_token(density, 'carousel_caption_pad'), 'right': 16 if density == '' else density_token(density, 'carousel_caption_pad'), 'top': 8, 'bottom': 8} |>
               Flex_Direction: vertical
-              Background: "scrim@32%"
+              Background: "scrim@60%"
             }
             Children {
               Text {

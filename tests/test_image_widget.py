@@ -30,7 +30,8 @@ def opened(tmp_path, body, files=(("red.png", (255, 0, 0, 255)),)):
     app.bind(VM)
     view = app.open_view("Main")
     app.show("main")
-    view.window.advance(16)
+    for _ in range(16):  # the picture fades in over 200 ms
+        view.window.advance(16)
     return view, app.bindings.viewmodel_for("main")
 
 
@@ -139,6 +140,7 @@ def test_a_mask_in_a_rule_applies_to_every_picture_with_the_class(tmp_path):
     app.bind(VM)
     view = app.open_view("Main")
     app.show("main")
-    view.window.advance(16)
+    for _ in range(16):
+        view.window.advance(16)
     node = view.node("root.i")
     assert alpha_at(view, node, 20, 20) == 255 and alpha_at(view, node, 1, 1) == 0

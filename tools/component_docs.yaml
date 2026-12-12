@@ -793,6 +793,10 @@ components:
       `Lines` says. Before the text goes a 24 pixel `Leading_Icon`, a 40 pixel circle holding the letters of `Leading_Text`, or a 56 pixel `Leading_Image`; after it a `Trailing_Text` or a
       `Trailing_Icon`. With `Selectable` a press flips `Selected`, and a selected row is `secondary_container`. `Divider` draws a line along the bottom edge.
 
+      In Python, `list_(...)` takes two options (both off by default). `empty_text="No messages"` makes a list with no rows show that text centered (`body_medium`, `on_surface_variant`) and say it politely to a
+      screen reader, instead of raising; the list keeps its role and `label`. `on_context(index)` is called with the row's place when its context menu is asked for: a right-click on it, or the Menu key or
+      Shift+F10 on the focused row. In a view, `On_Context` on a row (a `ListItem` call or any node) is the same request. Not built: an empty state for a `VirtualList` (it builds nothing for no rows).
+
       A `VirtualList` keeps a current row by its place in the list: bind `Active` and Up, Down, Page Up, Page Down, Home and End move it (a Page is a viewport less a tenth), scrolling the row into view
       and building it; `scroll_to_index('list', 5000, 'center')` in a handler scrolls any row into view. Not built: skipping disabled rows, type-ahead, Enter and Space on the current row.
 
@@ -911,9 +915,12 @@ components:
 
       A press, Enter or Space on the header toggles `Expanded`, and `On_Toggle` is called after it. A `Disabled` section is dimmed and does not toggle. An `AccordionGroup` takes
       `Items`, each `{Value, Title, Text}` (the text is the section's content; for more than text, write the `Accordion` sections yourself); `Mode` is `single` (the default: opening one
-      closes the rest) or `multiple`, and `Open` is the value that is open (empty for none), or with `multiple` the list of values that are.
+      closes the rest) or `multiple`, and `Open` is the value that is open (empty for none), or with `multiple` the list of values that are. `Keep_One_Open: true` (with `single`; off by default)
+      makes the open section's header disabled, so it is dimmed, announced as disabled and does not close on a press or Enter or Space: one section always stays open, until another is opened.
+      Not built: keeping the disabled header in the arrow-key order (a disabled node takes no focus).
 
-      A screen reader hears a button that says whether it is expanded and what it controls; the content is hidden from it while closed and its parts are not built, so they
+      A screen reader hears a button that says whether it is expanded and what it controls, and the content as a `region` named by the title (it was a `group`: a behavior change for a test or a
+      screen reader script that looks for the old role); the content is hidden from it while closed and its parts are not built, so they
       take no Tab stop. The up and down arrows move between the headers, and Home and End go to the first and last. Not built: the content's height easing open
       (the engine cannot ease a height to `auto`).
     usage_view: |
@@ -2594,7 +2601,12 @@ components:
       Its shape is `Style.Corner_Radius`: a number, a shape token, `full` for a circle on a square picture, or a different radius on each
       corner (`{top_left: 24}`). The engine clips the picture to it: `full` on a square picture is a circle (an avatar), and on any other a pill. Put it in a rule
       (`Classes: [avatar]`) and every picture with the class takes the shape. Not built: a picture clipped to any other shape (the engine can mask a node with a circle, a rounded rectangle or a path, but no style passes one on).
-      A missing or unreadable file stops the view opening, with the widget's name and the file in the message.
+      A missing or unreadable file stops the view opening, with the widget's name and the file in the message, unless the picture has `Placeholder: true` (off by default): then a box
+      of the picture's own size and shape (`surface_container_highest`, the `image` glyph in `on_surface_variant`) takes its place, with one warning in the log, and the same box shows while there is no `Src`.
+      Not built: the outline form of the glyph, a different glyph for an error than for no source, and the error picture's `image-broken-variant` (the icon set has `image` only).
+
+      A picture fades in over 200 milliseconds when it appears or its `Src` changes (a behavior change: it used to show at once); under reduced motion it shows at once. The fade is on the picture node itself,
+      not on a container.
     usage_view: |
       Container {
         Name: profile
@@ -2703,9 +2715,11 @@ components:
       hero and full-screen layouts.
     built: |
       `Carousel` is a view Tesserae ships (`Carousel_View.tdl`): a `ScrollView` that scrolls sideways (`Orientation: horizontal`) and settles on an item
-      (`Snap`, with each item's `Snap_Align`), of items with 28 pixel corners, 8 pixels apart (4 at dense density), with a title on a darkened band (64 pixels tall; 56 at compact density and 48 at dense, where a small item is 48 and 40 pixels wide instead of 56).
+      (`Snap`, with each item's `Snap_Align`), of items with 28 pixel corners, 8 pixels apart (4 at dense density), with a title on a band of `scrim` at 60 percent (a behavior change from 32 percent, for contrast;
+      64 pixels tall; 56 at compact density and 48 at dense, where a small item is 48 and 40 pixels wide instead of 56). The caption text is white: the scheme has no `on_scrim` role, so it stays a color in the stylesheet.
+      An item has the hover, focus and press layer of `on_surface` (8, 10 and 10 percent) and lifts one step (elevation 1) while the pointer is over it, flat at rest, focused and pressed.
 
-      Each of `Items` is `{Value, Title}` and optionally `{image, Supporting}`. `Variant` sets how big the items are: `uncontained` (the default; every item `Item_Width` wide),
+      Each of `Items` is `{Value, Title}` and optionally `{image, Supporting, Disabled}`. An item with `Disabled: true` is drawn at 38 percent and takes no focus and no press. `Variant` sets how big the items are: `uncontained` (the default; every item `Item_Width` wide),
       `multi_browse` (a large item, a medium one, then small ones), `hero` (large items with a peek of the next) or `center_hero` (the middle item large, with a peek of each
       neighbour). `Width` and `Height` are the carousel's own size (360 by 200 by default). Pressing an item sets `Chosen` (two-way) to its `Value`.
 

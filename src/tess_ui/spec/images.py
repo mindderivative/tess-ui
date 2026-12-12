@@ -20,6 +20,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from loguru import logger
 from tess_utils import decode_image_file
 
 __all__ = ["ComponentError", "Frame", "check_frame", "extract_images"]
@@ -38,6 +39,20 @@ def is_absolute(path: str) -> bool:
     """Whether `path` is absolute on any platform: a drive or root on this one, or a leading slash or backslash
     (which Windows reads as relative to the current drive, not to the view)."""
     return Path(path).is_absolute() or path.startswith(("/", "\\"))
+
+
+#: The missing pictures already warned about (where they were looked for, the node and the path), so a view built again says it once.
+_WARNED: set[tuple[str, str, str]] = set()
+
+
+def _placeholder(node: dict[str, Any]) -> dict[str, Any]:
+    """The node of an `Image` with `placeholder` that has no picture to show: a `surface_container_highest` box of the picture's own size and corners with the
+    `image` glyph (`on_surface_variant`) in the middle. It keeps the node's id, classes, style, handlers and accessibility."""
+    node_id = str(node.get("id"))
+    style = {"background": "surface_container_highest", "align_content": "center", **(node.get("style") or {})}
+    glyph = {"id": f"{node_id}.placeholder", "kind": "Icon", "icon": {"name": "image"}, "style": {"width": 24, "height": 24, "foreground": "on_surface_variant"},
+             "a11y": {"hidden": True}, "a11y_literal": True}
+    return {**{k: v for k, v in node.items() if k != "image"}, "kind": "Container", "style": style, "children": [glyph]}
 
 
 def _resolve_src(base_dir: Path | None, src: str, node_id: str) -> Path:
@@ -121,6 +136,9 @@ def _extract(node: Any, base_dir: Path | None, memo: dict[int, tuple[Any, Any, l
     deps: set[Path] = set()
     changes: dict[str, Any] = {}
     image = node.get("image")
+    holds = node.get("kind") == "Image" and isinstance(image, dict) and image.get("placeholder") is True
+    if holds and isinstance(image, dict) and not image.get("src"):  # nothing to show yet
+        return _placeholder(node), [], set()
     if node.get("kind") == "Image" and isinstance(image, dict) and "src" in image:
         node_id = node.get("id")
         if not isinstance(node_id, str):
@@ -128,14 +146,26 @@ def _extract(node: Any, base_dir: Path | None, memo: dict[int, tuple[Any, Any, l
         src = image["src"]
         if not isinstance(src, str):
             raise ComponentError(f"widget {node_id!r}: image.src must be a string path, got {src!r}")
-        path = _resolve_src(base_dir, src, node_id)
-        deps.add(path)
         try:
-            width, height, rgba = decode_image_file(path)
-        except OSError as exc:
-            raise ComponentError(f"widget {node_id!r}: {exc}") from exc
+            path = _resolve_src(base_dir, src, node_id)
+            deps.add(path)
+            try:
+                width, height, rgba = decode_image_file(path)
+            except OSError as exc:
+                raise ComponentError(f"widget {node_id!r}: {exc}") from exc
+        except ComponentError as exc:
+            if not holds:
+                raise
+            key = (str(base_dir), node_id, src)
+            if key not in _WARNED:
+                _WARNED.add(key)
+                logger.warning("{}", exc)
+            result = _placeholder(node)
+            if memo is not None:
+                memo[id(node)] = (node, result, frames, deps)
+            return result, frames, deps
         frames.append((node_id, rgba, width, height))
-        changes["image"] = {k: v for k, v in image.items() if k != "src"}
+        changes["image"] = {k: v for k, v in image.items() if k not in ("src", "placeholder")}
     style = node.get("style")
     if isinstance(style, dict) and isinstance(style.get("cursor"), dict) and "src" in style["cursor"]:
         changes["style"] = _cursor(node, base_dir, deps)["style"]

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from tess_ui import a11y
 from tess_ui.behavior import ChangeEvent, Gate, GatedSignal, caused_by
+from tess_ui.listeners import handled
 from tess_ui.reactive import Effect, Signal
 from tess_ui.selection import InputNote
 from tess_ui.typeahead import TypeAhead
@@ -67,10 +68,17 @@ def list_(
     label: str | None = None,
     select_all_key: bool = True,
     select_on_focus: bool = False,
+    empty_text: str | None = None,
+    on_context: Callable[[int], Any] | None = None,
 ) -> Widget:
     """Lays out `list_item(...)`s (or any nodes) as MD3's list: a column
     `width` wide. The items move into it. An empty list is an error, as
-    `tess_re`'s was.
+    `tess_re`'s was, unless `empty_text` says what to show instead: the text
+    sits centered in the list (`body_medium`, `on_surface_variant`) and is
+    announced politely; the list keeps its role and `label`, and has no rows.
+
+    `on_context(index)` is called with the row's place when its context menu is
+    asked for: a right-click on it, or the Menu key or Shift+F10 on the focused row.
 
     With `selectable="single"` the list is a listbox of options: one Tab
     stop for the list (the selected row, else the first), the arrows, Home
@@ -96,16 +104,21 @@ def list_(
     passes over them, Ctrl+A leaves them out, a write from code ignores them). Only `.on_change(fn)` hears it (`reason` `pointer`,
     `keyboard` or `api`; `detail` `select`, `toggle` (Ctrl+click, Space), `range` (Shift), `all` (Ctrl+A) or `clear` (a click on the empty part), as the Selection pattern names them): the engine makes the change, so
     there is nothing to refuse beforehand."""
-    if not items:
-        raise ValueError("a list needs at least one item")
+    if not items and not empty_text:
+        raise ValueError("a list needs at least one item (or an empty_text to show instead)")
     if select_on_focus and selectable != "single":
         raise ValueError("list_: select_on_focus is for the single selection list (selectable=\"single\")")
     if selectable not in (None, "single", "multiple"):
         raise ValueError(f"list_: selectable is None, 'single' or 'multiple', got {selectable!r}")
-    widget = Widget(window, spec={"id": "list", "kind": "Container",
-                                  "style": {"width": width, "flex_direction": "vertical"}},
-                    theme=theme, x=x, y=y, name="list")
+    spec: dict[str, Any] = {"id": "list", "kind": "Container", "style": {"width": width, "flex_direction": "vertical"}}
+    if not items:
+        spec["style"] = {**spec["style"], "align_content": "center", "padding": {"left": 16, "right": 16, "top": 24, "bottom": 24}}
+        spec["children"] = [{"id": "list.empty", "kind": "Text", "text": {"content": empty_text, "typography_role": "body_medium"},
+                             "style": {"foreground": "on_surface_variant"}}]
+    widget = Widget(window, spec=spec, theme=theme, x=x, y=y, name="list")
     a11y.describe(widget.node, role="listbox" if selectable else "list", **({} if label is None else {"label": label}))
+    if not items:
+        _announce_empty(widget, str(empty_text))
     nodes = []
     for item in items:
         node = getattr(item, "node", item)
@@ -115,6 +128,8 @@ def list_(
         if selectable or not action:  # a plain list's row that has an action stays the button it is
             a11y.describe(node, role="option" if selectable else "listitem")
         nodes.append(node)
+    if on_context is not None:
+        _context(widget, nodes, on_context)
     off = [bool(getattr(getattr(item, "disabled", None), "get", lambda: False)()) for item in items]
     no_pick = [off[i] or i in (unselectable or ()) for i in range(len(nodes))]
     if selectable == "multiple":
@@ -123,6 +138,32 @@ def list_(
         _selectable(widget, items, nodes, selected if not isinstance(selected, list) else (selected[0] if selected else None), off, no_pick,
                     select_on_focus)
     return widget
+
+
+def _announce_empty(widget: Widget, text: str) -> None:
+    """The empty state's text is a polite live region whose text arrives once the list is built, so it is announced."""
+    node = widget.part("empty")
+    a11y.describe(node, role="status", live="polite")
+
+    def say() -> None:
+        with suppress(ValueError, RuntimeError):  # the list may have been taken down before this ran
+            a11y.describe(node, label=text)
+
+    widget.window.after(0, say)
+
+
+def _context(widget: Widget, nodes: list[Any], on_context: Callable[[int], Any]) -> None:
+    """A row's context menu is asked for by a right-click on it, or the Menu key or Shift+F10 while it has the focus: `on_context(index)`."""
+    for i, node in enumerate(nodes):
+        def key(event: Any, i: int = i) -> None:
+            if event.key == "context_menu" or (event.key == "f10" and getattr(event, "shift", False)):
+                on_context(i)
+
+        def menu(event: Any, i: int = i) -> None:
+            on_context(i)
+
+        widget._undo.append(widget.view._listen(node, "secondary_click", handled(menu)))
+        widget._undo.append(widget.view._listen(node, "key_down", key))
 
 
 def _focus_it(node: Any) -> Callable[[Any], None]:
