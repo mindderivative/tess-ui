@@ -1348,10 +1348,11 @@ class ComposedView(View):
             self._slide_in(inst, layer)
             if fade_ms != FADE_IN_MS:
                 self._fade_sheet(inst, fade_ms)
-        if inst.value("focus_first") is True or inst.value("focus_last") is True:
-            last = inst.value("focus_last") is True and inst.value("focus_first") is not True
-            if not self._focus_into(inst, last) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
-                self._focus_when_ready(inst, 8, last)
+        named = inst.value("focus_on") or ""
+        if inst.value("focus_first") is True or inst.value("focus_last") is True or named:
+            last = inst.value("focus_last") is True and inst.value("focus_first") is not True and not named
+            if not self._focus_into(inst, last, named) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
+                self._focus_when_ready(inst, 8, last, named)
         self._start_layer_timeout(inst, layer)
         if inst.value("modal"):  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
@@ -1382,17 +1383,27 @@ class ComposedView(View):
             sheet.set(translate_x=travel)
             sheet.animate("translate_x", 0.0, ms, easing=Theme.easing("emphasized_decelerate"))
 
-    def _focus_when_ready(self, inst: Instance, tries: int, last: bool = False) -> None:
+    def _focus_when_ready(self, inst: Instance, tries: int, last: bool = False, named: str = "") -> None:
         def look() -> None:
             if inst.disposed or inst.id not in self._shown_layers:
                 return
-            if not self._focus_into(inst, last) and tries > 1:
-                self._focus_when_ready(inst, tries - 1, last)
+            if not self._focus_into(inst, last, named) and tries > 1:
+                self._focus_when_ready(inst, tries - 1, last, named)
 
         self.timers.after(0, look, name=f"focus_first:{inst.id}")
 
-    def _focus_into(self, inst: Instance, last: bool = False) -> bool:
-        """Moves the focus to the first thing under `inst` (with `last`, the last): the first item of its first focus group, else the first focusable node. False when there is none."""
+    def _focus_into(self, inst: Instance, last: bool = False, named: str = "") -> bool:
+        """Moves the focus to the first node under `inst` called `named` that can take it; without one (or when no such node can), to the first thing under `inst` (with `last`, the last):
+        the first item of its first focus group, else the first focusable node. False when there is none."""
+        if named:
+            for c in inst.walk():
+                if c is inst or c.name != named:
+                    continue
+                for part in c.walk():  # a composed control (a text field) is focusable at a node inside it
+                    n = self._focus_node(part)
+                    if n is not None and n.get("focusable") and not n.get("disabled"):
+                        n.focus()
+                        return True
         groups = [g for g in inst.walk() if g.focus_group is not None]
         items = self._focus_items(groups[0]) if groups else []
         if not items:

@@ -9975,7 +9975,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "From 280 to 560 pixels."
+            "description": "From 280 to 560 pixels, and never closer than 24 pixels to the window's edges."
           },
           "max_height": {
             "anyOf": [
@@ -9987,9 +9987,24 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The content scrolls beyond this."
+            "description": "The content scrolls beyond this. Without it the content takes what the dialog has left: the dialog is at most 560 pixels tall and 48 pixels shorter than the window."
           },
           "fullscreen": {
+            "description": "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them. Empty (the default) picks it when the window is under 600 pixels wide; `true` or `false` decides."
+          },
+          "initial_focus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The `Name` of a node in the dialog that has the focus when it opens. Without it the focus goes to the dismissing action of a `Destructive` dialog, else to the first thing in it that takes it (a form's first field, else the first action)."
+          },
+          "destructive": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -9999,7 +10014,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them."
+            "description": "A confirmation of something that cannot be undone: the focus starts on its first action (the dismissing one), not the confirming one. In the full-screen form that is the close button."
           }
         },
         "required": [
@@ -10037,7 +10052,9 @@
             "dismissible",
             "width",
             "max_height",
-            "fullscreen"
+            "fullscreen",
+            "initial_focus",
+            "destructive"
           ]
         },
         "x-names": {
@@ -10078,17 +10095,25 @@
           },
           "width": {
             "type": "number",
-            "doc": "From 280 to 560 pixels.",
+            "doc": "From 280 to 560 pixels, and never closer than 24 pixels to the window's edges.",
             "default": 312
           },
           "max_height": {
             "type": "number",
-            "doc": "The content scrolls beyond this.",
-            "default": 480
+            "doc": "The content scrolls beyond this. Without it the content takes what the dialog has left: the dialog is at most 560 pixels tall and 48 pixels shorter than the window."
           },
           "fullscreen": {
+            "type": "any",
+            "doc": "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them. Empty (the default) picks it when the window is under 600 pixels wide; `true` or `false` decides."
+          },
+          "initial_focus": {
+            "type": "string",
+            "doc": "The `Name` of a node in the dialog that has the focus when it opens. Without it the focus goes to the dismissing action of a `Destructive` dialog, else to the first thing in it that takes it (a form's first field, else the first action).",
+            "default": ""
+          },
+          "destructive": {
             "type": "boolean",
-            "doc": "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them.",
+            "doc": "A confirmation of something that cannot be undone: the focus starts on its first action (the dismissing one), not the confirming one. In the full-screen form that is the close button.",
             "default": false
           }
         }
@@ -20833,6 +20858,18 @@
             ],
             "description": "When it opens, the focus moves to the last thing in it that can take it (a menu opened with the up arrow: its last row)."
           },
+          "focus_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "When it opens, the focus moves to the first node in it with this `Name` that can take it; with no such node it goes where `focus_first` and `focus_last` say, else to the first thing in it that can take it."
+          },
           "timeout": {
             "anyOf": [
               {
@@ -20893,6 +20930,7 @@
             "dismissible",
             "focus_first",
             "focus_last",
+            "focus_on",
             "timeout",
             "fade_in_ms"
           ]

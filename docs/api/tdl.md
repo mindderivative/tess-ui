@@ -113,7 +113,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`DateRange`](../components/date-range-picker.md) | The date range picker's mind: it draws nothing. |
 | [`DateRangeDay`](../components/date-range-picker.md) | One day of a date range picker (ux spec Date Range Picker): a square as wide and high as the control height of the density (40, 32, 28), holding a ci… |
 | [`DateRangePicker`](../components/date-range-picker.md) | The Material 3 date range picker as a docked field pair (ux spec Date Range Picker): a Start field, an en dash, an End field and a calendar button; t… |
-| [`Dialog`](../components/dialogs.md) | The Material 3 dialog, basic or (`Fullscreen: true`) full-screen: a modal panel over a scrim, with an optional icon, a headline, supporting text or y… |
+| [`Dialog`](../components/dialogs.md) | The Material 3 dialog, basic or full-screen (`Fullscreen: true`, and by itself in a window under 600 pixels wide unless `Fullscreen: false`): a modal… |
 | [`Divider`](../components/dividers.md) | The Material 3 divider: a thin line that separates content. |
 | [`Dock`](../components/dock.md) | Panels docked around a centre. |
 | [`DockPanel`](../components/dock-panel.md) | One panel of a Dock. |

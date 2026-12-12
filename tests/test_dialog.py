@@ -20,8 +20,9 @@ def items(*pairs):
     return "Actions { " + " ".join(f"Item {{ {pair} }}" for pair in pairs) + " }"
 
 
-def opened(tmp_path, props="", children="", actions=None):
-    """The view with one Dialog; `props` are TDL lines (`Width: 900, Icon: home`), `children` the TDL blocks of its content."""
+def opened(tmp_path, props="", children="", actions=None, **app_options):
+    """The view with one Dialog; `props` are TDL lines (`Width: 900, Icon: home`), `children` the TDL blocks of its content. The window is 800 x 700 unless `app_options` say otherwise
+    (the default 480 wide one would take the full-screen form)."""
     actions = actions or items("Label: Cancel, Value: cancel", "Label: Discard, Value: discard")
     lines = "\n".join(f"    {line}" for line in props.split(", ")) if props else ""
     content = f"    Children {{\n{children}    }}\n" if children else ""
@@ -46,7 +47,7 @@ Container {{
   }}
 }}
 """)
-    app = App(root=tmp_path)
+    app = App(root=tmp_path, **{"width": 800, "height": 700, **app_options})
     app.bind(VM)
     view = app.open_view("Main")
     app.show("main")

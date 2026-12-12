@@ -3,10 +3,11 @@ TDL: 0.2
 Name: Dialog
 Tesserae: "0.6"
 ---
-# The Material 3 dialog, basic or (`fullscreen: true`) full-screen: a modal panel over a scrim, with an optional icon, a headline, supporting text or your own content, and up to a few text
+# The Material 3 dialog, basic or full-screen (`fullscreen: true`, and by itself in a window under 600 pixels wide unless `fullscreen: false`): a modal panel over a scrim, with an optional icon, a headline, supporting text or your own content, and up to a few text
 # button actions. `open` is two-way (Escape and a press on the scrim close it, unless `dismissible: false`); pressing an action closes it and writes the
 # action's value to `result`, so the caller can tell which was chosen. A screen reader hears a `dialog` named by the headline (tess_re has no `alertdialog` role, so an alert is a `dialog` with
-# `dismissible: false`). The content scrolls when it is taller than the dialog, and a line shows above the actions then. Children are the content:
+# `dismissible: false`). When it opens the focus goes to `initial_focus` (a node's name), else to the dismissing action of a `destructive` dialog, else to the first thing in it that takes it; when it closes the
+# focus goes back to where it was. The content scrolls when it is taller than the dialog, and a line shows above the actions then. Children are the content:
 # they follow the supporting text. Actions stack when they do not fit the width on one row.
 Overlay {
   Params {
@@ -21,17 +22,21 @@ Overlay {
     }
     Result { Type: any, Default: "", Model: true, Doc: "The value of the action last pressed; empty when it was dismissed." }
     Dismissible { Type: bool, Default: true, Doc: "Escape and a press on the scrim close it. Off, it is an alert dialog: only an action closes it." }
-    Width { Type: float, Default: 312, Doc: "From 280 to 560 pixels." }
-    Max_Height { Type: float, Default: 480, Doc: "The content scrolls beyond this." }
+    Width { Type: float, Default: 312, Doc: "From 280 to 560 pixels, and never closer than 24 pixels to the window's edges." }
+    Max_Height { Type: float, Default: null, Doc: "The content scrolls beyond this. Without it the content takes what the dialog has left: the dialog is at most 560 pixels tall and 48 pixels shorter than the window." }
     Fullscreen {
-      Type: bool
-      Default: false
-      Doc: "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them."
+      Type: any
+      Default: null
+      Doc: "The full-screen form: it fills the window, with a close button, the headline and the actions along the top, and the content scrolling under them. Empty (the default) picks it when the window is under 600 pixels wide; `true` or `false` decides."
     }
+    Initial_Focus { Type: str, Default: "", Doc: "The `Name` of a node in the dialog that has the focus when it opens. Without it the focus goes to the dismissing action of a `Destructive` dialog, else to the first thing in it that takes it (a form's first field, else the first action)." }
+    Destructive { Type: bool, Default: false, Doc: "A confirmation of something that cannot be undone: the focus starts on its first action (the dismissing one), not the confirming one. In the full-screen form that is the close button." }
   }
   Open: <| open |>
   Modal: true
   Dismissible: <| dismissible |>
+  Focus_First: true
+  Focus_On: <| initial_focus if initial_focus != '' else (('close' if (app.window_width < 600 if fullscreen is None else fullscreen) else 'action') if destructive else '') |>
   Children {
     Container {
       Name: panel
@@ -39,11 +44,12 @@ Overlay {
       A11y { Role: dialog, Label: <| headline |>, Modal: true }
       Style {
         Flex_Direction: vertical
-        Width: <| '100%' if fullscreen else min(560, max(280, width)) |>
-        Height: <| '100%' if fullscreen else 'auto' |>
+        Width: <| '100%' if (app.window_width < 600 if fullscreen is None else fullscreen) else min(min(560, max(280, width)), max(0, app.window_width - 48)) |>
+        Height: <| '100%' if (app.window_width < 600 if fullscreen is None else fullscreen) else 'auto' |>
+        Max_Height: <| None if (app.window_width < 600 if fullscreen is None else fullscreen) else min(560, app.window_height - 48) |>
       }
       Children {
-        If <| fullscreen |> {
+        If <| (app.window_width < 600 if fullscreen is None else fullscreen) |> {
           Container {
             Name: bar
             Style { Flex_Direction: horizontal, Align_Content: center, Width: 100%, Height: 56 }
@@ -79,18 +85,18 @@ Overlay {
             }
           }
         }
-        If <| fullscreen and not top |> {
+        If <| (app.window_width < 600 if fullscreen is None else fullscreen) and not top |> {
           Divider {
             Name: bar_line
           }
         }
-        If <| icon != '' and not fullscreen |> {
+        If <| icon != '' and not (app.window_width < 600 if fullscreen is None else fullscreen) |> {
           Icon {
             Name: icon
             Icon: <| icon |>
           }
         }
-        If <| headline != '' and not fullscreen |> {
+        If <| headline != '' and not (app.window_width < 600 if fullscreen is None else fullscreen) |> {
           Text {
             Name: headline
             Text: <| headline |>
@@ -101,7 +107,7 @@ Overlay {
         ScrollView {
           Name: content
           At_Top: <| top |>
-          Style { Flex_Direction: vertical, Max_Height: <| None if fullscreen else max_height |>, Flex: <| 'fill' if fullscreen else 'none' |> }
+          Style { Flex_Direction: vertical, Max_Height: <| None if (app.window_width < 600 if fullscreen is None else fullscreen) else (max_height if max_height is not None else min(560, app.window_height - 48)) |>, Flex: <| 'fill' if (app.window_width < 600 if fullscreen is None else fullscreen) else 'expand_vertical' |> }
           Children {
             If <| text != '' |> {
               Text {
@@ -113,16 +119,16 @@ Overlay {
             Slot { }
           }
         }
-        If <| not top and not fullscreen |> {
+        If <| not top and not (app.window_width < 600 if fullscreen is None else fullscreen) |> {
           Divider {
             Name: line
           }
         }
-        If <| len(actions) > 0 and not fullscreen |> {
+        If <| len(actions) > 0 and not (app.window_width < 600 if fullscreen is None else fullscreen) |> {
           Container {
             Name: actions
             Style {
-              Flex_Direction: <| 'vertical' if sum([len(a['label']) * 8 + 24 for a in actions]) + 8 * (len(actions) - 1) > width - 48 else 'horizontal' |>
+              Flex_Direction: <| 'vertical' if sum([len(a['label']) * 8 + 24 for a in actions]) + 8 * (len(actions) - 1) > min(min(560, max(280, width)), max(0, app.window_width - 48)) - 48 else 'horizontal' |>
               Align_Content: bottom_right
               Gap: 8
             }
