@@ -16,7 +16,7 @@ Container {
     Disabled { Type: bool, Default: false, Doc: "Dimmed, and no segment can be pressed." }
   }
   Focus_Group: horizontal
-  Style { Flex_Direction: horizontal, Height: 40, Corner_Radius: full, Clip_Children: true, Border_Width: 1, Border_Color: outline }
+  Style { Flex_Direction: horizontal, Height: <| 40 if density == '' else density_token(density, 'control_height') |>, Corner_Radius: full, Clip_Children: true, Border_Width: 1, Border_Color: outline }
   A11y { Role: group }
   Children {
     For i, o In <| enumerate(options) |> Key <| o['value'] |> {
@@ -26,8 +26,8 @@ Container {
         Style {
           Flex_Direction: horizontal
           Align_Content: center
-          Gap: 8
-          Padding { Left: 12, Right: 12, Top: 0, Bottom: 0 }
+          Gap: <| 8 if density == '' else density_token(density, 'icon_label_gap') |>
+          Padding: <| {'left': 12 if density == '' else density_token(density, 'segment_pad_x'), 'right': 12 if density == '' else density_token(density, 'segment_pad_x'), 'top': 0, 'bottom': 0} |>
           Background: <| 'secondary_container' if ((o['value'] in selected) if multiple else (o['value'] == selected)) else 'transparent' |>
           Opacity: <| 0.38 if (disabled or o.get('disabled', False)) else 1 |>
         }
@@ -59,8 +59,8 @@ Container {
               Name: icon
               Icon: <| 'check' if ((o['value'] in selected) if multiple else (o['value'] == selected)) else o['icon'] |>
               Style {
-                Width: 18
-                Height: 18
+                Width: <| 18 if density == '' else density_token(density, 'segment_icon') |>
+                Height: <| 18 if density == '' else density_token(density, 'segment_icon') |>
                 Foreground: <| 'on_secondary_container' if ((o['value'] in selected) if multiple else (o['value'] == selected)) else 'on_surface' |>
               }
             }

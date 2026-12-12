@@ -26,8 +26,8 @@ ScrollView {
     Width: <| width |>
     Height: <| height |>
     Flex_Direction: horizontal
-    Gap: 8
-    Padding: <| {'left': 56 + 8, 'right': 56 + 8, 'top': 0, 'bottom': 0} if variant == 'center_hero' else 0 |>
+    Gap: <| 8 if density == '' else density_token(density, 'carousel_gap') |>
+    Padding: <| {'left': (56 if density == '' else density_token(density, 'carousel_small')) + (8 if density == '' else density_token(density, 'carousel_gap')), 'right': (56 if density == '' else density_token(density, 'carousel_small')) + (8 if density == '' else density_token(density, 'carousel_gap')), 'top': 0, 'bottom': 0} if variant == 'center_hero' else 0 |>
   }
   Children {
     For i, it In <| enumerate(items) |> Key <| it['value'] |> {
@@ -40,7 +40,7 @@ ScrollView {
         A11y { Role: listitem, Label: <| it['title'] |>, Set_Size: <| len(items) |>, Pos_In_Set: <| i + 1 |> }
         Style {
           Snap_Align: <| 'center' if variant == 'center_hero' else 'start' |>
-          Width: <| item_width if variant == 'uncontained' else ((width * 0.55 if i == 0 else (width * 0.28 if i == 1 else 56)) if variant == 'multi_browse' else (width - 56 - 8 if variant == 'hero' else width - 2 * 56 - 2 * 8)) |>
+          Width: <| item_width if variant == 'uncontained' else ((width * 0.55 if i == 0 else (width * 0.28 if i == 1 else (56 if density == '' else density_token(density, 'carousel_small')))) if variant == 'multi_browse' else (width - (56 if density == '' else density_token(density, 'carousel_small')) - (8 if density == '' else density_token(density, 'carousel_gap')) if variant == 'hero' else width - 2 * (56 if density == '' else density_token(density, 'carousel_small')) - 2 * (8 if density == '' else density_token(density, 'carousel_gap')))) |>
           Height: 100%
           Corner_Radius: 28
           Clip_Children: true
@@ -62,8 +62,8 @@ ScrollView {
               Left: 0
               Right: 0
               Bottom: 0
-              Height: 64
-              Padding { Left: 16, Right: 16, Top: 8, Bottom: 8 }
+              Height: <| 64 if density == '' else density_token(density, 'carousel_caption') |>
+              Padding: <| {'left': 16 if density == '' else density_token(density, 'carousel_caption_pad'), 'right': 16 if density == '' else density_token(density, 'carousel_caption_pad'), 'top': 8, 'bottom': 8} |>
               Flex_Direction: vertical
               Background: "scrim@32%"
             }

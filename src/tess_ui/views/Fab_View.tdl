@@ -12,7 +12,7 @@ Container {
     Icon { Type: str, Default: "", Doc: "The icon." }
     Label { Type: str, Default: "", Doc: "The text beside the icon (an extended FAB); also its accessible name." }
     Variant { Type: enum, Choices: [primary, secondary, tertiary, surface], Default: primary, Doc: "The container color." }
-    Size { Type: enum, Choices: [small, medium, large], Default: medium, Doc: "40, 56 or 96 pixels. An extended FAB is 56 tall." }
+    Size { Type: enum, Choices: [small, medium, large], Default: medium, Doc: "40, 56 or 96 pixels (32, 48, 72 at compact density; 28, 40, 56 at dense). An extended FAB is 56 tall (40, 32)." }
     Collapsed { Type: bool, Default: false, Doc: "An extended FAB shows only its icon." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed, not focusable, and it does not respond." }
   }

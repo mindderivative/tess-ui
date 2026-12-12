@@ -37,7 +37,7 @@ Container {
     Colour_Open: false
   }
   A11y { Role: listitem, Label: <| label + ' ' + str(position) |> }
-  Style { Flex_Direction: horizontal, Align_Content: center, Gap: 8 }
+  Style { Flex_Direction: horizontal, Align_Content: center, Gap: <| 8 if density == '' else density_token(density, 'icon_label_gap') |> }
   Children {
     Container {
       Name: cell

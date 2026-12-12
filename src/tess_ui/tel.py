@@ -393,14 +393,14 @@ def _calls_actions(text: str) -> bool:
     return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ACTION_FUNCTIONS for n in ast.walk(tree))
 
 
-def _fab_width(label: str, icon: str, size: str, collapsed: bool) -> float:
-    """The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after. A number
-    in both forms (not `auto`), so that a change between them eases."""
-    side = {"small": 40.0, "medium": 56.0, "large": 96.0}[size]
+def _fab_width(label: str, icon: str, size: str, collapsed: bool, density: str = "") -> float:
+    """The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after (12, 16 and 8, 12
+    at the compact and dense density, with a 4 dp gap at dense; `density` is the app's, empty for none). A number in both forms (not `auto`), so that a change between them eases."""
+    level = density or "default"
     if label == "" or collapsed:
-        return side
-    glyph = (36.0 if size == "large" else 24.0) + 8.0 if icon != "" else 0.0
-    return 16.0 + glyph + float(breadcrumb.text_width(label, 14.0, 500.0)) + 20.0
+        return tokens.density_token(level, "fab_" + size)
+    glyph = (tokens.density_token(level, "fab_icon_" + size) + tokens.density_token(level, "icon_label_gap")) if icon != "" else 0.0
+    return tokens.density_token(level, "fab_pad_left") + glyph + float(breadcrumb.text_width(label, 14.0, 500.0)) + tokens.density_token(level, "fab_pad_right")
 
 
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {

@@ -1,6 +1,6 @@
 # Fab_Stylesheet.tdl
 
-The look of Fab (Material 3): a container at elevation level 3 that lifts to 4 when hovered and settles back when pressed. The container colour is the variant's, the icon and label its "on" colour. The extended form (with a label that shows) is 56 tall with 16 pixels of padding before the icon and 20 after the label.
+The look of Fab (Material 3): a container at elevation level 3 that lifts to 4 when hovered and settles back when pressed. The container color is the variant's, the icon and label its "on" color. The extended form (with a label that shows) is 56 tall with 16 pixels of padding before the icon and 20 after the label (12 and 16 at compact, 8 and 12 at dense). At the compact and dense density the sizes are 32, 48, 72 and 28, 40, 56 (an extended FAB 40 and 32).
 
 The look of [`Fab`](../../components/fabs.md) (in [Floating action buttons](../../components/fabs.md)). [How component stylesheets work](../index.md).
 
@@ -12,9 +12,9 @@ TDL: 0.2
 Name: Fab
 Tesserae: "0.6"
 ---
-# The look of Fab (Material 3): a container at elevation level 3 that lifts to 4 when hovered and settles back when pressed. The container colour is the
-# variant's, the icon and label its "on" colour. The extended form (with a label that shows) is 56 tall with 16 pixels of padding before the icon and 20
-# after the label.
+# The look of Fab (Material 3): a container at elevation level 3 that lifts to 4 when hovered and settles back when pressed. The container color is the
+# variant's, the icon and label its "on" color. The extended form (with a label that shows) is 56 tall with 16 pixels of padding before the icon and 20
+# after the label (12 and 16 at compact, 8 and 12 at dense). At the compact and dense density the sizes are 32, 48, 72 and 28, 40, 56 (an extended FAB 40 and 32).
 Styles {
   Rule {
     Widget: Fab
@@ -26,17 +26,17 @@ Styles {
       Corner_Radius: 16
     }
   }
-  Rule { Widget: Fab, Size: small, Style { Height: 40, Corner_Radius: 12 } }
-  Rule { Widget: Fab, Size: medium, Style { Height: 56, Corner_Radius: 16 } }
-  Rule { Widget: Fab, Size: large, Style { Height: 96, Corner_Radius: 28 } }
+  Rule { Widget: Fab, Size: small, Style { Corner_Radius: 12 } }
+  Rule { Widget: Fab, Size: medium, Style { Corner_Radius: 16 } }
+  Rule { Widget: Fab, Size: large, Style { Corner_Radius: 28 } }
   # the shape: a square one for an icon alone, otherwise as wide as it needs; the width is a number in both forms so that collapsing and extending ease it (300 ms, none under reduced motion)
   Rule {
     Widget: Fab
     Style {
-      Width: <| fab_width(label, icon, size, collapsed) |>
-      Height: <| 56 if (label != '' and not collapsed) else {'small': 40, 'medium': 56, 'large': 96}[size] |>
-      Padding: <| {'left': 16, 'right': 20, 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 |>
-      Gap: 8
+      Width: <| fab_width(label, icon, size, collapsed, density) |>
+      Height: <| density_token(('default' if density == '' else density), 'fab_extended' if (label != '' and not collapsed) else 'fab_' + size) |>
+      Padding: <| {'left': density_token(('default' if density == '' else density), 'fab_pad_left'), 'right': density_token(('default' if density == '' else density), 'fab_pad_right'), 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 |>
+      Gap: <| density_token(('default' if density == '' else density), 'icon_label_gap') |>
     }
   }
   Rule { Widget: Fab, State: hovered, Style { Elevation: 4 } }
@@ -55,7 +55,7 @@ Styles {
   Rule { Widget: Fab, Variant: tertiary, Part: label, Style { Foreground: on_tertiary_container } }
   Rule { Widget: Fab, Variant: surface, Part: label, Style { Foreground: primary } }
   # icon sizes
-  Rule { Widget: Fab, Part: icon, Style { Width: <| 36 if size == 'large' else 24 |>, Height: <| 36 if size == 'large' else 24 |> } }
+  Rule { Widget: Fab, Part: icon, Style { Width: <| density_token(('default' if density == '' else density), 'fab_icon_' + size) |>, Height: <| density_token(('default' if density == '' else density), 'fab_icon_' + size) |> } }
 }
 ```
 
@@ -74,16 +74,13 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 | always | `Height` | `56` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Width` | `auto` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Corner_Radius` | `16` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| `Size: small` | `Height` | `40` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | `Size: small` | `Corner_Radius` | `12` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| `Size: medium` | `Height` | `56` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | `Size: medium` | `Corner_Radius` | `16` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| `Size: large` | `Height` | `96` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | `Size: large` | `Corner_Radius` | `28` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| always | `Width` | `<\| fab_width(label, icon, size, collapsed) \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Height` | `<\| 56 if (label != '' and not collapsed) else {'small': 40, 'medium': 56, 'large': 96}[size] \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Padding` | `<\| {'left': 16, 'right': 20, 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
-| always | `Gap` | `8` | Space between its children. |
+| always | `Width` | `<\| fab_width(label, icon, size, collapsed, density) \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Height` | `<\| density_token(('default' if density == '' else density), 'fab_extended' if (label != '' and not collapsed)…` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Padding` | `<\| {'left': density_token(('default' if density == '' else density), 'fab_pad_left'), 'right': density_token(…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Gap` | `<\| density_token(('default' if density == '' else density), 'icon_label_gap') \|>` | Space between its children. |
 | state `hovered` | `Elevation` | `4` | A shadow level, 0 to 5. |
 | state `pressed` | `Elevation` | `3` | A shadow level, 0 to 5. |
 | `Variant: primary` | `Background` | `primary_container` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
@@ -99,8 +96,8 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 | `Variant: secondary` | `Foreground` | `on_secondary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | `Variant: tertiary` | `Foreground` | `on_tertiary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | `Variant: surface` | `Foreground` | `primary` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
-| always | `Width` | `<\| 36 if size == 'large' else 24 \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Height` | `<\| 36 if size == 'large' else 24 \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Width` | `<\| density_token(('default' if density == '' else density), 'fab_icon_' + size) \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Height` | `<\| density_token(('default' if density == '' else density), 'fab_icon_' + size) \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
 ### `label` (Text)
 

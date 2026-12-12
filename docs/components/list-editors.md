@@ -26,7 +26,7 @@ what is in it (a field being typed in, an open menu) when other rows move or go,
 The keyboard. Tab goes through each row's field or button, then Move up, Move down and Remove, and on to the next row and the Add button; Enter or Space press a button, the arrows are the spin box's and the menu's,
 Escape closes a menu or a colour popup. A screen reader hears a group named by `Label`, a `list` of `listitem`s named by it and their place (`Shortcuts 2`), each widget with the same name, and buttons that say
 "Move up", "Move down", "Remove" and the Add button's label; the message under the list is an alert. A disabled editor edits nothing. The look is in `ListEditor_Stylesheet.tdl` (the empty note and the message); the
-rows' widgets look as their own do. Not built: dragging a row to move it, Alt+arrow keys to move one (a handler cannot yet choose between three calls by the key), items of mixed kinds, and items that are themselves lists.
+rows' widgets look as their own do. With an app density the buttons and a text row are 40, 32 and 28 pixels, the gap between a row's controls is 8, 8 and 4 and the gap between rows 8, 4 and 4. Not built: dragging a row to move it, Alt+arrow keys to move one (a handler cannot yet choose between three calls by the key), items of mixed kinds, and items that are themselves lists.
 
 ## How it is built
 

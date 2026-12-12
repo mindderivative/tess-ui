@@ -10,7 +10,7 @@ hero and full-screen layouts.
 ## In Tesserae
 
 `Carousel` is a view Tesserae ships (`Carousel_View.tdl`): a `ScrollView` that scrolls sideways (`Orientation: horizontal`) and settles on an item
-(`Snap`, with each item's `Snap_Align`), of items with 28 pixel corners, 8 pixels apart, with a title on a darkened band.
+(`Snap`, with each item's `Snap_Align`), of items with 28 pixel corners, 8 pixels apart (4 at dense density), with a title on a darkened band (64 pixels tall; 56 at compact density and 48 at dense, where a small item is 48 and 40 pixels wide instead of 56).
 
 Each of `Items` is `{Value, Title}` and optionally `{image, Supporting}`. `Variant` sets how big the items are: `uncontained` (the default; every item `Item_Width` wide),
 `multi_browse` (a large item, a medium one, then small ones), `hero` (large items with a peek of the next) or `center_hero` (the middle item large, with a peek of each

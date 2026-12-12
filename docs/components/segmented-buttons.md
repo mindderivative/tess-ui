@@ -9,7 +9,7 @@ A segmented button is a row of two to five connected options, for one choice or 
 ## In Tesserae
 
 `SegmentedButton` is a view Tesserae ships (`SegmentedButton_View.tdl`): one outlined pill (40 pixels tall, a 1 pixel `outline`, fully
-rounded) of segments with a line between them.
+rounded) of segments with a line between them. At compact density it is 32 tall and at dense 28, with the segment padding 8, the icon 16 and the gap 4 at dense.
 
 Each segment is `{Value, Label}` and optionally `{Icon, Disabled}`; `Options` can be an expression, and follows its Signals. `Selected` is the chosen value (with `multiple`, the
 list of chosen values) and a press writes it back. A chosen segment is `secondary_container` with a check that takes the place of its icon, and a segment of its own `Disabled`,

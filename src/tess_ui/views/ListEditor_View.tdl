@@ -27,7 +27,7 @@ Container {
   }
   State { N: 0, Cmd: "", Typed: "", Rows: [], Options: [], Count: 0, Can_Add: true, Can_Remove: true, Message: "" }
   A11y { Role: group, Label: <| label |> }
-  Style { Flex_Direction: vertical, Gap: 8 }
+  Style { Flex_Direction: vertical, Gap: <| 8 if density == '' else density_token(density, 'list_editor_row_gap') |> }
   Children {
     ListModel {
       Name: model
@@ -55,7 +55,7 @@ Container {
     Container {
       Name: rows
       A11y { Role: list, Label: <| label |> }
-      Style { Flex_Direction: vertical, Gap: 8 }
+      Style { Flex_Direction: vertical, Gap: <| 8 if density == '' else density_token(density, 'list_editor_row_gap') |> }
       Children {
         For i, row In <| enumerate(rows) |> Key <| row['uid'] |> {
           ListEditorRow {

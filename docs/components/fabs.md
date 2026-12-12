@@ -16,6 +16,8 @@ default (56dp) and large (96dp).
 The glyph is 24 pixels, 36 on a large FAB, and the corners are 12, 16 and 28 pixels for the three sizes. A collapsed extended FAB shows only its icon, and its
 label becomes its tooltip; the label is also the accessible name.
 
+With an app density the sizes follow it: small, medium and large are 40, 56 and 96 pixels by default, 32, 48 and 72 at compact and 28, 40 and 56 at dense, with the glyph 24, 24 and 36, then 20, 24 and 28, then 20, 20 and 24. An extended FAB is 56, 40 and 32 tall, with 16 before the icon and 20 after the text, then 12 and 16, then 8 and 12, and a gap of 8, 8 and 4. The corners stay.
+
 It rests at elevation level 3, lifts to 4 when hovered and settles to 3 when pressed. To collapse as a list scrolls down and extend as it scrolls up, bind
 `Collapsed: "<| way == 'down' |>"` to the `Scroll_Direction` of the list. Not built: easing the collapse and the extend (the width goes between a number and `auto`,
 which the engine does not animate, so the FAB changes shape at once), and the FAB menu.
@@ -33,7 +35,7 @@ The Material 3 floating action button, and its extended form: an icon in a promi
 | `Icon` | `str` |  | The icon. |
 | `Label` | `str` |  | The text beside the icon (an extended FAB); also its accessible name. |
 | `Variant` | `primary` or `secondary` or `tertiary` or `surface` | `primary` | The container color. |
-| `Size` | `small` or `medium` or `large` | `medium` | 40, 56 or 96 pixels. An extended FAB is 56 tall. |
+| `Size` | `small` or `medium` or `large` | `medium` | 40, 56 or 96 pixels (32, 48, 72 at compact density; 28, 40, 56 at dense). An extended FAB is 56 tall (40, 32). |
 | `Collapsed` | `bool` | `false` | An extended FAB shows only its icon. |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
 

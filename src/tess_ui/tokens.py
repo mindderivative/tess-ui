@@ -113,6 +113,22 @@ DENSITY: dict[str, tuple[float, float, float]] = {
     "banner_pad_y": (6.0, 6.0, 4.0),
     "banner_gap": (8.0, 8.0, 4.0),
     "banner_icon": (24.0, 20.0, 20.0),
+    "fab_small": (40.0, 32.0, 28.0),
+    "fab_medium": (56.0, 48.0, 40.0),
+    "fab_large": (96.0, 72.0, 56.0),
+    "fab_extended": (56.0, 40.0, 32.0),
+    "fab_icon_small": (24.0, 20.0, 20.0),
+    "fab_icon_medium": (24.0, 24.0, 20.0),
+    "fab_icon_large": (36.0, 28.0, 24.0),
+    "fab_pad_left": (16.0, 12.0, 8.0),
+    "fab_pad_right": (20.0, 16.0, 12.0),
+    "segment_pad_x": (12.0, 12.0, 8.0),
+    "segment_icon": (18.0, 18.0, 16.0),
+    "list_editor_row_gap": (8.0, 4.0, 4.0),
+    "carousel_gap": (8.0, 8.0, 4.0),
+    "carousel_caption": (64.0, 56.0, 48.0),
+    "carousel_caption_pad": (16.0, 12.0, 8.0),
+    "carousel_small": (56.0, 48.0, 40.0),
 }
 
 

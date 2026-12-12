@@ -9,7 +9,7 @@ An extended FAB is a FAB with a text label, for a main action that an icon alone
 ## In Tesserae
 
 It is the same `Fab` (see Floating action buttons) given a `Label`: 56 tall, as wide as its label, with 16 pixels before the icon and 20
-after the text. Give no `Icon` for a text-only one.
+after the text (12 and 16 at compact density, 8 and 12 at dense; 40 and 32 tall). Give no `Icon` for a text-only one.
 
 ## How it is built
 

@@ -139,8 +139,8 @@
     },
     "fab_width": {
       "type": "function",
-      "signature": "fab_width(label, icon, size, collapsed)",
-      "doc": "The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after."
+      "signature": "fab_width(label, icon, size, collapsed, density='')",
+      "doc": "The width of a Fab: a square for an icon alone (or a collapsed one), else 16 before the icon, the icon and its 8 gap, the label (label_large, 14 dp at 500) and 20 after (12, 16 and 8, 12 at the compact and dense density, with a 4 dp gap at dense; `density` is the app's, empty for none)."
     },
     "float": {
       "type": "function",
@@ -11188,7 +11188,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "40, 56 or 96 pixels. An extended FAB is 56 tall."
+            "description": "40, 56 or 96 pixels (32, 48, 72 at compact density; 28, 40, 56 at dense). An extended FAB is 56 tall (40, 32)."
           },
           "collapsed": {
             "anyOf": [
@@ -11267,7 +11267,7 @@
           },
           "size": {
             "type": "string",
-            "doc": "40, 56 or 96 pixels. An extended FAB is 56 tall.",
+            "doc": "40, 56 or 96 pixels (32, 48, 72 at compact density; 28, 40, 56 at dense). An extended FAB is 56 tall (40, 32).",
             "default": "medium"
           },
           "collapsed": {
