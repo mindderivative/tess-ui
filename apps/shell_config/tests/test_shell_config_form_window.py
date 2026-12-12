@@ -236,7 +236,7 @@ def test_a_length_unit_is_chosen_from_a_popup_of_the_keys_units(w):
     assert not w.built.view._shown_layers
     w.focus("k:Height", "unit_button.button")
     w.key("enter")
-    for _ in range(3):
+    for _ in range(2):  # the menu opens on the checked row (%): two rows down is EXPAND
         w.key("arrow_down")
     w.key("enter")
     assert "Height: EXPAND" in w.session.model.text

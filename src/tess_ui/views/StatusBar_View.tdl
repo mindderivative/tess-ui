@@ -4,15 +4,14 @@ Name: StatusBar
 Tesserae: "0.6"
 ---
 # A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, center and right. `items` is a
-# list of {text} and optionally {icon, side, value, tooltip}: `side` is start (the default), center or end; an item with a `value` can be pressed, and pressing
-# it sets `clicked` to the value; `tooltip` explains it. `progress` (0 to 1) or `busy` shows a 4 pixel indicator along the top edge. The bar is announced
-# politely when its text changes. When the bar is too narrow (its width is measured, see `tess_ui/statusbar.py`) the start message shrinks to an ellipsis first (to 120 dp, with
+# list of {text} and optionally {icon, side, value, tooltip, error, kind}: `side` is start (the default), center or end; an item with a `value` can be pressed, and pressing
+# it sets `clicked` to the value; `tooltip` explains it. `progress` (0 to 1) or `busy` shows a 4 pixel indicator along the top edge. An item with `error: true` (or `kind: error`) is an error message: its text is in `error` and it has a leading icon (`error` unless it has its own), and it is announced at once (an `alert`, live `assertive`; its text is the part `error_text`) where other text is polite. Text is announced when it changes, so the same text set twice is announced once. When the bar is too narrow (its width is measured, see `tess_ui/statusbar.py`) the start message shrinks to an ellipsis first (to 120 dp, with
 # its whole text as a tooltip), then the center items drop, then the end items: within a section the last item in the list goes first.
 Container {
   Params {
     Text { Type: str, Default: "", Doc: "One message at the start, for a bar that only says one thing; the same as a first item {text}." }
     Width { Type: any, Default: null, Doc: "The bar's width; the width of its place when not given." }
-    Items { Type: list, Default: [], Doc: "The items, each {text} and optionally {icon, side, value, tooltip}." }
+    Items { Type: list, Default: [], Doc: "The items, each {text} and optionally {icon, side, value, tooltip, error, kind}: `error: true` or `kind: error` makes an error message." }
     Progress { Type: any, Default: null, Doc: "0 to 1: a determinate indicator along the top edge. Empty shows none." }
     Busy { Type: bool, Default: false, Doc: "An indicator with no end along the top edge." }
     Clicked { Type: any, Default: "", Model: true, Doc: "The value of the item last pressed." }
@@ -48,16 +47,37 @@ Container {
                   Icon {
                     Name: note_icon
                     Icon: <| it.get('icon', 'home') |>
+                    Style { Foreground: <| 'error' if it['error'] else 'on_surface_variant' |> }
                   }
                 }
-                Text {
-                  Name: note_text
-                  Text: <| it['text'] |>
-                  Typography_Role: label_small
-                  Max_Lines: 1
-                  Overflow: ellipsis
-                  A11y { Live: polite }
-                  Style { Flex: expand_horizontal, Min_Width: 0 }
+                If <| it['error'] |> {
+                  Container {
+                    Name: error_note
+                    A11y { Role: alert }
+                    Style { Flex_Direction: horizontal, Flex: expand_horizontal, Min_Width: 0 }
+                    Children {
+                      Text {
+                        Name: error_text
+                        Text: <| it['text'] |>
+                        Typography_Role: label_small
+                        Max_Lines: 1
+                        Overflow: ellipsis
+                        A11y { Live: assertive }
+                        Style { Flex: expand_horizontal, Min_Width: 0, Foreground: error }
+                      }
+                    }
+                  }
+                }
+                If <| not it['error'] |> {
+                  Text {
+                    Name: note_text
+                    Text: <| it['text'] |>
+                    Typography_Role: label_small
+                    Max_Lines: 1
+                    Overflow: ellipsis
+                    A11y { Live: polite }
+                    Style { Flex: expand_horizontal, Min_Width: 0, Foreground: <| 'error' if it['error'] else 'on_surface_variant' |> }
+                  }
                 }
               }
             }
@@ -77,15 +97,30 @@ Container {
                   Icon {
                     Name: icon
                     Icon: <| it.get('icon', 'home') |>
+                    Style { Foreground: <| 'error' if it['error'] else 'on_surface_variant' |> }
                   }
                 }
-                Text {
-                  Name: text
-                  Text: <| it['text'] |>
-                  Typography_Role: label_small
-                  Max_Lines: 1
-                  Overflow: ellipsis
-                  A11y { Live: polite }
+                If <| it['error'] |> {
+                  Text {
+                    Name: error_item_text
+                    Text: <| it['text'] |>
+                    Typography_Role: label_small
+                    Max_Lines: 1
+                    Overflow: ellipsis
+                    A11y { Live: assertive }
+                    Style { Foreground: <| 'error' if it['error'] else 'on_surface_variant' |> }
+                  }
+                }
+                If <| not it['error'] |> {
+                  Text {
+                    Name: text
+                    Text: <| it['text'] |>
+                    Typography_Role: label_small
+                    Max_Lines: 1
+                    Overflow: ellipsis
+                    A11y { Live: polite }
+                    Style { Foreground: <| 'error' if it['error'] else 'on_surface_variant' |> }
+                  }
                 }
               }
             }

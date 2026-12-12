@@ -4601,3 +4601,11 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - `Carousel`: band `scrim@60%`, caption text stays `#FFFFFF` (no `on_scrim` role in the scheme), `Disabled` per item, elevation 1 on hover via stylesheet rules.
 - Not built: empty state for `VirtualList`, error picture distinct from the placeholder, keeping a disabled header in the group's arrow order.
 - Tests: `tests/test_accordion_keep_open.py`, `tests/test_list_empty_context.py`, `tests/test_image_placeholder.py`, `tests/test_carousel_states.py`; `tests/test_carousel.py` band alpha and `tests/test_nodes.py` event list follow.
+
+## 2026-12-12 Chip, Status Bar and Choice Picker keys (AC-CHP-8, 10 to 12; AC-STB-5, 7, 10, 12; AC-CHO-2, 4, 6)
+
+- `Chip`: Delete and Backspace on an input chip call `chip_key` (a host action like `crumb_refocus`), which sets `removed`, runs `on_remove` and focuses the next chip, else the previous, else the `entry` field; `Max_Width: 256` with a one-line ellipsis label and a tooltip of the label while the measured width is at the cap; `Exclusive` makes a filter chip a `radio`, and `ChipGroup` in `single` mode a `radiogroup`.
+- `StatusBar`: items take `error` or `kind: error` (`statusbar.layout` gives them the `error` icon unless they have one); error notes are an `alert` container with an assertive text (`error_text`), other text stays polite; the same text twice is one node that does not change, so it is announced once. Not built: the one-a-second queue and persist-until-replaced rule.
+- `ChoicePicker`: Alt+Down already opened (any Down does); new `Focus_Checked` on `Menu` and `Overlay` focuses the checked row on open; a pick calls `focus('button')`. `haspopup` is not built (the engine has no such key).
+- The focus group's key listener no longer fails when the key destroyed its own target.
+- Tests: `tests/test_chip_delete_keys.py`, `tests/test_status_bar_error.py`, `tests/test_choice_picker_keys.py`.

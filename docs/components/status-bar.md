@@ -23,7 +23,11 @@ message or item is announced politely by its own text, not the whole bar.
 When the bar is too narrow, space is taken in a fixed order. First the start message shrinks to an ellipsis, down to 120 pixels, and its whole text becomes its tooltip. Then the
 center items drop and then the end items: within a section the order of `Items` is the priority, so the last item goes first and the first item last (a start item beyond the
 message goes only after those). The widths are measured, and the center stays centered however much the sides hold. A dropped item is gone from the bar; keep the command it
-stood for somewhere else, such as a menu. Not built: an error look for a message, and a limit of one announcement a second.
+stood for somewhere else, such as a menu.
+
+An item with `Error: true` (or `Kind: error`) is an error message: its text is in the `error` color, it has a leading icon (`error`, or its own `Icon`), and it is announced at once, as an `alert` with an assertive
+live region (its text is the part `error_text`), where other text is polite. Text is announced when it changes, so the same text set twice is announced once. Not built: a queue with a limit of one
+announcement a second, and the rule that an error stays until it is replaced (the application sets and clears the item).
 
 ## How it is built
 
@@ -31,18 +35,18 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `StatusBar`
 
-A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, center and right. `Items` is a list of {text} and optionally {icon, side, value, tooltip}: `Side` is start (the default), center or end; an item with a `Value` can be pressed, and pressing it sets `Clicked` to the value; `Tooltip` explains it. `Progress` (0 to 1) or `Busy` shows a 4 pixel indicator along the top edge. The bar is announced politely when its text changes. When the bar is too narrow (its width is measured, see `tess_ui/statusbar.py`) the start message shrinks to an ellipsis first (to 120 dp, with its whole text as a tooltip), then the center items drop, then the end items: within a section the last item in the list goes first.
+A status bar (a desktop convention, not Material 3): a thin strip at the bottom of a window with short items on its left, center and right. `Items` is a list of {text} and optionally {icon, side, value, tooltip, error, kind}: `Side` is start (the default), center or end; an item with a `Value` can be pressed, and pressing it sets `Clicked` to the value; `Tooltip` explains it. `Progress` (0 to 1) or `Busy` shows a 4 pixel indicator along the top edge. An item with `Error: true` (or `Kind: error`) is an error message: its text is in `Error` and it has a leading icon (`Error` unless it has its own), and it is announced at once (an `alert`, live `assertive`; its text is the part `error_text`) where other text is polite. Text is announced when it changes, so the same text set twice is announced once. When the bar is too narrow (its width is measured, see `tess_ui/statusbar.py`) the start message shrinks to an ellipsis first (to 120 dp, with its whole text as a tooltip), then the center items drop, then the end items: within a section the last item in the list goes first.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `Text` | `str` |  | One message at the start, for a bar that only says one thing; the same as a first item {text}. |
 | `Width` | `any` |  | The bar's width; the width of its place when not given. |
-| `Items` | `list` | `[]` | The items, each {text} and optionally {icon, side, value, tooltip}. |
+| `Items` | `list` | `[]` | The items, each {text} and optionally {icon, side, value, tooltip, error, kind}: `Error: true` or `Kind: error` makes an error message. |
 | `Progress` | `any` |  | 0 to 1: a determinate indicator along the top edge. Empty shows none. |
 | `Busy` | `bool` | `false` | An indicator with no end along the top edge. |
 | `Clicked` | `any` |  | The value of the item last pressed. Two-way: give it a bare reference and the view writes it back. |
 
-Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `section` (Container), `note` (Container), `note_icon` (Icon), `note_text` (Text), `item` (Container), `icon` (Icon), `text` (Text), `edge` (Container), `bar` (LinearProgress).
+Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `section` (Container), `note` (Container), `note_icon` (Icon), `error_note` (Container), `error_text` (Text), `note_text` (Text), `item` (Container), `icon` (Icon), `error_item_text` (Text), `text` (Text), `edge` (Container), `bar` (LinearProgress).
 
 Its look is in [`StatusBar_Stylesheet.tdl`](../stylesheets/status-bar/status-bar.md).
 
