@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: localhost/tess-ci:24.04
-      options: --memory=4g
+      options: --memory=8g --memory-swap=8g
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -102,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: localhost/tess-ci:24.04
-      options: --memory=4g
+      options: --memory=8g --memory-swap=8g
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
