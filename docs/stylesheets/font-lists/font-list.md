@@ -1,6 +1,6 @@
 # FontList_Stylesheet.tdl
 
-The look of FontList: the button that opens a popup (`field`, with `trigger` pressable over it) is 48 pixels tall with no density (a control's height otherwise: 40, 32, 28, with corners of half that, as the choice picker's button) with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
+The look of FontList: the button that opens a popup (`field`, with its trigger pressable over it) is 48 pixels tall with no density (a control's height otherwise: 40, 32, 28, with corners of half that, as the choice picker's button) with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
 
 The look of [`FontList`](../../components/font-lists.md) (in [Font list](../../components/font-lists.md)). [How component stylesheets work](../index.md).
 
@@ -12,7 +12,7 @@ TDL: 0.2
 Name: FontList
 Tesserae: "0.6"
 ---
-# The look of FontList: the button that opens a popup (`field`, with `trigger` pressable over it) is 48 pixels tall with no density (a control's height otherwise: 40, 32, 28, with corners of half that, as the choice picker's button) with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border,
+# The look of FontList: the button that opens a popup (`field`, with its trigger pressable over it) is 48 pixels tall with no density (a control's height otherwise: 40, 32, 28, with corners of half that, as the choice picker's button) with 12 pixel corners, 12 pixels of padding and a 1 pixel `outline` border,
 # and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2. The button has the state layer, ripple and focus ring of any pressable node, and a
 # disabled one fades to 38%.
 Styles {

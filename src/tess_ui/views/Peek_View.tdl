@@ -1,0 +1,152 @@
+---
+TDL: 0.2
+Name: Peek
+Tesserae: "0.6"
+---
+# A peek (a Tesserae component, not Material 3; the nearest pattern is the bottom sheet with a peek height): a panel that rests as a thin tab or sliver at one edge of its place and comes out on
+# hover, click or drag. Rest is `size` dp of the body (24 by default) with the handle on it and no content; out is `depth` dp. The reserved space is the sliver in every state: the body is out of the flow,
+# so it covers what is beside it and never pushes it (put the peek last in a container that clips, or over the edge of the content it serves). `slide_from` is the edge it sits on (TOP, RIGHT, BOTTOM,
+# LEFT) and the body grows away from it; the tab with the handle is the far edge of the body and moves with it. `trigger` HOVER opens after `enter_delay` ms on the tab and closes `exit_delay` ms after the
+# pointer has left the tab and the body (the revealed content stays hoverable); CLICK opens on a click on the tab and closes on the next one; DRAG pulls the body along its axis (a press that moves under 4 dp is a
+# click and toggles; released at half the depth or more it opens, below it returns). The tab is a `button` named "Expand <label>" while it rests and "Collapse <label>" while out, so Tab, Enter and Space reach it;
+# the keyboard toggles in every trigger, and a click with the HOVER trigger only opens. `open` is two-way, so a shortcut or an action opens and closes it without a pointer. The content fades with the slide
+# (`content_fade`) and is hidden from assistive technology while the peek rests. `handle` AUTO draws dots for HOVER, a bar for DRAG and a chevron for CLICK (DOTS, BAR, CHEVRON force one, NONE draws none)
+# in `handle_opacity` (0.6), 1 while the pointer is on the tab. Slide, fade and the chevron turn run 200 ms on the `standard` easing; reduced motion puts the body in its end state at once.
+Container {
+  Params {
+    Open { Type: bool, Default: false, Model: true, Doc: "Whether the body is out. The peek writes it when a trigger opens or closes it; set it to open or close the peek without a pointer." }
+    Slide_From { Type: enum, Choices: [TOP, RIGHT, BOTTOM, LEFT], Default: BOTTOM, Doc: "The edge of its place the peek sits on and slides out of; the body grows away from it." }
+    Trigger { Type: enum, Choices: [HOVER, CLICK, DRAG], Default: HOVER, Doc: "What brings the body out: the pointer resting on the tab (HOVER), a click on it (CLICK) or pulling it (DRAG)." }
+    Size { Type: float, Default: 24, Doc: "How many dp of the body show at rest, the tab (at least 1, and below `Depth`). Below 24 dp the tab is below the target size: keep the keyboard way in." }
+    Depth { Type: float, Default: 240, Doc: "How many dp of the body show when it is out, along its slide axis (more than `Size`)." }
+    Length { Type: any, Default: "100%", Doc: "How long the peek is along its edge: dp or a percentage of its place." }
+    Enter_Delay { Type: int, Default: 150, Min: 0, Doc: "HOVER: milliseconds the pointer rests on the tab before the body comes out." }
+    Exit_Delay { Type: int, Default: 300, Min: 0, Doc: "HOVER: milliseconds the pointer is off the tab and the body before the body goes back." }
+    Handle { Type: enum, Choices: [AUTO, DOTS, BAR, CHEVRON, NONE], Default: AUTO, Doc: "The mark on the tab: AUTO takes dots for HOVER, a bar for DRAG and a chevron for CLICK; NONE draws none. It is drawn only when `Size` is 8 dp or more." }
+    Handle_Opacity { Type: float, Default: 0.6, Min: 0, Max: 1, Doc: "How strong the handle is at rest, from 0 to 1; the pointer on the tab raises it to 1. Below 0.5 re-check the 3 to 1 contrast." }
+    Content_Fade { Type: bool, Default: true, Doc: "Whether the content fades in and out with the slide; off, the content is fully drawn whenever the body is wide enough to show it." }
+    Label { Type: str, Default: panel, Doc: "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out." }
+  }
+  State { Hot: false, Inside: false, Gen: 0, Pulling: false, Moved: false, Dragged: false, Start: 0.0, Pull: 0.0 }
+  Style {
+    Width: <| (max(1, min(size, depth - 1)) if slide_from in ('LEFT', 'RIGHT') else length) |>
+    Height: <| (max(1, min(size, depth - 1)) if slide_from in ('TOP', 'BOTTOM') else length) |>
+    Min_Width: 0
+    Min_Height: 0
+    Z_Index: 5
+  }
+  Children {
+    Container {
+      Name: body
+      A11y { Role: group, Label: <| label |> }
+      Style {
+        Position: absolute
+        Left: <| 'auto' if slide_from == 'RIGHT' else 0 |>
+        Right: <| 'auto' if slide_from == 'LEFT' else 0 |>
+        Top: <| 'auto' if slide_from == 'BOTTOM' else 0 |>
+        Bottom: <| 'auto' if slide_from == 'TOP' else 0 |>
+        Width: <| ('auto' if slide_from in ('TOP', 'BOTTOM') else (pull if moved else (depth if open else max(1, min(size, depth - 1))))) |>
+        Height: <| ('auto' if slide_from in ('LEFT', 'RIGHT') else (pull if moved else (depth if open else max(1, min(size, depth - 1))))) |>
+        Clip_Children: true
+        Transition { Width: 200, Height: 200 }
+      }
+      Children {
+        Container {
+          Name: content
+          A11y { Hidden: <| not open and not moved |> }
+          Style {
+            Position: absolute
+            Left: <| max(1, min(size, depth - 1)) if slide_from == 'RIGHT' else ('auto' if slide_from == 'LEFT' else 0) |>
+            Right: <| max(1, min(size, depth - 1)) if slide_from == 'LEFT' else ('auto' if slide_from == 'RIGHT' else 0) |>
+            Top: <| max(1, min(size, depth - 1)) if slide_from == 'BOTTOM' else ('auto' if slide_from == 'TOP' else 0) |>
+            Bottom: <| max(1, min(size, depth - 1)) if slide_from == 'TOP' else ('auto' if slide_from == 'BOTTOM' else 0) |>
+            Width: <| (depth - max(1, min(size, depth - 1))) if slide_from in ('LEFT', 'RIGHT') else 'auto' |>
+            Height: <| (depth - max(1, min(size, depth - 1))) if slide_from in ('TOP', 'BOTTOM') else 'auto' |>
+            Clip_Children: true
+            Opacity: <| ((((pull - max(1, min(size, depth - 1))) / (depth - max(1, min(size, depth - 1)))) if moved else (1 if open else 0)) if content_fade else 1) |>
+            Transition { Opacity: 200 }
+            Pointer_Events: <| 'auto' if (open or moved) else 'none' |>
+          }
+          Handlers {
+            On_Hover_Enter {
+              Set { Target: inside, Value: <| True |> }
+              Set { Target: gen, Value: <| gen + 1 |> }
+            }
+            On_Hover_Exit {
+              Set { Target: inside, Value: <| False |> }
+              Set { Target: gen, Value: <| gen + 1 |> }
+              Call { Action: after, Args: [<| exit_delay |>, <| 'open = open and not (trigger == "HOVER" and not hot and not inside and gen == ' + str(gen) + ')' |>] }
+            }
+          }
+          Children {
+            Slot { }
+          }
+        }
+        Container {
+          Name: tab
+          Interaction: true
+          A11y { Role: button, Label: <| ('Collapse ' if open else 'Expand ') + label |> }
+          Style {
+            Position: absolute
+            Left: <| 'auto' if slide_from == 'LEFT' else 0 |>
+            Right: <| 'auto' if slide_from == 'RIGHT' else 0 |>
+            Top: <| 'auto' if slide_from == 'TOP' else 0 |>
+            Bottom: <| 'auto' if slide_from == 'BOTTOM' else 0 |>
+            Width: <| max(1, min(size, depth - 1)) if slide_from in ('LEFT', 'RIGHT') else 'auto' |>
+            Height: <| max(1, min(size, depth - 1)) if slide_from in ('TOP', 'BOTTOM') else 'auto' |>
+            Align_Content: center
+          }
+          Handlers {
+            On_Hover_Enter {
+              Set { Target: hot, Value: <| True |> }
+              Set { Target: gen, Value: <| gen + 1 |> }
+              Call { Action: after, Args: [<| enter_delay |>, <| 'open = open or (trigger == "HOVER" and hot and gen == ' + str(gen) + ')' |>] }
+            }
+            On_Hover_Exit {
+              Set { Target: hot, Value: <| False |> }
+              Set { Target: gen, Value: <| gen + 1 |> }
+              Call { Action: after, Args: [<| exit_delay |>, <| 'open = open and not (trigger == "HOVER" and not hot and not inside and gen == ' + str(gen) + ')' |>] }
+            }
+            On_Click {
+              Set { Target: open, Value: <| open if dragged else (True if (trigger == 'HOVER' and hot) else (not open)) |> }
+            }
+            On_Press {
+              Set { Target: pulling, Value: <| trigger == 'DRAG' |> }
+              Set { Target: moved, Value: <| False |> }
+              Set { Target: dragged, Value: <| False |> }
+              Set { Target: start, Value: <| event.window_y if slide_from in ('TOP', 'BOTTOM') else event.window_x |> }
+              Set { Target: pull, Value: <| depth if open else max(1, min(size, depth - 1)) |> }
+              Call { Action: capture }
+            }
+            On_Move {
+              Set { Target: moved, Value: <| moved or (pulling and abs((1 if slide_from in ('BOTTOM', 'RIGHT') else -1) * (start - (event.window_y if slide_from in ('TOP', 'BOTTOM') else event.window_x))) >= 4) |> }
+              Set { Target: pull, Value: <| max(max(1, min(size, depth - 1)), min(depth, (depth if open else max(1, min(size, depth - 1))) + (1 if slide_from in ('BOTTOM', 'RIGHT') else -1) * (start - (event.window_y if slide_from in ('TOP', 'BOTTOM') else event.window_x)))) if moved else pull |> }
+            }
+            On_Release {
+              Set { Target: open, Value: <| (pull / depth >= 0.5) if (pulling and moved) else open |> }
+              Set { Target: dragged, Value: <| moved |> }
+              Set { Target: moved, Value: <| False |> }
+              Set { Target: pulling, Value: <| False |> }
+              Call { Action: release }
+            }
+          }
+          Children {
+            Canvas {
+              Name: handle
+              A11y { Hidden: true }
+              Draw: <| [] if (handle == 'NONE' or size < 8) else (([{'circle': [4, 4, 3], 'color': 'on_surface_variant'}, {'circle': [12, 4, 3], 'color': 'on_surface_variant'}, {'circle': [20, 4, 3], 'color': 'on_surface_variant'}] if (handle if handle != 'AUTO' else {'HOVER': 'DOTS', 'DRAG': 'BAR', 'CLICK': 'CHEVRON'}[trigger]) == 'DOTS' else ([{'rect': [0, 0, 22, 4], 'color': 'on_surface_variant'}] if (handle if handle != 'AUTO' else {'HOVER': 'DOTS', 'DRAG': 'BAR', 'CLICK': 'CHEVRON'}[trigger]) == 'BAR' else [{'path': [[1, 7], [12, 1], [23, 7]], 'width': 2, 'color': 'on_surface_variant'}]))) |>
+              Style {
+                Pointer_Events: none
+                Width: <| 22 if (handle if handle != 'AUTO' else {'HOVER': 'DOTS', 'DRAG': 'BAR', 'CLICK': 'CHEVRON'}[trigger]) == 'BAR' else 24 |>
+                Height: <| 4 if (handle if handle != 'AUTO' else {'HOVER': 'DOTS', 'DRAG': 'BAR', 'CLICK': 'CHEVRON'}[trigger]) == 'BAR' else 8 |>
+                Opacity: <| 1 if hot else handle_opacity |>
+                Rotation_Deg: <| ({'BOTTOM': 0, 'RIGHT': -90, 'TOP': 180, 'LEFT': 90}[slide_from] + (180 if open else 0)) if (handle if handle != 'AUTO' else {'HOVER': 'DOTS', 'DRAG': 'BAR', 'CLICK': 'CHEVRON'}[trigger]) == 'CHEVRON' else (90 if slide_from in ('LEFT', 'RIGHT') else 0) |>
+                Transition { Opacity: 150, Rotation_Deg: 200 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

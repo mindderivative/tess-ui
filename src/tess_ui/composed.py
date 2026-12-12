@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, dragdrop, image_motion, motion, reorder, skeleton, stepper, tabs, tokens, urls
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -463,6 +463,7 @@ class ComposedView(View):
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
             untrack(lambda: accordion.wire(self))
+            untrack(lambda: peek.wire(self))
             untrack(lambda: image_motion.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: reorder.wire(self))

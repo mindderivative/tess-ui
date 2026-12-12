@@ -1,6 +1,6 @@
 # TokenButton_Stylesheet.tdl
 
-The look of TokenButton: the button (`field`, with `trigger` pressable over it) is 48 pixels tall with no density (40, 32, 28 at default, compact, dense: a text field's height) with 12 pixel corners, 12 pixels of padding (8 at compact and dense) and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2; a row has 12 pixel corners (the token held in `secondary_container`, the one the keyboard is on in `surface_container_highest`) and the empty note is in `on_surface_variant`. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
+The look of TokenButton: the button (`field`, with its trigger pressable over it) is 48 pixels tall with no density (40, 32, 28 at default, compact, dense: a text field's height) with 12 pixel corners, 12 pixels of padding (8 at compact and dense) and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2; a row has 12 pixel corners (the token held in `secondary_container`, the one the keyboard is on in `surface_container_highest`) and the empty note is in `on_surface_variant`. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
 
 The look of [`TokenButton`](../../components/token-buttons.md) (in [Token button](../../components/token-buttons.md)). [How component stylesheets work](../index.md).
 
@@ -12,7 +12,7 @@ TDL: 0.2
 Name: TokenButton
 Tesserae: "0.6"
 ---
-# The look of TokenButton: the button (`field`, with `trigger` pressable over it) is 48 pixels tall with no density (40, 32, 28 at default, compact, dense: a text field's height) with 12 pixel corners, 12 pixels of padding (8 at compact and dense) and a 1 pixel `outline` border, and the layer is a
+# The look of TokenButton: the button (`field`, with its trigger pressable over it) is 48 pixels tall with no density (40, 32, 28 at default, compact, dense: a text field's height) with 12 pixel corners, 12 pixels of padding (8 at compact and dense) and a 1 pixel `outline` border, and the layer is a
 # `surface_container` surface with 12 pixel corners and 8 pixels of padding at level 2; a row has 12 pixel corners (the token held in `secondary_container`, the one the keyboard is on in
 # `surface_container_highest`) and the empty note is in `on_surface_variant`. The button has the state layer, ripple and focus ring of any pressable node, and a disabled one fades to 38%.
 Styles {

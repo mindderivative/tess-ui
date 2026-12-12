@@ -457,6 +457,7 @@
         "Overlay",
         "Pagination",
         "Palette",
+        "Peek",
         "PeriodSelector",
         "RadioButton",
         "RangeSlider",
@@ -22312,6 +22313,408 @@
             "announce",
             "ran"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Peek"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the body is out. The peek writes it when a trigger opens or closes it; set it to open or close the peek without a pointer."
+          },
+          "slide_from": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TOP",
+                  "RIGHT",
+                  "BOTTOM",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The edge of its place the peek sits on and slides out of; the body grows away from it."
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HOVER",
+                  "CLICK",
+                  "DRAG"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What brings the body out: the pointer resting on the tab (HOVER), a click on it (CLICK) or pulling it (DRAG)."
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many dp of the body show at rest, the tab (at least 1, and below `Depth`). Below 24 dp the tab is below the target size: keep the keyboard way in."
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many dp of the body show when it is out, along its slide axis (more than `Size`)."
+          },
+          "length": {
+            "description": "How long the peek is along its edge: dp or a percentage of its place."
+          },
+          "enter_delay": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "HOVER: milliseconds the pointer rests on the tab before the body comes out."
+          },
+          "exit_delay": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "HOVER: milliseconds the pointer is off the tab and the body before the body goes back."
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "enum": [
+                  "AUTO",
+                  "DOTS",
+                  "BAR",
+                  "CHEVRON",
+                  "NONE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The mark on the tab: AUTO takes dots for HOVER, a bar for DRAG and a chevron for CLICK; NONE draws none. It is drawn only when `Size` is 8 dp or more."
+          },
+          "handle_opacity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How strong the handle is at rest, from 0 to 1; the pointer on the tab raises it to 1. Below 0.5 re-check the 3 to 1 contrast."
+          },
+          "content_fade": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the content fades in and out with the slide; off, the content is fully drawn whenever the body is wide enough to show it."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "open",
+            "slide_from",
+            "trigger",
+            "size",
+            "depth",
+            "length",
+            "enter_delay",
+            "exit_delay",
+            "handle",
+            "handle_opacity",
+            "content_fade",
+            "label"
+          ]
+        },
+        "x-names": {
+          "open": {
+            "type": "boolean",
+            "doc": "Whether the body is out. The peek writes it when a trigger opens or closes it; set it to open or close the peek without a pointer.",
+            "default": false
+          },
+          "slide_from": {
+            "type": "string",
+            "doc": "The edge of its place the peek sits on and slides out of; the body grows away from it.",
+            "default": "BOTTOM"
+          },
+          "trigger": {
+            "type": "string",
+            "doc": "What brings the body out: the pointer resting on the tab (HOVER), a click on it (CLICK) or pulling it (DRAG).",
+            "default": "HOVER"
+          },
+          "size": {
+            "type": "number",
+            "doc": "How many dp of the body show at rest, the tab (at least 1, and below `Depth`). Below 24 dp the tab is below the target size: keep the keyboard way in.",
+            "default": 24
+          },
+          "depth": {
+            "type": "number",
+            "doc": "How many dp of the body show when it is out, along its slide axis (more than `Size`).",
+            "default": 240
+          },
+          "length": {
+            "type": "any",
+            "doc": "How long the peek is along its edge: dp or a percentage of its place.",
+            "default": "100%"
+          },
+          "enter_delay": {
+            "type": "number",
+            "doc": "HOVER: milliseconds the pointer rests on the tab before the body comes out.",
+            "default": 150
+          },
+          "exit_delay": {
+            "type": "number",
+            "doc": "HOVER: milliseconds the pointer is off the tab and the body before the body goes back.",
+            "default": 300
+          },
+          "handle": {
+            "type": "string",
+            "doc": "The mark on the tab: AUTO takes dots for HOVER, a bar for DRAG and a chevron for CLICK; NONE draws none. It is drawn only when `Size` is 8 dp or more.",
+            "default": "AUTO"
+          },
+          "handle_opacity": {
+            "type": "number",
+            "doc": "How strong the handle is at rest, from 0 to 1; the pointer on the tab raises it to 1. Below 0.5 re-check the 3 to 1 contrast.",
+            "default": 0.6
+          },
+          "content_fade": {
+            "type": "boolean",
+            "doc": "Whether the content fades in and out with the slide; off, the content is fully drawn whenever the body is wide enough to show it.",
+            "default": true
+          },
+          "label": {
+            "type": "string",
+            "doc": "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out.",
+            "default": "panel"
+          },
+          "hot": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "inside": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "gen": {
+            "type": "number",
+            "doc": ""
+          },
+          "pulling": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "moved": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "dragged": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "start": {
+            "type": "number",
+            "doc": ""
+          },
+          "pull": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
