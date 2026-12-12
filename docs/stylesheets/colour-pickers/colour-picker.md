@@ -1,6 +1,6 @@
 # ColourPicker_Stylesheet.tdl
 
-The look of ColourPicker: the swatch that opens a popup is a 40 pixel square with 8 pixel corners and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 16 pixels of padding at level 2. The swatch has the state layer, ripple and focus ring of any pressable node (hovered, focused, pressed), and a disabled one fades to 38%. A state rule of a stylesheet is the state of the whole picker, popup included, so the swatch's own feedback is not written as one here.
+The look of ColourPicker: the swatch that opens a popup is a 40 pixel square (the control height of the density, 40, 32 and 28, when one is set) with 8 pixel corners and a 1 pixel `outline` border, and the layer is a `surface_container` surface with 12 pixel corners and 16 pixels of padding at level 2. The swatch has the state layer, ripple and focus ring of any pressable node (hovered, focused, pressed), and a disabled one fades to 38%. A state rule of a stylesheet is the state of the whole picker, popup included, so the swatch's own feedback is not written as one here.
 
 The look of [`ColourPicker`](../../components/colour-pickers.md) (in [Colour picker](../../components/colour-pickers.md)). [How component stylesheets work](../index.md).
 
@@ -12,14 +12,14 @@ TDL: 0.2
 Name: ColourPicker
 Tesserae: "0.6"
 ---
-# The look of ColourPicker: the swatch that opens a popup is a 40 pixel square with 8 pixel corners and a 1 pixel `outline` border, and the layer is a `surface_container`
+# The look of ColourPicker: the swatch that opens a popup is a 40 pixel square (the control height of the density, 40, 32 and 28, when one is set) with 8 pixel corners and a 1 pixel `outline` border, and the layer is a `surface_container`
 # surface with 12 pixel corners and 16 pixels of padding at level 2. The swatch has the state layer, ripple and focus ring of any pressable node (hovered, focused, pressed), and a
 # disabled one fades to 38%. A state rule of a stylesheet is the state of the whole picker, popup included, so the swatch's own feedback is not written as one here.
 Styles {
   Rule {
     Widget: ColourPicker
     Part: trigger
-    Style { Width: 40, Height: 40, Corner_Radius: 8, Border_Width: 1, Border_Color: outline }
+    Style { Width: <| 40 if density == '' else density_token(density, 'control_height') |>, Height: <| 40 if density == '' else density_token(density, 'control_height') |>, Corner_Radius: 8, Border_Width: 1, Border_Color: outline }
   }
   Rule {
     Widget: ColourPicker
@@ -39,8 +39,8 @@ Each rule names `Widget: ColourPicker` and may add the properties the view decla
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Width` | `40` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Height` | `40` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Width` | `<\| 40 if density == '' else density_token(density, 'control_height') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Height` | `<\| 40 if density == '' else density_token(density, 'control_height') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Corner_Radius` | `8` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Border_Width` | `1` | The width of its border, in pixels. |
 | always | `Border_Color` | `outline` | The color of its border: a color or a gradient. |

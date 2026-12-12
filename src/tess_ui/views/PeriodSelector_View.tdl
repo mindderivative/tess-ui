@@ -15,8 +15,8 @@ Container {
   A11y { Role: group, Label: Period }
   Style {
     Flex_Direction: vertical
-    Width: 52
-    Height: 80
+    Width: <| 52 if density == '' else density_token(density, 'time_period_width') |>
+    Height: <| 80 if density == '' else density_token(density, 'time_box_height') |>
     Clip_Children: true
   }
   Children {
@@ -36,7 +36,7 @@ Container {
             Call { Action: "on_change" }
           }
         }
-        Style { Height: 40, Width: 100%, Align_Content: center, Background: <| 'tertiary_container' if period == p else 'transparent' |> }
+        Style { Height: <| 40 if density == '' else density_token(density, 'time_box_height') / 2 |>, Width: 100%, Align_Content: center, Background: <| 'tertiary_container' if period == p else 'transparent' |> }
         Children {
           Text {
             Name: label

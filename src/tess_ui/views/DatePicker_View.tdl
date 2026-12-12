@@ -36,7 +36,7 @@ Overlay {
           Grab: true
         }
         A11y { Role: dialog, Label: <| title |> }
-        Style { Flex_Direction: vertical, Width: 384, Gap: 8 }
+        Style { Flex_Direction: vertical, Width: <| 384 if density == '' else density_token(density, 'date_width') |>, Gap: 8 }
         Children {
           Text {
             Name: heading
@@ -45,7 +45,7 @@ Overlay {
           }
           Container {
             Name: header
-            Style { Flex_Direction: horizontal, Align_Content: left, Width: 100% }
+            Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Height: <| 0 if density == '' else density_token(density, 'date_header') - 24 |> }
             Children {
               Text {
                 Name: chosen
@@ -122,7 +122,7 @@ Overlay {
             Container {
               Name: grid
               A11y { Role: grid, Label: <| format_date(str(vy) + '-' + ('0' + str(vm))[-2:] + '-01', '%B %Y') |> }
-              Style { Flex_Direction: vertical, Width: 336 }
+              Style { Flex_Direction: vertical, Width: <| 336 if density == '' else 7 * density_token(density, 'control_height') |>, Margin: <| {'left': 0} if density == '' else {'left': (density_token(density, 'date_width') - 48 - 7 * density_token(density, 'control_height')) / 2} |> }
               Handlers {
                 On_Key {
                   Set { Target: foc, Value: <| foc if (event.ctrl or event.alt or event.meta) else date_focus(foc, event.key, event.shift, week_starts, earliest, latest) |> }
@@ -141,12 +141,13 @@ Overlay {
                       Container {
                         Name: weekday
                         A11y { Role: columnheader, Label: <| ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(k + (6 if week_starts == 'sunday' else 0)) % 7] |> }
-                        Style { Width: 48, Height: 40, Align_Content: center }
+                        Style { Width: <| 48 if density == '' else density_token(density, 'control_height') |>, Height: <| 40 if density == '' else density_token(density, 'date_weekday') |>, Align_Content: center }
                         Children {
                           Text {
                             Name: initial
                             Text: <| ['M', 'T', 'W', 'T', 'F', 'S', 'S'][(k + (6 if week_starts == 'sunday' else 0)) % 7] |>
-                            Typography_Role: body_large
+                            Typography_Role: <| body_role(density) |>
+                            Font_Size: <| dense_text_size(density) |>
                             Text_Align: center
                             A11y { Hidden: true }
                           }

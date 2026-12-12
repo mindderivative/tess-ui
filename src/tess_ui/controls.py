@@ -2091,11 +2091,12 @@ class TimePickerDial(Control):
 
     def __init__(self, window: Any, *, hour: int = 0, minute: int = 0, mode: str = "hour",
                  auto_advance: bool = True, size: float = 256.0, twelve: bool = True,
-                 selector: float = 48.0, **kwargs: Any) -> None:
+                 selector: float = 48.0, hub: float = 8.0, **kwargs: Any) -> None:
         if mode not in ("hour", "minute"):
             raise ValueError(f"a time picker dial's mode is 'hour' or 'minute', got {mode!r}")
         self.SIZE = float(size)
         self.SELECTOR = float(selector)  # the spec's 48, 40 and 32 at the three densities
+        self.HUB = float(hub)  # and the center dot's 8, 8 and 6
         # the numbers' circle: the selector sits just inside the face's edge
         self.RADIUS = self.SIZE / 2 - self.SELECTOR / 2 - 4.0
         # 24-hour time's inner ring: a selector's width inside the outer one, so selectors on the two rings touch at most
@@ -2142,25 +2143,25 @@ class TimePickerDial(Control):
         return center + radius * math.sin(rad), center - radius * math.cos(rad)
 
     def _build(self) -> None:
-        centre = self.SIZE / 2
+        middle = self.SIZE / 2
         self.face = self.window.create("box", position="absolute", x=0.0, y=0.0, width=self.SIZE, height=self.SIZE,
-                                       corner_radius=centre, hit_testable=False, a11y_hidden=True)
+                                       corner_radius=middle, hit_testable=False, a11y_hidden=True)
         self.hand = self.window.create("path", position="absolute", x=0.0, y=0.0, width=self.SIZE, height=self.SIZE,
-                                       view_box=(0, 0, self.SIZE, self.SIZE), data=f"M{centre},{centre} L{centre},0",
+                                       view_box=(0, 0, self.SIZE, self.SIZE), data=f"M{middle},{middle} L{middle},0",
                                        stroke_width=2.0, fill=_CLEAR, hit_testable=False, a11y_hidden=True)
         half = self.SELECTOR / 2
-        self.selector = self.window.create("box", position="absolute", x=centre - half, y=centre - half,
+        self.selector = self.window.create("box", position="absolute", x=middle - half, y=middle - half,
                                            width=self.SELECTOR, height=self.SELECTOR, corner_radius=half,
                                            hit_testable=False, a11y_hidden=True)
-        self.hub = self.window.create("box", position="absolute", x=centre - 4, y=centre - 4, width=8.0, height=8.0,
-                                      corner_radius=4.0, hit_testable=False, a11y_hidden=True)
+        self.hub = self.window.create("box", position="absolute", x=middle - self.HUB / 2, y=middle - self.HUB / 2, width=self.HUB, height=self.HUB,
+                                      corner_radius=self.HUB / 2, hit_testable=False, a11y_hidden=True)
         self.numbers = self._ring_numbers(self.RADIUS)
         self.inner_numbers: list[Any] = []  # 24-hour time's inner ring, made when it is first shown
         for child in (self.face, self.hand, self.selector, self.hub, *self.numbers):
             self.node.add_child(child)
         # the state layer rides on the selector
         self.surface.set(width=self.SELECTOR, height=self.SELECTOR, corner_radius=half,
-                         x=centre - half, y=centre - half)
+                         x=middle - half, y=middle - half)
 
     def _ring_numbers(self, radius: float) -> list[Any]:
         """Twelve number labels on a ring of `radius`, the first at the top."""

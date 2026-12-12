@@ -129,6 +129,17 @@ DENSITY: dict[str, tuple[float, float, float]] = {
     "carousel_caption": (64.0, 56.0, 48.0),
     "carousel_caption_pad": (16.0, 12.0, 8.0),
     "carousel_small": (56.0, 48.0, 40.0),
+    "date_width": (328.0, 280.0, 280.0),
+    "date_weekday": (24.0, 16.0, 12.0),
+    "date_header": (120.0, 96.0, 80.0),
+    "time_dial": (256.0, 224.0, 192.0),
+    "time_selector": (48.0, 40.0, 32.0),
+    "time_hub": (8.0, 8.0, 6.0),
+    "time_box_width": (96.0, 80.0, 64.0),
+    "time_box_height": (80.0, 64.0, 48.0),
+    "time_period_width": (52.0, 48.0, 44.0),
+    "time_gap": (12.0, 8.0, 8.0),
+    "time_width": (328.0, 300.0, 260.0),
 }
 
 

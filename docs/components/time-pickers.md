@@ -18,7 +18,7 @@ not fit is left out (the fields are filled from the time when they appear). `Tim
 scrim leave them. `Twelve` (the default) is 12-hour time with a dial and a period selector; `Twelve: false` is 24-hour time: the hour reads 00 to 23 in a wider box, there is no period selector, and the dial's hour face has the inner ring. Both forms have the keyboard button for the typed fields. `On_Ok` is called after OK.
 
 The picker shows the time as an hour and a minute you press to choose which the dial sets, the period selector, the 256 pixel dial, a keyboard button that
-swaps the dial for the typed fields (and back), and Cancel and OK. Reopening it starts from the time as it then is. Not built: limits on the times that can be chosen, and the times as a locale writes them.
+swaps the dial for the typed fields (and back), and Cancel and OK. Reopening it starts from the time as it then is. With a density the dial is 256, 224 and 192 pixels with a 48, 40 and 32 pixel selector and an 8, 8 and 6 pixel center dot, the hour and minute boxes 96 by 80, 80 by 64 and 64 by 48 (the times in `display_large`, `display_medium` and `display_small`) and the AM / PM selector 52, 48 and 44 pixels wide and as high as a box; with no density the sizes are the Material ones. `TimePickerDial` takes `Selector` and `Hub` for this. Not built: limits on the times that can be chosen, and the times as a locale writes them.
 
 ## How it is built
 
@@ -66,6 +66,8 @@ The clock face of a time picker.
 | `Mode` | `hour` or `minute` | `hour` | Which hand the face shows and sets; letting go in hour mode moves on to minutes. Two-way. |
 | `Auto_Advance` | `bool` | `true` | Letting go in hour mode moves on to the minutes. |
 | `Twelve` | `bool` | `true` | 12-hour time: one ring of twelve hours. Off, the hour face has two rings (12 and 1 to 11 outside, 00 and 13 to 23 inside) and a press picks the ring by its distance from the center. |
+| `Selector` | `float` | `48.0` | The diameter of the chosen number's circle (48, 40 and 32 at the three densities); the numbers sit on a circle of the face's radius less half of it and 4. |
+| `Hub` | `float` | `8.0` | The diameter of the dot at the center (8, 8 and 6 at the three densities). |
 | `Label` | `str` |  | What a screen reader calls it. |
 
 ## Using it

@@ -1356,6 +1356,7 @@ def _control(ctx: _Context, node: dict[str, Any], style: dict[str, Any], built: 
                                               minute=int(node.get("minute") or 0), size=size.get("width", 256.0),
                                               mode=(node.get("dial") or {}).get("mode") or "hour", auto_advance=(node.get("dial") or {}).get("auto_advance") is not False,
                                               twelve=(node.get("dial") or {}).get("twelve") is not False,
+                                              selector=float((node.get("dial") or {}).get("selector") or 48.0), hub=float((node.get("dial") or {}).get("hub") or 8.0),
                                               **common)
     if node.get("disabled") is not None:  # M70: a control's static `disabled:` is its own
         control.disabled.set(bool(node["disabled"]))
@@ -1412,7 +1413,7 @@ def _colour_control(ctx: _Context, node: dict[str, Any], size: dict[str, float],
             return colour_controls.ColourStrip(ctx.window, channel=options.get("channel") or "hue", value=value, hue=_colour_hue(node), label=label,
                                                **size, **common)
         if kind == "ColourField":
-            return colour_controls.ColourField(ctx.window, channel=options.get("channel") or "hex", value=value, label=label, width=size.get("width"),
+            return colour_controls.ColourField(ctx.window, channel=options.get("channel") or "hex", value=value, label=label, width=size.get("width"), height=size.get("height"),
                                                theme=common["theme"], listen=common["listen"])
         roles = options.get("roles")
         if roles is not None and (not isinstance(roles, (list, tuple)) or not roles or not all(isinstance(r, str) for r in roles)):

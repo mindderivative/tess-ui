@@ -1933,7 +1933,7 @@ components:
     views: [DatePicker, DatePickerDay]
     md3: |
       A date picker lets the user pick a date from a month grid. Today is outlined, the chosen day is a filled
-      circle, and days of the neighbouring months are dimmed.
+      circle, and days of the neighboring months are dimmed.
     built: |
       Two views Tesserae ships: `DatePickerDay` (one day, in all its states) and `DatePicker` (the modal dialog).
 
@@ -1958,7 +1958,9 @@ components:
       `gridcell` named by its full date ("Friday, 9 October 2026") with `selected` for the chosen day, `current: date` for today and `disabled` outside the limits. Roles are those of the engine's list (the day is a `gridcell`
       that takes the focus itself, not a button inside one). The month heading and the date at the top are polite live regions.
 
-      Not built: a docked picker under a field, month and year selectors, density levels (the cells are 48 pixels), the keyboard hint announced when the grid takes the focus, and the names of the months and days in another language.
+      **Density.** With no density the cells are 48 pixels and the dialog 384 wide. At `default`, `compact` and `dense` a day (cell and circle) is 40, 32 and 28 pixels, the weekday row 24, 16 and 12 high, the dialog 328, 280 and 280 wide with the grid centered, and the heading with the date 120, 96 and 80 high; the numbers are `body_medium` (13 pixels at dense) below `default`.
+
+      Not built: a docked picker under a field, month and year selectors, the keyboard hint announced when the grid takes the focus, and the names of the months and days in another language.
     usage_view: |
       Container {
         Name: booking
@@ -2059,7 +2061,7 @@ components:
       scrim leave them. `Twelve` (the default) is 12-hour time with a dial and a period selector; `Twelve: false` is 24-hour time: the hour reads 00 to 23 in a wider box, there is no period selector, and the dial's hour face has the inner ring. Both forms have the keyboard button for the typed fields. `On_Ok` is called after OK.
 
       The picker shows the time as an hour and a minute you press to choose which the dial sets, the period selector, the 256 pixel dial, a keyboard button that
-      swaps the dial for the typed fields (and back), and Cancel and OK. Reopening it starts from the time as it then is. Not built: limits on the times that can be chosen, and the times as a locale writes them.
+      swaps the dial for the typed fields (and back), and Cancel and OK. Reopening it starts from the time as it then is. With a density the dial is 256, 224 and 192 pixels with a 48, 40 and 32 pixel selector and an 8, 8 and 6 pixel center dot, the hour and minute boxes 96 by 80, 80 by 64 and 64 by 48 (the times in `display_large`, `display_medium` and `display_small`) and the AM / PM selector 52, 48 and 44 pixels wide and as high as a box; with no density the sizes are the Material ones. `TimePickerDial` takes `Selector` and `Hub` for this. Not built: limits on the times that can be chosen, and the times as a locale writes them.
     usage_view: |
       Container {
         Name: alarm
@@ -2123,7 +2125,7 @@ components:
       value 80 percent", the hue strip one in degrees and the alpha strip one in percent, each can be incremented, decremented and set, and the whole picker is a group named by `Label`.
 
       The look is in `ColourPicker_Stylesheet.tdl`: write one in your project to change the swatch and the layer. The swatch has the state layer, ripple and focus ring of a pressable node and
-      a disabled picker fades to 38%. Not built: a picker that follows a drag to the alpha digits of a colour written with `rgb()`, other colour spaces (HSL, OKLCH), an eyedropper,
+      a disabled picker fades to 38%. With a density the swatch and the hex and channel fields are 40, 32 and 28 pixels high (the square and strips keep their size). Not built: a picker that follows a drag to the alpha digits of a color written with `rgb()`, other color spaces (HSL, OKLCH), an eyedropper,
       a recent-colours row, and a swatch row that shows the theme's colours of the other mode.
     usage_view: |
       Container {

@@ -3,7 +3,7 @@ TDL: 0.2
 Name: DatePickerDay
 Tesserae: "0.6"
 ---
-# One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large`. Today is outlined in `primary`; the selected day is a
+# One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large` (with a density: a target and circle as wide as a control of the level, 40, 32 and 28 pixels, and `body_medium` at compact and dense). Today is outlined in `primary`; the selected day is a
 # `primary` circle with `on_primary` text; a day outside the month shown is `on_surface_variant`; a disabled day is dimmed. It is pressable, a `gridcell` named by its full date; `handlers: {on_click: ...}` on
 # the call is what a press does. One view for a day's states: normal, selected, today, outside the month and disabled.
 Container {
@@ -24,20 +24,21 @@ Container {
     Current: <| 'date' if today else False |>
   }
   Style {
-    Width: 48
-    Height: 48
+    Width: <| 48 if density == '' else density_token(density, 'control_height') |>
+    Height: <| 48 if density == '' else density_token(density, 'control_height') |>
     Align_Content: center
     Corner_Radius: full
   }
   Children {
     Container {
       Name: circle
-      Style { Width: 40, Height: 40, Corner_Radius: full, Align_Content: center }
+      Style { Width: <| 40 if density == '' else density_token(density, 'control_height') |>, Height: <| 40 if density == '' else density_token(density, 'control_height') |>, Corner_Radius: full, Align_Content: center }
       Children {
         Text {
           Name: number
           Text: <| day |>
-          Typography_Role: body_large
+          Typography_Role: <| body_role(density) |>
+          Font_Size: <| dense_text_size(density) |>
           Text_Align: center
         }
       }

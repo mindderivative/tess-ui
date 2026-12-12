@@ -30594,6 +30594,30 @@
             ],
             "description": "12-hour time: one ring of twelve hours. Off, the hour face has two rings (12 and 1 to 11 outside, 00 and 13 to 23 inside) and a press picks the ring by its distance from the center."
           },
+          "selector": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The diameter of the chosen number's circle (48, 40 and 32 at the three densities); the numbers sit on a circle of the face's radius less half of it and 4."
+          },
+          "hub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The diameter of the dot at the center (8, 8 and 6 at the three densities)."
+          },
           "label": {
             "anyOf": [
               {
@@ -30637,6 +30661,8 @@
             "mode",
             "auto_advance",
             "twelve",
+            "selector",
+            "hub",
             "label"
           ]
         }

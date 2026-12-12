@@ -65,7 +65,7 @@ Container {
       Handlers {
         On_Input { Call { Action: "on_change" } }
       }
-      Style { Width: 256 }
+      Style { Width: 256, Height: <| 40 if density == '' else density_token(density, 'control_height') |> }
     }
     Container {
       Name: channels
@@ -79,7 +79,7 @@ Container {
           Handlers {
             On_Input { Call { Action: "on_change" } }
           }
-          Style { Width: 58 }
+          Style { Width: 58, Height: <| 40 if density == '' else density_token(density, 'control_height') |> }
         }
         ColourField {
           Name: green
@@ -89,7 +89,7 @@ Container {
           Handlers {
             On_Input { Call { Action: "on_change" } }
           }
-          Style { Width: 58 }
+          Style { Width: 58, Height: <| 40 if density == '' else density_token(density, 'control_height') |> }
         }
         ColourField {
           Name: blue
@@ -99,7 +99,7 @@ Container {
           Handlers {
             On_Input { Call { Action: "on_change" } }
           }
-          Style { Width: 58 }
+          Style { Width: 58, Height: <| 40 if density == '' else density_token(density, 'control_height') |> }
         }
         ColourField {
           Name: alpha
@@ -109,7 +109,7 @@ Container {
           Handlers {
             On_Input { Call { Action: "on_change" } }
           }
-          Style { Width: 58 }
+          Style { Width: 58, Height: <| 40 if density == '' else density_token(density, 'control_height') |> }
         }
       }
     }

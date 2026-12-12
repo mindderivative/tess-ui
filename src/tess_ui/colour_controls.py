@@ -411,7 +411,7 @@ class ColourField:
     HEIGHT = 40.0
 
     def __init__(self, window: Any, *, channel: str = "hex", value: str = "#000000", theme: Theme | None = None, label: str | None = None,
-                 disabled: bool = False, listen: Listen | None = None, width: float | None = None) -> None:
+                 disabled: bool = False, listen: Listen | None = None, width: float | None = None, height: float | None = None) -> None:
         if channel not in self.CHANNELS:
             raise ValueError(f"a colour field's channel is one of {', '.join(self.CHANNELS)}, got {channel!r}")
         self.window = window
@@ -422,6 +422,7 @@ class ColourField:
         self.error = Signal(False)
         self.focused = Signal(False)
         self.width = float(width if width is not None else (256.0 if channel == "hex" else 56.0))
+        self.height = float(height if height is not None else self.HEIGHT)  # the control height of the density: 40, 32 and 28
         self._live: list[Callable[[str], None]] = []
         self._changes: list[Callable[[Any], None]] = []
         self._undo: list[Callable[[], None]] = []
@@ -429,7 +430,7 @@ class ColourField:
         shown = label if label is not None else self.SHORT[channel]
         self.node = window.create("box", flex_direction="vertical", gap=4.0, width=self.width)
         self.caption = window.create("text", text=shown, font_size=12.0, hit_testable=False, a11y_hidden=True)
-        self.field = window.create("box", width=self.width, height=self.HEIGHT, corner_radius=8.0, padding_left=12.0, padding_right=12.0,
+        self.field = window.create("box", width=self.width, height=self.height, corner_radius=8.0, padding_left=12.0, padding_right=12.0,
                                    align_items="center", stroke_width=1.0)
         self.input = window.create("text_input", text=self._text(self.value.get()), font_size=14.0, flex_grow=1.0,
                                    height=16.0, focusable=True, role="textbox")

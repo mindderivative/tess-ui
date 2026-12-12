@@ -111,8 +111,8 @@ def _lower(inst: Instance) -> dict[str, Any]:
         folded = {"open", "anchor", "placement", "offset", "flip", "modal", "dismissible", "timeout", "focus_first", "focus_last", "focus_on", "fade_in_ms"}  # the renderer shows the layer; the builder needs only to know it is modal
         node["overlay"] = {"modal": bool(values.get("modal"))}
     elif widget == "TimePickerDial":
-        folded = {"mode", "auto_advance", "twelve", "label"}
-        node["dial"] = {k: values[k] for k in ("mode", "auto_advance", "twelve") if values.get(k) is not None}
+        folded = {"mode", "auto_advance", "twelve", "selector", "hub", "label"}
+        node["dial"] = {k: values[k] for k in ("mode", "auto_advance", "twelve", "selector", "hub") if values.get(k) is not None}
     elif widget in ("ColourArea", "ColourStrip", "ColourField", "ColourSwatches"):
         folded = {"channel", "roles", "label"}
         node["colour"] = {k: values[k] for k in ("channel", "roles") if values.get(k) is not None}

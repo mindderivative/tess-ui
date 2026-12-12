@@ -32,7 +32,7 @@ Overlay {
         A11y { Role: dialog, Label: <| title |> }
         Style {
           Flex_Direction: vertical
-          Width: 328
+          Width: <| 328 if density == '' else density_token(density, 'time_width') |>
           Gap: 20
         }
         Children {
@@ -44,7 +44,7 @@ Overlay {
           If <| not typing |> {
             Container {
               Name: header
-              Style { Flex_Direction: horizontal, Align_Content: left, Gap: 12 }
+              Style { Flex_Direction: horizontal, Align_Content: left, Gap: <| 12 if density == '' else density_token(density, 'time_gap') |> }
               Children {
                 Container {
                   Name: hour_button
@@ -54,8 +54,8 @@ Overlay {
                   }
                   A11y { Role: button, Label: Hour, Selected: <| dmode == 'hour' |> }
                   Style {
-                    Width: <| 96 if twelve else 114 |>
-                    Height: 80
+                    Width: <| (96 if twelve else 114) if density == '' else (density_token(density, 'time_box_width') if twelve else density_token(density, 'time_box_width') + 18) |>
+                    Height: <| 80 if density == '' else density_token(density, 'time_box_height') |>
                     Align_Content: center
                     Corner_Radius: 8
                     Background: <| 'primary_container' if dmode == 'hour' else 'surface_container_highest' |>
@@ -64,7 +64,7 @@ Overlay {
                     Text {
                       Name: hour_text
                       Text: <| ('0' + str(dh % 12 or 12))[-2:] if twelve else ('0' + str(dh))[-2:] |>
-                      Typography_Role: display_large
+                      Typography_Role: <| {'': 'display_large', 'default': 'display_large', 'compact': 'display_medium', 'dense': 'display_small'}[density] |>
                       A11y { Live: polite }
                       Style { Foreground: <| 'on_primary_container' if dmode == 'hour' else 'on_surface' |> }
                     }
@@ -73,7 +73,7 @@ Overlay {
                 Text {
                   Name: colon
                   Text: ":"
-                  Typography_Role: display_large
+                  Typography_Role: <| {'': 'display_large', 'default': 'display_large', 'compact': 'display_medium', 'dense': 'display_small'}[density] |>
                 }
                 Container {
                   Name: minute_button
@@ -83,8 +83,8 @@ Overlay {
                   }
                   A11y { Role: button, Label: Minute, Selected: <| dmode == 'minute' |> }
                   Style {
-                    Width: <| 96 if twelve else 114 |>
-                    Height: 80
+                    Width: <| (96 if twelve else 114) if density == '' else (density_token(density, 'time_box_width') if twelve else density_token(density, 'time_box_width') + 18) |>
+                    Height: <| 80 if density == '' else density_token(density, 'time_box_height') |>
                     Align_Content: center
                     Corner_Radius: 8
                     Background: <| 'primary_container' if dmode == 'minute' else 'surface_container_highest' |>
@@ -93,7 +93,7 @@ Overlay {
                     Text {
                       Name: minute_text
                       Text: <| ('0' + str(dm))[-2:] |>
-                      Typography_Role: display_large
+                      Typography_Role: <| {'': 'display_large', 'default': 'display_large', 'compact': 'display_medium', 'dense': 'display_small'}[density] |>
                       A11y { Live: polite }
                       Style { Foreground: <| 'on_primary_container' if dmode == 'minute' else 'on_surface' |> }
                     }
@@ -117,7 +117,9 @@ Overlay {
               Mode: <| dmode |>
               Twelve: <| twelve |>
               Label: <| 'Hour' if dmode == 'hour' else 'Minute' |>
-              Style { Width: 256, Height: 256 }
+              Selector: <| 48 if density == '' else density_token(density, 'time_selector') |>
+              Hub: <| 8 if density == '' else density_token(density, 'time_hub') |>
+              Style { Width: <| 256 if density == '' else density_token(density, 'time_dial') |>, Height: <| 256 if density == '' else density_token(density, 'time_dial') |> }
             }
           }
           If <| typing |> {

@@ -5,7 +5,7 @@
 ## In Material Design 3
 
 A date picker lets the user pick a date from a month grid. Today is outlined, the chosen day is a filled
-circle, and days of the neighbouring months are dimmed.
+circle, and days of the neighboring months are dimmed.
 
 ## In Tesserae
 
@@ -32,7 +32,9 @@ field's description for a screen reader, and OK is off; the draft date is not ch
 `gridcell` named by its full date ("Friday, 9 October 2026") with `selected` for the chosen day, `current: date` for today and `disabled` outside the limits. Roles are those of the engine's list (the day is a `gridcell`
 that takes the focus itself, not a button inside one). The month heading and the date at the top are polite live regions.
 
-Not built: a docked picker under a field, month and year selectors, density levels (the cells are 48 pixels), the keyboard hint announced when the grid takes the focus, and the names of the months and days in another language.
+**Density.** With no density the cells are 48 pixels and the dialog 384 wide. At `default`, `compact` and `dense` a day (cell and circle) is 40, 32 and 28 pixels, the weekday row 24, 16 and 12 high, the dialog 328, 280 and 280 wide with the grid centered, and the heading with the date 120, 96 and 80 high; the numbers are `body_medium` (13 pixels at dense) below `default`.
+
+Not built: a docked picker under a field, month and year selectors, the keyboard hint announced when the grid takes the focus, and the names of the months and days in another language.
 
 ## How it is built
 
@@ -58,7 +60,7 @@ Its look is in [`DatePicker_Stylesheet.tdl`](../stylesheets/date-pickers/date-pi
 
 ### `DatePickerDay`
 
-One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large`. Today is outlined in `primary`; the selected day is a `primary` circle with `on_primary` text; a day outside the month shown is `on_surface_variant`; a disabled day is dimmed. It is pressable, a `gridcell` named by its full date; `Handlers: {On_Click: ...}` on the call is what a press does. One view for a day's states: normal, selected, today, outside the month and disabled.
+One day of a date picker (Material 3): a 48 pixel target holding a 40 pixel circle with the number in `body_large` (with a density: a target and circle as wide as a control of the level, 40, 32 and 28 pixels, and `body_medium` at compact and dense). Today is outlined in `primary`; the selected day is a `primary` circle with `on_primary` text; a day outside the month shown is `on_surface_variant`; a disabled day is dimmed. It is pressable, a `gridcell` named by its full date; `Handlers: {On_Click: ...}` on the call is what a press does. One view for a day's states: normal, selected, today, outside the month and disabled.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |

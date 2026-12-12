@@ -37,7 +37,7 @@ with Shift), Page Up and Page Down ten, and Home and End go to the ends. Left an
 value 80 percent", the hue strip one in degrees and the alpha strip one in percent, each can be incremented, decremented and set, and the whole picker is a group named by `Label`.
 
 The look is in `ColourPicker_Stylesheet.tdl`: write one in your project to change the swatch and the layer. The swatch has the state layer, ripple and focus ring of a pressable node and
-a disabled picker fades to 38%. Not built: a picker that follows a drag to the alpha digits of a colour written with `rgb()`, other colour spaces (HSL, OKLCH), an eyedropper,
+a disabled picker fades to 38%. With a density the swatch and the hex and channel fields are 40, 32 and 28 pixels high (the square and strips keep their size). Not built: a picker that follows a drag to the alpha digits of a color written with `rgb()`, other color spaces (HSL, OKLCH), an eyedropper,
 a recent-colours row, and a swatch row that shows the theme's colours of the other mode.
 
 ## How it is built

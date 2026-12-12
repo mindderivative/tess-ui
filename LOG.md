@@ -4585,3 +4585,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - Tests: `tests/test_banner.py` (56: roles, geometry at three densities, room in the layout, live roles, actions, dismiss and Escape, no timeout, Tab order, narrow layout, contrast in light, dark and high contrast). Pinned counts in `tests/test_tdl_front.py` and `tests/test_tdl_stylesheets.py` raised by one view and one sheet (and 17 rules); docs and schemas regenerated. Run: the new file and the two pinned-count files only (owner rule).
 
 - Density for `Fab`/extended, `SegmentedButton`, `ListEditor` and `Carousel` (AC-FAB-1, AC-SEG-1, AC-LED-1, AC-CRS-3): new tokens `fab_*`, `segment_*`, `list_editor_row_gap`, `carousel_*` in `tokens.DENSITY`; the views and the Fab stylesheet read them when an app density is set, and nothing changes without one. `fab_width` gained an optional `density` argument. Tests: `tests/test_density_widgets_a.py`. Not done: the carousel's own default height (200, 160, 128) stays the caller's `Height`; the FAB placement margin is the caller's; segment min width.
+
+## 2026-12-12 Density for the pickers (AC-DTP-1, AC-TMP-1, AC-CLP-8)
+
+- New tokens `date_width`, `date_weekday`, `date_header`, `time_dial`, `time_selector`, `time_hub`, `time_box_width`, `time_box_height`, `time_period_width`, `time_gap`, `time_width`; the day pitch, swatch and field heights reuse `control_height`. With no density (`density == ''`) every size is today's.
+- `DatePicker`: panel width, grid width (centered by a left margin), weekday cells and day cells (`DatePickerDay`: target and circle) follow the level; the header is as high as the token less the heading line. `TimePicker`: panel, gap, boxes, display role, `PeriodSelector` size, and the dial through new `TimePickerDial` params `Selector` and `Hub`. `ColourPicker`: trigger (stylesheet) and `ColourField` height (new `height` argument).
+- `time_width` (300, 260 compact and dense) is a design choice so the header row fits; the note gives no dialog width for the time picker.
+- Tests: `tests/test_density_widgets_b.py`.
