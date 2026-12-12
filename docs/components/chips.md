@@ -15,7 +15,9 @@ them.
 
 A chip has a leading 18 pixel `Icon`, or `Avatar_Text`: letters in a 24 pixel circle. A filter or input chip that is `Selected` is `secondary_container` with no outline, and
 a filter chip also shows a check in place of its icon. `elevated` swaps the outline for a raised surface. A `Removable` chip (an input chip) has a close button: pressing it
-sets `Removed` to true and runs `On_Remove`. A filter chip is a checkbox to a screen reader and the others are buttons; a disabled chip is dimmed and not focusable.
+sets `Removed` to true and runs `On_Remove`. A filter chip is a checkbox to a screen reader (a radio when it is one of a group where only one can be on: `Exclusive`, set by a group in `single` mode, which is then a `radiogroup`) and the others are buttons; a disabled chip is dimmed and not focusable.
+Delete or Backspace on a focused input chip removes it like its close button does, and the focus goes to the next chip, else the previous one, else the text field. A chip is at most 256 pixels wide: a longer label ends in an
+ellipsis and the whole label is the chip's tooltip. Not built: a name for the radiogroup or the chip group (the group takes the label of its place).
 
 A filter chip flips `Selected` itself (`Flip: false` leaves that to you); `Handlers { On_Click: ... }` on the call is what a press does. A `ChipGroup` takes
 `Chips` (`{Value, Label}` and optionally `{Icon, Avatar_Text, Disabled}`) and a `Mode`: `none` (assist or suggestion chips; the last pressed goes to
@@ -34,7 +36,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `Chip`
 
-The Material 3 chip: assist (an action), filter (a toggle), input (a piece of what the user entered, with a close) or suggestion (a suggested reply or query). 32 pixels tall with 8 pixel corners, a `label_large` label and an optional 18 pixel leading `Icon` or 24 pixel avatar (`Avatar_Text`, letters in a circle). A filter chip flips `Selected` on a press, and while it is on it is `secondary_container` with a check in place of its icon. An input chip has a close button, `Removable`, which sets `Removed` to true. `Elevated` swaps the outline for a raised surface. `Handlers: {On_Click: ...}` on the call is what a press does. Colours and shapes are in Chip_Stylesheet.tdl.
+The Material 3 chip: assist (an action), filter (a toggle), input (a piece of what the user entered, with a close) or suggestion (a suggested reply or query). 32 pixels tall with 8 pixel corners, a `label_large` label and an optional 18 pixel leading `Icon` or 24 pixel avatar (`Avatar_Text`, letters in a circle). A filter chip flips `Selected` on a press, and while it is on it is `secondary_container` with a check in place of its icon. An input chip has a close button, `Removable`, which sets `Removed` to true. `Elevated` swaps the outline for a raised surface. `Handlers: {On_Click: ...}` on the call is what a press does. Delete or Backspace on a focused input chip removes it like its close button does, and the focus goes to the next chip, else the previous one, else the text field beside them. A chip is at most 256 pixels wide: a longer label ends in an ellipsis and the chip's tooltip is the whole label. A filter chip in a group where only one can be on (`Exclusive`) is a `radio`, not a `checkbox`. Colours and shapes are in Chip_Stylesheet.tdl.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -48,6 +50,7 @@ The Material 3 chip: assist (an action), filter (a toggle), input (a piece of wh
 | `Removed` | `bool` | `false` | Set to true when the close button is pressed. Two-way: give it a bare reference and the view writes it back. |
 | `On_Remove` | `handler` |  | What to do when the close button is pressed, written as a handler (an action name or statements). |
 | `Flip` | `bool` | `true` | For a filter chip: whether a press flips `Selected` itself. Off, the caller decides (a chip group does). |
+| `Exclusive` | `bool` | `false` | For a filter chip: it is one of a group where only one chip can be on (a chip group in single mode), so it is announced as a radio instead of a checkbox. |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `avatar` (Container), `avatar_text` (Text), `icon` (Icon), `label` (Text), `close` (Container), `close_icon` (Icon).
@@ -56,7 +59,7 @@ Its look is in [`Chip_Stylesheet.tdl`](../stylesheets/chips/chip.md).
 
 ### `ChipGroup`
 
-A group of chips, wrapping onto new rows. `Chips` is a list of {value, label} and optionally {icon, avatar_text, disabled}. `Mode` says how they behave: `none` suggestion/assist chips that act (the last one pressed goes to `Chosen`); `single` and `Multiple` filter chips (`Selected` is the chosen value, or the list of them); `input` chips with a close button and a text field after them, so typing and pressing Enter adds a chip, and the close removes one (`Chips` is two-way: the list the user has built). One Tab stop; the arrows move the focus along the chips (and, for `single`, the choice). `Reorderable: true` lets the user move a chip (drag, or Alt+Left and Alt+Right) and calls `On_Reorder`; the group never changes `Chips`.
+A group of chips, wrapping onto new rows. `Chips` is a list of {value, label} and optionally {icon, avatar_text, disabled}. `Mode` says how they behave: `none` suggestion/assist chips that act (the last one pressed goes to `Chosen`); `single` and `Multiple` filter chips (`Selected` is the chosen value, or the list of them); `input` chips with a close button and a text field after them, so typing and pressing Enter adds a chip, and the close removes one (`Chips` is two-way: the list the user has built). In `single` mode the group is a `radiogroup` of `radio` chips. One Tab stop; the arrows move the focus along the chips (and, for `single`, the choice). `Reorderable: true` lets the user move a chip (drag, or Alt+Left and Alt+Right) and calls `On_Reorder`; the group never changes `Chips`.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |

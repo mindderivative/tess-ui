@@ -19,10 +19,12 @@ from typing import Any, Mapping
 from tess_ui import tokens
 from tess_ui.breadcrumb import text_width
 
-__all__ = ["GAP", "ICON", "ITEM_GAP", "ITEM_PAD", "MIN_MESSAGE", "PAD", "layout"]
+__all__ = ["ERROR_ICON", "GAP", "ICON", "ITEM_GAP", "ITEM_PAD", "MIN_MESSAGE", "PAD", "layout"]
 
 #: The bar's own horizontal padding, the gap between the items of a section, the gap from an item's icon to its text, the icon, the padding inside an
 #: item (each side) and the narrowest the start message is shortened to (dp).
+#: The icon an error item (`error: true` or `kind: error`) shows when it has none of its own.
+ERROR_ICON = "error"
 PAD = 8.0
 GAP = 16.0
 ITEM_GAP = 4.0
@@ -45,14 +47,15 @@ def _row(widths: list[float]) -> float:
 
 def layout(text: Any, items: Any, width: Any) -> dict[str, Any]:
     """What the StatusBar view draws (`statusbar_layout` in an expression): `{start, center, end, columns}`. Each side is a list of the entries that
-    show, in the author's order: `{key, text, icon, value, tooltip, width}` where `width` is 0 unless the entry was shortened (it then ends with an
+    show, in the author's order: `{key, text, icon, error, value, tooltip, width}` where `width` is 0 unless the entry was shortened (it then ends with an
     ellipsis and its whole text is its tooltip). `columns` is the grid's column template: exact widths once the bar is measured, so the center stays
     centered."""
     entries: list[dict[str, Any]] = []
     for raw in ([{"text": text}] if text not in (None, "") else []) + list(items or []):
         side = raw.get("side", "start")
+        error = raw.get("error") is True or str(raw.get("kind", "")).lower() == "error"
         entries.append({
-            "text": str(raw.get("text", "")), "icon": raw.get("icon", "") or "", "value": raw.get("value"), "tooltip": raw.get("tooltip", "") or "",
+            "text": str(raw.get("text", "")), "icon": raw.get("icon", "") or (ERROR_ICON if error else ""), "error": error, "value": raw.get("value"), "tooltip": raw.get("tooltip", "") or "",
             "side": side if side in _SIDES else "start", "width": 0.0,
         })
     sides: dict[str, list[dict[str, Any]]] = {s: [e for e in entries if e["side"] == s] for s in _SIDES}

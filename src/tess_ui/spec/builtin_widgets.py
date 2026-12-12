@@ -155,6 +155,7 @@ declare("Overlay", {
     "focus_first": P("bool", default=False, doc="When it opens, the focus moves to the first thing in it that can take it (a menu's first row)."),
     "focus_last": P("bool", default=False, doc="When it opens, the focus moves to the last thing in it that can take it (a menu opened with the up arrow: its last row)."),
     "focus_on": P("str", default="", doc="When it opens, the focus moves to the first node in it with this `Name` that can take it; with no such node it goes where `focus_first` and `focus_last` say, else to the first thing in it that can take it."),
+    "focus_checked": P("bool", default=False, doc="When it opens, the focus moves to the first node in it that is checked (a radio menu's selected row), ahead of `focus_first` and `focus_last`; with none checked it goes where those say."),
     "timeout": P("float", default=0.0, doc="Closes itself this many milliseconds after it opens, unless the pointer is over it; 0 never."),
     "fade_in_ms": P("float", default=500.0, doc="A modal overlay: the milliseconds its scrim, and when it is not 500, its first child, take to fade in; the fade out is always 150. No time under reduced motion."),
 }, container=True, doc="A layer over the window: a menu, a dialog, a popover. `on_dismiss` runs when it closes itself, or the user closes it.")

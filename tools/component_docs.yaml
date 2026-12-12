@@ -1297,7 +1297,7 @@ components:
       by the keys. A pick writes `Value` (and `Picked`, for a caller that gives `Value` as an expression and reads the choice in its `On_Pick`). The button is as high as a control of the density (40, 32, 28);
       `Hug` makes it as wide as its longest label, at least 56 pixels (a length's unit beside its number), otherwise it takes the width of its place.
 
-      Down, Up, Enter and Space on the button open the menu with its first row in focus (a press opens it with none); Escape closes it and the focus is on the button; the rows take the arrow keys, Home, End and
+      Down (with or without Alt), Up, Enter and Space on the button open the menu with the row of the current value in focus, the first row when none is chosen (a press opens it with none); Enter or Space on a row picks it; Escape closes the menu and a pick does too, and the focus is on the button (a pick used to leave the focus nowhere: a behavior change); the rows take the arrow keys, Home, End and
       typing the start of a label. The button is named by `Label` and says whether it is expanded. Not built: the filter field over about 12 options (an Autocomplete is the control for those), the dialog form
       below 600 dp, and the `haspopup` flag (the engine has no such property yet). The command chooser (a choice made for a command, with no button) is a `Menu` the application opens under a node it names.
     usage_view: |
@@ -1724,7 +1724,9 @@ components:
 
       A chip has a leading 18 pixel `Icon`, or `Avatar_Text`: letters in a 24 pixel circle. A filter or input chip that is `Selected` is `secondary_container` with no outline, and
       a filter chip also shows a check in place of its icon. `elevated` swaps the outline for a raised surface. A `Removable` chip (an input chip) has a close button: pressing it
-      sets `Removed` to true and runs `On_Remove`. A filter chip is a checkbox to a screen reader and the others are buttons; a disabled chip is dimmed and not focusable.
+      sets `Removed` to true and runs `On_Remove`. A filter chip is a checkbox to a screen reader (a radio when it is one of a group where only one can be on: `Exclusive`, set by a group in `single` mode, which is then a `radiogroup`) and the others are buttons; a disabled chip is dimmed and not focusable.
+      Delete or Backspace on a focused input chip removes it like its close button does, and the focus goes to the next chip, else the previous one, else the text field. A chip is at most 256 pixels wide: a longer label ends in an
+      ellipsis and the whole label is the chip's tooltip. Not built: a name for the radiogroup or the chip group (the group takes the label of its place).
 
       A filter chip flips `Selected` itself (`Flip: false` leaves that to you); `Handlers { On_Click: ... }` on the call is what a press does. A `ChipGroup` takes
       `Chips` (`{Value, Label}` and optionally `{Icon, Avatar_Text, Disabled}`) and a `Mode`: `none` (assist or suggestion chips; the last pressed goes to
@@ -3104,7 +3106,11 @@ components:
       When the bar is too narrow, space is taken in a fixed order. First the start message shrinks to an ellipsis, down to 120 pixels, and its whole text becomes its tooltip. Then the
       center items drop and then the end items: within a section the order of `Items` is the priority, so the last item goes first and the first item last (a start item beyond the
       message goes only after those). The widths are measured, and the center stays centered however much the sides hold. A dropped item is gone from the bar; keep the command it
-      stood for somewhere else, such as a menu. Not built: an error look for a message, and a limit of one announcement a second.
+      stood for somewhere else, such as a menu.
+
+      An item with `Error: true` (or `Kind: error`) is an error message: its text is in the `error` color, it has a leading icon (`error`, or its own `Icon`), and it is announced at once, as an `alert` with an assertive
+      live region (its text is the part `error_text`), where other text is polite. Text is announced when it changes, so the same text set twice is announced once. Not built: a queue with a limit of one
+      announcement a second, and the rule that an error stays until it is replaced (the application sets and clears the item).
     usage_view: |
       Container {
         Name: editor

@@ -4034,6 +4034,18 @@
             ],
             "description": "For a filter chip: whether a press flips `selected` itself. Off, the caller decides (a chip group does)."
           },
+          "exclusive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "For a filter chip: it is one of a group where only one chip can be on (a chip group in single mode), so it is announced as a radio instead of a checkbox."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -4083,6 +4095,7 @@
             "removed",
             "on_remove",
             "flip",
+            "exclusive",
             "disabled"
           ]
         },
@@ -4136,10 +4149,19 @@
             "doc": "For a filter chip: whether a press flips `selected` itself. Off, the caller decides (a chip group does).",
             "default": true
           },
+          "exclusive": {
+            "type": "boolean",
+            "doc": "For a filter chip: it is one of a group where only one chip can be on (a chip group in single mode), so it is announced as a radio instead of a checkbox.",
+            "default": false
+          },
           "disabled": {
             "type": "boolean",
             "doc": "Dimmed, not focusable, and it does not respond.",
             "default": false
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
           }
         }
       }
@@ -18156,6 +18178,18 @@
             ],
             "description": "When it opens, the focus moves to its first row (a menu opened with the keyboard)."
           },
+          "focus_checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "When it opens, the focus moves to its checked row (the selected one of a radio menu) before `focus_first` applies; with no checked row it goes where `focus_first` says."
+          },
           "focus_last": {
             "anyOf": [
               {
@@ -18219,6 +18253,7 @@
             "placement",
             "width",
             "focus_first",
+            "focus_checked",
             "focus_last",
             "on_pick"
           ]
@@ -18282,6 +18317,11 @@
           "focus_first": {
             "type": "boolean",
             "doc": "When it opens, the focus moves to its first row (a menu opened with the keyboard).",
+            "default": false
+          },
+          "focus_checked": {
+            "type": "boolean",
+            "doc": "When it opens, the focus moves to its checked row (the selected one of a radio menu) before `focus_first` applies; with no checked row it goes where `focus_first` says.",
             "default": false
           },
           "focus_last": {
@@ -21245,6 +21285,18 @@
             ],
             "description": "When it opens, the focus moves to the first node in it with this `Name` that can take it; with no such node it goes where `focus_first` and `focus_last` say, else to the first thing in it that can take it."
           },
+          "focus_checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "When it opens, the focus moves to the first node in it that is checked (a radio menu's selected row), ahead of `focus_first` and `focus_last`; with none checked it goes where those say."
+          },
           "timeout": {
             "anyOf": [
               {
@@ -21306,6 +21358,7 @@
             "focus_first",
             "focus_last",
             "focus_on",
+            "focus_checked",
             "timeout",
             "fade_in_ms"
           ]
@@ -27338,7 +27391,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The items, each {text} and optionally {icon, side, value, tooltip}."
+            "description": "The items, each {text} and optionally {icon, side, value, tooltip, error, kind}: `error: true` or `kind: error` makes an error message."
           },
           "progress": {
             "description": "0 to 1: a determinate indicator along the top edge. Empty shows none."
@@ -27405,7 +27458,7 @@
           },
           "items": {
             "type": "array",
-            "doc": "The items, each {text} and optionally {icon, side, value, tooltip}.",
+            "doc": "The items, each {text} and optionally {icon, side, value, tooltip, error, kind}: `error: true` or `kind: error` makes an error message.",
             "default": []
           },
           "progress": {

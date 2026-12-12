@@ -136,6 +136,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda values: view.tree_load(scope, values)
         if path == "crumb_refocus":
             return lambda index, had_focus=None: view.breadcrumb_refocus(scope, int(index), had_focus)
+        if path == "chip_key":
+            return lambda key, removable: view.chip_key(scope, key, bool(removable))
         if path == "invoke_action":  # the app's action by name: its handler runs unless it is disabled (`app.actions.invoke`)
             return lambda name: _app_actions(view).invoke(name)
         if path == "invoke_command":  # what a palette command stands for: the action its `action` key names; any other command has none
@@ -202,7 +204,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "tree_focus", "tree_load", "crumb_refocus", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -1352,10 +1354,11 @@ class ComposedView(View):
             if fade_ms != FADE_IN_MS:
                 self._fade_sheet(inst, fade_ms)
         named = inst.value("focus_on") or ""
-        if inst.value("focus_first") is True or inst.value("focus_last") is True or named:
+        checked = inst.value("focus_checked") is True
+        if inst.value("focus_first") is True or inst.value("focus_last") is True or named or checked:
             last = inst.value("focus_last") is True and inst.value("focus_first") is not True and not named
-            if not self._focus_into(inst, last, named) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
-                self._focus_when_ready(inst, 8, last, named)
+            if not self._focus_into(inst, last, named, checked) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
+                self._focus_when_ready(inst, 8, last, named, checked)
         self._start_layer_timeout(inst, layer)
         if inst.value("modal"):  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
@@ -1386,18 +1389,24 @@ class ComposedView(View):
             sheet.set(translate_x=travel)
             sheet.animate("translate_x", 0.0, ms, easing=Theme.easing("emphasized_decelerate"))
 
-    def _focus_when_ready(self, inst: Instance, tries: int, last: bool = False, named: str = "") -> None:
+    def _focus_when_ready(self, inst: Instance, tries: int, last: bool = False, named: str = "", checked: bool = False) -> None:
         def look() -> None:
             if inst.disposed or inst.id not in self._shown_layers:
                 return
-            if not self._focus_into(inst, last, named) and tries > 1:
-                self._focus_when_ready(inst, tries - 1, last, named)
+            if not self._focus_into(inst, last, named, checked) and tries > 1:
+                self._focus_when_ready(inst, tries - 1, last, named, checked)
 
         self.timers.after(0, look, name=f"focus_first:{inst.id}")
 
-    def _focus_into(self, inst: Instance, last: bool = False, named: str = "") -> bool:
+    def _focus_into(self, inst: Instance, last: bool = False, named: str = "", checked: bool = False) -> bool:
         """Moves the focus to the first node under `inst` called `named` that can take it; without one (or when no such node can), to the first thing under `inst` (with `last`, the last):
-        the first item of its first focus group, else the first focusable node. False when there is none."""
+        the first item of its first focus group, else the first focusable node. With `checked`, the first node under `inst` whose `checked` is true (a menu's selected row) comes before those. False when there is none."""
+        if checked:
+            for c in inst.walk():
+                n = self._focus_node(c) if c is not inst else None
+                if n is not None and n.get("checked") is True and n.get("focusable") and not n.get("disabled"):
+                    n.focus()
+                    return True
         if named:
             for c in inst.walk():
                 if c is inst or c.name != named:
@@ -1544,6 +1553,40 @@ class ComposedView(View):
 
         self.timers.after(0, repair, name=f"crumb_refocus:{root.id}")
 
+    def chip_key(self, scope: Any, key: Any, removable: bool) -> None:
+        """`chip_key(event.key, removable)` in a Chip's key handler: Delete or Backspace on a removable (input) chip does what its close button does (`removed` is set and `on_remove` is called),
+        and the focus moves to the next chip, else the previous one, else the text field next to them. Any other key does nothing."""
+        if key not in ("delete", "backspace") or not removable:
+            return
+        chip: Optional[Instance] = self._firing[-1] if self._firing else scope.nearest_instance()
+        if chip is None:
+            return
+        siblings = [c for c in (chip.parent.children if chip.parent is not None else [chip]) if c.decl is chip.decl and c.name == chip.name]
+        if chip not in siblings:
+            siblings.append(chip)
+        index = siblings.index(chip)
+        target: Optional[Instance] = siblings[index + 1] if index + 1 < len(siblings) else siblings[index - 1] if index > 0 else None
+        if target is None and chip.parent is not None:
+            target = next((c for c in chip.parent.children if c.name == "entry"), None)
+        scope.assign("removed", True)
+        try:
+            scope.call_action("on_remove", [], {})
+        except KeyError:
+            pass  # a chip called with no `On_Remove`
+        if target is None:
+            return
+
+        def move() -> None:
+            if target.disposed or self.handle.closed:
+                return
+            for part in target.walk():  # a text field is focusable at a node inside it
+                node = self._focus_node(part)
+                if node is not None and node.get("focusable") and not node.get("disabled"):
+                    node.focus()
+                    return
+
+        self.timers.after(50, move, name=f"chip_key:{chip.id}")
+
     def tree_load(self, scope: Any, values: Any) -> None:
         """`tree_load(values)` in a Tree's handler: for each value of a lazy branch that has just opened, writes it to the tree's `opened` and calls its `on_load` (a tree with no `On_Load` does nothing)."""
         for value in values or ():
@@ -1627,7 +1670,10 @@ class ComposedView(View):
                     for index, (_, node) in enumerate(items):
                         if target == node:
                             return index
-                    target = target.parent()
+                    try:
+                        target = target.parent()
+                    except ValueError:  # the node was destroyed by this very key (a chip removed with Delete)
+                        return None
                 return None
 
             def hold(index: int, group: Instance = group, items: list = items) -> None:

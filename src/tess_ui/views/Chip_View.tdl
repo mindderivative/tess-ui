@@ -7,6 +7,8 @@ Tesserae: "0.6"
 # query). 32 pixels tall with 8 pixel corners, a `label_large` label and an optional 18 pixel leading `icon` or 24 pixel avatar (`avatar_text`, letters in a
 # circle). A filter chip flips `selected` on a press, and while it is on it is `secondary_container` with a check in place of its icon. An input chip has a close
 # button, `removable`, which sets `removed` to true. `elevated` swaps the outline for a raised surface. `handlers: {on_click: ...}` on the call is what a press does.
+# Delete or Backspace on a focused input chip removes it like its close button does, and the focus goes to the next chip, else the previous one, else the text field beside them.
+# A chip is at most 256 pixels wide: a longer label ends in an ellipsis and the chip's tooltip is the whole label. A filter chip in a group where only one can be on (`exclusive`) is a `radio`, not a `checkbox`.
 # Colours and shapes are in Chip_Stylesheet.tdl.
 Container {
   Params {
@@ -29,20 +31,26 @@ Container {
       Default: true
       Doc: "For a filter chip: whether a press flips `selected` itself. Off, the caller decides (a chip group does)."
     }
+    Exclusive { Type: bool, Default: false, Doc: "For a filter chip: it is one of a group where only one chip can be on (a chip group in single mode), so it is announced as a radio instead of a checkbox." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed, not focusable, and it does not respond." }
   }
+  State { Avail: 0 }
+  Measured_Width: <| avail |>
+  Tooltip: <| label if avail >= 255.5 else '' |>
   Interaction: true
   Disabled: <| disabled |>
   Style {
     Flex_Direction: horizontal
     Align_Content: center
     Height: <| 32 if density == '' else density_token(density, 'chip_height') |>
+    Max_Width: 256
   }
   Handlers {
     On_Click { Set { Target: selected, Value: <| (not selected) if (variant == 'filter' and flip) else selected |> } }
+    On_Key { Call { Action: "chip_key", Args: [<| event.key |>, <| removable and variant == 'input' |>] } }
   }
   A11y {
-    Role: <| 'checkbox' if variant == 'filter' else 'button' |>
+    Role: <| ('radio' if exclusive else 'checkbox') if variant == 'filter' else 'button' |>
     Label: <| label |>
     Checked: <| selected if variant == 'filter' else None |>
   }
@@ -70,6 +78,9 @@ Container {
       Text: <| label |>
       Typography_Role: label_large
       Font_Size: <| dense_text_size(density) |>
+      Max_Lines: 1
+      Overflow: ellipsis
+      Style { Min_Width: 0 }
     }
     If <| removable |> {
       Container {
