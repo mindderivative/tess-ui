@@ -4547,3 +4547,8 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-11 CI: the Tests and Shell-config jobs get 8 GB
 
 - The suite now needs more than the 4 GB the Tests job container had (pytest -n 4): the kernel killed a worker (`worker gw3 crashed`, 'Not properly terminated') on three pull requests. The Tests and Shell-config application jobs (both `-n 4`) now run with `--memory=8g --memory-swap=8g`; the other jobs keep 4 GB.
+
+## 2026-12-11 Sweep tests: accessibility tree and contrast
+
+- `tests/test_a11y_sweep.py`: every shipped view is opened alone with plain params; every focusable node shown to assistive technology must have a role other than `none` and a name or description (AC-AXT-1), and a button that shows text has that text in its name (AC-AXT-2). Views that fail today are in `KNOWN_GAPS` / `KNOWN_NAME_GAPS` with the reason and expected to fail (strict xfail), so a fix turns the test red until the entry is removed. Views that cannot be built alone are in `NEEDS_HOST` with the reason.
+- `tests/test_contrast_sweep.py`: the standard MD3 text pairs and every `Foreground` role the shipped stylesheets use (each on the surface or container it is meant for), light and dark, three seeds, at least 4.5; plus the foreground/background pairs written on one rule. No source change.
