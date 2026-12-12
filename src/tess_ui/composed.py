@@ -118,12 +118,14 @@ def _app_actions(view: Any) -> Any:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
         if path == "focus":
             return lambda name: view.focus(scope, name)
+        if path == "focus_first":
+            return lambda name: view.focus_first(scope, name)
         if path in datatable.ACTIONS:
             return lambda *args: datatable.act(view, scope, path, *args)
         if path == "scroll_to_index":
@@ -204,7 +206,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -293,6 +295,7 @@ class ComposedView(View):
         #: Who listens to the tooltips opening and closing (`on_tooltip_before_change`, `on_tooltip_change`; the behavior standard's events)
         self.tooltips = behavior.Gate()
         self._tip_undos: list[Callable[[], None]] = []
+        self._cascaded: dict[str, tuple[Any, Any]] = {}  # the content of a disabled form row: node id -> its `focusable` and `disabled` before the row disabled it
         self._link_hot: dict[str, set[str]] = {}  # a Link's reasons to be underlined now: 'pointer', 'focus'
         self._link_undos: list[Callable[[], None]] = []
         self._field_undos: list[Callable[[], None]] = []
@@ -1531,6 +1534,50 @@ class ComposedView(View):
                 node.focus()
                 return
         raise ValueError(f"focus({name!r}): no node by that name in this view")
+
+    def _sync_disabled(self) -> None:
+        """What `View` does, then the content of every disabled `FormRow` too: a row's slot holds the caller's controls, which its own `Disabled` cannot reach, so the row's content takes no focus
+        and its handlers do not run while the row is disabled (the row itself fades the whole of it). The node's own flags are put back when the row is enabled again."""
+        super()._sync_disabled()
+        off: set[str] = set()
+        for inst in self.handle.composition.root.walk():
+            if not any(ident.widget == "FormRow" and ident.part is None for ident in inst.identities) or inst.value("disabled") is not True:
+                continue
+            for cells in (c for c in inst.walk() if c.name == "cells" and c.view_root is inst):
+                off.update(sub.id for sub in cells.walk() if sub is not cells)
+        for node_id in off:
+            node = self._built.nodes.get(node_id)
+            if node is None:
+                continue
+            self._cascaded.setdefault(node_id, (node.get("focusable"), node.get("disabled")))
+            node.set(focusable=False, disabled=True)
+            interaction = self._interactions.get(node_id)
+            if interaction is not None:
+                interaction.enabled = False
+            self._disabled_on.add(node_id)
+        for node_id in [i for i in self._cascaded if i not in off]:
+            focusable, disabled = self._cascaded.pop(node_id)
+            node = self._built.nodes.get(node_id)
+            if node is not None:
+                node.set(focusable=bool(focusable), disabled=bool(disabled))
+            if node_id not in self._disabled_on:
+                continue
+            spec = self._built.specs.get(node_id) or {}
+            if not spec.get("disabled"):
+                self._disabled_on.discard(node_id)
+                interaction = self._interactions.get(node_id)
+                if interaction is not None:
+                    interaction.enabled = True
+
+    def focus_first(self, scope: Any, name: str) -> bool:
+        """`focus_first(name)` in a handler: gives the focus to the first control under the node called `name` in the view the handler was written in (a view's slot content counts:
+        a form row moves the focus to its first control this way). Whether one took it; nothing moves when none can (all disabled or none built)."""
+        origin = scope.nearest_instance() if scope is not None else None
+        root = (origin.view_root or self.handle.composition.root) if origin is not None else self.handle.composition.root
+        for inst in root.walk():
+            if inst.name == name:
+                return self._focus_into(inst)
+        raise ValueError(f"focus_first({name!r}): no node by that name in this view")
 
     def breadcrumb_refocus(self, scope: Any, index: int, had_focus: Optional[bool]) -> None:
         """`crumb_refocus(index[, had_focus])` in a Breadcrumb's handler, after the item `index` has been chosen: its host rebuilds the trail, and if the item that had the focus is gone

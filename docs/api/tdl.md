@@ -124,6 +124,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`FontBrowser`](../components/font-lists.md) | The font list's mind: it draws nothing. |
 | [`FontList`](../components/font-lists.md) | The font list: a searchable list of the installed font families, each in its own face where the engine can draw it, either inline or (`Popup: true`)… |
 | [`FontListPanel`](../components/font-lists.md) | The inside of a font list, with no surface and no button: a search field over a list of the installed font families, each shown in its own face when… |
+| [`FormRow`](../components/form-rows.md) | A form row (a Tesserae pattern; Material 3 has none): one setting of a settings or configuration form. |
 | [`GraphNode`](../components/node-graph.md) | A node of a NodeGraph. |
 | `Icon` | A glyph from the built-in set, or from SVG path data. |
 | [`IconBrowser`](../components/icon-pickers.md) | The icon picker's mind: it draws nothing. |

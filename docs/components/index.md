@@ -68,6 +68,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Icon picker](icon-pickers.md) | `IconPicker`, `IconPickerPanel`, `IconBrowser` |
 | [Font list](font-lists.md) | `FontList`, `FontListPanel`, `FontBrowser` |
 | [Key chord field](key-chord-fields.md) | `KeyChordField`, `ChordRecorder` |
+| [Form row](form-rows.md) | `FormRow` |
 | [List editor](list-editors.md) | `ListEditor`, `ListEditorRow`, `ListModel` |
 | [Token button](token-buttons.md) | `TokenButton`, `TokenList` |
 | [Segmented buttons](segmented-buttons.md) | `SegmentedButton` |

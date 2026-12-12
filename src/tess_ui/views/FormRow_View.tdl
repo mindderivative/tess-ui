@@ -1,0 +1,204 @@
+---
+TDL: 0.2
+Name: FormRow
+Tesserae: "0.6"
+---
+# A form row (a Tesserae pattern; Material 3 has none): one setting of a settings or configuration form. A label column (the `label`, up to two lines, and marker lines under it: "required" while the value is
+# missing, then each of `markers`), a control column (the call's children, one control per cell, stacked 2 dp apart; a text field, a switch or a choice button) and, at the end of the control column, a reset button.
+# Under the controls come the help line (`description`, shown while the focus is inside the row) and the error line (`error`). The label column is as wide as the density says (160, 120 and 96 dp) so that in a form
+# every control starts at the same x; the reset button's room is kept whether it is enabled or not, so a control never moves when the row becomes modified. The label's first line is centered on the first control line.
+# The row is a `group` named by the label and described by the help text, with "modified" and "required" in the description; the controls inside are the caller's and keep their own names (give a field the same `Label`
+# when the screen reader should read it). The label (with its markers) carries the tooltip with the description; nothing else of the row does, except the reset button's own ("Reset <label> to its default").
+# `modified` enables the reset button; a press calls `On_Reset` (the caller restores the default and clears `modified`) and then moves the focus to the first control of the row. Narrower than 400 dp the label sits
+# above the controls. `disabled` fades the row to 38% (the framework's disabled fade) and takes it out of the focus order.
+Container {
+  Params {
+    Label { Type: str, Default: "", Doc: "The name of the setting: the label of the row, up to two lines, and the name of the group for a screen reader." }
+    Description { Type: str, Default: "", Doc: "What the setting is: the help line under the controls while the focus is in the row, the tooltip of the label and the group's accessible description." }
+    Required { Type: bool, Default: false, Doc: "The setting must have a value; it is announced in the description." }
+    Missing { Type: bool, Default: false, Doc: "A required value is missing: the label column shows the marker \"required\" in `error`." }
+    Markers { Type: list, Default: [], Doc: "Further marker lines under the label, each a short text such as \"modified by file\"." }
+    Modified { Type: bool, Default: false, Doc: "The value differs from the default (or is set in the file): the reset button is enabled and the description says \"modified\"." }
+    Resettable { Type: bool, Default: true, Doc: "Whether the row has a reset button. Its room is kept while it is disabled." }
+    Error { Type: str, Default: "", Doc: "What is wrong with the value: an error line with an icon under the controls, announced once as a polite live region, and the group is invalid." }
+    Help { Type: enum, Choices: [focus, always, never], Default: focus, Doc: "When the help line shows: while the focus is in the row, always, or never (the description stays the tooltip)." }
+    Layout { Type: enum, Choices: [auto, beside, stacked], Default: auto, Doc: "auto puts the label above the controls when the row is narrower than 400 dp; beside and stacked fix it." }
+    Label_Width { Type: float, Default: 0, Min: 0, Doc: "The width of the label column in dp, the same for every row of a form; 0 is the density's (160, 120 and 96)." }
+    Disabled { Type: bool, Default: false, Doc: "The whole row at 38%, no focus stops." }
+    On_Reset { Type: handler, Doc: "Called when the reset button is pressed: restore the default, which also clears `modified`. The focus then moves to the row's first control." }
+  }
+  State {
+    Avail: 0
+    Within: false
+  }
+  Measured_Width: <| avail |>
+  Interaction: false
+  Disabled: <| disabled |>
+  A11y {
+    Role: group
+    Label: <| label |>
+    Description: <| (description + ' ' if description != '' else '') + ('Required. ' if required else '') + ('Modified.' if modified else '') |>
+    Invalid: <| error != '' |>
+  }
+  Handlers {
+    On_Focus_Enter { Set { Target: within, Value: <| True |> } }
+    On_Focus_Exit { Set { Target: within, Value: <| False |> } }
+  }
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+  Children {
+    Container {
+      Name: line
+      Style {
+        Flex_Direction: <| 'vertical' if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else 'horizontal' |>
+        Align_Content: top_left
+        Width: 100%
+        Min_Width: 0
+        Gap: <| 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else density_token(density or 'default', 'form_label_gap') |>
+      }
+      Children {
+        Container {
+          Name: label_box
+          Tooltip: <| description |>
+          Style {
+            Flex_Direction: vertical
+            Align_Content: top_left
+            Flex: none
+            Min_Width: 0
+            Width: <| '100%' if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) |>
+          }
+          Children {
+            Text {
+              Name: label_text
+              Text: <| label |>
+              Typography_Role: body_medium
+              Font_Size: <| dense_text_size(density or 'default') |>
+              Wrap: word
+              Max_Lines: 2
+              Overflow: ellipsis
+              A11y { Hidden: true }
+              Style { Width: 100% }
+            }
+            If <| required and missing |> {
+              Text {
+                Name: required
+                Text: required
+                Typography_Role: label_small
+                A11y { Hidden: true }
+              }
+            }
+            For marker In <| markers |> Key <| marker |> {
+              Text {
+                Name: marker_text
+                Text: <| marker |>
+                Typography_Role: label_small
+                Wrap: word
+                Style { Width: 100% }
+              }
+            }
+          }
+        }
+        Container {
+          Name: control_column
+          Style {
+            Flex_Direction: horizontal
+            Align_Content: top_left
+            Flex: <| 'none' if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else 'expand_horizontal' |>
+            Width: <| '100%' if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else 'auto' |>
+            Min_Width: 0
+            Gap: <| density_token(density or 'default', 'form_label_gap') |>
+          }
+          Children {
+            Container {
+              Name: cells
+              Style {
+                Flex_Direction: vertical
+                Align_Content: top_left
+                Flex: expand_horizontal
+                Min_Width: 0
+                Gap: <| density_token(density or 'default', 'form_cell_gap') |>
+              }
+              Children {
+                Slot { }
+              }
+            }
+            If <| resettable |> {
+              Container {
+                Name: reset_box
+                Style {
+                  Flex_Direction: horizontal
+                  Align_Content: center
+                  Flex: none
+                  Width: <| density_token(density or 'default', 'icon_button_container') |>
+                  Height: <| density_token(density or 'default', 'control_height') |>
+                }
+                Children {
+                  IconButton {
+                    Name: reset_button
+                    Icon: undo
+                    Label: Reset <| label |> to its default
+                    Disabled: <| disabled or not modified |>
+                    Handlers {
+                      On_Click {
+                        Call { Action: on_reset }
+                        Call { Action: focus_first, Args: [<| 'cells' |>] }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    If <| (help == 'always' or (help == 'focus' and within)) and description != '' |> {
+      Container {
+        Name: help_box
+        Style {
+          Flex_Direction: horizontal
+          Align_Content: top_left
+          Width: 100%
+          Padding: <| {'left': 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) + density_token(density or 'default', 'form_label_gap'), 'right': 0, 'top': 0, 'bottom': 0} |>
+        }
+        Children {
+          Text {
+            Name: help_line
+            Text: <| description |>
+            Typography_Role: body_small
+            Wrap: word
+            A11y { Hidden: true }
+            Style { Flex: expand_horizontal, Min_Width: 0 }
+          }
+        }
+      }
+    }
+    If <| error != '' |> {
+      Container {
+        Name: error_line
+        Style {
+          Flex_Direction: horizontal
+          Align_Content: left
+          Width: 100%
+          Gap: 4
+          Padding: <| {'left': 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) + density_token(density or 'default', 'form_label_gap'), 'right': 0, 'top': 0, 'bottom': 0} |>
+        }
+        Children {
+          Icon {
+            Name: error_icon
+            Icon: error
+            A11y { Hidden: true }
+            Style { Width: 16, Height: 16 }
+          }
+          Text {
+            Name: error_text
+            Text: <| error |>
+            Typography_Role: body_small
+            Wrap: word
+            A11y { Role: status, Live: polite, Label: <| error |> }
+            Style { Flex: expand_horizontal, Min_Width: 0 }
+          }
+        }
+      }
+    }
+  }
+}

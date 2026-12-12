@@ -140,6 +140,7 @@ nav:
           - Icon picker: components/icon-pickers.md
           - Font list: components/font-lists.md
           - Key chord field: components/key-chord-fields.md
+          - Form row: components/form-rows.md
           - List editor: components/list-editors.md
           - Token button: components/token-buttons.md
           - Segmented buttons: components/segmented-buttons.md
@@ -252,6 +253,8 @@ nav:
               - FontListPanel: stylesheets/font-lists/font-list-panel.md
           - Key chord field:
               - KeyChordField: stylesheets/key-chord-fields/key-chord-field.md
+          - Form row:
+              - FormRow: stylesheets/form-rows/form-row.md
           - List editor:
               - ListEditor: stylesheets/list-editors/list-editor.md
           - Token button:

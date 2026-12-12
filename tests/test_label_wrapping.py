@@ -16,9 +16,10 @@ from tess_ui.spec.tdl import load_marked_tdl
 
 SHORT = ["OK", "Save", "Add a task", "Sign in", "Continue", "Cancel", "Remove item", "Notifications"]
 LONG = "A label that is far too long to fit in any of these components at once"
-#: Texts that wrap by design: a dialog's words, a snackbar's message and a banner's message (up to three lines).
+#: Texts that wrap by design: a dialog's words, a snackbar's message, a banner's message (up to three lines) and a form row's label (two lines), markers, help and error.
 WRAPS = {("Dialog", "headline"), ("Dialog", "body"), ("Snackbar", "text"), ("Text", "root"), ("Link", "root"),
-         ("Banner", "message"), ("Banner", "message_alert"), ("Banner", "message_urgent")}
+         ("Banner", "message"), ("Banner", "message_alert"), ("Banner", "message_urgent"),
+         ("FormRow", "label_text"), ("FormRow", "marker_text"), ("FormRow", "help_line"), ("FormRow", "error_text")}
 #: The parameters that carry a component's own words.
 WORDS = ("label", "title", "text", "headline")
 
