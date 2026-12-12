@@ -9,7 +9,7 @@ shows at once and can be reset with one action, and what is wrong with it is rea
 
 ## In Tesserae
 
-`FormRow` is a view Tesserae ships (`FormRow_View.tdl`, `FormRow_Stylesheet.tdl`). The row has no fill, border or shape. Its children are the control column: one control per cell, stacked 2 dp apart (a colour has several
+`FormRow` is a view Tesserae ships (`FormRow_View.tdl`, `FormRow_Stylesheet.tdl`). The row has no fill, border or shape. Its children are the control column: one control per cell, stacked 2 dp apart (a color has several
 channels, a size has width and height). A label column of 160, 120 and 96 dp (`Label_Width` overrides it for a whole form) and a 12, 8 and 8 dp gap come before it, so in a form every control starts at the same x. The label is
 `body_medium`, up to two lines, then an ellipsis, and never wider than its column; its first line is centered on the first control line (the label is padded by half the difference between the control height of the density and
 its 20 dp line). A row with one control is as high as the control: 40, 32 and 28 dp. The gap between the rows is the form's: `density_token(density or 'default', 'form_row_gap')` (8, 4 and 2 dp) is the value to give its `Gap`.
