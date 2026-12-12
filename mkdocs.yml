@@ -156,6 +156,7 @@ nav:
           - Stepper: components/stepper.md
           - Data table: components/data-table.md
           - Skeleton: components/skeleton.md
+          - Peeks: components/peeks.md
           - Command palette: components/command-palette.md
           - Code editor: components/code-editor.md
           - Status bar: components/status-bar.md
@@ -275,6 +276,8 @@ nav:
               - DataTable: stylesheets/data-table/data-table.md
           - Skeleton:
               - Skeleton: stylesheets/skeleton/skeleton.md
+          - Peeks:
+              - Peek: stylesheets/peeks/peek.md
           - Command palette:
               - CommandPalette: stylesheets/command-palette/command-palette.md
           - Code editor:

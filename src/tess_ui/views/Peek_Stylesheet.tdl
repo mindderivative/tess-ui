@@ -1,0 +1,20 @@
+---
+TDL: 0.2
+Name: Peek
+Tesserae: "0.6"
+---
+# The look of Peek: the body is `surface_container` with square corners and no shadow (a peek is part of its place, not a raised surface), the handle is `on_surface_variant` drawn at `Handle_Opacity`
+# (the tab and the handle take no fill of their own). High contrast draws a 1 dp `outline` stroke round the body.
+Styles {
+  Rule {
+    Widget: Peek
+    Part: body
+    Style {
+      Background: surface_container
+      Corner_Radius: 0
+      Elevation: 0
+      Border_Width: <| 1 if app.high_contrast else 0 |>
+      Border_Color: outline
+    }
+  }
+}

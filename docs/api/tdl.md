@@ -155,6 +155,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | `Overlay` | A layer over the window: a menu, a dialog, a popover. |
 | [`Pagination`](../components/pagination.md) | Page navigation (not Material 3 itself, which has page indicators and a pager): previous and next, and between them the page numbers with an ellipsis… |
 | [`Palette`](../components/command-palette.md) | The command palette's mind: it draws nothing. |
+| [`Peek`](../components/peeks.md) | A peek (a Tesserae component, not Material 3; the nearest pattern is the bottom sheet with a peek height): a panel that rests as a thin tab or sliver… |
 | [`PeriodSelector`](../components/time-pickers.md) | The AM / PM selector of a time picker (Material 3): two 40 pixel halves in a 52 pixel wide, 1 pixel `outline` frame with 8 pixel corners. |
 | [`RadioButton`](../components/radio-buttons.md) | One choice of a group. |
 | [`RangeSlider`](../components/sliders.md) | Picks two values, a least and a most, between `Min` and `Max` by dragging two handles. |
