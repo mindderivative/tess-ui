@@ -550,7 +550,7 @@ and background. A press on the scrim closes a dismissible modal; a press on its 
 ## Focus
 
 `focus('input')` in a handler gives the focus to the node named `input` in the same view (names are unique in a view, and a view never reaches into
-the one it calls). `On_Press` with `Call { Action: focus, Args: [<| 'input' |>] }` on a container makes a click anywhere in it, padding included, land in the field inside it.
+the one it calls). `focus_first('cells')` gives the focus to the first focusable thing under the node named `cells` (the first item of its first focus group, else the first focusable node), including the content a view's slot holds; a form row uses it to put the focus back on its control after a reset. `On_Press` with `Call { Action: focus, Args: [<| 'input' |>] }` on a container makes a click anywhere in it, padding included, land in the field inside it.
 
 A `Focus_Group` makes a toolbar, a tab strip, a menu or a radio set behave as one control: Tab visits **one** of its items (the one that last had
 the focus), the arrow keys of its axis move the focus to the next and the previous item (wrapping), `Home` and `End` go to the first and last, and typing

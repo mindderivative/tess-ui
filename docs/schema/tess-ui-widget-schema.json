@@ -425,6 +425,7 @@
         "FontBrowser",
         "FontList",
         "FontListPanel",
+        "FormRow",
         "GraphNode",
         "Icon",
         "IconBrowser",
@@ -13324,6 +13325,400 @@
           },
           "current": {
             "type": "object",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "FormRow"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of the setting: the label of the row, up to two lines, and the name of the group for a screen reader."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the setting is: the help line under the controls while the focus is in the row, the tooltip of the label and the group's accessible description."
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The setting must have a value; it is announced in the description."
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A required value is missing: the label column shows the marker \"required\" in `error`."
+          },
+          "markers": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Further marker lines under the label, each a short text such as \"modified by file\"."
+          },
+          "modified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The value differs from the default (or is set in the file): the reset button is enabled and the description says \"modified\"."
+          },
+          "resettable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the row has a reset button. Its room is kept while it is disabled."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What is wrong with the value: an error line with an icon under the controls, announced once as a polite live region, and the group is invalid."
+          },
+          "help": {
+            "anyOf": [
+              {
+                "enum": [
+                  "focus",
+                  "always",
+                  "never"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "When the help line shows: while the focus is in the row, always, or never (the description stays the tooltip)."
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "beside",
+                  "stacked"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "auto puts the label above the controls when the row is narrower than 400 dp; beside and stacked fix it."
+          },
+          "label_width": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The width of the label column in dp, the same for every row of a form; 0 is the density's (160, 120 and 96)."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The whole row at 38%, no focus stops."
+          },
+          "on_reset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the reset button is pressed: restore the default, which also clears `modified`. The focus then moves to the row's first control."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "label",
+            "description",
+            "required",
+            "missing",
+            "markers",
+            "modified",
+            "resettable",
+            "error",
+            "help",
+            "layout",
+            "label_width",
+            "disabled",
+            "on_reset"
+          ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The name of the setting: the label of the row, up to two lines, and the name of the group for a screen reader.",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "doc": "What the setting is: the help line under the controls while the focus is in the row, the tooltip of the label and the group's accessible description.",
+            "default": ""
+          },
+          "required": {
+            "type": "boolean",
+            "doc": "The setting must have a value; it is announced in the description.",
+            "default": false
+          },
+          "missing": {
+            "type": "boolean",
+            "doc": "A required value is missing: the label column shows the marker \"required\" in `error`.",
+            "default": false
+          },
+          "markers": {
+            "type": "array",
+            "doc": "Further marker lines under the label, each a short text such as \"modified by file\".",
+            "default": []
+          },
+          "modified": {
+            "type": "boolean",
+            "doc": "The value differs from the default (or is set in the file): the reset button is enabled and the description says \"modified\".",
+            "default": false
+          },
+          "resettable": {
+            "type": "boolean",
+            "doc": "Whether the row has a reset button. Its room is kept while it is disabled.",
+            "default": true
+          },
+          "error": {
+            "type": "string",
+            "doc": "What is wrong with the value: an error line with an icon under the controls, announced once as a polite live region, and the group is invalid.",
+            "default": ""
+          },
+          "help": {
+            "type": "string",
+            "doc": "When the help line shows: while the focus is in the row, always, or never (the description stays the tooltip).",
+            "default": "focus"
+          },
+          "layout": {
+            "type": "string",
+            "doc": "auto puts the label above the controls when the row is narrower than 400 dp; beside and stacked fix it.",
+            "default": "auto"
+          },
+          "label_width": {
+            "type": "number",
+            "doc": "The width of the label column in dp, the same for every row of a form; 0 is the density's (160, 120 and 96).",
+            "default": 0
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "The whole row at 38%, no focus stops.",
+            "default": false
+          },
+          "on_reset": {
+            "type": "any",
+            "doc": "Called when the reset button is pressed: restore the default, which also clears `modified`. The focus then moves to the row's first control."
+          },
+          "avail": {
+            "type": "number",
+            "doc": ""
+          },
+          "within": {
+            "type": "boolean",
             "doc": ""
           }
         }
