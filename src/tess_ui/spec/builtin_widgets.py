@@ -98,6 +98,8 @@ declare("TextInput", {
     "syntax_spans": P("list", doc="Colors for parts of the text, for a code view: a list of `[start, end, color]`, `start` and `end` counted in characters (`end` not included) and `color` a theme role, a color (`primary@50%` works) or a code color (`syntax.block`, `syntax.key`, `syntax.keyword`, `syntax.string`, `syntax.number`, `syntax.constant`, `syntax.expression`, `syntax.comment`, `syntax.punctuation`, `syntax.error`; light, dark and high contrast variants). Drawn by the engine under the caret and the selection; later spans win where they overlap. The text is not changed. Set again whenever the text changes: the ranges do not move with it."),
     "typography_role": P("str"), "font_family": P("str"), "font_size": P("float"), "font_weight": P("any"), "disabled": P("bool"),
 }, extras=("foreground",), doc="A bare text input (the part of a TextField that takes the typing).")
+_MIRROR = ("Painted flipped left to right while the direction is right to left: for an arrow, a chevron or any picture that points the way text runs. "
+           "Layout does not change. Needs an engine with right-to-left support; without one it does nothing.")
 declare("Image", {
     "src": P("str", doc="A path relative to the file."),
     "fit": P("enum", default="cover", choices=("cover", "contain", "fill"), doc="How the picture fills its box."),
@@ -105,14 +107,17 @@ declare("Image", {
     "frame": P("any", doc="A video frame, (rgba, width, height), pushed from a ViewModel."),
     "placeholder": P("bool", default=False, doc="Show a placeholder (the image glyph on `surface_container_highest`, in the picture's own box) when there is no `Src` or the file cannot be read, "
                                                 "with one warning in the log, instead of the view failing to open."),
+    "mirror_in_rtl": P("bool", default=False, doc=_MIRROR),
 }, doc="A picture.")
 declare("Icon", {"icon": P("icon", doc="A built-in icon name."),
                  "path": P("str", doc="SVG path data to draw instead of a named icon."),
-                 "view_box": P("list", doc="[min_x, min_y, width, height] the path is drawn in; Material Symbols' 0 -960 960 960 when not given.")},
+                 "view_box": P("list", doc="[min_x, min_y, width, height] the path is drawn in; Material Symbols' 0 -960 960 960 when not given."),
+                 "mirror_in_rtl": P("bool", default=False, doc=_MIRROR)},
         extras=("foreground",), one_of=[("icon", "path")], doc="A glyph from the built-in set, or from SVG path data.")
 declare("Canvas", {"draw": P("list", doc="Drawing commands in order: rect, circle or path, each with a color.")}, doc="A drawing surface: rects, circles and paths from data.")
 declare("Svg", {"src": P("str", doc="A .svg or .svgz file, relative to the view."), "content": P("str", doc="The SVG text, instead of a file."),
-                "alt": P("str", doc="What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one.")},
+                "alt": P("str", doc="What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one."),
+                "mirror_in_rtl": P("bool", default=False, doc=_MIRROR)},
         extras=("foreground",), one_of=[("src", "content")], doc="A vector picture.")
 declare("ScrollView", {
     "orientation": P("enum", choices=("vertical", "horizontal", "both"), default="vertical", doc="Which way it scrolls. Horizontal lays its children out in a row and `scroll_direction` is 'right' or 'left'. `both` scrolls on both axes (tre 0.6.11): each axis shows its own bar when the content overflows it; the children are laid out in a column at their own width."),
@@ -456,6 +461,9 @@ declare("Window", {
               doc="`SYSTEM` follows the system scheme, `LIGHT` and `DARK` fix it; `App(dark=)` wins; follows an edit. Default `SYSTEM`."),
     "density": P("enum", choices=("DEFAULT", "COMPACT", "DENSE"), lenient=True,
                  doc="The density level of the whole app; `App(density=)` wins; follows an edit. Default: the components keep their Material sizes."),
+    "direction": P("enum", choices=("LTR", "RTL", "AUTO"), default="LTR", lenient=True,
+                   doc="Which way the window is laid out: `LTR`, `RTL`, or `AUTO` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more); "
+                       "`App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, else it only sets what `direction()` and `app.direction` read. Default `LTR`."),
     "theme": P("str", lenient=True, doc="The name of a `*_Theme.tdl` file of the project, without the suffix, like `App(custom_theme=)` (which wins); follows an edit. Default none."),
 }, container=True, doc="The root of an app window.")
 declare("TitleBar", {"title": P("str"), "icon": P("icon"), "buttons": P("list")}, container=True, doc="A custom title bar.")

@@ -62,6 +62,7 @@ is written for ([the metadata](naming-convention.md#the-metadata-block)). The ro
 | `A11y` | accessibility: `Label`, `Role`, `Hidden`, `Live`, `Level`, `Expanded`, `Selected`, `Checked`, `Value`, `Value_Min`, `Value_Max`, `Value_Step` |
 | `Interaction` | the hover, focus and press feedback: `true`, `false` or a colour role |
 | `Visible` | `false` hides the node and takes it out of layout, `true` shows it; an expression is allowed. A widget or view that declares a `Visible` property of its own keeps it |
+| `Direction` | `ltr`, `rtl` or `inherit` (the default): which way this node and everything inside it is laid out; the same as `Style { Direction: ... }`. A widget that declares a `Direction` property of its own keeps it. See [Right to left](right-to-left.md) |
 | `Window_Region` | `drag` or `none`, for a custom title bar |
 | `Route` | on a view call inside a window: makes it a screen |
 | `Focus_Group` | `horizontal`, `vertical`, `both`, `horizontal_stop` or `vertical_stop`: the focusable nodes under it share one tab stop and the arrow keys move among them (`_stop`: they do not wrap) |
@@ -600,7 +601,7 @@ untouched.
 
 ## Style
 
-`Style` holds layout and paint: size and spacing (`Width Height Min_Width Max_Width Min_Height Max_Height Aspect_Ratio Padding Margin`),
+`Style` holds layout and paint: size and spacing (`Width Height Min_Width Max_Width Min_Height Max_Height Aspect_Ratio Padding Margin`), the sides that follow the writing direction (`Padding_Start Padding_End Margin_Start Margin_End Inset_Start Inset_End`) and the `Direction` itself (see [Right to left](right-to-left.md)),
 flex and grid, alignment, position, `Background Border_Width Border_Color Corner_Radius Opacity Elevation`, effects (`Blur Backdrop_Blur
 Blend_Mode Filter Cursor Pointer_Events Clip_Children`), and the widget's extras. Values may be expressions. A field that holds a map is a block of its own
 (`Padding { Left: 12, Right: 12 }`). A size may be a sum (`calc(100% - 16)`), a node may be

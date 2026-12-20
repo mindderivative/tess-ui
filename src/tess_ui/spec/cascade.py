@@ -67,6 +67,8 @@ STYLE_FIELDS = frozenset({
     "scale", "translate_x", "translate_y", "rotation_deg", "transition",
     # where a DockPanel docks in its Dock (0.4.4)
     "zone",
+    # right-to-left (`tess_ui.direction`): the node's direction, and the sides that follow it
+    "direction", "padding_start", "padding_end", "margin_start", "margin_end", "inset_start", "inset_end",
     "display", "grid_template_columns", "grid_template_rows", "grid_auto_columns", "grid_auto_rows",
     "grid_auto_flow", "grid_column", "grid_row", "row_gap", "column_gap",
 })
@@ -74,12 +76,13 @@ STYLE_FIELDS = frozenset({
 #: The style fields in sections, in the order the YAML reference and the schema show them; each field is in exactly one.
 STYLE_GROUPS: dict[str, tuple[str, ...]] = {
     "Size and spacing": ("width", "height", "min_width", "max_width", "min_height", "max_height", "aspect_ratio",
-                         "padding", "margin"),
+                         "padding", "margin", "padding_start", "padding_end", "margin_start", "margin_end"),
+    "Direction": ("direction",),
     "Flex": ("flex", "flex_direction", "flex_wrap", "gap"),
     "Alignment": ("align_content", "align_self", "spread", "align_wrapped"),
     "Grid": ("display", "grid_template_columns", "grid_template_rows", "grid_auto_columns", "grid_auto_rows",
              "grid_auto_flow", "grid_column", "grid_row", "row_gap", "column_gap", "align_tracks", "align_cells"),
-    "Position": ("position", "x", "y", "left", "top", "right", "bottom", "inset", "anchor", "placement", "offset", "z_index", "sticky", "snap_align"),
+    "Position": ("position", "x", "y", "left", "top", "right", "bottom", "inset", "inset_start", "inset_end", "anchor", "placement", "offset", "z_index", "sticky", "snap_align"),
     "Docking": ("zone",),
     "Motion": ("scale", "translate_x", "translate_y", "rotation_deg", "transition"),
     "Paint and effects": ("background", "foreground", "border_width", "border_color", "corner_radius", "opacity",

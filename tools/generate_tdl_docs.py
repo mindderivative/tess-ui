@@ -38,6 +38,7 @@ NODE_KEYS = (
     ("a11y", "an `A11y` block", "What assistive technology is told: see [Accessibility](#accessibility)."),
     ("interaction", "`true` or `false`, or text", "The hover, press and focus feedback of the node: `true`, `false`, a colour role, or an expression."),
     ("visible", "`true` or `false`, or text", "`false` hides a built node: it takes no room and no pointer, but stays in the tree with its state. An expression is allowed."),
+    ("direction", "`ltr`, `rtl` or `inherit`", "Which way the node is laid out: the same as `Style { Direction: ... }`. `inherit` (the default) takes the parent's; the window's comes from the root `Window`'s `Direction` or `App(direction=)`. A widget that declares a `Direction` property of its own keeps it. See [Right to left](../guide/right-to-left.md)."),
     ("window_region", "`drag` or `none`", "`drag`: a press here moves the window (a title bar); `none`: it does not."),
     ("route", "text", "On a view call inside the window view: makes it a screen of the app; its route, such as `\"\"`, `settings` or `notes/{id}`."),
     ("focus_group", "`horizontal`, `vertical`, `both`, `horizontal_stop` or `vertical_stop`", "The focusable nodes under it share one Tab stop, and the arrow keys move among them; with `_stop` they stop at the ends instead of wrapping, and typed letters do not move the focus."),

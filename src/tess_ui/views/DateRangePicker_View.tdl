@@ -287,6 +287,7 @@ Container {
                               IconButton {
                                 Name: previous
                                 Icon: chevron_left
+                                Mirror_In_Rtl: true
                                 Label: "Previous month"
                                 Handlers {
                                   On_Click {
@@ -314,6 +315,7 @@ Container {
                               IconButton {
                                 Name: next
                                 Icon: chevron_right
+                                Mirror_In_Rtl: true
                                 Label: "Next month"
                                 Handlers {
                                   On_Click {

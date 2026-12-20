@@ -188,3 +188,37 @@ jobs:
           grep -q "Borderless: true" Views/Window_View.tdl
           xvfb-run -a "$BIN/tesserae" build --check
           ls -l dist
+  dev-engine:
+    name: Right-to-left tests on the dev engine (not gating)
+    runs-on: ubuntu-latest
+    # Not a required check: the engine the toolkit pins (the release on PyPI) does not have right-to-left yet, and a hiccup of the Forgejo registry must never turn a pull request red.
+    continue-on-error: true
+    container:
+      image: localhost/tess-ci:24.04
+      options: --memory=4g
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Hand the workspace to the unprivileged user
+        shell: bash
+        run: chown -R ubuntu:ubuntu "$GITHUB_WORKSPACE"
+      - name: The engine's font file (tess-re v0.6.17, public GitHub repo)
+        run: |
+          git clone -q --no-checkout --filter=blob:none https://github.com/mindderivative/tess-re.git /home/ubuntu/tess-re
+          git -C /home/ubuntu/tess-re sparse-checkout set crates/engine-render/assets/fonts
+          git -C /home/ubuntu/tess-re checkout -q v0.6.17
+      - name: Install tesserae, then the dev engine from the Forgejo registry (a secret, never printed)
+        env:
+          REGISTRY_USER: ${{ secrets.PYPI_PUBLISH_USER }}
+          REGISTRY_TOKEN: ${{ secrets.PYPI_PUBLISH_TOKEN }}
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
+          uv pip install --python .venv/bin/python --pre --reinstall-package tesserae-engine --no-deps --allow-insecure-host 192.168.4.202 \
+            --extra-index-url "http://${REGISTRY_USER}:${REGISTRY_TOKEN}@192.168.4.202:3000/api/packages/tesserae/pypi/simple" \
+            --index-strategy unsafe-best-match "tesserae-engine==0.6.18.dev7"
+      - name: Run the tests that need the dev engine (the pin test fails here by design and is left out)
+        run: .venv/bin/pytest tests/test_direction.py -q -p no:cacheprovider -rs
+

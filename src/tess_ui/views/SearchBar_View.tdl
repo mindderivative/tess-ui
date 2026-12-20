@@ -52,6 +52,7 @@ Container {
           Icon {
             Name: back_icon
             Icon: arrow_back
+            Mirror_In_Rtl: true
           }
         }
       }

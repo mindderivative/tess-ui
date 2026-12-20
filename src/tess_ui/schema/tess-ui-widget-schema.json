@@ -132,6 +132,11 @@
       "signature": "dict(pairs)",
       "doc": "A new mapping from pairs of a key and a value."
     },
+    "direction": {
+      "type": "function",
+      "signature": "direction()",
+      "doc": "The way text runs in the app, `ltr` or `rtl`: the app's `direction`, `auto` resolved."
+    },
     "enumerate": {
       "type": "function",
       "signature": "enumerate(items)",
@@ -551,6 +556,13 @@
         "string"
       ]
     },
+    "direction": {
+      "enum": [
+        "ltr",
+        "rtl",
+        "inherit"
+      ]
+    },
     "window_region": {
       "enum": [
         "drag",
@@ -656,6 +668,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -771,6 +790,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -875,6 +895,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -984,6 +1011,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -1085,6 +1113,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -1242,6 +1277,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -1410,6 +1446,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -1526,6 +1569,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -1633,6 +1677,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -1827,6 +1878,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -1974,6 +2026,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -2131,6 +2190,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -2271,6 +2331,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -2497,6 +2564,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -2646,6 +2714,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -2822,6 +2897,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -2955,6 +3031,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -3026,6 +3109,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -3101,6 +3185,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -3292,6 +3383,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -3429,6 +3521,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -3576,6 +3675,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -3697,6 +3797,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -3803,6 +3910,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -3881,6 +3989,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -4097,6 +4212,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -4249,6 +4365,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -4426,6 +4549,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -4562,6 +4686,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -4707,6 +4838,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -4843,6 +4975,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -4999,6 +5138,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -5081,6 +5221,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -5202,6 +5349,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -5281,6 +5429,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -5474,6 +5629,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -5628,6 +5784,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -5762,6 +5925,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -5842,6 +6006,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -5950,6 +6121,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -6028,6 +6200,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -6142,6 +6321,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -6220,6 +6400,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -6371,6 +6558,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -6489,6 +6677,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -6616,6 +6811,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -6726,6 +6922,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -6849,6 +7052,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -6928,6 +7132,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -7036,6 +7247,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -7114,6 +7326,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -7321,6 +7540,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -7408,6 +7628,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -7541,6 +7768,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -7699,6 +7927,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -7944,6 +8179,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -8035,6 +8271,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -8245,7 +8488,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Called when the user changes the sort, once, with `{column, direction}` as `event`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order."
+            "description": "Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order."
           },
           "on_selection_change": {
             "anyOf": [
@@ -8302,6 +8545,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -8391,7 +8635,7 @@
           },
           "on_sort": {
             "type": "any",
-            "doc": "Called when the user changes the sort, once, with `{column, direction}` as `event`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order."
+            "doc": "Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order."
           },
           "on_selection_change": {
             "type": "any",
@@ -8535,6 +8779,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -8689,6 +8940,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -8807,6 +9059,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -8946,6 +9205,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -9059,6 +9319,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -9372,6 +9639,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -9467,6 +9735,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -9711,6 +9986,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -9872,6 +10148,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -10063,6 +10346,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -10261,6 +10545,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -10452,6 +10743,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -10601,6 +10893,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -10709,6 +11008,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -10806,6 +11106,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -10883,6 +11190,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -10959,6 +11267,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -11050,6 +11365,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -11127,6 +11443,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -11275,6 +11598,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -11388,6 +11712,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -11861,6 +12192,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -11969,6 +12301,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -12251,6 +12590,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -12434,6 +12774,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -12653,6 +13000,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -12741,6 +13089,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -12932,6 +13287,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -13080,6 +13436,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -13235,6 +13598,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -13393,6 +13757,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -13625,6 +13996,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -13789,6 +14161,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -13887,6 +14266,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -13967,6 +14347,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -14042,6 +14429,18 @@
               }
             ],
             "description": "[min_x, min_y, width, height] the path is drawn in; Material Symbols' 0 -960 960 960 when not given."
+          },
+          "mirror_in_rtl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Painted flipped left to right while the direction is right to left: for an arrow, a chevron or any picture that points the way text runs. Layout does not change. Needs an engine with right-to-left support; without one it does nothing."
           }
         },
         "required": [
@@ -14062,6 +14461,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -14071,7 +14471,8 @@
             "tesserae",
             "icon",
             "path",
-            "view_box"
+            "view_box",
+            "mirror_in_rtl"
           ]
         }
       }
@@ -14139,6 +14540,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -14370,6 +14778,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -14459,6 +14868,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -14669,6 +15085,18 @@
             ],
             "description": "For a toggle: whether it is on."
           },
+          "mirror_in_rtl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The icon is painted flipped while the direction is right to left: for a back or forward arrow or a chevron. Needs an engine with right-to-left support."
+          },
           "tint": {
             "anyOf": [
               {
@@ -14700,6 +15128,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -14720,6 +15149,7 @@
             "action",
             "toggle",
             "selected",
+            "mirror_in_rtl",
             "tint"
           ]
         },
@@ -14782,6 +15212,11 @@
           "selected": {
             "type": "boolean",
             "doc": "For a toggle: whether it is on.",
+            "default": false
+          },
+          "mirror_in_rtl": {
+            "type": "boolean",
+            "doc": "The icon is painted flipped while the direction is right to left: for a back or forward arrow or a chevron. Needs an engine with right-to-left support.",
             "default": false
           },
           "tint": {
@@ -14855,6 +15290,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -15058,6 +15500,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -15204,6 +15647,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -15371,6 +15821,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -15533,6 +15984,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -15627,6 +16085,18 @@
               }
             ],
             "description": "Show a placeholder (the image glyph on `surface_container_highest`, in the picture's own box) when there is no `Src` or the file cannot be read, with one warning in the log, instead of the view failing to open."
+          },
+          "mirror_in_rtl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Painted flipped left to right while the direction is right to left: for an arrow, a chevron or any picture that points the way text runs. Layout does not change. Needs an engine with right-to-left support; without one it does nothing."
           }
         },
         "required": [
@@ -15647,6 +16117,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -15658,7 +16129,8 @@
             "fit",
             "alt",
             "frame",
-            "placeholder"
+            "placeholder",
+            "mirror_in_rtl"
           ]
         }
       }
@@ -15726,6 +16198,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -15892,6 +16371,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -16040,6 +16520,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -16197,6 +16684,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -16279,6 +16767,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -16507,6 +17002,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -16595,6 +17091,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -16838,6 +17341,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -17032,6 +17536,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -17291,6 +17802,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -17492,6 +18004,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -17739,6 +18258,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -17906,6 +18426,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -18170,6 +18697,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -18263,6 +18791,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -18346,6 +18881,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -18422,6 +18958,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -18660,6 +19203,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -18828,6 +19372,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -18960,6 +19511,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -19084,6 +19636,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -19250,6 +19809,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -19382,6 +19942,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -19498,6 +20065,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -19605,6 +20173,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -19723,6 +20298,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -19830,6 +20406,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -19948,6 +20531,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -20057,6 +20641,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -20161,6 +20752,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -20263,6 +20855,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -20352,6 +20951,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -20441,6 +21041,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -20563,6 +21170,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -20670,6 +21278,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -20800,6 +21415,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -20913,6 +21529,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -21031,6 +21654,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -21140,6 +21764,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -21245,6 +21876,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -21340,6 +21972,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -21455,6 +22094,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -21534,6 +22174,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -21767,6 +22414,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -21855,6 +22503,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -21970,6 +22625,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -22071,6 +22727,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -22291,6 +22954,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -22379,6 +23043,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -22600,6 +23271,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -22783,6 +23455,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -22887,6 +23566,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -22981,6 +23661,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -23100,6 +23787,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -23179,6 +23867,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -23387,6 +24082,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -23473,6 +24169,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -23603,6 +24306,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -23684,6 +24388,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -23907,6 +24618,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -23995,6 +24707,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -24218,6 +24937,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -24370,6 +25090,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -24548,6 +25275,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -24687,6 +25415,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -24791,6 +25526,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -24892,6 +25628,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -25031,6 +25774,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -25143,6 +25887,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -25309,6 +26060,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -25433,6 +26185,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -25572,6 +26331,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -25688,6 +26448,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -25871,6 +26638,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -26011,6 +26779,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -26207,6 +26982,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -26294,6 +27070,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -26353,6 +27136,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -26427,6 +27211,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -26614,6 +27405,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -26751,6 +27543,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -26867,6 +27666,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -26974,6 +27774,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -27162,6 +27969,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -27247,6 +28055,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -27470,6 +28285,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -27622,6 +28438,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -27788,6 +28611,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -27924,6 +28748,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -28066,6 +28897,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -28147,6 +28979,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -28259,6 +29098,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -28374,6 +29214,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -28529,6 +29376,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -28653,6 +29501,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -28745,6 +29600,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -28840,6 +29696,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -28915,6 +29778,18 @@
               }
             ],
             "description": "What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one."
+          },
+          "mirror_in_rtl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Painted flipped left to right while the direction is right to left: for an arrow, a chevron or any picture that points the way text runs. Layout does not change. Needs an engine with right-to-left support; without one it does nothing."
           }
         },
         "required": [
@@ -28935,6 +29810,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -28944,7 +29820,8 @@
             "tesserae",
             "src",
             "content",
-            "alt"
+            "alt",
+            "mirror_in_rtl"
           ]
         }
       }
@@ -29012,6 +29889,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -29119,6 +30003,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -29197,6 +30082,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -29342,6 +30234,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -29464,6 +30357,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -29676,6 +30576,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -29763,6 +30664,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -30174,6 +31082,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -30419,6 +31328,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -30792,6 +31708,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -30892,6 +31809,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -31007,6 +31931,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -31120,6 +32045,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -31259,6 +32191,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -31371,6 +32304,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -31531,6 +32471,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -31613,6 +32554,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -31713,6 +32661,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -31791,6 +32740,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -32006,6 +32962,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -32186,6 +33143,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -32417,6 +33381,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -32506,6 +33471,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -32756,6 +33728,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -32941,6 +33914,13 @@
               "string"
             ]
           },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
           "window_region": {
             "enum": [
               "drag",
@@ -33122,6 +34102,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -33258,6 +34239,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -33451,6 +34439,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -33606,6 +34595,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -33820,6 +34816,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -33975,6 +34972,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -34181,6 +35185,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -34329,6 +35334,13 @@
             "type": [
               "boolean",
               "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
             ]
           },
           "window_region": {
@@ -34532,6 +35544,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -34620,6 +35633,22 @@
               "boolean",
               "string"
             ]
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "LTR",
+                  "RTL",
+                  "AUTO"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Which way the window is laid out: `LTR`, `RTL`, or `AUTO` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more); `App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, else it only sets what `direction()` and `app.direction` read. Default `LTR`."
           },
           "window_region": {
             "enum": [
@@ -34928,6 +35957,7 @@
             "a11y",
             "interaction",
             "visible",
+            "direction",
             "window_region",
             "route",
             "focus_group",
@@ -34955,6 +35985,7 @@
             "theme_seed",
             "dark",
             "density",
+            "direction",
             "theme"
           ]
         }
@@ -35647,6 +36678,23 @@
             }
           ]
         },
+        "direction": {
+          "description": "Which way the node is laid out: `ltr`, `rtl`, or `inherit` (the default) to take its parent's; the window's is the root's `Direction`. In `rtl` a row starts at the right and the logical sides (`padding_start` ...) swap. Where the engine has no right-to-left support the key is ignored. (Direction.)",
+          "x-group": "Direction",
+          "anyOf": [
+            {
+              "enum": [
+                "ltr",
+                "rtl",
+                "inherit"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
         "display": {
           "description": "`flex` (the default) or `grid`. (Grid.)",
           "x-group": "Grid",
@@ -35980,6 +37028,58 @@
             }
           ]
         },
+        "inset_end": {
+          "description": "How far an `absolute` node is from its parent's end edge: the right in `ltr`, the left in `rtl`. (Position.)",
+          "x-group": "Position",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "inset_start": {
+          "description": "How far an `absolute` node is from its parent's start edge: the left in `ltr`, the right in `rtl`. (Position.)",
+          "x-group": "Position",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
         "left": {
           "description": "How far an `absolute` node is from its parent's left edge; with `right` it is stretched between the two. A node in the flow is moved by it. (Position.)",
           "x-group": "Position",
@@ -36034,6 +37134,34 @@
                   "additionalProperties": false
                 }
               ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "margin_end": {
+          "description": "Space outside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `margin` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "margin_start": {
+          "description": "Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `margin` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
             },
             {
               "type": "string",
@@ -36226,6 +37354,34 @@
                   "additionalProperties": false
                 }
               ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "padding_end": {
+          "description": "Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `padding` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "padding_start": {
+          "description": "Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `padding` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
             },
             {
               "type": "string",

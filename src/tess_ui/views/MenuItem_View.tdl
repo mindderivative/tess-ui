@@ -70,6 +70,7 @@ Container {
       Icon {
         Name: chevron
         Icon: chevron_right
+        Mirror_In_Rtl: true
       }
     }
   }

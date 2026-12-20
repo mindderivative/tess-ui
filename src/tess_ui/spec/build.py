@@ -29,7 +29,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y, mind, tokens
+from tess_ui import a11y, direction, mind, tokens
 from tess_ui.icons import ICON_VIEW_BOX, icon_path, icon_view_box
 from tess_ui.spec.cascade import STYLE_FIELDS, Sheet, resolve_style
 from tess_ui.spec import effects, layout, richtext, transition
@@ -59,6 +59,7 @@ _KINDS = _CONTROL_KINDS | _WIDGET_KINDS | {"Rect", "Container", "Text", "Link", 
                                            "ScrollView", "Canvas", "Overlay"}
 _NODE_KEYS = frozenset({
     "id", "kind", "classes", "style", "text", "checked", "selected", "value", "hour", "minute",
+    "mirror_in_rtl",  # an Icon's, Image's or Svg's (`tess_ui.direction`): painted flipped while the direction is right-to-left
     "image", "icon", "svg", "canvas", "scroll", "overlay", "virtual", "track", "stop_indicator", "buffer", "error", "icons", "ticks", "value_indicator", "vertical", "size", "low", "high", "thickness", "two_bar", "contained", "wavy", "bindings", "handlers", "two_way", "interaction", "a11y", "a11y_literal", "group", "children",
     "density",  # the density a checkbox or a radio button is built at (ADR-0029; the cascade has resolved it)
     "component_of",  # the fragment a node is the root of (M57): its theme `components:` entry
@@ -237,9 +238,12 @@ def _did_you_mean(unknown: Any, known: Any) -> str:
 def _engine(node_id: str, style: dict[str, Any], parent: tuple[str, str]) -> dict[str, Any]:
     """`style` with the layout fields turned into the engine's (`tess_ui.spec.layout`)."""
     try:
-        return engine_style(node_id, style, parent)
+        out = engine_style(node_id, style, parent)
     except LayoutError as exc:
         raise SpecBuildError(str(exc)) from None
+    if not direction.supported():  # an engine with no right-to-left: the keys are checked above and then ignored
+        out = {k: v for k, v in out.items() if k not in direction.ENGINE_KEYS}
+    return out
 
 
 def _with_visible(node: dict[str, Any], engine: dict[str, Any]) -> dict[str, Any]:
@@ -323,6 +327,10 @@ def _q(node_id: str) -> str:
 # -- shared style mapping ---------------------------------------------------------------
 
 
+#: The sides that follow the direction (the left in `ltr`, the right in `rtl` for a start); each takes back a physical side written before it.
+_LOGICAL_SPACING = ("padding_start", "padding_end", "margin_start", "margin_end")
+
+
 def _spacing(value: Any, prefix: str) -> dict[str, float]:
     if value is None:
         return {f"{prefix}_{side}": 0.0 for side in ("top", "right", "bottom", "left")}
@@ -341,6 +349,8 @@ _OPTIONAL_LAYOUT: dict[str, Any] = {
     "max_height": "auto", "aspect_ratio": None, "position": "relative", "x": "auto", "y": "auto", "z_index": 0,
     "left": None, "top": None, "right": None, "bottom": None,  # insets (#279): tess_re leaves them unset unless given; `inset` is worked out into these by `layout.engine_style`
     "clip_children": False,
+    # right-to-left (`tess_ui.direction`): left out of the style unless the engine knows them (`_engine`); `inherit` is `None`
+    "direction": None, "inset_start": None, "inset_end": None,
     # `style.pointer_events`, as `layout.engine_style` turns it: the node's own pointer hits (its children keep theirs)
     "hit_testable": True,
     # a node's `visible:` (#259), put in by `_with_visible`; other code hides nodes too (an overlay, a view's root), so only a node that says it is set
@@ -377,6 +387,7 @@ def _layout(style: dict[str, Any]) -> dict[str, Any]:
         "flex_direction": style.get("flex_direction", "horizontal"),
         **_spacing(style.get("padding"), "padding"),
         **_spacing(style.get("margin"), "margin"),
+        **{k: float(style[k]) for k in _LOGICAL_SPACING if k in style},  # after the physical sides: the engine takes the later write, so a side given both ways is the logical one
         "gap": float(style.get("gap", 0.0)),
         "flex_grow": float(style.get("flex_grow", 0.0)),
         "flex_shrink": float(style.get("flex_shrink", 1.0)),
@@ -495,6 +506,9 @@ def style_props(style: dict[str, Any], scheme: Optional[dict[str, RGBA]], where:
             props[key] = float(value)
         elif key in ("padding", "margin"):
             props.update(_spacing(value, key))
+        elif key in direction.ENGINE_KEYS:  # the engine's, where it has them
+            if direction.supported():
+                props[key] = (None if value == "inherit" else value) if key == "direction" else float(value) if key[:3] in ("pad", "mar") else value
         elif key == "background":
             props["fill"] = _fill(ctx, where, "background", value)
         elif key == "border_color":
@@ -677,7 +691,7 @@ def _box_props(ctx, node, style):
 
 #: What a ScrollView's content box takes from its style (M71): how its
 #: children are laid out. Its size, placement and paint are the scroll view's.
-_CONTENT = frozenset({"flex_direction", "gap", "padding_top", "padding_right", "padding_bottom", "padding_left",
+_CONTENT = frozenset({"flex_direction", "gap", "padding_top", "padding_right", "padding_bottom", "padding_left", "padding_start", "padding_end",
                       "align_items", "justify_content", "flex_wrap",
                       # M74: a scrolling grid's container keys
                       "display", "grid_template_columns", "grid_template_rows", "grid_auto_columns",
@@ -778,7 +792,8 @@ def _text_props(ctx, node, style):
     return props, None
 
 
-_PLACED = ("scale", "translate_x", "translate_y", "rotation_deg", "margin_top", "margin_right", "margin_bottom", "margin_left", "flex_grow", "flex_shrink", "flex_basis",
+_PLACED = ("scale", "translate_x", "translate_y", "rotation_deg", "margin_top", "margin_right", "margin_bottom", "margin_left", "margin_start", "margin_end",
+           "direction", "inset_start", "inset_end", "flex_grow", "flex_shrink", "flex_basis",
            "align_self", "position", "x", "y", "left", "top", "right", "bottom", "inset", "z_index", "min_width", "max_width", "min_height", "max_height",
            "aspect_ratio", "grid_column", "grid_row", "justify_self", "visible", "hit_testable")
 
@@ -853,6 +868,7 @@ def _image_props(ctx, node, style):
     return {
         **_layout(style), **_paint(ctx, node["id"], style),
         "rgba": rgba, "pixel_width": width, "pixel_height": height, "fit": str(image.get("fit", "cover")).lower(),
+        **_mirror(node),
     }, None
 
 
@@ -865,6 +881,7 @@ def _svg_props(ctx, node, style):
              "fill": _color(ctx, node["id"], "background", style["background"]) if "background" in style else _TRANSPARENT}
     if "foreground" in style:  # what `currentColor` is: a monochrome icon follows the theme
         props["svg_color"] = _color(ctx, node["id"], "foreground", style["foreground"])
+    props.update(_mirror(node))
     return props, None
 
 
@@ -891,7 +908,12 @@ def _icon_props(ctx, node, style):
             view_box = _view_box(node["id"], icon["view_box"])
     tint = _required_foreground(ctx, node, style, "Icon")
     return {**_layout(style), **_paint(ctx, node["id"], style, corner_radius=False),
-            "data": data, "view_box": view_box, "fill": tint}, None
+            "data": data, "view_box": view_box, "fill": tint, **_mirror(node)}, None
+
+
+def _mirror(node: dict[str, Any]) -> dict[str, Any]:
+    """`mirror_in_rtl` of an Icon, Image or Svg, for an engine that paints it flipped in right-to-left (an engine without it: left out). Always given, so an edit that takes it away turns it off."""
+    return {"mirror_in_rtl": bool(node.get("mirror_in_rtl"))} if direction.supported() else {}
 
 
 def _view_box(node_id, raw):
@@ -1232,7 +1254,7 @@ def _role(ctx, name):
 #: Layout a control's node takes from its style: where it sits, not its
 #: size (a control is built at its size) or its own content alignment.
 _PLACEMENT = frozenset({
-    "margin_top", "margin_right", "margin_bottom", "margin_left", "flex_grow", "flex_shrink", "flex_basis",
+    "margin_top", "margin_right", "margin_bottom", "margin_left", "margin_start", "margin_end", "direction", "inset_start", "inset_end", "flex_grow", "flex_shrink", "flex_basis",
     "align_self", "position", "x", "y", "left", "top", "right", "bottom", "inset", "z_index", "grid_column", "grid_row", "justify_self", "visible", "hit_testable",
 })
 _PLACEMENT_RESET = {"margin_top": 0.0, "margin_right": 0.0, "margin_bottom": 0.0, "margin_left": 0.0,

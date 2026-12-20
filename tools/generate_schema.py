@@ -155,6 +155,13 @@ def _definitions(fragment: bool) -> dict[str, Any]:
         "flex_direction": (enums["flex_direction"], "How its children are laid out: `horizontal` (the default) or `vertical`."),
         "padding": (spacing, "Space inside it: one number, or `{left, right, top, bottom}`."),
         "margin": (spacing, "Space outside it: one number, or `{left, right, top, bottom}`."),
+        "padding_start": (loose({"type": "number", "minimum": 0}), "Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `padding` for that side."),
+        "padding_end": (loose({"type": "number", "minimum": 0}), "Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `padding` for that side."),
+        "margin_start": (loose({"type": "number", "minimum": 0}), "Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `margin` for that side."),
+        "margin_end": (loose({"type": "number", "minimum": 0}), "Space outside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `margin` for that side."),
+        "direction": ({"enum": ["ltr", "rtl", "inherit"]},
+                      "Which way the node is laid out: `ltr`, `rtl`, or `inherit` (the default) to take its parent's; the window's is the root's `Direction`. In `rtl` a row starts at the right "
+                      "and the logical sides (`padding_start` ...) swap. Where the engine has no right-to-left support the key is ignored."),
         "gap": ({"type": "number", "minimum": 0}, "Space between its children."),
         "row_gap": ({"type": "number", "minimum": 0}, "Space between rows (defaults to `gap`)."),
         "column_gap": ({"type": "number", "minimum": 0}, "Space between columns (defaults to `gap`)."),
@@ -256,6 +263,8 @@ def _definitions(fragment: bool) -> dict[str, Any]:
         "right": (inset, "How far an `absolute` node is from its parent's right edge; with `left` it is stretched between the two."),
         "bottom": (inset, "How far an `absolute` node is from its parent's bottom edge; with `top` it is stretched between the two."),
         "inset": (inset, "All four insets at once: an `absolute` node with `inset: 8` fills its parent less 8 pixels each side."),
+        "inset_start": (inset, "How far an `absolute` node is from its parent's start edge: the left in `ltr`, the right in `rtl`."),
+        "inset_end": (inset, "How far an `absolute` node is from its parent's end edge: the right in `ltr`, the left in `rtl`."),
         "anchor": ({"type": "string", "minLength": 1},
                    "The name of another node in this view to sit against, or `parent` for the node it is inside. The node leaves the flow and follows the anchor with no lag; "
                    "it stays in the tree, clipped and ordered as a child of its parent is."),

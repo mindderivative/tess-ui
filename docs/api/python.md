@@ -51,6 +51,7 @@ class App(
     theme_seed: tuple[int, int, int, int] | None = None,
     dark: bool | str | None = None,
     density: str | None = None,
+    direction: str | None = None,
     resizable: bool | None = None,
     start_position: str | None = None,
     theme_store: str | Path | None = None,
@@ -136,6 +137,7 @@ class App(
 - `screen(name: str) -> tuple[Any, Any]`: The `(view, viewmodel)` registered under `name` -- by `register`, `load` or an embedded view; `viewmodel` is `None` for a view with none.
 - `set_dark(dark: bool | str) -> None`: `True`/`False` fixes the app dark or light, re-theming every screen in place; `"system"` goes back to following the OS from its next switch.
 - `set_density(level: str) -> None`: Changes the density of every view that follows the app's (`default`, `compact` or `dense`; `""` is the components' own Material sizes).
+- `set_direction(value: str) -> None`: Changes the way text runs for the whole app: `ltr`, `rtl`, or `auto` (the locale's language, read now).
 - `set_high_contrast(value: bool | str) -> None`: `True` or `False` fixes the app's contrast, re-theming every screen in place; `"system"` follows the OS.
 - `set_icon(icon: str | Path | None) -> None`: The window's icon, from an image file (a PNG, best square), or `None` for none.
 - `set_reduced_motion(value: bool | str) -> None`: `True` or `False` fixes the app's motion; `"system"` goes back to following the OS.

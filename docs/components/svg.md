@@ -30,6 +30,7 @@ A vector picture.
 | `Src` | `str` |  | A .svg or .svgz file, relative to the view. |
 | `Content` | `str` |  | The SVG text, instead of a file. |
 | `Alt` | `str` |  | What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one. |
+| `Mirror_In_Rtl` | `bool` |  | Painted flipped left to right while the direction is right to left: for an arrow, a chevron or any picture that points the way text runs. Layout does not change. Needs an engine with right-to-left support; without one it does nothing. |
 
 Its `Style` also takes `Foreground`.
 

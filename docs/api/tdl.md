@@ -50,6 +50,7 @@ A view is one block headed by a widget, with its children inside it. A node is a
 | `A11y` | an `A11y` block | What assistive technology is told: see [Accessibility](#accessibility). |
 | `Interaction` | `true` or `false`, or text | The hover, press and focus feedback of the node: `true`, `false`, a colour role, or an expression. |
 | `Visible` | `true` or `false`, or text | `false` hides a built node: it takes no room and no pointer, but stays in the tree with its state. An expression is allowed. |
+| `Direction` | `ltr`, `rtl` or `inherit` | Which way the node is laid out: the same as `Style { Direction: ... }`. `inherit` (the default) takes the parent's; the window's comes from the root `Window`'s `Direction` or `App(direction=)`. A widget that declares a `Direction` property of its own keeps it. See [Right to left](../guide/right-to-left.md). |
 | `Window_Region` | `drag` or `none` | `drag`: a press here moves the window (a title bar); `none`: it does not. |
 | `Route` | text | On a view call inside the window view: makes it a screen of the app; its route, such as `""`, `settings` or `notes/{id}`. |
 | `Focus_Group` | `horizontal`, `vertical`, `both`, `horizontal_stop` or `vertical_stop` | The focusable nodes under it share one Tab stop, and the arrow keys move among them; with `_stop` they stop at the ends instead of wrapping, and typed letters do not move the focus. |
@@ -215,6 +216,8 @@ A node's `Style` block is a mapping of these fields. The same fields go in a sty
 | `Margin.Right` | a number | Space on the right side. |
 | `Margin.Bottom` | a number | Space on the bottom side. |
 | `Margin.Left` | a number | Space on the left side. |
+| `Margin_End` | a number | Space outside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Margin` for that side. |
+| `Margin_Start` | a number | Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Margin` for that side. |
 | `Max_Height` | a number or `auto` or a percentage such as `50%` | The most height it can take. |
 | `Max_Width` | a number or `auto` or a percentage such as `50%` | The most width it can take. |
 | `Min_Height` | a number or `auto` or a percentage such as `50%` | The least height it can take. |
@@ -224,7 +227,15 @@ A node's `Style` block is a mapping of these fields. The same fields go in a sty
 | `Padding.Right` | a number | Space on the right side. |
 | `Padding.Bottom` | a number | Space on the bottom side. |
 | `Padding.Left` | a number | Space on the left side. |
+| `Padding_End` | a number | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
+| `Padding_Start` | a number | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
 | `Width` | a number or `auto` \| `fit-content` or a percentage such as `50%` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+
+### Direction
+
+| Field | Values | What it does |
+| --- | --- | --- |
+| `Direction` | `ltr` \| `rtl` \| `inherit` | Which way the node is laid out: `ltr`, `rtl`, or `inherit` (the default) to take its parent's; the window's is the root's `Direction`. In `rtl` a row starts at the right and the logical sides (`Padding_Start` ...) swap. Where the engine has no right-to-left support the key is ignored. |
 
 ### Flex
 
@@ -268,6 +279,8 @@ A node's `Style` block is a mapping of these fields. The same fields go in a sty
 | `Anchor` | text | The name of another node in this view to sit against, or `parent` for the node it is inside. The node leaves the flow and follows the anchor with no lag; it stays in the tree, clipped and ordered as a child of its parent is. |
 | `Bottom` | a number or `auto` or a percentage such as `50%` | How far an `absolute` node is from its parent's bottom edge; with `Top` it is stretched between the two. |
 | `Inset` | a number or `auto` or a percentage such as `50%` | All four insets at once: an `absolute` node with `Inset: 8` fills its parent less 8 pixels each side. |
+| `Inset_End` | a number or `auto` or a percentage such as `50%` | How far an `absolute` node is from its parent's end edge: the right in `ltr`, the left in `rtl`. |
+| `Inset_Start` | a number or `auto` or a percentage such as `50%` | How far an `absolute` node is from its parent's start edge: the left in `ltr`, the right in `rtl`. |
 | `Left` | a number or `auto` or a percentage such as `50%` | How far an `absolute` node is from its parent's left edge; with `Right` it is stretched between the two. A node in the flow is moved by it. |
 | `Offset` | a list | With `Anchor`: `[dx, dy]` pixels added to the point it sits on. |
 | `Placement` | `below` \| `above` \| `start` \| `end` \| `top_start` \| `top_end` \| `bottom_start` \| `bottom_end` \| `center` | With `Anchor`: which side of the anchor (`below`, `above`, `start`, `end`) or which of its corners, or its centre, the node's centre sits on. |

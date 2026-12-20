@@ -7,7 +7,7 @@
     fullscreen: false            # also maximized, transparent, blur_behind, click_through: the OS window's options, when given
     min_width: 480
     min_height: 320
-    width: 900                   # also height, icon, resizable, start_position, theme_seed, dark, density, theme: `tess_ui.window_keys`
+    width: 900                   # also height, icon, resizable, start_position, theme_seed, dark, density, direction, theme: `tess_ui.window_keys`
     style: {width: 900, height: 600, background: surface}   # the window's size, and its background
     title_bar: {title: Tasks, icon: home, buttons: [minimize, maximize, close]}
     children:                    # the window's content, under the title bar
@@ -30,7 +30,7 @@ from typing import Any
 __all__ = ["WindowError", "expand_windows", "window_of"]
 
 #: The keys that are `App()` arguments too (`tess_ui.window_keys`); `title` is the older one.
-_APP_KEYS = ("width", "height", "icon", "resizable", "start_position", "theme_seed", "dark", "density", "theme")
+_APP_KEYS = ("width", "height", "icon", "resizable", "start_position", "theme_seed", "dark", "density", "direction", "theme")
 _KEYS = frozenset({"id", "kind", "title", "borderless", "min_width", "min_height", "title_bar", "style", "classes", "a11y",
                    "children", "remember", *("fullscreen", "maximized", "transparent", "blur_behind", "click_through"), *_APP_KEYS})
 #: The yes/no options of the OS window: shown by the app when the view is loaded, only when the view gives them.

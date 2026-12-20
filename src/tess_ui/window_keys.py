@@ -1,6 +1,6 @@
 """The keys of the root `Window` block that are also `App()` arguments, and which of the two wins.
 
-A `Window` block may give `Title`, `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density` and `Theme`. Each is
+A `Window` block may give `Title`, `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density`, `Direction` and `Theme`. Each is
 the same setting as the `App` argument of that name (`Theme` is `custom_theme`), so for every key the order is: an explicit `App` argument, then the
 `Window` property, then the toolkit's default. When an argument and the property both exist and differ, `Keys.read` says so in one note.
 
@@ -16,20 +16,20 @@ import re
 from pathlib import Path
 from typing import Any, Collection, Iterable, Mapping, NamedTuple
 
-from tess_ui import tokens
+from tess_ui import direction, tokens
 
 __all__ = ["ARG", "DARK", "DEFAULTS", "KEYS", "LIVE", "Keys", "Reading", "check", "key_name"]
 
 #: The keys this module reads, in the order the docs list them. `title` is the older key and is read the same way.
-KEYS = ("title", "width", "height", "icon", "resizable", "start_position", "theme_seed", "dark", "density", "theme")
+KEYS = ("title", "width", "height", "icon", "resizable", "start_position", "theme_seed", "dark", "density", "direction", "theme")
 #: The keys that follow an edit of the open window; the others (`width`, `height`, `start_position`) apply when it first opens.
-LIVE = frozenset({"title", "icon", "resizable", "theme_seed", "dark", "density", "theme"})
+LIVE = frozenset({"title", "icon", "resizable", "theme_seed", "dark", "density", "direction", "theme"})
 #: The `App` argument each key is.
 ARG = {"title": "title", "width": "width", "height": "height", "icon": "icon", "resizable": "resizable", "start_position": "start_position",
-       "theme_seed": "theme_seed", "dark": "dark", "density": "density", "theme": "custom_theme"}
+       "theme_seed": "theme_seed", "dark": "dark", "density": "density", "direction": "direction", "theme": "custom_theme"}
 #: What a key is when nothing gives it (`None`: the toolkit has no value to set, and the window is as it was made).
 DEFAULTS: dict[str, Any] = {"title": None, "width": None, "height": None, "icon": None, "resizable": True, "start_position": "default",
-                            "theme_seed": None, "dark": "system", "density": "", "theme": None}
+                            "theme_seed": None, "dark": "system", "density": "", "direction": "ltr", "theme": None}
 #: What `Dark` says, as `App(dark=)` takes it.
 DARK = {"SYSTEM": "system", "LIGHT": False, "DARK": True}
 _START = ("CENTER", "DEFAULT")
@@ -86,6 +86,10 @@ def check(key: str, value: Any, *, minimum: tuple[float, float] = (0, 0), themes
     if key == "density":
         if not isinstance(value, str) or value.lower() not in tokens.DENSITY_LEVELS:
             raise ValueError(f"it takes {_words(level.upper() for level in tokens.DENSITY_LEVELS)}")
+        return value.lower()
+    if key == "direction":
+        if not isinstance(value, str) or value.lower() not in direction.APP_VALUES:
+            raise ValueError(f"it takes {_words(v.upper() for v in direction.APP_VALUES)}")
         return value.lower()
     if key == "theme":
         if not isinstance(value, str) or value not in themes:

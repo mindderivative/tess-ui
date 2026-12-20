@@ -126,7 +126,7 @@ def test_a_size_below_the_minimum_is_refused():
 
 def test_the_names_are_as_the_note_writes_them():
     assert [window_keys.key_name(key) for key in window_keys.KEYS] == [
-        "Title", "Width", "Height", "Icon", "Resizable", "Start_Position", "Theme_Seed", "Dark", "Density", "Theme"]
+        "Title", "Width", "Height", "Icon", "Resizable", "Start_Position", "Theme_Seed", "Dark", "Density", "Direction", "Theme"]
     assert window_keys.ARG["theme"] == "custom_theme" and all(window_keys.ARG[key] == key for key in window_keys.KEYS if key != "theme")
 
 

@@ -60,6 +60,7 @@ Container {
       Icon {
         Name: chevron
         Icon: chevron_right
+        Mirror_In_Rtl: true
         Style { Rotation_Deg: <| 90 if expanded else 0 |>, Transition { Rotation_Deg: 200 } }
       }
     }

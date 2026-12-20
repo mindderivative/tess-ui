@@ -22,7 +22,7 @@ SIZE_FIELDS = ("width", "height")
 #: Sizes that take only a number, `auto` or a percentage.
 LIMIT_FIELDS = ("min_width", "max_width", "min_height", "max_height", "flex_basis")
 #: Where an absolute node sits, from each edge.
-INSET_FIELDS = ("left", "top", "right", "bottom", "inset", "x", "y")
+INSET_FIELDS = ("left", "top", "right", "bottom", "inset", "x", "y", "inset_start", "inset_end")
 
 _PERCENT = re.compile(r"^\d+(?:\.\d+)?%$")
 _TERM = r"\d+(?:\.\d+)?(?:%|px)?"

@@ -33,7 +33,7 @@ from tess_ui.actions import ActionTable
 from tess_ui.follow import alive, app_of, register_app, register_window, retheme
 from tess_ui.listeners import Listeners, listen_window
 from tess_ui.project import Project, is_name, view_stem
-from tess_ui import focusring as _focusring, ripple as _ripple, tel
+from tess_ui import direction as _direction, focusring as _focusring, ripple as _ripple, tel
 from tess_ui.spec.window import window_of
 from tess_ui.window_view import Frame
 from tess_ui import tokens, window_keys
@@ -251,6 +251,7 @@ class App:
         theme_seed: tuple[int, int, int, int] | None = None,
         dark: bool | str | None = None,
         density: str | None = None,
+        direction: str | None = None,
         resizable: bool | None = None,
         start_position: str | None = None,
         theme_store: str | Path | None = None,
@@ -303,9 +304,9 @@ class App:
         # The window's own keys are read from the project's `Window_View.tdl` before the window is made: an explicit argument wins over the file's
         # `Window` block, which wins over the defaults (`tess_ui.window_keys`)
         given: dict[str, Any] = {"title": title, "width": width, "height": height, "icon": icon, "resizable": resizable, "start_position": start_position,
-                                 "theme_seed": theme_seed, "dark": dark, "density": density}
+                                 "theme_seed": theme_seed, "dark": dark, "density": density, "direction": direction}
         explicit = {key: value for key, value in given.items() if value is not None}
-        for key in ("resizable", "start_position"):
+        for key in ("resizable", "start_position", "direction"):
             if key in explicit:
                 try:
                     explicit[key] = window_keys.check(key, explicit[key])
@@ -331,6 +332,11 @@ class App:
         self._density = Signal(density or "")
         self.density = Computed(self._density.get)
         tel._app_density.set(density or "")
+        #: The way text runs, `ltr` or `rtl`, for a view to read as `<| app.direction.get() |>` or `direction()`: `App(direction=)` or the `Window`'s `Direction` (`auto`, the locale's language, is
+        #: read now, once). An engine with right-to-left support also lays the window out that way (`tess_ui.direction`).
+        self._direction = Signal(_direction.resolve(reading.get("direction")))
+        self.direction = Computed(self._direction.get)
+        tel._app_direction.set(self._direction.get())
         #: Where the user's light/dark choice is kept (a file holding `system`, `light` or `dark`); what it holds wins over `dark=` (AC-TH-4). A value that is not one of the three is ignored (AC-TH-6).
         self._theme_store = Path(theme_store) if theme_store is not None else None
         stored = self._stored_theme()
@@ -370,6 +376,8 @@ class App:
         self._window: Window = Window(width=width, height=height, title=title, decorations=not borderless)
         self._window.root.set(padding_top=0, padding_right=0, padding_bottom=0, padding_left=0,
                               align_items="flex_start")
+        if _direction.supported():
+            self._window.root.set(direction=self._direction.get())
         # 0.3.0 M2: the window's own options, for a title bar the app draws
         # (`tess_re` 0.5.0). A borderless window resizes from a 6 px border
         # unless the app gives its own width (the design's Q6).
@@ -615,6 +623,8 @@ class App:
                     self._set_dark_mode(value)
             elif key == "density":
                 self.set_density(value or "")
+            elif key == "direction":
+                self.set_direction(value)
             elif key == "theme":
                 self._set_window_theme(value)
         except Exception as error:
@@ -896,6 +906,15 @@ class App:
         for built in self._built:  # the app level of `density` is read when a view is composed, not tracked: each view is composed again, keeping its state
             if isinstance(built.view, ComposedView):
                 built.view.restyle(self._composed_rules(library, self._stylesheet_spec, built.view.handle.doc)[0])
+
+    def set_direction(self, value: str) -> None:
+        """Changes the way text runs for the whole app: `ltr`, `rtl`, or `auto` (the locale's language, read now). The window is laid out that way where the engine has right-to-left support;
+        `app.direction` and `direction()` read the change either way."""
+        resolved = _direction.resolve(value)
+        self._direction.set(resolved)
+        tel._app_direction.set(resolved)
+        if _direction.supported():
+            self._window.root.set(direction=resolved)
 
     def set_theme_seed(self, theme_seed: tuple[int, int, int, int] | None) -> None:
         """Changes the color the theme is made from, re-theming every screen in place (`None` for no seed: the baseline palette). A seed the theme cannot
@@ -1188,7 +1207,7 @@ class App:
         reading = window_keys.Keys({}).read(raw, minimum=(options.get("min_width", 0), options.get("min_height", 0)), root=self.project.root)
         for line in reading.problems:
             logger.error("{} (in a second window)", line)
-        ignored = [window_keys.key_name(key) for key in ("start_position", "theme_seed", "dark", "density", "theme") if key in options]
+        ignored = [window_keys.key_name(key) for key in ("start_position", "theme_seed", "dark", "density", "direction", "theme") if key in options]
         if ignored:
             logger.warning("a second window's Window block cannot set {}: they are the app's, and the app's window view sets them", ", ".join(ignored))
         if reading.get("title") is not None:

@@ -41,6 +41,9 @@ POINTER_EVENTS = ("auto", "none")
 #: What `overflow` takes: `hidden` cuts the children to the node (`clip_children: true`), `visible` lets them spill out (`false`).
 OVERFLOWS = ("hidden", "visible")
 
+#: What `direction` takes (`tess_ui.direction`): `inherit` takes the parent's.
+STYLE_DIRECTIONS = ("ltr", "rtl", "inherit")
+
 #: The fields this module owns.
 LAYOUT_FIELDS = frozenset({"align_content", "spread", "flex", "align_self", "align_wrapped", "align_tracks", "align_cells"})
 
@@ -93,6 +96,11 @@ def engine_style(node_id: str, style: dict[str, Any], parent: Optional[tuple[str
         if problem:
             raise LayoutError(f'widget "{node_id}": {problem}')
     out = {k: v for k, v in style.items() if k not in LAYOUT_FIELDS and k not in ("pointer_events", "overflow")}
+    if "direction" in style:  # `inherit` is the engine's `None`: take the parent's
+        if style["direction"] is None:
+            out["direction"] = None
+        else:
+            out["direction"] = None if _choose(node_id, "direction", style["direction"], STYLE_DIRECTIONS) == "inherit" else style["direction"]
     if "inset" in style:  # all four edges, except the ones the style says itself (`x` is `left`, `y` is `top`): an edge beats `inset`, whichever rule or node gave it
         inset = out.pop("inset")
         if inset is not None:

@@ -2949,7 +2949,7 @@ components:
       (lowercase keys; `align` is `START` or `END`, so numbers end-align together with their header; `width` is 160 when left out, and a last column that gives none takes the room that is left) and `Rows` a list of dicts: the
       cell of a column is the field of its `key`, and `icons: {key: icon}` in a record puts an icon before that cell's text. A row is named by its `Row_Key` field (its place in the list when a record has none). The table
       holds no data and does no sorting. It holds the sort (`Sort_Column`, `Sort_Direction`, both two-way), draws the indicator (an arrow that turns over for descending, shown on the sorted column and as a preview on hover or
-      keyboard focus) and calls `On_Sort` once with `{column, direction}`; a press on a sortable header, or Enter, cycles none, ascending, descending, none, and a press on another column starts at ascending. The host
+      keyboard focus) and calls `On_Sort` once with `event.column` and `event.direction`; a press on a sortable header, or Enter, cycles none, ascending, descending, none, and a press on another column starts at ascending. The host
       supplies the rows in the new order.
 
       `Selection_Mode` is `NONE`, `SINGLE` or `MULTIPLE` (a checkbox column first, with a select-all checkbox that is mixed while some rows are chosen). `Selected` is the list of chosen row keys, two-way, kept when the rows
@@ -3402,7 +3402,7 @@ components:
       | `Remember` | true, or a name: the size, the place (where the platform lets an app say: not Wayland) and the maximized state are kept in a small file in the user's config directory (named for the title, or the name) and put back next run; a maximized window keeps the size it had before. The app's own window only |
       | `Fullscreen`, `Maximized` | set when the view loads, only when written (in a second window too) |
       | `Transparent`, `Blur_Behind`, `Click_Through` | set before the window opens, only when written; the platform may refuse one, and says so |
-      | `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density`, `Theme` | the same settings as the `App()` arguments of the same name (`Theme` is `custom_theme`); an explicit argument wins, then the `Window`, then the default; see the table below and [Windows, Docks and Embedded Views](../guide/windows-and-docks.md#window-keys-and-app-arguments) |
+      | `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density`, `Direction`, `Theme` | the same settings as the `App()` arguments of the same name (`Theme` is `custom_theme`); an explicit argument wins, then the `Window`, then the default; see the table below and [Windows, Docks and Embedded Views](../guide/windows-and-docks.md#window-keys-and-app-arguments) |
 
       A view branches on the window's size with `app.width_class` and `app.height_class` (Material 3's size classes).
 

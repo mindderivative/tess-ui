@@ -162,6 +162,7 @@ Overlay {
             IconButton {
               Name: back
               Icon: arrow_back
+              Mirror_In_Rtl: true
               Label: Back
               Disabled: <| not can_back |>
               Handlers {
@@ -174,6 +175,7 @@ Overlay {
             IconButton {
               Name: forward
               Icon: arrow_forward
+              Mirror_In_Rtl: true
               Label: Forward
               Disabled: <| not can_forward |>
               Handlers {
@@ -325,6 +327,7 @@ Overlay {
                             Icon {
                               Name: crumb_gap
                               Icon: chevron_right
+                              Mirror_In_Rtl: true
                             }
                           }
                           Button {

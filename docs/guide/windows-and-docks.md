@@ -110,6 +110,7 @@ app.run()  # live reload of the view files is on by default
 | `Theme_Seed` | a color, `"#RRGGBB"` | none | `theme_seed` | live |
 | `Dark` | `SYSTEM`, `LIGHT` or `DARK` | `SYSTEM` | `dark` | live |
 | `Density` | `DEFAULT`, `COMPACT` or `DENSE` | the components' own Material sizes | `density` | live |
+| `Direction` | `LTR`, `RTL` or `AUTO` (the locale's language) | `LTR` | `direction` | live |
 | `Theme` | the name of a `*_Theme.tdl` file of the project | none | `custom_theme` | live |
 
 **Which one wins.** For each key an explicit argument of `App(...)` beats the `Window` block, and the block beats the default. When both are given and differ, the
@@ -125,7 +126,7 @@ is in `app.window_problems`. The editor's schema also flags the keys that take a
 
 | Keys | When you save the file |
 | --- | --- |
-| `Title`, `Min_Width`, `Min_Height`, `Theme_Seed`, `Dark`, `Density`, `Theme`, `Resizable`, `Icon` | applied at once, without reopening the window; a key taken out of the block gives way to the argument or the default |
+| `Title`, `Min_Width`, `Min_Height`, `Theme_Seed`, `Dark`, `Density`, `Direction`, `Theme`, `Resizable`, `Icon` | applied at once, without reopening the window; a key taken out of the block gives way to the argument or the default |
 | `Width`, `Height`, `Start_Position` | only when the window first opens, so a reload never resizes or moves a window the person has resized or moved; with `Remember` the remembered size and place win from the second run on |
 
 **What the platform does.**
@@ -135,7 +136,7 @@ is in `app.window_problems`. The editor's schema also flags the keys that take a
 - `Start_Position: CENTER` centers the window on its output once it is open, where the platform lets an app place a window. Wayland gives an app no position: the
   window stays where the compositor puts it and the app logs one line saying so. A place that `Remember` kept wins.
 - `Resizable: false` also takes away the resize border of a borderless window; the OS's maximize control goes where the platform has one to take away.
-- In a second window (`app.open_window`) the keys `Width`, `Height`, `Resizable`, `Icon` and `Title` apply; `Theme_Seed`, `Dark`, `Density`, `Theme` and
+- In a second window (`app.open_window`) the keys `Width`, `Height`, `Resizable`, `Icon` and `Title` apply; `Theme_Seed`, `Dark`, `Density`, `Direction`, `Theme` and
   `Start_Position` belong to the app, so a second window that writes one gets a warning in the log and nothing else.
 
 ## The title bar

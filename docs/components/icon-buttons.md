@@ -46,6 +46,7 @@ The Material 3 icon button: standard, filled, tonal or outlined, in five sizes a
 | `Action` | `str` |  | The name of an action in `app.actions`: the button takes its label, icon, shortcut and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it. |
 | `Toggle` | `bool` | `false` | A press flips `Selected`. |
 | `Selected` | `bool` | `false` | For a toggle: whether it is on. Two-way: give it a bare reference and the view writes it back. |
+| `Mirror_In_Rtl` | `bool` | `false` | The icon is painted flipped while the direction is right to left: for a back or forward arrow or a chevron. Needs an engine with right-to-left support. |
 | `Tint` | `str` |  | A standard button's icon color, a color role such as on_primary_container (on_surface_variant when empty). |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `icon` (Icon).

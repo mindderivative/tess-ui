@@ -40,6 +40,7 @@ Container {
                 Icon {
                   Name: separator_icon
                   Icon: chevron_right
+                  Mirror_In_Rtl: true
                   A11y { Hidden: true }
                 }
               }

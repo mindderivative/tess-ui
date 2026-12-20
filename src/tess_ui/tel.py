@@ -224,6 +224,8 @@ class _Held:
 
 
 _app_density = _Held("")
+#: The way text runs in the app (`ltr` or `rtl`), which `direction()` reads. `App` sets it.
+_app_direction = _Held("ltr")
 
 
 def _is_lazy(node: Any) -> bool:
@@ -403,7 +405,14 @@ def _fab_width(label: str, icon: str, size: str, collapsed: bool, density: str =
     return tokens.density_token(level, "fab_pad_left") + glyph + float(breadcrumb.text_width(label, 14.0, 500.0)) + tokens.density_token(level, "fab_pad_right")
 
 
+def _direction() -> str:
+    """The way text runs in the app, `ltr` or `rtl`: the app's `direction`, `auto` resolved. A node's own `Direction` is not seen here. It is read when the view is built; for a binding that follows a
+    change, read `app.direction.get()`."""
+    return str(_app_direction.get())
+
+
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
+    "direction": _direction,
     "fab_width": _fab_width,
     "format_number": _format_number, "pluralize": _pluralize, "date_add_days": _date_add_days, "date_weekday": _date_weekday,
     "days_in_month": _days_in_month, "format_date": _format_date, "current_date": _today,

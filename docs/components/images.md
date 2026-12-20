@@ -36,6 +36,7 @@ A picture.
 | `Alt` | `str` |  | What the picture shows, for a screen reader. Without it the picture is decorative and hidden from one. |
 | `Frame` | `any` |  | A video frame, (rgba, width, height), pushed from a ViewModel. |
 | `Placeholder` | `bool` |  | Show a placeholder (the image glyph on `surface_container_highest`, in the picture's own box) when there is no `Src` or the file cannot be read, with one warning in the log, instead of the view failing to open. |
+| `Mirror_In_Rtl` | `bool` |  | Painted flipped left to right while the direction is right to left: for an arrow, a chevron or any picture that points the way text runs. Layout does not change. Needs an engine with right-to-left support; without one it does nothing. |
 
 ## Using it
 

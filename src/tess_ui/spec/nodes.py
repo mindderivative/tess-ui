@@ -19,6 +19,7 @@ from typing import Any, Callable, Iterator, Optional
 
 from tess_ui import a11y as a11y_module
 from tess_ui.spec import placement, sizes
+from tess_ui.spec.layout import STYLE_DIRECTIONS
 from tess_ui.tel import (Expr, ExprError, NestedTemplate, Origin, Parts, Statements, compile_expr, compile_statements, compile_template, is_action_name,
                          timer_handlers)
 from tess_ui.spec import density as density_module
@@ -312,9 +313,13 @@ class _Parser:
                 self.property(node, decl.properties[key], key, value, vat, depth)
             elif key == "visible":  # on any node, unless the widget declares a property of its own by the name (which keeps its meaning)
                 self.property(node, VISIBLE, key, value, vat, depth)
+            elif key == "direction":  # on any node, unless the widget declares a property of its own by the name: the same as `Style { Direction: ... }`
+                if isinstance(value, str) and not isinstance(value, Parts) and value not in STYLE_DIRECTIONS:
+                    raise self.fail(vat, f"'direction:' is one of {', '.join(STYLE_DIRECTIONS)}, got {value!r}", _near(value, STYLE_DIRECTIONS))
+                node.style["direction"] = self.template(value)
             else:
                 unknown = decl.check_properties([key])[0]
-                raise self.fail(where, unknown[0], unknown[1] or _near(key, [*decl.properties, *UNIVERSAL_KEYS, "visible"]))
+                raise self.fail(where, unknown[0], unknown[1] or _near(key, [*decl.properties, *UNIVERSAL_KEYS, "visible", "direction"]))
         for message, hint in decl.check_properties([k for k in m if k in decl.properties]):
             raise self.fail(at, message, hint)
         if node.key is not None and node.loop is None:

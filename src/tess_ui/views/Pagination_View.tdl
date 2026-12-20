@@ -24,6 +24,7 @@ Container {
     IconButton {
       Name: previous
       Icon: chevron_left
+      Mirror_In_Rtl: true
       Label: "Previous page"
       Disabled: <| page <= 1 |>
       Handlers {
@@ -92,6 +93,7 @@ Container {
     IconButton {
       Name: next
       Icon: chevron_right
+      Mirror_In_Rtl: true
       Label: "Next page"
       Disabled: <| page >= pages |>
       Handlers {

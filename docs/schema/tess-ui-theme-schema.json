@@ -744,6 +744,25 @@
           "description": "The pointer over it: a name, or `{src: cursor.png, hotspot: [x, y]}` (a picture next to the view, at most 256 pixels a side; only in a node's own `style:`). (Paint and effects.)",
           "x-group": "Paint and effects"
         },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "ltr",
+                "rtl",
+                "inherit"
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "Which way the node is laid out: `ltr`, `rtl`, or `inherit` (the default) to take its parent's; the window's is the root's `Direction`. In `rtl` a row starts at the right and the logical sides (`padding_start` ...) swap. Where the engine has no right-to-left support the key is ignored. (Direction.)",
+          "x-group": "Direction"
+        },
         "display": {
           "anyOf": [
             {
@@ -1111,6 +1130,62 @@
           "description": "All four insets at once: an `absolute` node with `inset: 8` fills its parent less 8 pixels each side. (Position.)",
           "x-group": "Position"
         },
+        "inset_end": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "How far an `absolute` node is from its parent's end edge: the right in `ltr`, the left in `rtl`. (Position.)",
+          "x-group": "Position"
+        },
+        "inset_start": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "How far an `absolute` node is from its parent's start edge: the left in `ltr`, the right in `rtl`. (Position.)",
+          "x-group": "Position"
+        },
         "left": {
           "anyOf": [
             {
@@ -1224,6 +1299,58 @@
             }
           ],
           "description": "Space outside it: one number, or `{left, right, top, bottom}`. (Size and spacing.)",
+          "x-group": "Size and spacing"
+        },
+        "margin_end": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/definitions/parameter"
+                },
+                {
+                  "$ref": "#/definitions/conditional"
+                }
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "Space outside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `margin` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing"
+        },
+        "margin_start": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/definitions/parameter"
+                },
+                {
+                  "$ref": "#/definitions/conditional"
+                }
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `margin` for that side. (Size and spacing.)",
           "x-group": "Size and spacing"
         },
         "max_height": {
@@ -1482,6 +1609,58 @@
             }
           ],
           "description": "Space inside it: one number, or `{left, right, top, bottom}`. (Size and spacing.)",
+          "x-group": "Size and spacing"
+        },
+        "padding_end": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/definitions/parameter"
+                },
+                {
+                  "$ref": "#/definitions/conditional"
+                }
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `padding` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing"
+        },
+        "padding_start": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/definitions/parameter"
+                },
+                {
+                  "$ref": "#/definitions/conditional"
+                }
+              ]
+            },
+            {
+              "$ref": "#/definitions/parameter"
+            },
+            {
+              "$ref": "#/definitions/conditional"
+            }
+          ],
+          "description": "Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `padding` for that side. (Size and spacing.)",
           "x-group": "Size and spacing"
         },
         "placement": {

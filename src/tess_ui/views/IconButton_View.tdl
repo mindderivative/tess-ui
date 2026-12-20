@@ -31,6 +31,7 @@ Container {
     Action { Type: str, Default: "", Doc: "The name of an action in `app.actions`: the button takes its label, icon, shortcut and, for a toggle action, its state from it (what the call sets itself wins), follows its enabled state and a press invokes it." }
     Toggle { Type: bool, Default: false, Doc: "A press flips `selected`." }
     Selected { Type: bool, Default: false, Model: true, Doc: "For a toggle: whether it is on." }
+    Mirror_In_Rtl { Type: bool, Default: false, Doc: "The icon is painted flipped while the direction is right to left: for a back or forward arrow or a chevron. Needs an engine with right-to-left support." }
     Tint {
       Type: str
       Default: ""
@@ -56,6 +57,7 @@ Container {
     Icon {
       Name: icon
       Icon: <| selected_icon if (toggle and selected and selected_icon != '') else icon |>
+      Mirror_In_Rtl: <| mirror_in_rtl |>
     }
   }
 }

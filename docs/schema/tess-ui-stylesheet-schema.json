@@ -689,6 +689,23 @@
             }
           ]
         },
+        "direction": {
+          "description": "Which way the node is laid out: `ltr`, `rtl`, or `inherit` (the default) to take its parent's; the window's is the root's `Direction`. In `rtl` a row starts at the right and the logical sides (`padding_start` ...) swap. Where the engine has no right-to-left support the key is ignored. (Direction.)",
+          "x-group": "Direction",
+          "anyOf": [
+            {
+              "enum": [
+                "ltr",
+                "rtl",
+                "inherit"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
         "display": {
           "description": "`flex` (the default) or `grid`. (Grid.)",
           "x-group": "Grid",
@@ -1022,6 +1039,58 @@
             }
           ]
         },
+        "inset_end": {
+          "description": "How far an `absolute` node is from its parent's end edge: the right in `ltr`, the left in `rtl`. (Position.)",
+          "x-group": "Position",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "inset_start": {
+          "description": "How far an `absolute` node is from its parent's start edge: the left in `ltr`, the right in `rtl`. (Position.)",
+          "x-group": "Position",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
         "left": {
           "description": "How far an `absolute` node is from its parent's left edge; with `right` it is stretched between the two. A node in the flow is moved by it. (Position.)",
           "x-group": "Position",
@@ -1076,6 +1145,34 @@
                   "additionalProperties": false
                 }
               ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "margin_end": {
+          "description": "Space outside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `margin` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "margin_start": {
+          "description": "Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `margin` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
             },
             {
               "type": "string",
@@ -1268,6 +1365,34 @@
                   "additionalProperties": false
                 }
               ]
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "padding_end": {
+          "description": "Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `padding` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "<\\|"
+            }
+          ]
+        },
+        "padding_start": {
+          "description": "Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `padding` for that side. (Size and spacing.)",
+          "x-group": "Size and spacing",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
             },
             {
               "type": "string",

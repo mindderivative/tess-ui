@@ -7,7 +7,7 @@ Tesserae: "0.6"
 # that are built only where they show (`virtual`), and grid keyboard navigation. `columns` is a list of {key, title, width, min_width, align, sortable, resizable} (lowercase keys; `align` is START or END, `width`
 # is 160 when left out and a last column with none takes the room that is left) and `rows` a list of records (dicts): the cell of a column is the field of its `key`, and `icons: {key: icon}` in a record puts
 # an icon before that cell's text. A row is chosen by its key, the `row_key` field of the record (else its place in the list). The table holds no data and does no sorting: it holds the sort (`sort_column`,
-# `sort_direction`), draws the indicator and calls `on_sort` with `{column, direction}` (none, ascending, descending, none on each press of the same column); the host gives the rows in the new order. `selected` is
+# `sort_direction`), draws the indicator and calls `on_sort` with `event.column` and `event.direction` (none, ascending, descending, none on each press of the same column); the host gives the rows in the new order. `selected` is
 # the list of chosen keys (two-way): `SINGLE` chooses one row, `MULTIPLE` adds a checkbox column and the Shift and Ctrl rules of the Selection pattern. The grid is one Tab stop with a current cell: the arrows move
 # one cell, Home and End the ends of the row (with Ctrl, of the grid), Page Up and Page Down a viewport, Enter sorts a header cell and activates a row (`on_activate` with `{key, index, row}`, also on a double press),
 # Space chooses or toggles the row, Ctrl+A chooses every row, Shift with an arrow, Home, End or a page key chooses the range, and Ctrl with Left or Right on a header cell changes the width of its column by 8 dp
@@ -27,7 +27,7 @@ Container {
     Empty_Text { Type: str, Default: "No items", Doc: "Shown in the body when there are no rows; the header stays." }
     Loading { Type: bool, Default: false, Doc: "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
     Disabled { Type: bool, Default: false, Doc: "The table is dimmed to 38 percent and takes no focus." }
-    On_Sort { Type: handler, Doc: "Called when the user changes the sort, once, with `{column, direction}` as `event`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order." }
+    On_Sort { Type: handler, Doc: "Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order." }
     On_Selection_Change { Type: handler, Doc: "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`." }
     On_Activate { Type: handler, Doc: "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`." }
     On_Column_Resize { Type: handler, Doc: "Called once when the user finishes resizing a column (the pointer released, or a key), with `{column, width}` as `event`." }

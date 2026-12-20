@@ -22,7 +22,7 @@ root is a `Window`, opened with `app.open_window`.
 | `Remember` | true, or a name: the size, the place (where the platform lets an app say: not Wayland) and the maximized state are kept in a small file in the user's config directory (named for the title, or the name) and put back next run; a maximized window keeps the size it had before. The app's own window only |
 | `Fullscreen`, `Maximized` | set when the view loads, only when written (in a second window too) |
 | `Transparent`, `Blur_Behind`, `Click_Through` | set before the window opens, only when written; the platform may refuse one, and says so |
-| `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density`, `Theme` | the same settings as the `App()` arguments of the same name (`Theme` is `custom_theme`); an explicit argument wins, then the `Window`, then the default; see the table below and [Windows, Docks and Embedded Views](../guide/windows-and-docks.md#window-keys-and-app-arguments) |
+| `Width`, `Height`, `Icon`, `Resizable`, `Start_Position`, `Theme_Seed`, `Dark`, `Density`, `Direction`, `Theme` | the same settings as the `App()` arguments of the same name (`Theme` is `custom_theme`); an explicit argument wins, then the `Window`, then the default; see the table below and [Windows, Docks and Embedded Views](../guide/windows-and-docks.md#window-keys-and-app-arguments) |
 
 A view branches on the window's size with `app.width_class` and `app.height_class` (Material 3's size classes).
 
@@ -90,6 +90,7 @@ The root of an app window.
 | `Theme_Seed` | `color` |  | The color the theme is made from, `"#RRGGBB"`; `App(theme_seed=)` wins; follows an edit. The Theme file keeps its own `Seed`. Default none. |
 | `Dark` | `SYSTEM` or `LIGHT` or `DARK` | `SYSTEM` | `SYSTEM` follows the system scheme, `LIGHT` and `DARK` fix it; `App(dark=)` wins; follows an edit. Default `SYSTEM`. |
 | `Density` | `DEFAULT` or `COMPACT` or `DENSE` |  | The density level of the whole app; `App(density=)` wins; follows an edit. Default: the components keep their Material sizes. |
+| `Direction` | `LTR` or `RTL` or `AUTO` | `LTR` | Which way the window is laid out: `LTR`, `RTL`, or `AUTO` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more); `App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, else it only sets what `direction()` and `app.direction` read. Default `LTR`. |
 | `Theme` | `str` |  | The name of a `*_Theme.tdl` file of the project, without the suffix, like `App(custom_theme=)` (which wins); follows an edit. Default none. |
 
 ## See also
