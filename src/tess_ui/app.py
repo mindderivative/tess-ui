@@ -20,6 +20,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -48,6 +49,7 @@ from tess_ui.spec.watch import ComposedWatcher, FileWatcher
 if TYPE_CHECKING:
     from tess_ui.settings import Settings
     from tess_ui.notify import Notification, Notifier
+    from tess_ui.tray import MenuItem, Tray
 
 #: How often `run(keepalive=True)` ticks, in seconds: about 50 times a second,
 #: which costs about half a percent of one core while a window is idle.
@@ -515,6 +517,7 @@ class App:
         self.actions = ActionTable()
         self._settings: list[Settings] = []
         self._notifier: Notifier | None = None
+        self._trays: list[Tray] = []
         #: `App(single_instance=)`: the id, where its two files go, the lock while `run()` holds it, whether this is the first instance, and the two callbacks.
         self._single_id = _single.check_id(single_instance) if single_instance is not None else None
         self._runtime_dir = runtime_dir
@@ -1490,6 +1493,22 @@ class App:
         what the desktop does not show; an empty set when there is no service. It asks the service and waits for the answer (once; it is kept)."""
         return self.notifier.get_capabilities()
 
+    def tray(self, icon: str = "", title: str = "", tooltip: str = "", menu: Iterable[MenuItem] = (), *, on_activate: Callable[[int, int], Any] | None = None,
+             on_secondary: Callable[[int, int], Any] | None = None, on_scroll: Callable[[int, str], Any] | None = None, category: str = "ApplicationStatus",
+             status: str = "active", icon_pixmap: tuple[int, int, bytes] | None = None) -> Tray:
+        """Puts an icon for the app in the desktop's tray (a StatusNotifierItem) and returns its handle (`set_icon`, `set_title`, `set_tooltip`, `set_status`,
+        `set_menu`, `close`, the `visible` signal). `icon` is an icon name from the desktop's theme (the normal way; `icon_pixmap=(width, height, argb_bytes)`
+        is for one the theme lacks), `title` defaults to the app's, `menu` is a list of `Item`, `Separator` (or `"-"`), `Submenu` and `ActionItem` (an action of
+        `app.actions`). `on_activate(x, y)` is a click on the icon, `on_secondary(x, y)` a middle click and `on_scroll(delta, orientation)` the wheel; all run on
+        the event-loop thread, as do menu handlers. Needs the extra `tesserae-ui[desktop]` (`ImportError` without it); with no tray host the handle does
+        nothing and one debug line is logged (a host that appears later is not followed). Closed when `run()` returns."""
+        from tess_ui.tray import Tray
+
+        tray = Tray(None, self._title or "", icon, title, tooltip, menu, on_activate=on_activate, on_secondary=on_secondary, on_scroll=on_scroll,
+                    category=category, status=status, icon_pixmap=icon_pixmap, actions=self.actions, post=self.thread_handle().call_soon, background=True)
+        self._trays.append(tray)
+        return tray
+
     def on_activate(self, fn: Callable[[list[str]], Any]) -> Callable[[list[str]], Any]:
         """Sets what happens in this, the first, instance when a later start hands over its command line (`App(single_instance=...)`): `fn(args)` gets that
         start's `sys.argv[1:]`, on the event-loop thread. Replaces the default, which restores a minimized window and otherwise leaves the window as it is (the
@@ -2257,6 +2276,9 @@ class App:
             if self._notifier is not None:
                 self._notifier.close()
                 self._notifier = None
+            for tray in self._trays:
+                tray.close()
+            self._trays.clear()
             if report:
                 Path(report).write_text(str(drawn[0]), encoding="utf-8")
             # A later run() starts from a fresh tess_re App, as before

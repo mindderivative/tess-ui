@@ -32,7 +32,7 @@ from loguru import logger
 
 from tess_ui.reactive import Signal
 
-__all__ = ["Connection", "JeepneyConnection", "Notification", "Notifier", "ServiceUnavailable", "MISSING_EXTRA"]
+__all__ = ["Connection", "DBusError", "ExportingConnection", "JeepneyConnection", "Notification", "Notifier", "ServiceUnavailable", "MISSING_EXTRA"]
 
 #: What `ImportError` says when `jeepney` is not installed.
 MISSING_EXTRA = "desktop notifications need the optional extra: pip install 'tesserae-ui[desktop]'"
@@ -53,6 +53,15 @@ class ServiceUnavailable(Exception):
     """Raised by a `Connection` when there is no session bus or no notification service to talk to."""
 
 
+class DBusError(Exception):
+    """Raised by the handler of an exported object to answer a call with the D-Bus error `name` (`org.freedesktop.DBus.Error.InvalidArgs`, ...) and `text`."""
+
+    def __init__(self, name: str, text: str = "") -> None:
+        super().__init__(f"{name}: {text}" if text else name)
+        self.name = name
+        self.text = text
+
+
 class Connection(Protocol):
     """What a `Notifier` needs of a bus: a blocking method call and a signal subscription.
 
@@ -68,6 +77,37 @@ class Connection(Protocol):
 
     def subscribe(self, signal_name: str, callback: Callable[..., None]) -> None:
         """Has `callback(*arguments)` called for each `signal_name` signal of the notification service."""
+        ...
+
+
+#: What the handler of an exported object is: `handler(interface, member, args)` returns the reply as `(signature, body)`; it raises `DBusError` to answer
+#: with an error. It runs on the connection's reading thread, so it only reads state that is safe to read there and posts everything else.
+Handler = Callable[[str, str, tuple[Any, ...]], tuple[str, tuple[Any, ...]]]
+
+
+class ExportingConnection(Connection, Protocol):
+    """A `Connection` that also owns a name on the bus and serves objects (what a tray icon needs): the one connection that owns the name, answers the
+    calls and sends the signals. Method calls to the bus daemon itself (`NameHasOwner`) go through `call`."""
+
+    def export(self, path: str, interface: str, introspection: str, handler: Handler) -> None:
+        """Serves the object at `path`: every call to it (its `interface`, `org.freedesktop.DBus.Properties`, ...) goes to `handler(interface, member, args)`;
+        `Introspect` is answered from the XML `introspection`. Calls get no answer before the name is owned, so export first."""
+        ...
+
+    def unexport(self, path: str) -> None:
+        """Stops serving `path`."""
+        ...
+
+    def own_name(self, name: str) -> bool:
+        """Asks the bus for the well-known `name`; False when somebody else has it."""
+        ...
+
+    def release_name(self, name: str) -> None:
+        """Gives `name` back."""
+        ...
+
+    def emit(self, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> None:
+        """Sends the signal `member` of the object at `path`."""
         ...
 
 
@@ -99,6 +139,11 @@ class JeepneyConnection:
         self._listener: Any = None
         self._callbacks: dict[str, list[Callable[..., None]]] = {}
         self._closed = False
+        self._serve_lock = threading.Lock()  # the exported objects and the serving connection
+        self._send_lock = threading.Lock()
+        self._server: Any = None
+        self._objects: dict[str, tuple[str, str, Handler]] = {}
+        self._pending: dict[int, queue.SimpleQueue[Any]] = {}
 
     def _connect(self) -> Any:
         try:
@@ -159,14 +204,121 @@ class JeepneyConnection:
             for callback in list(self._callbacks.get(message.header.fields.get(j.HeaderFields.member), ())):
                 callback(*message.body)
 
+    # -- objects of its own: a name, exported objects, signals -------------------------------------------------------------------------------------
+    # They live on a connection of their own (the name belongs to a connection) with one reading thread that answers the calls and hands the bus
+    # daemon's replies to whoever waits for them; `call` stays on the other connection, so a call to a peer that calls back into an exported object
+    # (the watcher reading a tray icon's properties while `RegisterStatusNotifierItem` is waiting) is answered.
+
+    def _serve(self) -> Any:
+        with self._serve_lock:
+            if self._server is None:
+                self._server = self._connect()
+                threading.Thread(target=self._serve_loop, args=(self._server,), name="tess_ui-dbus-serve", daemon=True).start()
+            return self._server
+
+    def _serve_loop(self, conn: Any) -> None:
+        j = self._j
+        while not self._closed:
+            try:
+                message = conn.receive(timeout=1.0)
+            except TimeoutError:  # a tick to notice `close()`
+                continue
+            except Exception:  # the connection is gone (or was closed)
+                return
+            kind = message.header.message_type
+            if kind == j.MessageType.method_call:
+                self._answer(message)
+            elif kind in (j.MessageType.method_return, j.MessageType.error):
+                box = self._pending.pop(message.header.fields.get(j.HeaderFields.reply_serial), None)
+                if box is not None:
+                    box.put(message)
+
+    def _answer(self, message: Any) -> None:
+        j = self._j
+        fields = message.header.fields
+        path, member, interface = fields.get(j.HeaderFields.path), fields.get(j.HeaderFields.member), fields.get(j.HeaderFields.interface)
+        with self._serve_lock:
+            entry = self._objects.get(path)
+        try:
+            if interface == "org.freedesktop.DBus.Peer" and member == "Ping":
+                reply = j.new_method_return(message)
+            elif entry is None:
+                raise DBusError("org.freedesktop.DBus.Error.UnknownObject", f"there is no object at {path}")
+            elif interface == "org.freedesktop.DBus.Introspectable" and member == "Introspect":
+                reply = j.new_method_return(message, "s", (entry[1],))
+            else:
+                signature, body = entry[2](interface or entry[0], member, tuple(message.body))
+                reply = j.new_method_return(message, signature or None, body)
+        except DBusError as exc:
+            reply = j.new_error(message, exc.name, "s", (exc.text,))
+        except Exception as exc:  # a handler that fails answers with an error and the next call is served
+            logger.warning("a D-Bus call to {} {} failed: {!r}", path, member, exc)
+            reply = j.new_error(message, "org.freedesktop.DBus.Error.Failed", "s", (repr(exc),))
+        if not message.header.flags & j.MessageFlag.no_reply_expected:
+            try:
+                self._send(reply)
+            except ServiceUnavailable:
+                pass
+
+    def _send(self, message: Any, *, wait: bool = False) -> Any:
+        """Sends `message` on the serving connection; with `wait` returns the reply (`ServiceUnavailable` when none comes in `timeout` seconds)."""
+        conn = self._serve()
+        box: queue.SimpleQueue[Any] | None = queue.SimpleQueue() if wait else None
+        with self._send_lock:
+            serial = next(conn.outgoing_serial)
+            if box is not None:
+                self._pending[serial] = box
+            try:
+                conn.send(message, serial=serial)
+            except OSError as exc:
+                self._pending.pop(serial, None)
+                raise ServiceUnavailable(f"send failed: {exc!r}") from exc
+        if box is None:
+            return None
+        try:
+            return box.get(timeout=self.timeout)
+        except queue.Empty:
+            self._pending.pop(serial, None)
+            raise ServiceUnavailable("the bus did not answer") from None
+
+    def _daemon(self, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]:
+        j = self._j
+        address = j.DBusAddress("/org/freedesktop/DBus", bus_name="org.freedesktop.DBus", interface="org.freedesktop.DBus")
+        return tuple(j.wrappers.unwrap_msg(self._send(j.new_method_call(address, member, signature, args), wait=True)))
+
+    def export(self, path: str, interface: str, introspection: str, handler: Handler) -> None:
+        """Serves the object at `path`; see `ExportingConnection.export`. The serving connection is opened by the first one."""
+        self._serve()
+        with self._serve_lock:
+            self._objects[path] = (interface, introspection, handler)
+
+    def unexport(self, path: str) -> None:
+        """Stops serving `path`."""
+        with self._serve_lock:
+            self._objects.pop(path, None)
+
+    def own_name(self, name: str) -> bool:
+        """Takes `name` (never queued: False when somebody else owns it)."""
+        (code,) = self._daemon("RequestName", "su", (name, 4))  # 4: do not queue
+        return int(code) in (1, 4)  # the primary owner, or already was
+
+    def release_name(self, name: str) -> None:
+        """Gives `name` back."""
+        self._daemon("ReleaseName", "s", (name,))
+
+    def emit(self, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> None:
+        """Sends a signal of the object at `path`."""
+        j = self._j
+        self._send(j.new_signal(j.DBusAddress(path, interface=interface), member, signature or None, args))
+
     def close(self) -> None:
         """Closes both connections; the reading thread ends within a second."""
         self._closed = True
         with self._lock:
-            for conn in (self._calls, self._listener):
+            for conn in (self._calls, self._listener, self._server):
                 if conn is not None:
                     conn.close()
-            self._calls = self._listener = None
+            self._calls = self._listener = self._server = None
 
 
 class _Request:

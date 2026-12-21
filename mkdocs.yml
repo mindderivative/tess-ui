@@ -83,6 +83,7 @@ nav:
       - Preferences: guide/settings.md
       - Notifications: guide/notifications.md
       - Single Instance: guide/single-instance.md
+      - Tray Icon: guide/tray.md
       - Controls: guide/controls.md
       - Overlays: guide/overlays.md
       - Windows, Docks & Embedded Views: guide/windows-and-docks.md

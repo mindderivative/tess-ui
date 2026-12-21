@@ -10,6 +10,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
 - [Notifications](#notifications): Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
 - [Single instance](#single-instance): One running copy of an app: the lock, the socket, and the second start that hands its command line to the first.
+- [Tray icon](#tray-icon): A tray icon (StatusNotifierItem) with a tooltip, a menu and click callbacks: `App.tray`, the handle and the menu entries.
 - [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
@@ -179,6 +180,7 @@ class App(
 - `transition` *(property)*: How `navigate`, `back` and `forward` change screens: `none` (the default, a swap), `fade_through`, `shared_axis_x`, `shared_axis_y`, `shared_axis_z` or `container_transform` (see `tess_ui.screen_transition`).
 - `transparent` *(property)*: Whether the window was made see-through (`App(transparent=True)`); `transparent_active` says whether it took.
 - `transparent_active` *(property)*: Whether the window really is see-through (the platform may not allow it); `None` until it opens.
+- `tray(icon: str = '', title: str = '', tooltip: str = '', menu: Iterable[MenuItem] = (), *, on_activate: Callable[[int, int], Any] | None = None, on_secondary: Callable[[int, int], Any] | None = None, on_scroll: Callable[[int, str], Any] | None = None, category: str = 'ApplicationStatus', status: str = 'active', icon_pixmap: tuple[int, int, bytes] | None = None) -> Tray`: Puts an icon for the app in the desktop's tray (a StatusNotifierItem) and returns its handle (`set_icon`, `set_title`, `set_tooltip`, `set_status`, `set_menu`, `close`, the `visible` signal).
 - `window` *(property)*: The app's one window (it exists from the start).
 - `window_border` *(property)*: Whether a borderless window gets its 1 px border (on by default): around the window, in the theme's `outline_variant`, a node of class `window_border` a theme or stylesheet can restyle.
 - `window_of(name: str) -> Any`: The `AppWindow` named `name`.
@@ -319,6 +321,30 @@ What a `Notifier` needs of a bus: a blocking method call and a signal subscripti
 - `call(destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]`: Calls a method and returns the reply's body.
 - `subscribe(signal_name: str, callback: Callable[..., None]) -> None`: Has `callback(*arguments)` called for each `signal_name` signal of the notification service.
 
+### `DBusError`
+
+```python
+class DBusError(name: str, text: str = '') -> None
+```
+
+Raised by the handler of an exported object to answer a call with the D-Bus error `name` (`org.freedesktop.DBus.Error.InvalidArgs`, ...) and `text`.
+
+### `ExportingConnection`
+
+```python
+class ExportingConnection(*args, **kwargs)  # extends Connection
+```
+
+A `Connection` that also owns a name on the bus and serves objects (what a tray icon needs): the one connection that owns the name, answers the calls and sends the signals. Method calls to the bus daemon itself (`NameHasOwner`) go through `call`.
+
+Also has everything `Connection` has.
+
+- `emit(path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> None`: Sends the signal `member` of the object at `path`.
+- `export(path: str, interface: str, introspection: str, handler: Handler) -> None`: Serves the object at `path`: every call to it (its `interface`, `org.freedesktop.DBus.Properties`, ...) goes to `handler(interface, member, args)`; `Introspect` is answered from the XML `introspection`.
+- `own_name(name: str) -> bool`: Asks the bus for the well-known `name`; False when somebody else has it.
+- `release_name(name: str) -> None`: Gives `name` back.
+- `unexport(path: str) -> None`: Stops serving `path`.
+
 ### `JeepneyConnection`
 
 ```python
@@ -329,7 +355,12 @@ The real `Connection`: the session bus through `jeepney`, imported here, so `Imp
 
 - `call(destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]`: Sends a method call and returns the body of the reply; `ServiceUnavailable` when there is no bus, nobody owns the service or no reply comes.
 - `close() -> None`: Closes both connections; the reading thread ends within a second.
+- `emit(path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> None`: Sends a signal of the object at `path`.
+- `export(path: str, interface: str, introspection: str, handler: Handler) -> None`: Serves the object at `path`; see `ExportingConnection.export`.
+- `own_name(name: str) -> bool`: Takes `name` (never queued: False when somebody else owns it).
+- `release_name(name: str) -> None`: Gives `name` back.
 - `subscribe(signal_name: str, callback: Callable[..., None]) -> None`: Calls `callback(*arguments)` for each `signal_name` signal of the service, on the reading thread (opened here, by the first call).
+- `unexport(path: str) -> None`: Stops serving `path`.
 
 ### `Notification`
 
@@ -428,6 +459,85 @@ What `on_open` gets from a request's arguments: each argument that is a URI (`sc
 
 - `MAX_REQUEST` = `65536`
 - `REPLY_TIMEOUT` = `2.0`
+
+## Tray icon
+
+`tess_ui.tray`: A tray icon (StatusNotifierItem) with a tooltip, a menu and click callbacks: `App.tray`, the handle and the menu entries.
+
+### `ActionItem`
+
+```python
+class ActionItem(name: str) -> None
+```
+
+An entry that is the action `name` of the app's `ActionTable` (`app.actions`): its label, enabled state, checked state, icon and shortcut come from the action, the menu follows the action's signals, and choosing it runs `actions.invoke(name)`.
+
+### `Item`
+
+```python
+class Item(
+    label: str,
+    on_click: Callable[[], Any] | None = None,
+    enabled: bool = True,
+    checked: bool | None = None,
+    icon: str = '',
+    shortcut: str = ''
+) -> None
+```
+
+A menu entry: `label` (an underscore is an underscore, not an accelerator), `on_click()` called on the event-loop thread, `enabled`, `checked` (`None`: not a toggle; True or False: shows a check mark that way; change it with `Tray.set_menu`), an icon name and a `shortcut` as text (`"Ctrl+Q"`, shown beside the label: the tray does not listen for it).
+
+### `Separator`
+
+```python
+class Separator() -> None
+```
+
+A line between groups of entries. The text `"-"` in a menu is the same.
+
+### `Submenu`
+
+```python
+class Submenu(label: str, items: Sequence[MenuItem]) -> None
+```
+
+An entry that opens `items` (any entries, submenus included).
+
+### `Tray`
+
+```python
+class Tray(
+    connection: ExportingConnection | None = None,
+    app_name: str = '',
+    icon: str = '',
+    title: str = '',
+    tooltip: str = '',
+    menu: Iterable[MenuItem] = (),
+    *,
+    on_activate: Callable[[int, int], Any] | None = None,
+    on_secondary: Callable[[int, int], Any] | None = None,
+    on_scroll: Callable[[int, str], Any] | None = None,
+    category: str = 'ApplicationStatus',
+    status: str = 'active',
+    icon_pixmap: tuple[int, int, bytes] | None = None,
+    actions: ActionTable | None = None,
+    post: Callable[[Callable[[], None]], None] | None = None,
+    background: bool = False
+) -> None
+```
+
+The tray icon of an app (`App.tray` makes it; `connection` is for a test's fake one). See the module's text.
+
+- `close() -> None`: Takes the icon away (the host notices that the name is gone) and stops the worker thread.
+- `set_icon(icon: str = '', pixmap: tuple[int, int, bytes] | None = None) -> None`: Shows another icon: a theme icon name and/or `(width, height, argb_bytes)` pixels (see the module's text).
+- `set_menu(items: Iterable[MenuItem]) -> None`: Replaces the menu: the host reads it again (`LayoutUpdated` with a new revision).
+- `set_status(status: str) -> None`: `"active"`, `"passive"` (a host may hide the icon) or `"needs_attention"`; tells the host (`NewStatus`).
+- `set_title(title: str) -> None`: Sets the title (the name of the icon in the host's lists) and tells the host (`NewTitle`).
+- `set_tooltip(text: str = '', title: str = '') -> None`: Sets the tooltip (`text`, under a bold `title` that is empty by default: the host then shows the tray's title) and tells the host (`NewToolTip`).
+
+**Constants**
+
+- `MenuItem` = `Union`
 
 ## Inspector
 
