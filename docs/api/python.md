@@ -6,6 +6,7 @@ Every public class, function and constant, with its signature and what it does. 
 
 - [App](#app): The entry point: screens, one window, the loop.
 - [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
+- [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
 - [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
@@ -204,6 +205,34 @@ The actions of an app or a window, by name.
 - `match(key: str, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> Action | None`: The enabled action whose shortcut is the press of `key` (the engine's key name) with those modifiers, or `None`.
 - `press(key: str, *, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> bool`: Invokes the enabled action whose chord is this press and says whether there was one.
 - `set_checked(name: str, checked: bool) -> None`: Sets the checked state of the toggle action `name` (the handler is not called).
+
+## Undo and redo
+
+`tess_ui.history`: An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
+
+### `Command`
+
+```python
+class Command(label: str, do: Callable[[], Any], undo: Callable[[], Any]) -> None
+```
+
+One undoable step: `do` makes the change (and runs again on redo), `undo` takes it back.
+
+### `UndoStack`
+
+```python
+class UndoStack(max_depth: int = 200, clock: Callable[[], float] | None = None) -> None
+```
+
+A stack of `Command`s with redo, grouping, coalescing and a clean point. `max_depth` steps are kept (the oldest is dropped first); `clock` returns milliseconds.
+
+- `clear() -> None`: Forgets every step, undone or not.
+- `group(label: str) -> Iterator[None]`: Collects the commands run inside the block into one step called `label`; see the module text.
+- `install(actions: Any, *, undo_shortcut: str = 'Ctrl+Z', redo_shortcut: str = 'Ctrl+Shift+Z', redo_alt_shortcut: str = 'Ctrl+Y') -> None`: Adds the actions `undo` and `redo` to the `ActionTable` `actions`, with those chords (`""` for none).
+- `mark_clean() -> None`: Says the document is saved as it is: `dirty` is false until something changes, and true again after undoing past this point.
+- `redo() -> bool`: Does the newest undone step again and says whether there was one.
+- `run(label: str, do: Callable[[], Any], undo: Callable[[], Any], *, merge_key: str | None = None, merge_ms: float = 800) -> None`: Calls `do()` and keeps the command as the newest step (redo is cleared).
+- `undo() -> bool`: Takes back the newest step and says whether there was one.
 
 ## Inspector
 

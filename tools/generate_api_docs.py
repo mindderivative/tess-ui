@@ -31,6 +31,7 @@ THEME_MARKS = ("<!-- api:begin (written by tools/generate_api_docs.py) -->", "<!
 SECTIONS = (
     ("tess_ui.app", "App", "The entry point: screens, one window, the loop.", ("App",)),
     ("tess_ui.actions", "Actions", "Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them."),
+    ("tess_ui.history", "Undo and redo", "An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions."),
     ("tess_ui.inspector", "Inspector", "A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage."),
     ("tess_ui.reactive", "Reactivity", "Signals, computed values, effects and the ViewModel base class."),
     ("tess_ui.view", "Views", "A built view: a spec of nodes, reconciled and wired."),

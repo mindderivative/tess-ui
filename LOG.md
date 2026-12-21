@@ -4678,3 +4678,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-21 Chip: a bound filter chip without an icon no longer raises when it flips off
 
 - `Chip_View.tdl`: the leading Icon read the empty `icon` while its node was removed after `Selected` flipped off, and raised `Icon takes an icon name, got empty`. The expression now never yields an empty name. Test: `tests/test_chip.py`.
+
+## 2026-12-21 Undo stack (UI-12)
+
+- Built: `tess_ui.history` (`Command`, `UndoStack`): `run`, `undo`, `redo`, `group`, `mark_clean`, `clear`, `install`, the signals `can_undo`, `can_redo`, `undo_label`, `redo_label`, `dirty`; the guide page `docs/guide/undo.md`; the API section "Undo and redo".
+- Decisions: the stack has no window and reads time from an injected `clock` (milliseconds, default the monotonic clock; the engine exposes no clock to read). A merge keeps the first `undo` and the last `do` and label, and the gap counts from the newest merged step; an undo, a redo, `mark_clean`, `clear` or another key ends it. `dirty` is "the command on top is not the one on top at `mark_clean`", so undoing back is clean; it is true for good (until `mark_clean`) when that command was dropped by `max_depth`, by a new command after an undo past it, or by a failed undo or redo. A group runs its commands as given: an exception leaves out only the failing command and the earlier ones are pushed as the group; `undo`, `redo`, `mark_clean` and `clear` inside a group raise `RuntimeError`. `install` adds `undo`, `redo` and a hidden label-less `redo_alt` (Ctrl+Y), since an action holds one chord.
+- Not built: persistence, branching history, a custom `merge(other)` on a command, adoption in the config app (separate).
+- Tests: `tests/test_history.py` (pure Python, fake clock).
