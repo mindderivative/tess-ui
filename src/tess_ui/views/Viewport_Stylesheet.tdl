@@ -1,0 +1,14 @@
+---
+TDL: 0.2
+Name: Viewport
+Tesserae: "0.6"
+---
+# The look of Viewport: a `surface` ground under the world, which the content paints over. The world itself has no look of its own.
+Styles {
+  Rule {
+    Widget: Viewport
+    Style {
+      Background: surface
+    }
+  }
+}

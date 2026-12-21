@@ -509,6 +509,7 @@
         "Tree",
         "TreeNode",
         "VideoPlayer",
+        "Viewport",
         "VirtualList",
         "Window"
       ]
@@ -35678,6 +35679,440 @@
           "label": {
             "type": "string",
             "doc": "What a screen reader calls the player. Left out, it reads Video, in the app's language."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Viewport"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "zoom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many dp one world unit is drawn as. The viewport writes it when the wheel, a pinch or a key changes it; set it to zoom without a pointer. It is held within `Min_Zoom` and `Max_Zoom` by the viewport's own changes."
+          },
+          "pan_x": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Where the world's origin is drawn, dp from the left edge of the viewport. Written by a pan; set it to move the world."
+          },
+          "pan_y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Where the world's origin is drawn, dp from the top edge of the viewport."
+          },
+          "min_zoom": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.001
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The least the viewport zooms out to."
+          },
+          "max_zoom": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.001
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The most the viewport zooms in to."
+          },
+          "wheel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ZOOM",
+                  "PAN"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the wheel does: ZOOM zooms about the pointer; PAN moves the world (Shift turns a vertical wheel sideways). Ctrl with the wheel zooms in both."
+          },
+          "pan_button": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MIDDLE",
+                  "LEFT",
+                  "SPACE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Which drag pans: MIDDLE takes the middle button, or the primary button with Space held; LEFT takes the primary button alone as well (the content then gets no left drag); SPACE takes only Space with the primary button."
+          },
+          "fit_on_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Fit the content to the viewport once, as soon as the viewport and the content have a size."
+          },
+          "fit_padding": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many dp a fit leaves round the content."
+          },
+          "bounds": {
+            "description": "The world rectangle the view must stay in, {x, y, w, h}; also what a fit and Home use as the content. Left out, the pan is free and the content is the world box as laid out."
+          },
+          "bounds_margin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "How many world units past `Bounds` the view may go on each side."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What the viewport shows, for its accessible name. Left out, it reads Viewport, in the app's language."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Dimmed to the disabled look and out of the Tab order: the wheel, the pointer and the keys no longer change the view, and the world's own nodes are disabled too."
+          },
+          "announce_zoom": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Say the zoom (Zoom 150 percent) politely once it has rested for a moment, for a screen reader."
+          },
+          "on_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called after the wheel, a pinch, a drag or a key changed the zoom or the pan, with `event.zoom`, `event.pan_x`, `event.pan_y` and `event.source` (wheel, pinch, drag, key or fit)."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "zoom",
+            "pan_x",
+            "pan_y",
+            "min_zoom",
+            "max_zoom",
+            "wheel",
+            "pan_button",
+            "fit_on_open",
+            "fit_padding",
+            "bounds",
+            "bounds_margin",
+            "label",
+            "disabled",
+            "announce_zoom",
+            "on_change"
+          ]
+        },
+        "x-names": {
+          "zoom": {
+            "type": "number",
+            "doc": "How many dp one world unit is drawn as. The viewport writes it when the wheel, a pinch or a key changes it; set it to zoom without a pointer. It is held within `Min_Zoom` and `Max_Zoom` by the viewport's own changes.",
+            "default": 1
+          },
+          "pan_x": {
+            "type": "number",
+            "doc": "Where the world's origin is drawn, dp from the left edge of the viewport. Written by a pan; set it to move the world.",
+            "default": 0
+          },
+          "pan_y": {
+            "type": "number",
+            "doc": "Where the world's origin is drawn, dp from the top edge of the viewport.",
+            "default": 0
+          },
+          "min_zoom": {
+            "type": "number",
+            "doc": "The least the viewport zooms out to.",
+            "default": 0.1
+          },
+          "max_zoom": {
+            "type": "number",
+            "doc": "The most the viewport zooms in to.",
+            "default": 16
+          },
+          "wheel": {
+            "type": "string",
+            "doc": "What the wheel does: ZOOM zooms about the pointer; PAN moves the world (Shift turns a vertical wheel sideways). Ctrl with the wheel zooms in both.",
+            "default": "ZOOM"
+          },
+          "pan_button": {
+            "type": "string",
+            "doc": "Which drag pans: MIDDLE takes the middle button, or the primary button with Space held; LEFT takes the primary button alone as well (the content then gets no left drag); SPACE takes only Space with the primary button.",
+            "default": "MIDDLE"
+          },
+          "fit_on_open": {
+            "type": "boolean",
+            "doc": "Fit the content to the viewport once, as soon as the viewport and the content have a size.",
+            "default": false
+          },
+          "fit_padding": {
+            "type": "number",
+            "doc": "How many dp a fit leaves round the content.",
+            "default": 16
+          },
+          "bounds": {
+            "type": "any",
+            "doc": "The world rectangle the view must stay in, {x, y, w, h}; also what a fit and Home use as the content. Left out, the pan is free and the content is the world box as laid out."
+          },
+          "bounds_margin": {
+            "type": "number",
+            "doc": "How many world units past `Bounds` the view may go on each side.",
+            "default": 0
+          },
+          "label": {
+            "type": "string",
+            "doc": "What the viewport shows, for its accessible name. Left out, it reads Viewport, in the app's language."
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "Dimmed to the disabled look and out of the Tab order: the wheel, the pointer and the keys no longer change the view, and the world's own nodes are disabled too.",
+            "default": false
+          },
+          "announce_zoom": {
+            "type": "boolean",
+            "doc": "Say the zoom (Zoom 150 percent) politely once it has rested for a moment, for a screen reader.",
+            "default": false
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after the wheel, a pinch, a drag or a key changed the zoom or the pan, with `event.zoom`, `event.pan_x`, `event.pan_y` and `event.source` (wheel, pinch, drag, key or fit)."
+          },
+          "w": {
+            "type": "number",
+            "doc": ""
+          },
+          "h": {
+            "type": "number",
+            "doc": ""
+          },
+          "said": {
+            "type": "string",
+            "doc": ""
           }
         }
       }

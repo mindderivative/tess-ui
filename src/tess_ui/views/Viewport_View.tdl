@@ -1,0 +1,58 @@
+---
+TDL: 0.2
+Name: Viewport
+Tesserae: "0.6"
+---
+# A viewport (a Tesserae component, not Material 3): a pan and zoom surface for custom drawing and node editors. Its children are the world; they sit in a box drawn at `Zoom` with the world's origin at `Pan_X`, `Pan_Y` from the top left corner
+# of the viewport, and the viewport clips them. `Zoom`, `Pan_X` and `Pan_Y` are two-way, so the app can read and set the view; the engine paints, hits and reports the world's nodes through that transform, and `tess_ui.viewport.ViewportModel`
+# does the same sums in Python (`to_world`, `to_screen`, `zoom_about`, `fit`, `center_on`, `visible_rect`). The wheel zooms about the pointer (`Wheel: PAN` pans with it, and Ctrl with the wheel zooms), a drag with the middle button or with Space held pans
+# (`Pan_Button` says which), a pinch zooms about its center, and while the viewport has the focus the arrows pan 40 dp (Shift 160), `+` and `-` zoom by 25 percent about the center, `0` resets, `F` fits the content and Home centers it. `On_Press`,
+# `On_Move`, `On_Release` and `On_Click` written on the call read `event.world_x` and `event.world_y` besides the window point; a pan gesture is not given to them. The zoom is held within `Min_Zoom` and `Max_Zoom`, and the pan within `Bounds`
+# when it is set. The viewport is a focusable `group` named by `Label`; `Announce_Zoom` says the zoom politely once it rests. Nothing animates: a fit, a reset and a recenter jump. The world is physical: it is not mirrored in a right-to-left layout.
+Container {
+  Params {
+    Zoom { Type: float, Default: 1, Model: true, Doc: "How many dp one world unit is drawn as. The viewport writes it when the wheel, a pinch or a key changes it; set it to zoom without a pointer. It is held within `Min_Zoom` and `Max_Zoom` by the viewport's own changes." }
+    Pan_X { Type: float, Default: 0, Model: true, Doc: "Where the world's origin is drawn, dp from the left edge of the viewport. Written by a pan; set it to move the world." }
+    Pan_Y { Type: float, Default: 0, Model: true, Doc: "Where the world's origin is drawn, dp from the top edge of the viewport." }
+    Min_Zoom { Type: float, Default: 0.1, Min: 0.001, Doc: "The least the viewport zooms out to." }
+    Max_Zoom { Type: float, Default: 16, Min: 0.001, Doc: "The most the viewport zooms in to." }
+    Wheel { Type: enum, Choices: [ZOOM, PAN], Default: ZOOM, Doc: "What the wheel does: ZOOM zooms about the pointer; PAN moves the world (Shift turns a vertical wheel sideways). Ctrl with the wheel zooms in both." }
+    Pan_Button { Type: enum, Choices: [MIDDLE, LEFT, SPACE], Default: MIDDLE, Doc: "Which drag pans: MIDDLE takes the middle button, or the primary button with Space held; LEFT takes the primary button alone as well (the content then gets no left drag); SPACE takes only Space with the primary button." }
+    Fit_On_Open { Type: bool, Default: false, Doc: "Fit the content to the viewport once, as soon as the viewport and the content have a size." }
+    Fit_Padding { Type: float, Default: 16, Min: 0, Doc: "How many dp a fit leaves round the content." }
+    Bounds { Type: any, Default: null, Doc: "The world rectangle the view must stay in, {x, y, w, h}; also what a fit and Home use as the content. Left out, the pan is free and the content is the world box as laid out." }
+    Bounds_Margin { Type: float, Default: 0, Min: 0, Doc: "How many world units past `Bounds` the view may go on each side." }
+    Label { Type: str, Default: null, Doc: "What the viewport shows, for its accessible name. Left out, it reads Viewport, in the app's language." }
+    Disabled { Type: bool, Default: false, Doc: "Dimmed to the disabled look and out of the Tab order: the wheel, the pointer and the keys no longer change the view, and the world's own nodes are disabled too." }
+    Announce_Zoom { Type: bool, Default: false, Doc: "Say the zoom (Zoom 150 percent) politely once it has rested for a moment, for a screen reader." }
+    On_Change { Type: handler, Doc: "Called after the wheel, a pinch, a drag or a key changed the zoom or the pan, with `event.zoom`, `event.pan_x`, `event.pan_y` and `event.source` (wheel, pinch, drag, key or fit)." }
+  }
+  State { W: 0, H: 0, Said: "" }
+  Measured_Width: <| w |>
+  Measured_Height: <| h |>
+  Interaction: true
+  Disabled: <| disabled |>
+  A11y { Role: group, Label: <| T('Viewport') if label is None else label |> }
+  Style { Width: 100%, Height: 100%, Min_Width: 0, Min_Height: 0, Padding: 0, Clip_Children: true, Direction: ltr }
+  Children {
+    Container {
+      Name: world
+      Style {
+        Position: absolute
+        Left: 0
+        Top: 0
+        Scale: <| zoom |>
+        Translate_X: <| pan_x |>
+        Translate_Y: <| pan_y |>
+      }
+      Children {
+        Slot { }
+      }
+    }
+    Container {
+      Name: status
+      A11y { Role: status, Live: polite, Label: <| said |>, Hidden: <| said == '' |> }
+      Style { Position: absolute, Left: 0, Top: 0, Width: 1, Height: 1, Pointer_Events: none }
+    }
+  }
+}

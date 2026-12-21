@@ -173,6 +173,7 @@ The test found these, now fixed: a segmented button's dividers, a badge over an 
 - **The color picker's square and strips.** The saturation and value square and the hue and alpha strips are pictures: saturation grows toward the right and a strip is painted from its left end to its right
   in every direction, so they and their arrow keys (Right raises the value) stay physical. The hex field and the red, green, blue and alpha fields around them are laid out like any row: the first is at the right in `rtl`.
 - **The code editor's gutter**, and a `Peek`'s edge (`Slide_From` names a physical side).
+- **A `Viewport`'s world.** The viewport is left to right whatever the layout direction, and its arrow keys, the pan and the world's coordinates are physical: a drawing, a map or a node graph is not mirrored.
 - **A stepper's hidden live region.** The 1 by 1 node a `Stepper` keeps for screen readers (`Opacity: 0`, at `X: 0`) has no picture to mirror.
 
 ## The tab bar, text fields, the title bar and the file browser

@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, direction, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, direction, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -55,6 +55,7 @@ _GROUP_KEYS = {"horizontal": (("arrow_left",), ("arrow_right",)), "vertical": ((
                "horizontal_stop": (("arrow_left",), ("arrow_right",)), "vertical_stop": (("arrow_up",), ("arrow_down",))}
 #: The ScrollView properties the renderer writes (the caller binds a Signal or a state name to read them), and how near an edge counts as at it.
 _MEASURED = ("measured_width", "measured_height")
+_WORLD_EVENTS = frozenset({"on_press", "on_move", "on_release", "on_click"})
 _SCROLL_OUTPUTS = frozenset({"scroll_offset", "at_top", "at_end", "scroll_direction"})
 SCROLL_EDGE = 0.5
 from tess_ui.viewmodel import Bindings, ViewHandle, open_view
@@ -480,6 +481,7 @@ class ComposedView(View):
             untrack(lambda: skeleton.wire(self))
             untrack(lambda: accordion.wire(self))
             untrack(lambda: peek.wire(self))
+            untrack(lambda: viewport.wire(self))
             untrack(lambda: image_motion.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: reorder.wire(self))
@@ -566,6 +568,10 @@ class ComposedView(View):
                         return
                     if event == "on_submit" and not _is_submit(event_obj):
                         return
+                    if event in _WORLD_EVENTS and viewport.is_viewport(inst):  # a Viewport's pointer events: the pan gesture is its own, the rest carry the world point
+                        if viewport.consumes(self, inst, event, event_obj):
+                            return
+                        event_obj = viewport.world_event(self, inst, event_obj)
                     self._firing.append(inst)  # what `capture()`, `release()` and `cursor()` act on
                     try:
                         with behavior.caused_by(behavior.reason_of(event, event_obj), inst.id):  # a write the handler makes to a gated state is this cause's
@@ -711,6 +717,14 @@ class ComposedView(View):
         at = sum(len(part.encode()) + 1 for part in text[:line - 1])
         node.set(selection=(at, at))
         return line
+
+    def viewport_pick(self, name: str, world_x: float, world_y: float, scope: Any = None) -> Any:
+        """The node at the world point `(world_x, world_y)` of the `Viewport` called `name` (the deepest one the point is in), or `None` where there is none. `Window.pick` finds it on an engine that has that; otherwise
+        the rectangles of the world's nodes are tested."""
+        inst = self._named(scope, name)
+        if inst is None or not viewport.is_viewport(inst) or inst.id not in self._built.nodes:
+            raise ValueError(f"viewport_pick({name!r}): there is no Viewport by that name on the screen")
+        return viewport.pick(self, inst, float(world_x), float(world_y))
 
     def code_toggle_wrap(self, name: str, scope: Any = None) -> str:
         """Switches the `CodeEditor` called `name` between `WORD` and `NONE` wrap and returns the new one. It writes the editor's own `Wrap`: the name the host bound it to when that is a bare name of the host's
@@ -2243,6 +2257,7 @@ class ComposedView(View):
             self._timers.cancel_all()
         reorder.close(self)
         dragdrop.close(self)
+        viewport.close(self)
         for inst_id in list(self._tips):
             self._hide_tip(inst_id)
         for undo in (*self._tip_undos, *self._link_undos, *self._field_undos):

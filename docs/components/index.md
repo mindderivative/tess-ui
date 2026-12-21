@@ -94,6 +94,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Data table](data-table.md) | `DataTable` |
 | [Skeleton](skeleton.md) | `Skeleton` |
 | [Peeks](peeks.md) | `Peek` |
+| [Viewports](viewports.md) | `Viewport` |
 | [Command palette](command-palette.md) | `CommandPalette`, `Palette` |
 | [Code editor](code-editor.md) | `CodeEditor`, `CodeSyntax` |
 | [Status bar](status-bar.md) | `StatusBar` |
