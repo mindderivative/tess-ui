@@ -438,6 +438,7 @@
         "IconPicker",
         "IconPickerPanel",
         "Image",
+        "Inspector",
         "KeyChordField",
         "LinearProgress",
         "Link",
@@ -8045,6 +8046,18 @@
             ],
             "description": "With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."
           },
+          "inspector_hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The developer inspector (`app.inspector`) leaves this node and everything under it out of its tree, its search and what it picks at a point: for the inspector's own panel, and for any overlay of a tool that should not be looked at. It changes nothing else."
+          },
           "measured_width": {
             "anyOf": [
               {
@@ -8194,6 +8207,7 @@
             "drag_payload",
             "drop_target",
             "drop_accepts",
+            "inspector_hidden",
             "measured_width",
             "measured_height",
             "selection_mode",
@@ -16132,6 +16146,310 @@
             "placeholder",
             "mirror_in_rtl"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Inspector"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "nodes": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The tree's rows: {value, label} and optionally {children}, the children being the same shape."
+          },
+          "expanded": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The values of the branches that are open."
+          },
+          "selected": {
+            "description": "The value of the chosen row."
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What is typed in the search field. The host filters `Nodes` by it."
+          },
+          "pick": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether pick mode is on: a click on the inspected window chooses the node under the pointer."
+          },
+          "damage": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the inspected window outlines what each frame redrew."
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What is known of the chosen node, each {label, value}."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A line under the tree: how many nodes it shows."
+          },
+          "on_refresh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the Refresh button is pressed: the host reads the window's tree again."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "nodes",
+            "expanded",
+            "selected",
+            "query",
+            "pick",
+            "damage",
+            "detail",
+            "status",
+            "on_refresh"
+          ]
+        },
+        "x-names": {
+          "nodes": {
+            "type": "array",
+            "doc": "The tree's rows: {value, label} and optionally {children}, the children being the same shape.",
+            "default": []
+          },
+          "expanded": {
+            "type": "array",
+            "doc": "The values of the branches that are open.",
+            "default": []
+          },
+          "selected": {
+            "type": "any",
+            "doc": "The value of the chosen row.",
+            "default": ""
+          },
+          "query": {
+            "type": "string",
+            "doc": "What is typed in the search field. The host filters `Nodes` by it.",
+            "default": ""
+          },
+          "pick": {
+            "type": "boolean",
+            "doc": "Whether pick mode is on: a click on the inspected window chooses the node under the pointer.",
+            "default": false
+          },
+          "damage": {
+            "type": "boolean",
+            "doc": "Whether the inspected window outlines what each frame redrew.",
+            "default": false
+          },
+          "detail": {
+            "type": "array",
+            "doc": "What is known of the chosen node, each {label, value}.",
+            "default": []
+          },
+          "status": {
+            "type": "string",
+            "doc": "A line under the tree: how many nodes it shows.",
+            "default": ""
+          },
+          "on_refresh": {
+            "type": "any",
+            "doc": "Called when the Refresh button is pressed: the host reads the window's tree again."
+          }
         }
       }
     },
@@ -24286,6 +24604,18 @@
               }
             ],
             "description": "With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."
+          },
+          "inspector_hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The developer inspector (`app.inspector`) leaves this node and everything under it out of its tree, its search and what it picks at a point: for the inspector's own panel, and for any overlay of a tool that should not be looked at. It changes nothing else."
           }
         },
         "required": [
@@ -24320,7 +24650,8 @@
             "drag_kind",
             "drag_payload",
             "drop_target",
-            "drop_accepts"
+            "drop_accepts",
+            "inspector_hidden"
           ]
         }
       }
@@ -33326,7 +33657,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Output: written to the name it is bound to. The tokens that match the search, each {ref, name, kind, value, shown, doc, group, detail, swatch, label}: `swatch` is a colour token's colour as text (empty for any other), `shown` the value as text, `detail` the group and the doc."
+            "description": "Output: written to the name it is bound to. The tokens that match the search, each {ref, name, kind, value, shown, doc, group, detail, swatch, label}: `swatch` is a color token's color as text (empty for any other), `shown` the value as text, `detail` the group and the doc."
           },
           "cursor_ref": {
             "anyOf": [

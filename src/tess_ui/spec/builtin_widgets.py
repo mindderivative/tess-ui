@@ -34,8 +34,12 @@ _DRAG = {
                                                 "`event.x`, `event.y`, `event.local_x`, `event.local_y` and `event.source` (the source's id), and `on_drag_over` on each move over it. Over a node that does not take the kind the drag shows not allowed and drops nowhere."),
     "drop_accepts": P("list", doc="With `drop_target`: the kinds of drag it takes, a list of text (`[\"file-row\"]`). Without any it takes nothing."),
 }
-declare("Rect", {**_DISABLED, **_DRAG}, container=True, doc="A filled box that can hold children.")
-declare("Container", {**_DISABLED, **_DRAG,
+_INSPECT = {
+    "inspector_hidden": P("bool", default=False, doc="The developer inspector (`app.inspector`) leaves this node and everything under it out of its tree, its search and what it picks at a point: for the "
+                                                      "inspector's own panel, and for any overlay of a tool that should not be looked at. It changes nothing else."),
+}
+declare("Rect", {**_DISABLED, **_DRAG, **_INSPECT}, container=True, doc="A filled box that can hold children.")
+declare("Container", {**_DISABLED, **_DRAG, **_INSPECT,
                        "measured_width": P("float", model=True, doc="Output: how wide it is laid out. Bind a Signal or a state name to read it (written after layout and when the window resizes)."),
                        "measured_height": P("float", model=True, doc="Output: how tall it is laid out."),
                        "selection_mode": P("enum", choices=("none", "single", "multiple"), default="none",
@@ -362,7 +366,7 @@ declare("TokenList", {
     "row_height": P("float", default=56.0, doc="How tall a row is, in pixels."),
     "command": P("str", default="", doc=_MIND_COMMAND + "`key arrow_down`, `key arrow_up field` (from the search field), `click $color.primary`."),
     "scroll": P("float", default=0.0, model=True, doc="The list's scroll offset: bind the list's `scroll_offset` to the same name; moving the cursor writes the offset that shows it."),
-    "entries": P("list", model=True, doc=_MIND_OUT + " The tokens that match the search, each {ref, name, kind, value, shown, doc, group, detail, swatch, label}: `swatch` is a colour token's colour as text (empty for any other), `shown` the value as text, `detail` the group and the doc."),
+    "entries": P("list", model=True, doc=_MIND_OUT + " The tokens that match the search, each {ref, name, kind, value, shown, doc, group, detail, swatch, label}: `swatch` is a color token's color as text (empty for any other), `shown` the value as text, `detail` the group and the doc."),
     "cursor_ref": P("str", model=True, doc=_MIND_OUT + " The ref of the token the keyboard is on, or empty."),
     "count": P("int", model=True, doc=_MIND_OUT + " How many tokens the search found."),
     "current": P("any", model=True, doc=_MIND_OUT + " The token of `value`: {ref, name, kind, swatch, shown, known}, for the button of a closed popup; `known` is false when `value` is none of the tokens."),

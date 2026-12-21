@@ -133,6 +133,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`IconPicker`](../components/icon-pickers.md) | The icon picker: a searchable grid of icons, either inline or (`Popup: true`) behind a button that shows the icon and its name and opens the grid in… |
 | [`IconPickerPanel`](../components/icon-pickers.md) | The inside of an icon picker, with no surface and no trigger: a search field over a grid of icons (the built-in set, and the `.svg` and `.png` files… |
 | [`Image`](../components/images.md) | A picture. |
+| [`Inspector`](../components/inspector.md) | The panel of the developer inspector (`tess_ui.inspector_panel`; the guide page The Inspector): a search field and a Refresh button, the `Pick` and `… |
 | [`KeyChordField`](../components/key-chord-fields.md) | A field for a keyboard shortcut: the chord as text in an outlined text field (`Ctrl+Shift+F1`: the modifiers Ctrl, Alt, Shift and Meta in that order,… |
 | [`LinearProgress`](../components/progress-indicators.md) | A progress bar. |
 | [`Link`](../components/links.md) | Text that can be activated. |

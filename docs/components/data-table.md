@@ -61,7 +61,7 @@ Records as rows and fields as columns under a header row (the WAI-ARIA grid patt
 | `Loading` | `bool` | `false` | The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |
 | `Disabled` | `bool` | `false` | The table is dimmed to 38 percent and takes no focus. |
 | `On_Sort` | `handler` |  | Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: "sort_by(event)"`. The host supplies the rows in the new order. |
-| `On_Selection_Change` | `handler` |  | Called when the user changes the chosen rows, with `{Selection, Count, reason, detail, Anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `Toggle`, `range`, `all` or `clear`. |
+| `On_Selection_Change` | `handler` |  | Called when the user changes the chosen rows, with `{Selection, Count, reason, Detail, Anchor}` as `event`; `reason` is `pointer` or `keyboard`, `Detail` is `select`, `Toggle`, `range`, `all` or `clear`. |
 | `On_Activate` | `handler` |  | Called when the user activates a row (Enter, or a double press), with `{Key, Index, Row}` as `event`. |
 | `On_Column_Resize` | `handler` |  | Called once when the user finishes resizing a column (the pointer released, or a key), with `{column, Width}` as `event`. |
 

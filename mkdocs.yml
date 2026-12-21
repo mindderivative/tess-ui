@@ -166,6 +166,7 @@ nav:
           - Node graph: components/node-graph.md
           - Splitter: components/splitter.md
       - Windows and docking:
+          - Inspector: components/inspector.md
           - Window: components/window.md
           - Title bar: components/title-bar.md
           - Dock: components/dock.md
@@ -289,6 +290,9 @@ nav:
               - CodeEditor: stylesheets/code-editor/code-editor.md
           - Status bar:
               - StatusBar: stylesheets/status-bar/status-bar.md
+      - Windows and docking:
+          - Inspector:
+              - Inspector: stylesheets/inspector/inspector.md
   # <<< components
   - Reference:
       - Python API: api/python.md

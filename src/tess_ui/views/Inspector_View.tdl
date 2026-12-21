@@ -1,0 +1,90 @@
+---
+TDL: 0.2
+Name: Inspector
+Tesserae: "0.6"
+---
+# The panel of the developer inspector (`tess_ui.inspector_panel`; the guide page The Inspector): a search field and a Refresh button, the `Pick` and `Damage` toggles, a tree of the inspected window's nodes, and what is known of the
+# node chosen in it. The panel shows what its host gives it (`InspectorViewModel` does, for `app.run(inspector=True)`); it reads no engine itself. `Nodes` is the tree's rows, {value, label} and optionally {children}, as `Tree` takes them,
+# and `Detail` the chosen node's facts, each {label, value}. `Query`, `Pick` and `Damage` are two-way. The root has `Inspector_Hidden`, so a view that shows this panel in the window it inspects does not see itself.
+Container {
+  Params {
+    Nodes { Type: list, Default: [], Doc: "The tree's rows: {value, label} and optionally {children}, the children being the same shape." }
+    Expanded { Type: list, Default: [], Model: true, Doc: "The values of the branches that are open." }
+    Selected { Type: any, Default: "", Model: true, Doc: "The value of the chosen row." }
+    Query { Type: str, Default: "", Model: true, Doc: "What is typed in the search field. The host filters `Nodes` by it." }
+    Pick { Type: bool, Default: false, Model: true, Doc: "Whether pick mode is on: a click on the inspected window chooses the node under the pointer." }
+    Damage { Type: bool, Default: false, Model: true, Doc: "Whether the inspected window outlines what each frame redrew." }
+    Detail { Type: list, Default: [], Doc: "What is known of the chosen node, each {label, value}." }
+    Status { Type: str, Default: "", Doc: "A line under the tree: how many nodes it shows." }
+    On_Refresh { Type: handler, Doc: "Called when the Refresh button is pressed: the host reads the window's tree again." }
+  }
+  Inspector_Hidden: true
+  A11y { Role: group, Label: Inspector }
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Height: 100%, Gap: 8, Padding: 8 }
+  Children {
+    Container {
+      Name: toolbar
+      Style { Flex_Direction: horizontal, Align_Content: left, Gap: 8, Width: 100% }
+      Children {
+        TextField {
+          Name: find
+          Variant: outlined
+          Label: Find
+          Placeholder: "View id, name or accessible name"
+          Text: <| query |>
+          Style { Flex: fill }
+        }
+        Button {
+          Name: refresh
+          Label: Refresh
+          Handlers { On_Click { Call { Action: "on_refresh" } } }
+        }
+      }
+    }
+    Container {
+      Name: modes
+      Style { Flex_Direction: horizontal, Align_Content: left, Gap: 8, Width: 100% }
+      Children {
+        Checkbox { Name: pick, Label: Pick, Checked: <| pick |> }
+        Checkbox { Name: damage, Label: Damage, Checked: <| damage |> }
+      }
+    }
+    ScrollView {
+      Name: tree_scroll
+      Style { Flex_Direction: vertical, Width: 100%, Flex: fill, Min_Height: 120 }
+      Children {
+        Tree {
+          Name: tree
+          Label: "Nodes of the window"
+          Compact: true
+          Nodes: <| nodes |>
+          Expanded: <| expanded |>
+          Selected: <| selected |>
+        }
+      }
+    }
+    Text {
+      Name: status
+      Text: <| status |>
+      Typography_Role: label_small
+    }
+    Container {
+      Name: detail
+      A11y { Role: list, Label: "The chosen node" }
+      Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Gap: 2, Padding: 8 }
+      Children {
+        For row In <| detail |> Key <| row['label'] |> {
+          Container {
+            Name: fact
+            A11y { Role: listitem, Label: <| row['label'] + ': ' + str(row['value']) |> }
+            Style { Flex_Direction: horizontal, Align_Content: top_left, Gap: 8, Width: 100% }
+            Children {
+              Text { Name: fact_label, Text: <| row['label'] |>, Typography_Role: label_medium, A11y { Hidden: true }, Style { Width: 96 } }
+              Text { Name: fact_value, Text: <| str(row['value']) |>, Typography_Role: body_small, Selectable: true, A11y { Hidden: true }, Style { Flex: fill } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

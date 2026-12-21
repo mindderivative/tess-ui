@@ -103,6 +103,7 @@ class App(
 - `dark` *(property)*: Whether the app is showing its dark scheme right now.
 - `dark_mode` *(property)*: `"system"` (following the OS), or the app's fixed `True`/`False`.
 - `dpi_scaling` *(property)*: Whether the window lays out in logical pixels and draws at the display's scale (on by default), so it is sharp on a HiDPI screen.
+- `enable_inspector() -> Any`: Shows the developer inspector: a window beside the app with the tree of this window's nodes, what is known of the one chosen, a search, a pick mode and a damage overlay, and the action `toggle_inspector` (Ctrl+Shift+I) that shows and hides it.
 - `forward() -> bool`: Shows the entry `back()` left, if any.
 - `frame_stats(reset: bool = False) -> dict[str, Any]`: What the window's frames cost: `frames`, `skipped`, `last` (the last frame's stage times in milliseconds) and `recent` (the last 240 frames: `fps`, and the mean, 95th percentile and maximum of the total and the CPU time).
 - `fullscreen` *(property)*: Whether the window fills its monitor, borderless.
@@ -111,6 +112,7 @@ class App(
 - `high_contrast` *(property)*: Whether the app uses MD3's highest-contrast colours: the user asked the OS for more contrast (or the app says so).
 - `high_contrast_mode` *(property)*: `"system"` (following the OS), or the app's fixed `True` or `False`.
 - `inspector` *(property)*: The app's `tess_ui.inspector.Inspector`, the read-only view of its node tree for development.
+- `inspector_panel` *(property)*: The `tess_ui.inspector_panel.InspectorPanel` once the inspector is enabled (`run(inspector=True)`, `TESS_UI_INSPECTOR=1` or `enable_inspector()`), else `None`.
 - `location` *(property)*: The screen showing, as a route string (for saving where the user was): from the first route of its screen that reads its params back exactly, or `None` if none does.
 - `maximize() -> None`: Maximizes the window (before `run()`, it opens maximized).
 - `min_height` *(property)*: The shortest the user can resize the window to (0 for no limit).
@@ -134,7 +136,7 @@ class App(
 - `resize_border` *(property)*: How many pixels along each edge resize a borderless window (`tess_re` turns it off while maximized or fullscreen, and on macOS).
 - `restore() -> None`: Restores the window from maximized or minimized.
 - `route(pattern: str, name: str) -> None`: Adds a route: a pattern like `"notes/{id}"` for the screen registered (now or later) under `name`.
-- `run(max_frames: int | None = None, *, hot_reload: bool | None = None, keepalive: bool | float = False) -> None`: The one blocking call -- opens the real `Window` and runs `tess_re`'s own real render loop, showing the screen `show()` made current and any nodes added to `app.window.root` by calls.
+- `run(max_frames: int | None = None, *, hot_reload: bool | None = None, keepalive: bool | float = False, inspector: bool | None = None) -> None`: The one blocking call -- opens the real `Window` and runs `tess_re`'s own real render loop, showing the screen `show()` made current and any nodes added to `app.window.root` by calls.
 - `scale_factor` *(property)*: The display's scale (2.0 on a 2x screen); 1.0 until the window opens.
 - `screen(name: str) -> tuple[Any, Any]`: The `(view, viewmodel)` registered under `name` -- by `register`, `load` or an embedded view; `viewmodel` is `None` for a view with none.
 - `set_dark(dark: bool | str) -> None`: `True`/`False` fixes the app dark or light, re-theming every screen in place; `"system"` goes back to following the OS from its next switch.
@@ -218,7 +220,8 @@ Reads the node tree of `app`'s window. `selected` holds the view id the panel ha
 - `available` *(property)*: Whether the installed engine has `dump_tree`, `pick` and `last_damage`.
 - `damage() -> dict[str, Any]`: What the last frame redrew: `{"kind": "none" | "rects" | "full" | None, "rects": [(x, y, w, h), ...]}`.
 - `find(text: str) -> list[dict[str, Any]]`: The nodes whose view id, `Name` or accessible name contains `text` (ignoring case), in tree order; each is the snapshot's node without its `children`.
-- `pick_at(x: float, y: float) -> list[dict[str, Any]]`: The nodes input at window point `(x, y)` reaches, from the one it reaches outward to the root: each `{view_id, kind, rect}`.
+- `hide(node: Any) -> None`: Keeps the engine node `node` (and what is under it) out of what the inspector reads: for a node the inspector's own overlays make in the inspected window, which no view made.
+- `pick_at(x: float, y: float) -> list[dict[str, Any]]`: The nodes input at window point `(x, y)` reaches, from the one it reaches outward to the root: each `{id, view_id, kind, rect}` (`id` is the engine's `Node.id`, the one `snapshot` gives).
 - `select(view_id: Optional[str]) -> None`: Chooses the node with this view id (`None` clears it): sets `selected`.
 - `snapshot(include: Sequence[str] = (), max_depth: Optional[int] = None, root: Any = None) -> dict[str, Any]`: The engine's `dump_tree` of the window (or of the engine node `root` and what is under it), with `view_id`, `widget`, `name` and `source` on every node.
 

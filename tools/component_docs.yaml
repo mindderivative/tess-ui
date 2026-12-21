@@ -3381,6 +3381,40 @@ components:
       panes = splitter(app.window, left.node, right.node, 640, 400, orientation="horizontal", position=0.3)
 
   # -- Windows and docking -----------------------------------------------------------------------
+  - slug: inspector
+    title: Inspector
+    group: Windows and docking
+    views: [Inspector]
+    md3: |
+      Material Design 3 has no developer tool. This is the panel of the toolkit's own inspector (browser developer tools are the nearest idea): the node tree of a running window, what is known of the node chosen in it, a search, a pick mode and a damage overlay. It is for the person writing an app, not for its users.
+    built: |
+      `Inspector` is a view Tesserae ships (`Inspector_View.tdl`, `Inspector_Stylesheet.tdl`; the data and the overlays are in `tess_ui/inspector.py` and `tess_ui/inspector_panel.py`). `app.run(inspector=True)`, `TESS_UI_INSPECTOR=1` or `app.enable_inspector()` opens it in a window beside the app, served by `InspectorViewModel`; Ctrl+Shift+I (the action `toggle_inspector`) shows and hides that window. The view shows what its host gives it and reads no engine itself: `Nodes` are the rows of a `Tree` (`{value, label}` and optionally `children`), `Selected` and `Expanded` are its two-way state, `Query` is the search field, `Pick` and `Damage` are two checkboxes, `Detail` is the facts of the chosen node (`{label, value}`), `Status` a line under the tree and `On_Refresh` what the Refresh button calls.
+
+      The root has `Inspector_Hidden: true`, the key that keeps a node and what is under it out of the inspector's tree, search and pick. Choosing a row outlines the node on the inspected window; `Pick` makes a click on that window choose the node under the pointer (the app does not hear the click) and ends pick mode; `Damage` outlines what each frame redrew for 300 ms. The panel is read when it opens and when Refresh is pressed or a search changes, not on every frame; the tree is built whole, not row by row as branches open.
+
+      Not built: a tree that follows the window as it changes, editing a property, the Inspector docked inside the app's own window, and the shortcut while the panel has the focus (it is listened for in the inspected window).
+    usage_view: |
+      Container {
+        Name: panel
+        Style { Width: 420, Height: 640 }
+        Children {
+          Inspector {
+            Name: inspector
+            Nodes: <| nodes |>
+            Selected: <| selected |>
+            Query: <| query |>
+            Pick: <| pick |>
+            Damage: <| damage |>
+            Detail: <| detail |>
+            On_Refresh: refresh
+          }
+        }
+      }
+    python: |
+      if app.inspector.available:  # an engine that can be inspected
+          panel = app.enable_inspector()  # what app.run(inspector=True) does first
+    see: [guide/inspector.md]
+
   - slug: window
     title: Window
     group: Windows and docking

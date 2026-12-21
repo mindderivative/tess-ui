@@ -102,3 +102,7 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Command palette**: [`CommandPalette`](command-palette/command-palette.md)
 - **Code editor**: [`CodeEditor`](code-editor/code-editor.md)
 - **Status bar**: [`StatusBar`](status-bar/status-bar.md)
+
+## Windows and docking
+
+- **Inspector**: [`Inspector`](inspector/inspector.md)

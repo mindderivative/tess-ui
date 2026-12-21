@@ -1,0 +1,13 @@
+---
+TDL: 0.2
+Name: Inspector
+Tesserae: "0.6"
+---
+# The look of the Inspector panel: a `surface` page, the node facts on a `surface_container_low` card with the names in `on_surface_variant` and the values in `on_surface`, and the status line in `on_surface_variant`.
+Styles {
+  Rule { Widget: Inspector, Style { Background: surface } }
+  Rule { Widget: Inspector, Part: detail, Style { Background: surface_container_low, Corner_Radius: 8, Min_Height: 120 } }
+  Rule { Widget: Inspector, Part: fact_label, Style { Foreground: on_surface_variant } }
+  Rule { Widget: Inspector, Part: fact_value, Style { Foreground: on_surface } }
+  Rule { Widget: Inspector, Part: status, Style { Foreground: on_surface_variant } }
+}

@@ -50,6 +50,15 @@ from tess_ui.spec.watch import ComposedWatcher, FileWatcher
 KEEPALIVE_INTERVAL = 0.02
 
 
+def inspector_wanted(flag: bool | None, max_frames: int | None, environ: Any = None) -> bool:
+    """Whether `App.run(inspector=flag, max_frames=...)` shows the developer inspector: `flag` when it is given, else `TESS_UI_INSPECTOR` (`1`, `true`, `on` or `yes`); never in a headless run (`max_frames`)."""
+    if max_frames is not None:
+        return False
+    if flag is not None:
+        return flag
+    return (os.environ if environ is None else environ).get("TESS_UI_INSPECTOR", "").strip().lower() in ("1", "true", "on", "yes")
+
+
 def _keepalive_interval(keepalive: bool | float | None) -> float | None:
     """Seconds between keepalive ticks for `run(keepalive=)`, or `None` for
     none. Off by default since 0.3.2: before `tess_re` 0.5.1 its idle window
@@ -488,6 +497,7 @@ class App:
         self.bindings = Bindings()
         self._opened: dict[str, Any] = {}
         self._inspector: Any = None
+        self._inspector_panel: Any = None
         self._watchers: list[Any] = []
         self._window.on("color_scheme", self._on_color_scheme)
         # the window's display options: the engine's (`tess_re` 0.5.4)
@@ -1642,6 +1652,21 @@ class App:
             self._inspector = Inspector(self)
         return self._inspector
 
+    @property
+    def inspector_panel(self) -> Any:
+        """The `tess_ui.inspector_panel.InspectorPanel` once the inspector is enabled (`run(inspector=True)`, `TESS_UI_INSPECTOR=1` or `enable_inspector()`), else `None`."""
+        return self._inspector_panel
+
+    def enable_inspector(self) -> Any:
+        """Shows the developer inspector: a window beside the app with the tree of this window's nodes, what is known of the one chosen, a search, a pick mode and a damage overlay, and
+        the action `toggle_inspector` (Ctrl+Shift+I) that shows and hides it. It is what `run(inspector=True)` does before it runs. Returns the `InspectorPanel`; calling it again returns the one
+        there is. On an engine that cannot be inspected it raises `InspectorUnavailable`, which names what to install. Nothing of the inspector is imported until this is called."""
+        if self._inspector_panel is None:
+            from tess_ui.inspector_panel import InspectorPanel
+
+            self._inspector_panel = InspectorPanel(self)
+        return self._inspector_panel
+
     def screen(self, name: str) -> tuple[Any, Any]:
         """The `(view, viewmodel)` registered under `name` -- by `register`,
         `load` or an embedded view; `viewmodel` is `None` for a view with none."""
@@ -1946,7 +1971,7 @@ class App:
         logger.info("re-themed the app from {}", files)
 
     def run(self, max_frames: int | None = None, *, hot_reload: bool | None = None,
-            keepalive: bool | float = False) -> None:
+            keepalive: bool | float = False, inspector: bool | None = None) -> None:
         """The one blocking call -- opens the real `Window` and runs `tess_re`'s
         own real render loop, showing the screen `show()` made current and
         any nodes added to `app.window.root` by calls. Since 0.3.1 an app
@@ -1990,6 +2015,9 @@ class App:
         `hot_reload` does nothing there. `TESS_UI_FRAMES_REPORT=<file>`
         writes how many frames the run drew to that file, so a check can
         tell a run that drew from one that found no display and returned.
+
+        `inspector=True` (or `TESS_UI_INSPECTOR=1` in the environment) shows the developer inspector beside the app (`enable_inspector`): off by default; `inspector=False` wins over
+        the environment; a headless run (`max_frames`, `--check`) never shows it. On an engine that cannot be inspected it raises `InspectorUnavailable`, naming what to install.
         """
         if self._screens_never_shown():
             raise RuntimeError("App.run() called before show(): screens are registered but none is showing -- "
@@ -2006,6 +2034,8 @@ class App:
         if hot_reload is None:  # not said: on for a normal run of an app that opened a view file
             off = os.environ.get("TESS_UI_HOT_RELOAD", "").strip().lower() in ("0", "false", "off", "no")
             hot_reload = bool(self._opened) and max_frames is None and not off and not getattr(sys, "frozen", False)
+        if inspector_wanted(inspector, max_frames):  # after `hot_reload` is decided: the panel's own view is not one the app opened
+            self.enable_inspector()
         interval = _keepalive_interval(keepalive)
         if self._tre_app is None:
             self._tre_app = _TreApp()

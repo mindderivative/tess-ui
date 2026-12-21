@@ -76,7 +76,7 @@ The token button's mind: it draws nothing. It takes the tokens as data, searches
 | `Row_Height` | `float` | `56.0` | How tall a row is, in pixels. |
 | `Command` | `str` |  | What to do, written as text that starts with a number that is new each time (`7 key arrow_down`): `key arrow_down`, `key arrow_up field` (from the search field), `click $color.primary`. |
 | `Scroll` | `float` |  | The list's scroll offset: bind the list's `Scroll_Offset` to the same name; moving the cursor writes the offset that shows it. Two-way. |
-| `Entries` | `list` |  | Output: written to the name it is bound to. The tokens that match the search, each {ref, name, kind, value, shown, doc, group, detail, swatch, label}: `swatch` is a colour token's colour as text (empty for any other), `shown` the value as text, `detail` the group and the doc. Two-way. |
+| `Entries` | `list` |  | Output: written to the name it is bound to. The tokens that match the search, each {ref, name, kind, value, shown, doc, group, detail, swatch, label}: `swatch` is a color token's color as text (empty for any other), `shown` the value as text, `Detail` the group and the doc. Two-way. |
 | `Cursor_Ref` | `str` |  | Output: written to the name it is bound to. The ref of the token the keyboard is on, or empty. Two-way. |
 | `Count` | `int` |  | Output: written to the name it is bound to. How many tokens the search found. Two-way. |
 | `Current` | `any` |  | Output: written to the name it is bound to. The token of `Value`: {ref, name, kind, swatch, shown, known}, for the button of a closed popup; `known` is false when `Value` is none of the tokens. Two-way. |

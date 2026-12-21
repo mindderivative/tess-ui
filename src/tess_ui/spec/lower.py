@@ -26,6 +26,8 @@ _RENDERER_ONLY = {"TextInput": {"max_length", "read_only", "mask", "typing_effec
 _PLACEHOLDER = "composed"
 #: What a drag source and a drop target say (`tess_ui.dragdrop` wires them): the builder has no use for them.
 _DRAG_KEYS = {"drag_source", "drag_kind", "drag_payload", "drop_target", "drop_accepts"}
+#: What the developer inspector reads of a node (`tess_ui.inspector`): not the builder's either.
+_INSPECT_KEYS = {"inspector_hidden"}
 
 
 def lower(inst: Instance) -> dict[str, Any]:
@@ -139,7 +141,7 @@ def _lower(inst: Instance) -> dict[str, Any]:
     elif widget == "Canvas":
         folded = {"draw"}
         node["canvas"] = {"draw": values.get("draw")}
-    folded |= _DRAG_KEYS
+    folded |= _DRAG_KEYS | _INSPECT_KEYS
     node.update({k: v for k, v in values.items() if k not in folded})  # the rest stay flat: `disabled`, `checked`, `value`, ...
     style = inst.effective_style()
     if inst.virtual_index is not None and inst.parent is not None and inst.parent.virtual is not None:  # a row of a VirtualList sits at its place in it

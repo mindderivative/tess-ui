@@ -104,6 +104,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 
 | Component | Made of |
 | --- | --- |
+| [Inspector](inspector.md) | `Inspector` |
 | [Window](window.md) | `Window` |
 | [Title bar](title-bar.md) | `TitleBar` |
 | [Dock](dock.md) | `Dock` |
