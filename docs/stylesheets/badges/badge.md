@@ -40,9 +40,9 @@ Styles {
       Corner_Radius: <| 3 if value == '' else 8 |>
       Align_Content: center
       Position: <| 'absolute' if anchored else 'relative' |>
-      X: <| '100%' if anchored else 'auto' |>
+      Inset_Start: <| '100%' if anchored else 'auto' |>
       Y: <| (0 if value == '' else -4) if anchored else 'auto' |>
-      Translate_X: <| (-4 if value == '' else -12) if anchored else 0 |>
+      Margin_Start: <| (-4 if value == '' else -12) if anchored else 0 |>
     }
   }
   Rule {
@@ -85,9 +85,9 @@ Each rule names `Widget: Badge` and may add the properties the view declares (a 
 | always | `Corner_Radius` | `<\| 3 if value == '' else 8 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Align_Content` | `center` | Where its children sit: `top_left`, `Top`, `top_right`, `Left`, `center`, `Right`, `bottom_left`, `Bottom` or `bottom_right`. Not set, they fill the space across the layout. |
 | always | `Position` | `<\| 'absolute' if anchored else 'relative' \|>` | `absolute` takes it out of the flow and places it at `X` and `Y`. |
-| always | `X` | `<\| '100%' if anchored else 'auto' \|>` | Where an `absolute` node sits from the left; the same as `Left` (say one of them). |
+| always | `Inset_Start` | `<\| '100%' if anchored else 'auto' \|>` | How far an `absolute` node is from its parent's start edge: the left in `ltr`, the right in `rtl`. |
 | always | `Y` | `<\| (0 if value == '' else -4) if anchored else 'auto' \|>` | Where an `absolute` node sits from the top; the same as `Top` (say one of them). |
-| always | `Translate_X` | `<\| (-4 if value == '' else -12) if anchored else 0 \|>` | Draws the node this many pixels to the right of where it is laid out. |
+| always | `Margin_Start` | `<\| (-4 if value == '' else -12) if anchored else 0 \|>` | Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Margin` for that side. |
 
 ### `label` (Text)
 

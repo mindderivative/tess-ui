@@ -452,6 +452,9 @@ class Switch(Control):
                                        visible=self.icons, hit_testable=False, a11y_hidden=True)
         self.handle.add_child(self.icon)
         self.node.add_child(self.track)
+        if direction.supported():
+            self.node.set(mirror_in_rtl=True)  # on is toward the end edge: the whole switch is painted mirrored in right to left (the pointer is given the unmirrored place); the glyph is mirrored back
+            self.icon.set(mirror_in_rtl=True)
         # the state layer's circle rides on the handle
         offset = (self.target[1] - self.height) / 2  # the track is centred in the target
         self.surface.set(x=centre - self.layer / 2, y=offset + centre - self.layer / 2)
@@ -1763,6 +1766,8 @@ class LinearProgress(Indicator):
     def _build(self) -> Any:
         box, thick, wavy = self.box, self.thickness, self.wavy
         node = self.window.create("box", width=self.width, height=box, corner_radius=0.0 if wavy else thick / 2, clip_children=True)
+        if direction.supported():
+            node.set(mirror_in_rtl=True)  # a bar fills from the start edge: the whole track is painted mirrored in right to left (the sweep too), and the math is as in left to right
         # a wavy bar's track is a straight bar of its own, in the middle
         self.track_line = self.window.create("box", position="absolute", x=0.0, y=(box - thick) / 2, width=self.width, height=thick,
                                              corner_radius=thick / 2, hit_testable=False, a11y_hidden=True, visible=wavy)

@@ -28,7 +28,7 @@ Overlay {
   }
   Style {
     Position: absolute
-    X: <| ((app.window_width - min(560, max(344, width))) / 2 if app.window_width > min(560, max(344, width)) + 2 * margin else margin) if centered else margin |>
+    Inset_Start: <| ((app.window_width - min(560, max(344, width))) / 2 if app.window_width > min(560, max(344, width)) + 2 * margin else margin) if centered else margin |>
     Y: <| app.window_height - 48 - margin |>
     Width: <| min(560, max(344, width)) |>
   }

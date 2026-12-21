@@ -51,7 +51,7 @@ Container {
           If <| i > 0 |> {
             Container {
               Name: divider
-              Style { Position: absolute, X: 0, Y: 0, Width: 1, Height: 100%, Background: outline }
+              Style { Position: absolute, Inset_Start: 0, Y: 0, Width: 1, Height: 100%, Background: outline }
             }
           }
           If <| ((o['value'] in selected) if multiple else (o['value'] == selected)) or o.get('icon', '') != '' |> {

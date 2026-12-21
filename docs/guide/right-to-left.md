@@ -148,11 +148,32 @@ badge placed `top_end` is at the top left. This holds for an `Overlay` and an ov
 A layer is not in the subtree of its anchor, so it would take the window's direction. Tesserae gives it the direction of its anchor when it is shown (unless the layer says its own `Direction`), so a menu that opens
 from a button inside a `Direction: rtl` container is laid out right to left too.
 
+## Progress, switches and scrolling
+
+A linear progress bar fills from the start edge: at 30 percent its right 30 percent is full in `rtl`, and the buffer and the stop dot follow (the dot is at the end edge). A `Switch` is on toward the end edge: its handle is at the
+left when it is on in `rtl`, and the check on it is not flipped. A slider's thumb at 30 percent is 30 percent in from the right edge and the arrow toward the start edge (Right in `rtl`) lowers it. A snackbar sits at the start
+edge (the bottom right in `rtl`), a segmented button's dividers are on the start side of their segment, and a badge over an icon sits at the end corner (the top left in `rtl`). *(Engine.)*
+
+A horizontal `ScrollView` starts at its right end in `rtl`: offset 0 is the start, Home goes there and End goes to the left end; Left and Right scroll toward what they point at, so the first Left scrolls on in `rtl` and the first Right does
+nothing. This is the engine's; Tesserae adds nothing to it.
+
+## The mirror-image test
+
+`tests/_mirror.py` checks a layout the way a person would: `mirror_check(build_view, physical=())` builds the same view with the window direction `ltr` and `rtl` in a window of one width, reads the layout rectangle of every
+node by its view id (and of the parts a control draws itself, such as a slider's handle) and asserts that each `rtl` rectangle is the `ltr` one mirrored about the vertical center line of the view's root, within one dp (the engine
+snaps each edge to a whole pixel, so a centered row of odd width rounds the other way; a view that needs more says so). A node with no area (an overlay's host, a menu's anchor) has no picture to mirror and is skipped. What a view keeps
+physical on purpose is listed in `physical` with its reason, and the same reason is in the list below. The engine reads the rectangle of a scaled node (a switch's handle) before the scale, so such a node is left out of the rectangles and checked by pixels. The difference is reported by node id, the first few at a time. `tests/test_direction_mirror.py` runs it over the horizontal views the toolkit ships
+(buttons, button groups, segmented buttons, chips, tabs, breadcrumbs, pagination, steppers, toolbars, menu bars, list and menu items, text fields, search bars, banners, form rows, status bars, snackbars, dialogs, navigation rails and drawers,
+accordions, date pickers, sliders, switches, progress bars and a scroll view); `mirrored_pixels` is the exact check for a picture without text, such as a switch or a progress bar. They need an engine with right-to-left support and are skipped without one.
+
+The test found these, now fixed: a segmented button's dividers, a badge over an icon, a snackbar's place, a linear progress bar and a switch were laid out or painted from the left in `rtl`.
+
 ## Parts that stay as they are, on purpose
 
 - **The color picker's square and strips.** The saturation and value square and the hue and alpha strips are pictures: saturation grows toward the right and a strip is painted from its left end to its right
   in every direction, so they and their arrow keys (Right raises the value) stay physical. The hex field and the red, green, blue and alpha fields around them are laid out like any row: the first is at the right in `rtl`.
 - **The code editor's gutter**, and a `Peek`'s edge (`Slide_From` names a physical side).
+- **A stepper's hidden live region.** The 1 by 1 node a `Stepper` keeps for screen readers (`Opacity: 0`, at `X: 0`) has no picture to mirror.
 
 ## The tab bar, text fields, the title bar and the file browser
 
@@ -170,3 +191,5 @@ from a button inside a `Direction: rtl` container is laid out right to left too.
 - **The room for macOS's own buttons.** A title bar reserves the width of the traffic lights (`app.titlebar_inset`) before its icon; macOS keeps them at the left, but in `rtl` that room is at the right.
 - **The dock handles** have not been reviewed.
 - **Locale strings.** Month and weekday names are still English; this page is about layout only.
+- **Date ranges.** The band that joins the days of a range in a `DateRangePicker` is named by the side of the day's circle it covers (`left` or `right`), so it has not been reviewed for `rtl`; and the popup of a field that fills its row was seen to open at the left edge, not under the field's start edge. The mirror-image test does not cover either.
+- **The scrollbar's side.** The engine puts the vertical scrollbar at the left edge in `rtl`; it has no query for the thumb's rectangle, so no test here reads it.

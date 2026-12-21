@@ -31,9 +31,9 @@ Styles {
       Corner_Radius: <| 3 if value == '' else 8 |>
       Align_Content: center
       Position: <| 'absolute' if anchored else 'relative' |>
-      X: <| '100%' if anchored else 'auto' |>
+      Inset_Start: <| '100%' if anchored else 'auto' |>
       Y: <| (0 if value == '' else -4) if anchored else 'auto' |>
-      Translate_X: <| (-4 if value == '' else -12) if anchored else 0 |>
+      Margin_Start: <| (-4 if value == '' else -12) if anchored else 0 |>
     }
   }
   Rule {
