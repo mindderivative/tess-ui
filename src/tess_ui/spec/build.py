@@ -241,6 +241,8 @@ def _engine(node_id: str, style: dict[str, Any], parent: tuple[str, str]) -> dic
         out = engine_style(node_id, style, parent)
     except LayoutError as exc:
         raise SpecBuildError(str(exc)) from None
+    if out.get("direction") == "auto":
+        raise SpecBuildError(f'widget "{node_id}": Direction: auto is for the text of a TextInput (the first strong character decides); a window, a menu or a button follows the window')
     if not direction.supported():  # an engine with no right-to-left: a logical side is the physical one it is in `ltr`, `direction` and `mirror_in_rtl` are ignored
         for key in [k for k in out if k in direction.ENGINE_KEYS]:
             value = out.pop(key)
@@ -522,6 +524,8 @@ def style_props(style: dict[str, Any], scheme: Optional[dict[str, RGBA]], where:
         elif key in ("padding", "margin"):
             props.update(_spacing(value, key))
         elif key in direction.ENGINE_KEYS:  # the engine's, where it has them
+            if key == "direction" and value == "auto":
+                raise SpecBuildError(f"{where}: Direction: auto is for the text of a TextInput")
             if direction.supported():
                 props[key] = (None if value == "inherit" else value) if key == "direction" else float(value) if key[:3] in ("pad", "mar") else value
             elif key in direction.PHYSICAL_SIDE:  # no right-to-left in the engine: the left or right side it is in `ltr`
@@ -853,6 +857,9 @@ def _text_field_props(ctx, node, style):
     text.pop("selectable")
     text.pop("letter_spacing")
     text.pop("max_lines")
+    auto = style.get("direction", "auto") == "auto"  # the field's own text: the first strong character typed decides (the engine has no `auto`), unless it is a password or the style says a way
+    if "direction" in style and auto:
+        style = {k: v for k, v in style.items() if k != "direction"}
     outer = {**_layout(style), **_paint(ctx, node["id"], style), "fill": background}
     # What is typed is the theme's `on_surface` (or the style's `foreground`), and the caret its `primary`, so a
     # dark scheme's field is light on dark: the engine's own default is the light scheme's dark ink.
@@ -869,6 +876,8 @@ def _text_field_props(ctx, node, style):
             raise SpecBuildError(f'widget {_q(node["id"])}: text.placeholder is text, got {given["placeholder"]!r}')
         inner["placeholder"] = given["placeholder"]
         inner["placeholder_fill"] = _role(ctx, "on_surface_variant")
+    if direction.supported() and auto and not given.get("obscured"):
+        inner["direction"] = direction.text_direction(str(given.get("content") or ""))
     if not given.get("multiline"):  # a single line scrolls with its caret and is cut at its box (tre 0.6.13: only an input with `overflow: scroll` does; without it the engine's single line is the legacy one, which does neither)
         inner["overflow"] = "scroll"
     if given.get("multiline"):  # a field of several lines grows from the top, not the middle
@@ -930,8 +939,14 @@ def _icon_props(ctx, node, style):
 
 
 def _mirror(node: dict[str, Any]) -> dict[str, Any]:
-    """`mirror_in_rtl` of an Icon, Image or Svg, for an engine that paints it flipped in right-to-left (an engine without it: left out). Always given, so an edit that takes it away turns it off."""
-    return {"mirror_in_rtl": bool(node.get("mirror_in_rtl"))} if direction.supported() else {}
+    """`mirror_in_rtl` of an Icon, Image or Svg, for an engine that paints it flipped in right-to-left (an engine without it: left out). Always given, so an edit that takes it away turns it off.
+    An Icon that does not say (no `mirror_in_rtl`, or `None`) is flipped when its name is one of `direction.MIRROR_IN_RTL`; an explicit true or false wins."""
+    if not direction.supported():
+        return {}
+    flag = node.get("mirror_in_rtl")
+    if flag is None and isinstance(node.get("icon"), dict):  # an Icon that does not say: by its name (`tess_ui.direction.MIRROR_IN_RTL`)
+        flag = direction.mirrors(node["icon"].get("name"))
+    return {"mirror_in_rtl": bool(flag)}
 
 
 def _view_box(node_id, raw):

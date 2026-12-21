@@ -4699,6 +4699,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - The design pages written before the Action model, drag and drop, translation, inspector, settings store and undo stack were built are kept in `docs/design/` (what was decided and why; the guide pages say how to use each).
 
 
+
 ## 2026-12-21 Translation, part 1 (UI-1)
 
 - Built: `tess_ui.i18n` (`Translator`, `translate`, `set_locale`, `resolve_locale`, the `locale` signal, the toolkit domain `tess_ui` read from `tess_ui/locale/`), the TEL host function `T(msgid, plural=None, n=None, context=None, **params)`, `App(locale=, domain=, locale_dir=)`, `app.set_locale`, `app.locale`; the guide page `docs/guide/translation.md`, the bindings row, the API section "Translation".
@@ -4708,9 +4709,18 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 
 
 
+
 ## 2026-12-21 Translation, part 2: the toolkit's own words (UI-1)
 
 - Built: the toolkit's own user-visible words go through `T` / `translate` in the domain `tess_ui`: plain `Label`, `Text`, `Placeholder`, `Description`, `Supporting` and `Title` literals of the 76 shipped views and `inspector_window.tdl`, the English strings inside their expressions (dialog and picker words, `Hide/Show`, `Pause/Play`, the file dialog's headline and button, `Select {name}`, `Enter a date as year-month-day ...`), and the Python that makes labels and announcements: `daterange` (names, sentences, quick ranges, the validation messages), `reorder`, `datatable`, `palette`, `stepper`, `breadcrumb`, `history` (`Undo {label}` follows the locale), `file_browser`, `filesystem`, `inspector_panel`, `docking`, `dockhost`, `overlays`, `colour_controls`, `controls` (spin box buttons, the time dial), `code_gutter`, `skeleton`, `spec/title_bar`, `chord_controls`, `list_controls`, `font_controls` and the widget factories. New in `tess_ui.i18n`: `N_` (marks a word in a table), `month_name`, `weekday_name`, `weekday_initial`, `PACKAGE_LOCALE`; `format_date` writes month and weekday names in the locale.
 - Decisions: a view param whose default was a word now defaults to `null` and the view writes `T('Word') if p is None else p` (a param default is a literal, and a `State` seed is not reactive), so a given text, even `""`, stays as written. Msgids are the English sentences with named placeholders; a count has a plural form (`{n} result`, `{n} results`), the weekday initials are one message per day with the day as context, and the date patterns have the context `date format`. `format_date`, `stepper_*` and `breadcrumb_*` joined `SIGNAL_FUNCTIONS` (a binding that calls them follows the locale), the engine's `{count}` placeholder is written `{{count}}` in a msgid, and `Translator.reset` goes back to the package's own folder, so a test that gives the `tess_ui` domain a catalog does not leak it. English is unchanged except the singular of a few counts (`1 result` in a search view, `1 node`, `1 minute`, `1 hour`).
 - Not built: key and modifier names (`Ctrl`, `Escape`), file size units, the default window title, the `tesserae` command line, `apps/shell_config` (the app's own words); the extraction and `.mo` tools (part 3); no catalog ships.
 - Tests: `tests/test_shipped_words_are_translated.py` (a scan of every shipped view for plain words, a scan of the Python for plain labels and announcements, and a German test catalog showing the Date Picker, a full-screen Dialog and the announcements in German after `app.set_locale('de')`); the `.mo` writer moved to `tests/_mo.py`; `tests/test_search_bar.py` reads `1 result`.
+
+
+## 2026-12-21 Layout direction, part A: the locale decides (feat/direction-locale)
+
+- Built: Window `Direction` is `LOCALE` (default), `LTR`, `RTL` (`AUTO` accepted as the deprecated alias); an Effect on the i18n `locale` Signal sets the root direction from `direction.locale_direction(locale)` while the setting is `locale` (`app.set_locale` flips both ways, a fixed value ignores it); `App(direction=)` still wins. A text input's `Direction: auto` (the default for `TextInput` and so the field family, not for `Obscured`) is resolved by the toolkit from the first strong character (`direction.text_direction`), because the engine's node `direction` takes only `ltr`/`rtl`/inherit (dev7); an unbound field follows typing through a change listener in `composed._enforce_input`. `CodeEditor` root and input are `Direction: ltr`. `direction.MIRROR_IN_RTL` and `mirrors(name)`; `Icon`'s `Mirror_In_Rtl` has no default now and `IconButton`'s is `any`/null, so a name decides unless the view says (explicit false/true wins).
+- Decisions: `Direction: auto` on any node but a text input is a build error; the style enum accepts it. Icon names classified from the shipped set (170 names): mirrored are arrow_back, arrow_forward, arrow_left, arrow_right, chevron_left/right, chevron_double_left/right, menu_left/right, undo, redo, send, login, logout (plus Material names for a larger set); media transport, clock, check, plus, search, text styles and unknown names are not.
+- Not built: PR B (progress fill, scrolling checks, mirror-image helper).
+- Tests: `tests/test_direction_locale.py` (pure-Python on both engines; layout ones need the dev engine; the code editor one also needs a tess_dl with a tokenizer); `tests/test_direction.py` updated for the new default.

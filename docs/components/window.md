@@ -90,7 +90,7 @@ The root of an app window.
 | `Theme_Seed` | `color` |  | The color the theme is made from, `"#RRGGBB"`; `App(theme_seed=)` wins; follows an edit. The Theme file keeps its own `Seed`. Default none. |
 | `Dark` | `SYSTEM` or `LIGHT` or `DARK` | `SYSTEM` | `SYSTEM` follows the system scheme, `LIGHT` and `DARK` fix it; `App(dark=)` wins; follows an edit. Default `SYSTEM`. |
 | `Density` | `DEFAULT` or `COMPACT` or `DENSE` |  | The density level of the whole app; `App(density=)` wins; follows an edit. Default: the components keep their Material sizes. |
-| `Direction` | `LTR` or `RTL` or `AUTO` | `LTR` | Which way the window is laid out: `LTR`, `RTL`, or `AUTO` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more); `App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, else it only sets what `direction()` and `app.direction` read. Default `LTR`. |
+| `Direction` | `LOCALE` or `LTR` or `RTL` or `AUTO` | `LOCALE` | Which way the window is laid out: `LOCALE` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more, and it follows `app.set_locale`), `LTR` or `RTL` (fixed, whatever the locale); `AUTO` is the deprecated old name of `LOCALE`. `App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, else it only sets what `direction()` and `app.direction` read. Default `LOCALE`; write `LTR` to keep an app left to right in every locale. |
 | `Theme` | `str` |  | The name of a `*_Theme.tdl` file of the project, without the suffix, like `App(custom_theme=)` (which wins); follows an edit. Default none. |
 
 ## See also

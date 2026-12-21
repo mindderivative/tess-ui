@@ -29,7 +29,7 @@ ARG = {"title": "title", "width": "width", "height": "height", "icon": "icon", "
        "theme_seed": "theme_seed", "dark": "dark", "density": "density", "direction": "direction", "theme": "custom_theme"}
 #: What a key is when nothing gives it (`None`: the toolkit has no value to set, and the window is as it was made).
 DEFAULTS: dict[str, Any] = {"title": None, "width": None, "height": None, "icon": None, "resizable": True, "start_position": "default",
-                            "theme_seed": None, "dark": "system", "density": "", "direction": "ltr", "theme": None}
+                            "theme_seed": None, "dark": "system", "density": "", "direction": "locale", "theme": None}
 #: What `Dark` says, as `App(dark=)` takes it.
 DARK = {"SYSTEM": "system", "LIGHT": False, "DARK": True}
 _START = ("CENTER", "DEFAULT")
@@ -88,9 +88,9 @@ def check(key: str, value: Any, *, minimum: tuple[float, float] = (0, 0), themes
             raise ValueError(f"it takes {_words(level.upper() for level in tokens.DENSITY_LEVELS)}")
         return value.lower()
     if key == "direction":
-        if not isinstance(value, str) or value.lower() not in direction.APP_VALUES:
+        if not isinstance(value, str) or direction.ALIASES.get(value.lower(), value.lower()) not in direction.APP_VALUES:
             raise ValueError(f"it takes {_words(v.upper() for v in direction.APP_VALUES)}")
-        return value.lower()
+        return direction.ALIASES.get(value.lower(), value.lower())  # `AUTO` is the deprecated name of `LOCALE`
     if key == "theme":
         if not isinstance(value, str) or value not in themes:
             known = f"one of the project's themes ({_words(sorted(themes))})" if themes else "the name of a *_Theme.tdl file of the project, and there is none"

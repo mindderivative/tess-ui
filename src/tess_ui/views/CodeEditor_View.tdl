@@ -23,7 +23,7 @@ Container {
     On_Change { Type: handler, Doc: "Called after the person has changed the text, with `text` already holding it (a text the program sets calls nothing)." }
   }
   State { Spans: [], Folds: [], Of: "", Typed: 0 }
-  Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0 }
+  Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
   Children {
     CodeSyntax {
       Name: mind
@@ -54,7 +54,7 @@ Container {
         }
       }
       A11y { Label: <| T('Editor') if label is None else label |> }
-      Style { Flex: expand_vertical, Width: 100%, Min_Height: 0 }
+      Style { Flex: expand_vertical, Width: 100%, Min_Height: 0, Direction: ltr }
     }
   }
 }

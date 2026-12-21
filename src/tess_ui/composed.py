@@ -2111,6 +2111,13 @@ class ComposedView(View):
             if masked != text:
                 node.set(text=masked)
 
+        if direction.supported() and not inst.value("obscured") and inst.effective_style().get("direction", "auto") == "auto":
+            def follow_text(event: Any = None) -> None:  # `Direction: auto`: the first strong character typed decides, an unbound field too (a bound one is built again with its text)
+                way = direction.text_direction(node.get("text") or "")
+                if node.get("direction") != way:
+                    node.set(direction=way)
+
+            self._handler_undos.append(self._listen(node, "change", follow_text))
         if inst.value("read_only") or inst.value("max_length"):
             self._handler_undos.append(self._listen(node, "change", enforce))
         if mask is not None:  # after the others: a read-only field is put back whole, a masked one fitted

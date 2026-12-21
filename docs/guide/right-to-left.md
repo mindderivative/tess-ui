@@ -12,7 +12,7 @@ still read what the app was told, so a view can choose its own pieces, but nothi
 ## The direction
 
 `Direction` is `ltr`, `rtl` or `inherit`. It is a key of any node and a field of `Style` (the two are the same), so a stylesheet rule may give it too. The root of the tree
-is `ltr`, and a node that says `inherit` (the default) takes its parent's, so one `Direction: rtl` near the top is enough. *(Engine.)*
+is the window's (see below), and a node that says `inherit` (the default) takes its parent's, so one `Direction: rtl` near the top is enough. *(Engine.)*
 
 ```tdl
 Container {
@@ -29,20 +29,31 @@ Container {
 In `rtl` a horizontal row starts at its right edge and runs left, so `first` is at the right. A scroll view puts its scrollbar on the left. The engine does both; Tesserae adds
 nothing to them. A node inside can say `Direction: ltr` to be laid out the other way again (a code sample, a phone number).
 
-A `Direction` that is not `ltr`, `rtl` or `inherit` is an error that names the file and line.
+A `Direction` that is not `ltr`, `rtl`, `inherit` or `auto` is an error that names the file and line. `auto` is for the text of a text field only: see "Text the user types".
 
 ## The window and the app
 
 | Where | How |
 | --- | --- |
-| the window view's root | `Window { Direction: RTL }`: `LTR`, `RTL` or `AUTO`; live, so an edit of the file applies it |
+| the window view's root | `Window { Direction: RTL }`: `LOCALE` (the default), `LTR` or `RTL`; live, so an edit of the file applies it |
 | in Python | `App(direction="rtl")`; it wins over the window block, like the other window keys |
-| while running | `app.set_direction("rtl")` |
+| while running | `app.set_direction("rtl")`, or `app.set_locale("he")` while the direction is `locale` |
 
-The default is `LTR`: an app does not turn right to left by itself because it is run in an Arabic locale. `AUTO` (or `direction="auto"`) takes the direction of the
-locale's language: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set, read when the app is made (or when `set_direction("auto")` is called), is `rtl` for Arabic
-(`ar`), Hebrew (`he`), Persian (`fa`), Urdu (`ur`), Pashto (`ps`), Sindhi (`sd`), Yiddish (`yi`), Dhivehi (`dv`) and Kurdish written in Arabic script (`ku_IQ@arab`), and `ltr`
-for any other language, for `C` and `POSIX` and for no locale. The window's own `direction` follows the app's. *(The window's layout is the engine's.)*
+The default is `LOCALE`: the window runs the way the locale's language is written, so an app run in an Arabic or Hebrew locale is laid out right to left without a change.
+`rtl` is for Arabic (`ar`), Hebrew (`he`), Persian (`fa`), Urdu (`ur`), Pashto (`ps`), Sindhi (`sd`), Yiddish (`yi`), Dhivehi (`dv`) and Kurdish written in Arabic script (`ku_IQ@arab`), and `ltr`
+for any other language, for `C` and `POSIX` and for no locale. The locale is `App(locale=)`, else the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set. While the direction is `locale`,
+`app.set_locale("he")` turns the window right to left and `app.set_locale("en")` turns it back, without reopening the window; `app.direction` and `direction()` read the change. `LTR` and `RTL` are fixed:
+the locale does not change them, so an app that is not ready for right to left writes `Direction: LTR` (or `App(direction="ltr")`) to stay left to right in every locale. `AUTO` is the old name of `LOCALE`:
+it is still accepted and means the same, but it is deprecated. The window's own `direction` follows the app's. *(The window's layout is the engine's.)*
+
+## Text the user types
+
+What a person types may run the other way than the window: a Hebrew name in an English form. A text field's input (`TextField`, `TextInput`, the field of a `SearchBar`, a multi-line text area)
+takes its direction from its own text: the first strong letter decides (`rtl` for a Hebrew or Arabic letter, `ltr` for any other script's), and a text with none (digits, punctuation, spaces, an empty field)
+keeps the window's. It follows typing. Only the input's text does this: the label, the icons and the rest of the field follow the window. A password field (`Obscured`) always follows the window, and menus, toolbars and buttons
+never change their direction by their text. A field says its own way with `Direction: ltr`, `rtl` or `inherit` in its `Style`, which turns this off for it; `Direction: auto` is the default and may be written. *(Engine.)*
+
+The code editor is the other exception: a `CodeEditor` and its gutter are always `ltr`, as code is, in any window.
 
 A view reads the direction the app has, resolved to `ltr` or `rtl`:
 
@@ -77,8 +88,13 @@ Container {
 An arrow or a chevron that points the way text runs must point the other way in `rtl`. `Mirror_In_Rtl: true` on an `Icon`, an `Image` or an `Svg` paints it flipped
 left to right while its direction is `rtl`; layout does not change, and an up or down chevron looks the same either way. Two nested mirrors cancel. *(Engine.)*
 
-```tdl
-Icon { Name: next, Icon: chevron_right, Mirror_In_Rtl: true }
+An icon is mirrored by its name when it does not say: the arrows and chevrons that point left or right (`arrow_back`, `arrow_forward`, `arrow_left`, `arrow_right`, `chevron_left`, `chevron_right`,
+the double chevrons), `undo`, `redo`, `send`, `login`, `logout` and the indent icons. The media transport (`play`, `pause`, `skip_next`, `rewind`), `clock`, `check`, `plus`, `search` and the text styles
+do not mirror, nor does an icon with another name; `tess_ui.direction.MIRROR_IN_RTL` is the list. `Mirror_In_Rtl: true` or `false` on an `Icon` (or an `IconButton`, or the `icon()` factory's node) says it explicitly and wins.
+
+```text
+Icon { Name: next, Icon: chevron_right }
+Icon { Name: logo_arrow, Icon: chevron_right, Mirror_In_Rtl: false }
 ```
 
 `IconButton` takes the same `Mirror_In_Rtl` and passes it to its icon. The shipped views already set it on the icons that point sideways:

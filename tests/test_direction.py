@@ -152,21 +152,22 @@ def test_the_app_argument_wins_over_the_window_block_and_set_direction_changes_i
     assert app.direction.get() == "ltr"
     app.set_direction("rtl")
     assert app.direction.get() == "rtl"
-    with pytest.raises(ValueError, match="direction must be one of ltr, rtl, auto"):
+    with pytest.raises(ValueError, match="direction must be one of locale, ltr, rtl"):
         app.set_direction("sideways")
     with pytest.raises(ValueError, match="direction"):
         App(direction="up")
 
 
-def test_the_default_is_ltr_and_auto_follows_the_locale(monkeypatch):
+def test_the_default_follows_the_locale_and_ltr_pins_it(monkeypatch):
     for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
         monkeypatch.delenv(name, raising=False)
     assert App().direction.get() == "ltr"
     monkeypatch.setenv("LANG", "ar_EG.UTF-8")
-    assert App().direction.get() == "ltr"  # auto only when asked for
-    assert App(direction="auto").direction.get() == "rtl"
+    assert App().direction.get() == "rtl"
+    assert App(direction="locale").direction.get() == "rtl"
+    assert App(direction="ltr").direction.get() == "ltr"
     monkeypatch.setenv("LANG", "en_US.UTF-8")
-    assert App(direction="auto").direction.get() == "ltr"
+    assert App(direction="locale").direction.get() == "ltr"
 
 
 @pytest.mark.parametrize("environ, expected", [

@@ -347,11 +347,6 @@ class App:
         self._density = Signal(density or "")
         self.density = Computed(self._density.get)
         tel._app_density.set(density or "")
-        #: The way text runs, `ltr` or `rtl`, for a view to read as `<| app.direction.get() |>` or `direction()`: `App(direction=)` or the `Window`'s `Direction` (`auto`, the locale's language, is
-        #: read now, once). An engine with right-to-left support also lays the window out that way (`tess_ui.direction`).
-        self._direction = Signal(_direction.resolve(reading.get("direction")))
-        self.direction = Computed(self._direction.get)
-        tel._app_direction.set(self._direction.get())
         #: The locale the app's words are translated for (`T(...)` in a view): `App(locale=)`, else `LC_ALL`, `LC_MESSAGES` or `LANG`, else `en`. `app.set_locale('de')` changes it
         #: and every bound `T(...)` follows. `App(domain=, locale_dir=)` names the app's gettext catalogs: `<locale_dir>/<lang>/LC_MESSAGES/<domain>.mo` (`tess_ui.i18n`).
         if (domain is None) != (locale_dir is None):
@@ -361,6 +356,14 @@ class App:
             i18n.translator.add_catalog_dir(domain, locale_dir)
         i18n.translator.set_locale(i18n.resolve_locale(locale))
         self.locale = Computed(i18n.translator.locale.get)
+        #: The way text runs, `ltr` or `rtl`, for a view to read as `<| app.direction.get() |>` or `direction()`: `App(direction=)` or the `Window`'s `Direction`. `locale` (the default; `auto` is its
+        #: old name) is the direction of the locale's language and follows `set_locale`; `ltr` and `rtl` are fixed. An engine with right-to-left support also lays the window out that way (`tess_ui.direction`).
+        self._direction_setting = _direction.ALIASES.get(reading.get("direction"), reading.get("direction"))
+        self._direction = Signal(_direction.resolve(self._direction_setting, locale))
+        self.direction = Computed(self._direction.get)
+        tel._app_direction.set(self._direction.get())
+        self._locale_seen = i18n.translator.locale.get()
+        self._locale_direction_effect = Effect(self._follow_locale)
         #: Where the user's light/dark choice is kept (a file holding `system`, `light` or `dark`); what it holds wins over `dark=` (AC-TH-4). A value that is not one of the three is ignored (AC-TH-6).
         self._theme_store = Path(theme_store) if theme_store is not None else None
         stored = self._stored_theme()
@@ -935,13 +938,27 @@ class App:
                 built.view.restyle(self._composed_rules(library, self._stylesheet_spec, built.view.handle.doc)[0])
 
     def set_direction(self, value: str) -> None:
-        """Changes the way text runs for the whole app: `ltr`, `rtl`, or `auto` (the locale's language, read now). The window is laid out that way where the engine has right-to-left support;
-        `app.direction` and `direction()` read the change either way."""
-        resolved = _direction.resolve(value)
+        """Changes the way text runs for the whole app: `ltr`, `rtl`, or `locale` (the direction of the locale's language, followed through `set_locale`; `auto` is its old name). The window is laid out
+        that way where the engine has right-to-left support; `app.direction` and `direction()` read the change either way."""
+        value = _direction.ALIASES.get(value, value)
+        resolved = _direction.resolve(value, i18n.translator.locale.get())
+        self._direction_setting = value
+        self._apply_direction(resolved)
+
+    def _apply_direction(self, resolved: str) -> None:
         self._direction.set(resolved)
         tel._app_direction.set(resolved)
         if _direction.supported():
             self._window.root.set(direction=resolved)
+
+    def _follow_locale(self) -> None:
+        """A new locale turns the window the way its language runs, while the app's `direction` is `locale` (a fixed `ltr` or `rtl` ignores it)."""
+        name = i18n.translator.locale.get()
+        if name == self._locale_seen:
+            return
+        self._locale_seen = name
+        if self._direction_setting == "locale":
+            self._apply_direction(_direction.locale_direction(name))
 
     def set_locale(self, name: str) -> None:
         """Changes the locale (`de`, `de_AT`, `de_AT.UTF-8`) the app's words are translated for; every bound `T(...)` runs again, and `app.locale` reads the change."""

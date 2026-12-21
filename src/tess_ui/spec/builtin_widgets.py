@@ -116,7 +116,7 @@ declare("Image", {
 declare("Icon", {"icon": P("icon", doc="A built-in icon name."),
                  "path": P("str", doc="SVG path data to draw instead of a named icon."),
                  "view_box": P("list", doc="[min_x, min_y, width, height] the path is drawn in; Material Symbols' 0 -960 960 960 when not given."),
-                 "mirror_in_rtl": P("bool", default=False, doc=_MIRROR)},
+                 "mirror_in_rtl": P("bool", doc=_MIRROR + " Without it an icon is flipped when its name is one of a back or forward arrow, a chevron and the like (`tess_ui.direction.MIRROR_IN_RTL`); true or false here wins.")},
         extras=("foreground",), one_of=[("icon", "path")], doc="A glyph from the built-in set, or from SVG path data.")
 declare("Canvas", {"draw": P("list", doc="Drawing commands in order: rect, circle or path, each with a color.")}, doc="A drawing surface: rects, circles and paths from data.")
 declare("Svg", {"src": P("str", doc="A .svg or .svgz file, relative to the view."), "content": P("str", doc="The SVG text, instead of a file."),
@@ -465,9 +465,10 @@ declare("Window", {
               doc="`SYSTEM` follows the system scheme, `LIGHT` and `DARK` fix it; `App(dark=)` wins; follows an edit. Default `SYSTEM`."),
     "density": P("enum", choices=("DEFAULT", "COMPACT", "DENSE"), lenient=True,
                  doc="The density level of the whole app; `App(density=)` wins; follows an edit. Default: the components keep their Material sizes."),
-    "direction": P("enum", choices=("LTR", "RTL", "AUTO"), default="LTR", lenient=True,
-                   doc="Which way the window is laid out: `LTR`, `RTL`, or `AUTO` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more); "
-                       "`App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, else it only sets what `direction()` and `app.direction` read. Default `LTR`."),
+    "direction": P("enum", choices=("LOCALE", "LTR", "RTL", "AUTO"), default="LOCALE", lenient=True,
+                   doc="Which way the window is laid out: `LOCALE` (right to left when the locale's language is written that way: Arabic, Hebrew, Persian, Urdu and a few more, and it follows `app.set_locale`), "
+                       "`LTR` or `RTL` (fixed, whatever the locale); `AUTO` is the deprecated old name of `LOCALE`. `App(direction=)` wins; follows an edit. Needs an engine with right-to-left support, "
+                       "else it only sets what `direction()` and `app.direction` read. Default `LOCALE`; write `LTR` to keep an app left to right in every locale."),
     "theme": P("str", lenient=True, doc="The name of a `*_Theme.tdl` file of the project, without the suffix, like `App(custom_theme=)` (which wins); follows an edit. Default none."),
 }, container=True, doc="The root of an app window.")
 declare("TitleBar", {"title": P("str"), "icon": P("icon"), "buttons": P("list")}, container=True, doc="A custom title bar.")

@@ -110,7 +110,7 @@ app.run()  # live reload of the view files is on by default
 | `Theme_Seed` | a color, `"#RRGGBB"` | none | `theme_seed` | live |
 | `Dark` | `SYSTEM`, `LIGHT` or `DARK` | `SYSTEM` | `dark` | live |
 | `Density` | `DEFAULT`, `COMPACT` or `DENSE` | the components' own Material sizes | `density` | live |
-| `Direction` | `LTR`, `RTL` or `AUTO` (the locale's language) | `LTR` | `direction` | live |
+| `Direction` | `LOCALE` (the locale's language, followed through `app.set_locale`), `LTR` or `RTL`; `AUTO` is the deprecated name of `LOCALE` | `LOCALE` | `direction` | live |
 | `Theme` | the name of a `*_Theme.tdl` file of the project | none | `custom_theme` | live |
 
 **Which one wins.** For each key an explicit argument of `App(...)` beats the `Window` block, and the block beats the default. When both are given and differ, the

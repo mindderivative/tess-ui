@@ -41,8 +41,8 @@ POINTER_EVENTS = ("auto", "none")
 #: What `overflow` takes: `hidden` cuts the children to the node (`clip_children: true`), `visible` lets them spill out (`false`).
 OVERFLOWS = ("hidden", "visible")
 
-#: What `direction` takes (`tess_ui.direction`): `inherit` takes the parent's.
-STYLE_DIRECTIONS = ("ltr", "rtl", "inherit")
+#: What `direction` takes (`tess_ui.direction`): `inherit` takes the parent's; `auto` (a text field's own text) follows the first strong character typed.
+STYLE_DIRECTIONS = ("ltr", "rtl", "inherit", "auto")
 
 #: The fields this module owns.
 LAYOUT_FIELDS = frozenset({"align_content", "spread", "flex", "align_self", "align_wrapped", "align_tracks", "align_cells"})

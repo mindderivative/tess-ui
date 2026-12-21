@@ -147,7 +147,7 @@ class App(
 - `screen(name: str) -> tuple[Any, Any]`: The `(view, viewmodel)` registered under `name` -- by `register`, `load` or an embedded view; `viewmodel` is `None` for a view with none.
 - `set_dark(dark: bool | str) -> None`: `True`/`False` fixes the app dark or light, re-theming every screen in place; `"system"` goes back to following the OS from its next switch.
 - `set_density(level: str) -> None`: Changes the density of every view that follows the app's (`default`, `compact` or `dense`; `""` is the components' own Material sizes).
-- `set_direction(value: str) -> None`: Changes the way text runs for the whole app: `ltr`, `rtl`, or `auto` (the locale's language, read now).
+- `set_direction(value: str) -> None`: Changes the way text runs for the whole app: `ltr`, `rtl`, or `locale` (the direction of the locale's language, followed through `set_locale`; `auto` is its old name).
 - `set_high_contrast(value: bool | str) -> None`: `True` or `False` fixes the app's contrast, re-theming every screen in place; `"system"` follows the OS.
 - `set_icon(icon: str | Path | None) -> None`: The window's icon, from an image file (a PNG, best square), or `None` for none.
 - `set_locale(name: str) -> None`: Changes the locale (`de`, `de_AT`, `de_AT.UTF-8`) the app's words are translated for; every bound `T(...)` runs again, and `app.locale` reads the change.

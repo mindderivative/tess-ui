@@ -6,8 +6,10 @@ This module holds what the toolkit needs around that:
 
 - `supported()`: whether the running engine has those properties. When it does not, the toolkit leaves the keys out of what it gives the engine, so a view that
   writes them builds and looks as it does in `ltr` (a documented no-op, never an error).
-- `locale_direction()`: `rtl` when the locale's language is written right to left, else `ltr` (read from `LC_ALL`, `LC_MESSAGES` and `LANG`, in that order).
-- `resolve(value)`: the app's `direction` (`ltr`, `rtl` or `auto`) as `ltr` or `rtl`.
+- `locale_direction()`: `rtl` when a locale's language is written right to left, else `ltr` (the locale named, or read from `LC_ALL`, `LC_MESSAGES` and `LANG`, in that order).
+- `resolve(value)`: the app's `direction` (`locale`, `ltr` or `rtl`; `auto` is a deprecated alias of `locale`) as `ltr` or `rtl`.
+- `text_direction(text)`: the direction a text's first strong character runs (`auto` on a text field); `None` for a text with none (digits, punctuation), which stays inherited.
+- `MIRROR_IN_RTL` and `mirrors(name)`: the icons painted flipped in `rtl`, by name.
 - `is_rtl(node)` and `step_key(key, node)`: whether a node is laid out right to left, and the key a horizontal arrow means there (`arrow_left` and `arrow_right` swap in `rtl`; every other key is as it was).
   Every key handler that moves along a row asks `step_key`, so the arrows follow the way the row runs.
 - `place(placement, anchor)` and `follow_anchor(window, layer, anchor)`: a node or a layer placed against an anchor. The engine's `start`, `end`, `top_start`, ... are its left and right sides whatever the direction,
@@ -19,14 +21,17 @@ from __future__ import annotations
 import functools
 import os
 import re
+import unicodedata
 from typing import Any, Mapping
 
-__all__ = ["APP_VALUES", "ENGINE_KEYS", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "follow_anchor", "is_rtl", "locale_direction", "place", "resolve", "step_key", "supported"]
+__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "text_direction"]
 
-#: The values of the `Direction` style key: `inherit` takes the parent's.
-STYLE_VALUES = ("ltr", "rtl", "inherit")
-#: The values of the root `Window`'s `Direction` and of `App(direction=)`: `auto` follows the locale.
-APP_VALUES = ("ltr", "rtl", "auto")
+#: The values of the `Direction` style key: `inherit` takes the parent's; `auto` (a text field's own text only) takes the direction of the first strong character typed.
+STYLE_VALUES = ("ltr", "rtl", "inherit", "auto")
+#: The values of the root `Window`'s `Direction` and of `App(direction=)`: `locale` (the default) follows the locale, also when it changes while the app runs.
+APP_VALUES = ("locale", "ltr", "rtl")
+#: Other names for a value of `APP_VALUES`: `auto` is the old name of `locale` (deprecated).
+ALIASES = {"auto": "locale"}
 #: The languages written right to left (ISO 639 codes): Arabic, Hebrew, Persian, Urdu, Pashto, Sindhi, Yiddish and Dhivehi, and Kurdish when written in Arabic script.
 RTL_LANGUAGES = frozenset({"ar", "he", "fa", "ur", "ps", "sd", "yi", "dv"})
 #: The node properties that only an engine with right-to-left support knows; `supported()` says whether the engine has them.
@@ -52,16 +57,19 @@ def supported() -> bool:
     return True
 
 
-def locale_direction(environ: Mapping[str, str] | None = None) -> str:
-    """`rtl` when the language of the locale is written right to left, else `ltr`. The locale is the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and
-    not empty (`ar_EG.UTF-8`, `he_IL`, `ku_IQ@arab`, `ar-EG`); `C`, `POSIX` and no locale are `ltr`."""
-    environ = os.environ if environ is None else environ
-    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
-        text = environ.get(name, "").strip()
-        if text:
-            break
+def locale_direction(locale: str | Mapping[str, str] | None = None) -> str:
+    """`rtl` when the language of a locale is written right to left, else `ltr`. `locale` is a name (`ar_EG.UTF-8`, `he`, `ku_IQ@arab`, `ar-EG`; `C` and `POSIX` are `ltr`), or an environment
+    mapping, or nothing for the process environment: the locale is then the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and not empty, and no locale is `ltr`."""
+    if isinstance(locale, str):
+        text = locale.strip()
     else:
-        return "ltr"
+        environ = os.environ if locale is None else locale
+        for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+            text = environ.get(name, "").strip()
+            if text:
+                break
+        else:
+            return "ltr"
     parts = [part.lower() for part in _SPLIT.split(text) if part]
     if not parts:
         return "ltr"
@@ -70,13 +78,44 @@ def locale_direction(environ: Mapping[str, str] | None = None) -> str:
     return "rtl" if parts[0] == "ku" and "arab" in parts[1:] else "ltr"
 
 
-def resolve(value: str) -> str:
-    """`ltr` or `rtl` for an app `direction`: `auto` is the locale's (`locale_direction`), read now."""
-    if value == "auto":
-        return locale_direction()
+def resolve(value: str, locale: str | None = None) -> str:
+    """`ltr` or `rtl` for an app `direction`: `locale` (and its old name `auto`) is the direction of `locale` (`locale_direction`), the environment's when no name is given."""
+    value = ALIASES.get(value, value)
+    if value == "locale":
+        return locale_direction(locale)
     if value not in ("ltr", "rtl"):
         raise ValueError(f"direction must be one of {', '.join(APP_VALUES)}, got {value!r}")
     return value
+
+
+def text_direction(text: str) -> str | None:
+    """The direction of `text` by its first strong character: `rtl` for a Hebrew or Arabic letter, `ltr` for a letter of another script, `None` when it has none (empty, digits, punctuation, spaces),
+    so such a text keeps the direction it inherits."""
+    for char in text:
+        kind = unicodedata.bidirectional(char)
+        if kind == "L":
+            return "ltr"
+        if kind in ("R", "AL"):
+            return "rtl"
+    return None
+
+
+#: The icons painted flipped while the direction is `rtl`, by name: the ones that point the way text runs or move along it (back and forward, chevrons and arrows left and right, undo and redo, send,
+#: indent, a menu opening sideways). Not the media transport (play, pause, skip, rewind, fast forward: a recording runs left to right in every script), the clock, a check, a plus, a magnifier, the
+#: text styles or a logo. A name that is not here does not mirror.
+MIRROR_IN_RTL = frozenset({
+    "arrow_back", "arrow_forward", "arrow_left", "arrow_right", "arrow_back_ios", "arrow_forward_ios", "arrow_back_ios_new", "arrow_circle_left", "arrow_circle_right",
+    "chevron_left", "chevron_right", "chevron_double_left", "chevron_double_right", "keyboard_arrow_left", "keyboard_arrow_right", "keyboard_double_arrow_left", "keyboard_double_arrow_right",
+    "navigate_before", "navigate_next", "first_page", "last_page", "menu_left", "menu_right", "subdirectory_arrow_left", "subdirectory_arrow_right",
+    "undo", "redo", "reply", "reply_all", "forward", "send", "login", "logout", "exit_to_app",
+    "format_indent_increase", "format_indent_decrease",
+    "arrow_right_alt", "arrow_left_alt", "east", "west",
+})
+
+
+def mirrors(name: str | None) -> bool:
+    """Whether the icon called `name` is painted flipped in `rtl` (`MIRROR_IN_RTL`); an unknown name or none does not."""
+    return name in MIRROR_IN_RTL
 
 
 #: The horizontal arrows: what each means in a right-to-left subtree.

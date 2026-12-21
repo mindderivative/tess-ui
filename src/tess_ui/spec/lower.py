@@ -77,12 +77,12 @@ def _lower(inst: Instance) -> dict[str, Any]:
         node["text"] = {"content": values.get("text", ""), **{k: values[k] for k in _FIELD_KEYS if k in values}}
     elif widget == "Icon":
         folded = {"icon", "path", "view_box", "mirror_in_rtl"}
-        if "mirror_in_rtl" in values:
+        if values.get("mirror_in_rtl") is not None:
             node["mirror_in_rtl"] = bool(values["mirror_in_rtl"])
         node["icon"] = {name: values[key] for name, key in (("name", "icon"), ("path", "path"), ("view_box", "view_box")) if values.get(key) is not None}
     elif widget == "Image":
         folded = {"src", "fit", "alt", "frame", "placeholder", "mirror_in_rtl"}
-        if "mirror_in_rtl" in values:
+        if values.get("mirror_in_rtl") is not None:
             node["mirror_in_rtl"] = bool(values["mirror_in_rtl"])
         node["image"] = {k: values[k] for k in ("src", "fit") if k in values}
         if values.get("placeholder") is True:
@@ -91,7 +91,7 @@ def _lower(inst: Instance) -> dict[str, Any]:
         folded = {"measured_width", "measured_height", "selection_mode", "selection", "select_all_key", "selection_announce", "selection_key", "item_selectable", "reorderable", "reorder_items"}  # the view writes the outputs and wires the selection (`_wire_measures`, `_wire_selection`)
     elif widget == "Svg":
         folded = {"src", "content", "alt", "mirror_in_rtl"}
-        if "mirror_in_rtl" in values:
+        if values.get("mirror_in_rtl") is not None:
             node["mirror_in_rtl"] = bool(values["mirror_in_rtl"])
         node["svg"] = {k: values[k] for k in ("src", "content") if k in values}
     elif widget in ("ScrollView", "VirtualList"):
