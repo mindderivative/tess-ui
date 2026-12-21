@@ -173,3 +173,35 @@ def test_a_disabled_chip_is_dimmed_and_does_not_respond(tmp_path):
     view.window.simulate("click", node=c(view))
     settle(view, 6)
     assert vm.on.get() is False and c(view).get("disabled") is True and c(view).get("opacity") < 0.5
+
+
+class _Unread(ViewModel):
+    views = "main"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.on = Signal(True)
+
+
+def test_a_filter_chip_without_an_icon_flips_off_and_on_from_a_bound_signal(tmp_path):
+    """Flipping a bound `Selected` off raised: the check icon's own expression read the empty icon name while its node was being removed."""
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Main_View.tdl").write_text("""---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {
+  Name: main
+  Children { Chip { Name: c, Label: Unread, Variant: filter, Selected: <| on |> } }
+}
+""")
+    app = App(root=tmp_path, width=300, height=200)
+    app.bind(_Unread)
+    view = app.open_view("Main")
+    vm = app.bindings.viewmodel_for("main")
+    app.show("main")
+    for state in (False, True, False):
+        vm.on.set(state)
+        for _ in range(4):
+            view.window.advance(16)

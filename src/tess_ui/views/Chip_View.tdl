@@ -70,7 +70,7 @@ Container {
     If <| avatar_text == '' and (icon != '' or (variant == 'filter' and selected)) |> {
       Icon {
         Name: icon
-        Icon: <| 'check' if (variant == 'filter' and selected) else icon |>
+        Icon: <| 'check' if (variant == 'filter' and selected) else (icon if icon != '' else 'check') |>  # never '' while the If below is still tearing the node down after a flip
       }
     }
     Text {
