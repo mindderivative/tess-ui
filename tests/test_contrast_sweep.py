@@ -8,6 +8,7 @@ import pytest
 
 from tess_ui import Theme
 from tess_ui.shipped import shipped_rules
+from tests._contrast import ratio
 
 #: The seeds checked: the baseline purple and two others, so a scheme is not right by one lucky hue.
 SEEDS = [(103, 80, 164, 255), (0, 105, 92, 255), (186, 26, 26, 255)]
@@ -32,18 +33,6 @@ PAIRS = [
 ]
 #: Roles written as text color that have no `on_` partner: they are read on the surfaces.
 ON_SURFACES = {"primary", "secondary", "tertiary", "error"}
-
-
-def luminance(c):
-    def lin(v):
-        v /= 255
-        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-    return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
-
-
-def ratio(a, b):
-    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
-    return (hi + 0.05) / (lo + 0.05)
 
 
 def themes():

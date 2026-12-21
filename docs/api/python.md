@@ -29,6 +29,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Key chords](#key-chords): Key chords as text, `Ctrl+Alt+Shift+Meta+Key`.
 - [List editor](#list-editor): The list editor's items and edits, with no window.
 - [Combo box](#combo-box): The combo box's options, text, list and keys, with no window.
+- [Charts](#charts): The core of the charts, with no window: nice ticks, scales, the geometry of lines, areas, bars and gauges, decimation, descriptions and the series palette.
 - [Command palette](#command-palette): The command palette's commands, matching, ranking, rows and keys, with no window.
 - [Code editor](#code-editor): The code editor's syntax: the colors and the foldable blocks of a text, with no window.
 - [Date range picker](#date-range-picker): The date range picker's selection, limits, keys, calendar cells and typed checks, with no window.
@@ -2858,6 +2859,170 @@ See the module's note.
 - `set_options(options: list[dict[str, Any]]) -> None`: The options are now these (a row without a `value` and a `label` is left out); the list is filtered again.
 - `set_value(value: Any) -> None`: The view's own change of the value: the field shows its label.
 - `type(text: str) -> None`: The person edited the text: the list narrows at once and opens, and no row is active.
+
+## Charts
+
+`tess_ui.charts`: The core of the charts, with no window: nice ticks, scales, the geometry of lines, areas, bars and gauges, decimation, descriptions and the series palette.
+
+### `Scale`
+
+```python
+class Scale(
+    domain_lo: float,
+    domain_hi: float,
+    range_lo: float,
+    range_hi: float,
+    inverted: bool = False
+) -> None
+```
+
+A linear map from a data range to a pixel range: `Scale(0, 100, 10, 210)` puts 50 at pixel 110. With `inverted` the pixel range runs the other way, so for a y axis (`Scale(0, 100, top, bottom, inverted=True)`) the larger value is the higher one.
+
+- `from_pixel(pixel: float) -> float`: The value at `pixel` (the inverse of `to_pixel` without clipping).
+- `pixel_hi` *(property)*: The larger end of the pixel range.
+- `pixel_lo` *(property)*: The smaller end of the pixel range.
+- `to_pixel(value: float, clip: bool = False) -> float`: The pixel of `value`; with `clip` the result stays inside the pixel range.
+
+### `PlotArea`
+
+```python
+class PlotArea(x: float, y: float, w: float, h: float) -> None
+```
+
+The rectangle inside a chart box that holds the plot: `PlotArea.of(400, 200, padding=(40, 8, 8, 24))` is `x=40, y=8, w=352, h=168`. `padding` is one number or `(left, top, right, bottom)`; the width and height never go below 0.
+
+- `bottom` *(property)*: The y of the bottom edge.
+- `of(width: float, height: float, padding: float | Sequence[float] = 0) -> PlotArea`: The plot area of a `width` by `height` box inside `padding`.
+- `right` *(property)*: The x of the right edge.
+- `scales(x_domain: tuple[float, float], y_domain: tuple[float, float]) -> tuple[Scale, Scale]`: `(x scale, y scale)` over this area; the y scale is inverted.
+
+### `ChartGeometry`
+
+```python
+class ChartGeometry()
+```
+
+Data to pixels: the points of a line, the path data of lines and areas, the rectangles of bars, the arcs of a gauge and the nearest point to a pointer. Every method is static and deterministic; nothing is drawn.
+
+- `area_path_data(points: Sequence[Any], baseline: float, smooth: bool = False) -> str`: SVG path data of the filled area between the line through `points` and the pixel row `baseline`; each run of points is its own closed shape.
+- `bar_rects(values: Sequence[Sequence[Any]], categories: Sequence[Any], scales: tuple[Scale, Scale], mode: str = 'grouped', gap: float = 0.2) -> list[Bar]`: The bars of `values` (one list per series, one value per category).
+- `gauge_arc(value: float, min: float, max: float, start_deg: float, end_deg: float, radius: float, thickness: float, cx: float = 0.0, cy: float = 0.0) -> Gauge`: The arc of a gauge centered at `(cx, cy)` from `start_deg` to `end_deg` (0 degrees is the top, angles grow clockwise; a three-quarter dial is -135 to 135), its outer `radius` and `thickness`.
+- `line_path_data(points: Sequence[Any], smooth: bool = False) -> str`: SVG path data through `points`; each gap starts a new `M`.
+- `line_points(values: Sequence[Any], scales: tuple[Scale, Scale], xs: Sequence[float] | None = None) -> list[tuple[float, float] | None]`: The pixel points of a series: `values` against `xs` (the index when omitted).
+- `nearest_point(points: Sequence[Any], x: float) -> int | None`: The index of the point whose x is nearest to `x` (the earlier one on a tie), by binary search: `points` are `(x, y)` pairs in ascending x, with `None` for gaps (a gap is never returned).
+
+### `Bar`
+
+```python
+class Bar(
+    series: ForwardRef('int'),
+    category: ForwardRef('int'),
+    x: ForwardRef('float'),
+    y: ForwardRef('float'),
+    w: ForwardRef('float'),
+    h: ForwardRef('float'),
+    value: ForwardRef('float')
+)
+```
+
+One bar: the series and the category (both indexes), its rectangle in pixels and the value it shows.
+
+### `Gauge`
+
+```python
+class Gauge(
+    track: ForwardRef('str'),
+    fill: ForwardRef('str'),
+    angle: ForwardRef('float'),
+    fraction: ForwardRef('float'),
+    needle: ForwardRef('tuple[float, float, float, float]')
+)
+```
+
+A gauge's geometry: `track` (the whole arc) and `fill` (from the start to the value, empty at the minimum) as path data, the value's `angle` in degrees (0 at the top, clockwise), its `fraction` of the range and the `needle` line `(x1, y1, x2, y2)` from the center to the middle of the arc's thickness.
+
+### `nice_ticks`
+
+```python
+nice_ticks(
+    lo: float,
+    hi: float,
+    target: int = 5
+) -> tuple[list[float], float, float, float]
+```
+
+`(tick_values, nice_lo, nice_hi, step)` for the range `lo` to `hi`: steps of 1, 2 or 5 times a power of ten, with about `target` ticks, the first at or below `lo` and the last at or above `hi`. The values are the nearest doubles of exact decimals (`0.3`, not `0.30000000000000004`).
+
+### `format_tick`
+
+```python
+format_tick(value: float, step: float) -> str
+```
+
+The text of a tick: `value` with as many decimals as `step` needs (step 0.5 gives `2.5`, step 20 gives `40`), grouped by thousands.
+
+### `time_ticks`
+
+```python
+time_ticks(lo: Any, hi: Any, target: int = 5) -> list[tuple[int, str]]
+```
+
+Ticks for a time axis: `(day_number, label)` pairs inside `lo` to `hi`, each bound an ISO date (`2026-03-01`) or a day number (days since 1970-01-01). The step is 1, 2, 7 or 14 days (weeks start on a Monday), 1, 3 or 6 months, or 1, 2, 5, 10, 20, 50... years, whichever gives the count nearest `target`.
+
+### `decimate`
+
+```python
+decimate(
+    xs: Sequence[float],
+    ys: Sequence[float],
+    columns: int
+) -> tuple[list[float], list[float]]
+```
+
+Reduces a long series to what shows at `columns` pixels of width: the first and last point and, in each of `columns` equal slices of the x range, the lowest and the highest point, kept in their original order, so no peak or dip is lost. The result has at most `2 * columns + 2` points.
+
+### `gap_runs`
+
+```python
+gap_runs(
+    xs: Sequence[float],
+    ys: Sequence[Any]
+) -> list[tuple[list[float], list[float]]]
+```
+
+Splits a series at its gaps (`None` or NaN in `ys`) into runs of points with values.
+
+### `describe`
+
+```python
+describe(
+    kind: str,
+    series: Sequence[Mapping[str, Any]],
+    unit: str = '',
+    limit: int = 3
+) -> str
+```
+
+A sentence or two a screen reader can say for a chart: `Line chart, 3 series. CPU rises from 12 to 80 percent.` `kind` is `line`, `area`, `bar`, `sparkline` or `gauge`; each entry of `series` is `{"name": ..., "values": [...]}` (gaps are ignored); `unit` is the word after the last value (`percent`).
+
+### `palette`
+
+```python
+palette(
+    scheme: Mapping[str, Sequence[int]],
+    n: int = 8
+) -> list[tuple[int, int, int, int]]
+```
+
+`n` series colors (`(r, g, b, 255)`) made from a color scheme: the hue of `primary` and then hues a golden angle apart, at the chroma of the scheme's primary, tertiary and secondary (at least 48), on alternating tones chosen for the scheme's `surface`: every color is at least 3:1 against it (light schemes use tones 40 and 50, dark ones 80 and 70). The list is the same for the same scheme.
+
+### `series_style`
+
+```python
+series_style(index: int) -> dict[str, Any]
+```
+
+The line style of series `index` (0 and up), so color is never the only cue: `dash` is a dash pattern in pixels (`()` is solid) and `marker` is the shape of the point (`circle`, `square`, `triangle`, `diamond`, `cross`). The 20 combinations of the two cycles are all different.
 
 ## Command palette
 

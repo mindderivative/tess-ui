@@ -54,6 +54,7 @@ SECTIONS = (
     ("tess_ui.key_chords", "Key chords", "Key chords as text, `Ctrl+Alt+Shift+Meta+Key`.", ("normalise", "from_event", "canonical_key", "is_modifier_key", "modifier_of", "MODIFIERS")),
     ("tess_ui.list_controls", "List editor", "The list editor's items and edits, with no window.", ("ListModel", "choices_of", "KINDS")),
     ("tess_ui.combobox_controls", "Combo box", "The combo box's options, text, list and keys, with no window.", ("ComboboxModel",)),
+    ("tess_ui.charts", "Charts", "The core of the charts, with no window: nice ticks, scales, the geometry of lines, areas, bars and gauges, decimation, descriptions and the series palette.", ("nice_ticks", "format_tick", "time_ticks", "Scale", "PlotArea", "ChartGeometry", "Bar", "Gauge", "decimate", "gap_runs", "describe", "palette", "series_style")),
     ("tess_ui.palette", "Command palette", "The command palette's commands, matching, ranking, rows and keys, with no window.", ("PaletteModel", "prepare", "geometry", "announcement")),
     ("tess_ui.code_editor", "Code editor", "The code editor's syntax: the colors and the foldable blocks of a text, with no window.", ("look", "spans", "fold_ranges", "clean", "REST_MS", "LANGUAGES")),
     ("tess_ui.daterange", "Date range picker", "The date range picker's selection, limits, keys, calendar cells and typed checks, with no window.", ("RangeModel", "validate", "sizes", "panel_count", "preset_range", "prepare_presets")),
