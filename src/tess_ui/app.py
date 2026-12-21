@@ -487,6 +487,7 @@ class App:
         #: The ViewModels that serve named views (`bind`) and the views opened against them (`open_view`), by name (0.5.0).
         self.bindings = Bindings()
         self._opened: dict[str, Any] = {}
+        self._inspector: Any = None
         self._watchers: list[Any] = []
         self._window.on("color_scheme", self._on_color_scheme)
         # the window's display options: the engine's (`tess_re` 0.5.4)
@@ -1630,6 +1631,16 @@ class App:
     def window(self) -> Window:
         """The app's one window (it exists from the start)."""
         return self._window
+
+    @property
+    def inspector(self) -> Any:
+        """The app's `tess_ui.inspector.Inspector`, the read-only view of its node tree for development. The module is imported when this is first read, so an app that
+        never asks pays nothing; the inspector needs an engine with `dump_tree` and `pick` and says so when it is used on one without."""
+        if self._inspector is None:
+            from tess_ui.inspector import Inspector
+
+            self._inspector = Inspector(self)
+        return self._inspector
 
     def screen(self, name: str) -> tuple[Any, Any]:
         """The `(view, viewmodel)` registered under `name` -- by `register`,

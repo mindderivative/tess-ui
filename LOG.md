@@ -4638,3 +4638,11 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-21 CI: AGENTS.md check
 
 - `tools/check_agent_docs.py` is now the shared deterministic check (AGENTS.md at most 150 lines and 2,000 tokens, every backticked path exists, CLAUDE.md is the one-line import, no public-repo leaks), with the old `--fix` kept. A path-filtered workflow `agents-md.yml` runs it; `tests/test_check_agent_docs.py` covers it.
+
+## 2026-12-21 Inspector, the data layer (UI-6, PR 1)
+
+- Built: `tess_ui.inspector` (`Inspector`, `InspectorUnavailable`), imported only when `app.inspector` is read: `snapshot(include, max_depth, root)` (the engine's `dump_tree` with `view_id`, `widget`, `name` and `source` on every node, joined through `Node.id` and the views' id maps), `pick_at`, `damage`, `find`, `selected` and `select`. `Instance.source` (`file:line`) is kept by the composer; for the root of a call it is the call's line and `widget` the call's name.
+- Decisions: damage is read from `frame_stats()` (`last_damage`, `last_damage_kind`); availability is asked of the engine (`dump_tree`, `pick`, `last_damage`), not of a version. The guide page is `docs/guide/inspector.md`.
+- Not built (PR 2): the panel, the highlight, pick mode, the damage overlay, `App.run(inspector=True)`, `TESS_UI_INSPECTOR=1`, the shortcut, and the `Inspector_Hidden` key that keeps the panel out of its own tree.
+- Tests: `tests/test_inspector.py` (skipped on an engine without the calls; the unavailable test runs only there); the `dev-engine` CI job runs it.
+

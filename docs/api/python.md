@@ -6,6 +6,7 @@ Every public class, function and constant, with its signature and what it does. 
 
 - [App](#app): The entry point: screens, one window, the loop.
 - [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
+- [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
 - [Projects](#projects): A project's files, found by name.
@@ -109,6 +110,7 @@ class App(
 - `guard(screen: str, check: Callable[[dict[str, Any]], Any]) -> None`: `check(params)` runs before the app goes to `screen` (by `navigate`, `navigate_to`, `back` or `forward`; `show` is a jump and skips it): `True` lets it in, `False` keeps the app where it is, and a route (a string) sends it there instead.
 - `high_contrast` *(property)*: Whether the app uses MD3's highest-contrast colours: the user asked the OS for more contrast (or the app says so).
 - `high_contrast_mode` *(property)*: `"system"` (following the OS), or the app's fixed `True` or `False`.
+- `inspector` *(property)*: The app's `tess_ui.inspector.Inspector`, the read-only view of its node tree for development.
 - `location` *(property)*: The screen showing, as a route string (for saving where the user was): from the first route of its screen that reads its params back exactly, or `None` if none does.
 - `maximize() -> None`: Maximizes the window (before `run()`, it opens maximized).
 - `min_height` *(property)*: The shortest the user can resize the window to (0 for no limit).
@@ -200,6 +202,33 @@ The actions of an app or a window, by name.
 - `match(key: str, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> Action | None`: The enabled action whose shortcut is the press of `key` (the engine's key name) with those modifiers, or `None`.
 - `press(key: str, *, ctrl: bool = False, alt: bool = False, shift: bool = False, meta: bool = False) -> bool`: Invokes the enabled action whose chord is this press and says whether there was one.
 - `set_checked(name: str, checked: bool) -> None`: Sets the checked state of the toggle action `name` (the handler is not called).
+
+## Inspector
+
+`tess_ui.inspector`: A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
+
+### `Inspector`
+
+```python
+class Inspector(app: 'App') -> None
+```
+
+Reads the node tree of `app`'s window. `selected` holds the view id the panel has chosen (or `None`); `select` sets it.
+
+- `available` *(property)*: Whether the installed engine has `dump_tree`, `pick` and `last_damage`.
+- `damage() -> dict[str, Any]`: What the last frame redrew: `{"kind": "none" | "rects" | "full" | None, "rects": [(x, y, w, h), ...]}`.
+- `find(text: str) -> list[dict[str, Any]]`: The nodes whose view id, `Name` or accessible name contains `text` (ignoring case), in tree order; each is the snapshot's node without its `children`.
+- `pick_at(x: float, y: float) -> list[dict[str, Any]]`: The nodes input at window point `(x, y)` reaches, from the one it reaches outward to the root: each `{view_id, kind, rect}`.
+- `select(view_id: Optional[str]) -> None`: Chooses the node with this view id (`None` clears it): sets `selected`.
+- `snapshot(include: Sequence[str] = (), max_depth: Optional[int] = None, root: Any = None) -> dict[str, Any]`: The engine's `dump_tree` of the window (or of the engine node `root` and what is under it), with `view_id`, `widget`, `name` and `source` on every node.
+
+### `InspectorUnavailable`
+
+```python
+class InspectorUnavailable
+```
+
+The engine installed cannot be inspected: it has no `Window.dump_tree`, `Window.pick` or `last_damage`.
 
 ## Reactivity
 

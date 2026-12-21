@@ -265,6 +265,8 @@ class Instance:
     def __init__(self, node: Node, widget: str, id: str, decl: Optional[WidgetDecl] = None) -> None:
         self.node, self.widget, self.id, self.decl = node, widget, id, decl
         self.name: Optional[str] = node.name
+        #: where the node is written, `file:line` (set when the composer registers it; the inspector reads it)
+        self.source: Optional[str] = None
         self.props: dict[str, Any] = {}
         self.parts: dict[str, list["Instance"]] = {}
         self.style: dict[str, Any] = {}
@@ -959,6 +961,8 @@ class Composer:
         if existing is not None and not existing.disposed:
             raise self._fail(ctx, inst.node.at, f"two nodes have the id '{inst.id}'", "give one of them a different name")
         self.by_id[inst.id] = inst
+        if ctx.doc.file:
+            inst.source = f"{ctx.doc.file}:{inst.node.at[0]}"
         inst._release.append(lambda: self.by_id.pop(inst.id, None) if self.by_id.get(inst.id) is inst else None)
 
     def _with_state(self, node: Node, scope: Scope, inst_id: str, level: str, ctx: _Ctx, holder: Instance) -> Scope:
@@ -1375,6 +1379,8 @@ class Composer:
             inst.focus_group = node.focus_group
         if node.name is not None:
             inst.name = node.name
+        if ctx.doc.file:  # the call's place, not the callee's root (the outermost call is the last to say)
+            inst.source = f"{ctx.doc.file}:{node.at[0]}"
         inst.state = {**inst.state, **holder.state}
         inst._release.extend(holder._release)
         inst.identities.append(Identity(node.widget, None, param, callee_scope, inst.interaction_signal))

@@ -84,6 +84,7 @@ nav:
       - Docking from Python: guide/docking.md
       - Custom Title Bars: guide/custom-title-bars.md
       - Hot Reload: guide/hot-reload.md
+      - The Inspector: guide/inspector.md
       - Logging: guide/logging.md
       - Naming Convention: guide/naming-convention.md
       - Editor Support: guide/editor-support.md
