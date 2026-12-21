@@ -124,10 +124,10 @@ Overlay {
             Container {
               Name: grid
               A11y { Role: grid, Label: <| format_date(str(vy) + '-' + ('0' + str(vm))[-2:] + '-01', '%B %Y') |> }
-              Style { Flex_Direction: vertical, Width: <| 336 if density == '' else 7 * density_token(density, 'control_height') |>, Margin: <| {'left': 0} if density == '' else {'left': (density_token(density, 'date_width') - 48 - 7 * density_token(density, 'control_height')) / 2} |> }
+              Style { Flex_Direction: vertical, Width: <| 336 if density == '' else 7 * density_token(density, 'control_height') |>, Margin_Start: <| 0 if density == '' else (density_token(density, 'date_width') - 48 - 7 * density_token(density, 'control_height')) / 2 |> }
               Handlers {
                 On_Key {
-                  Set { Target: foc, Value: <| foc if (event.ctrl or event.alt or event.meta) else date_focus(foc, event.key, event.shift, week_starts, earliest, latest) |> }
+                  Set { Target: foc, Value: <| foc if (event.ctrl or event.alt or event.meta) else date_focus(foc, event.step_key, event.shift, week_starts, earliest, latest) |> }
                   Set { Target: vy, Value: <| int(foc[:4]) if event.key in ['arrow_left', 'arrow_right', 'arrow_up', 'arrow_down', 'home', 'end', 'page_up', 'page_down'] else vy |> }
                   Set { Target: vm, Value: <| int(foc[5:7]) if event.key in ['arrow_left', 'arrow_right', 'arrow_up', 'arrow_down', 'home', 'end', 'page_up', 'page_down'] else vm |> }
                   Set { Target: grab, Value: <| event.key in ['arrow_left', 'arrow_right', 'arrow_up', 'arrow_down', 'home', 'end', 'page_up', 'page_down'] |> }

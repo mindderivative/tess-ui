@@ -21,7 +21,9 @@ Styles {
     Style {
       Corner_Radius: 8
       Gap: <| 8 if density == '' else density_token(density, 'chip_gap') |>
-      Padding: <| {'left': (8 if density == '' else density_token(density, 'chip_padding_inner')) if (avatar_text != '' or icon != '' or (variant == 'filter' and selected)) else (16 if density == '' else density_token(density, 'chip_padding_x')), 'right': (8 if density == '' else density_token(density, 'chip_padding_inner')) if removable else (16 if density == '' else density_token(density, 'chip_padding_x')), 'top': 0, 'bottom': 0} |>
+      Padding: <| {'top': 0, 'bottom': 0} |>
+      Padding_Start: <| (8 if density == '' else density_token(density, 'chip_padding_inner')) if (avatar_text != '' or icon != '' or (variant == 'filter' and selected)) else (16 if density == '' else density_token(density, 'chip_padding_x')) |>
+      Padding_End: <| (8 if density == '' else density_token(density, 'chip_padding_inner')) if removable else (16 if density == '' else density_token(density, 'chip_padding_x')) |>
       Transition { Background: 150 }
       Border_Width: <| 0 if (elevated or (selected and variant in ('filter', 'input'))) else 1 |>
       Border_Color: outline_variant
@@ -76,7 +78,9 @@ Each rule names `Widget: Chip` and may add the properties the view declares (a `
 | --- | --- | --- | --- |
 | always | `Corner_Radius` | `8` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Gap` | `<\| 8 if density == '' else density_token(density, 'chip_gap') \|>` | Space between its children. |
-| always | `Padding` | `<\| {'left': (8 if density == '' else density_token(density, 'chip_padding_inner')) if (avatar_text != '' or i…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `<\| {'top': 0, 'bottom': 0} \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `<\| (8 if density == '' else density_token(density, 'chip_padding_inner')) if (avatar_text != '' or icon != ''…` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `<\| (8 if density == '' else density_token(density, 'chip_padding_inner')) if removable else (16 if density ==…` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 | always | `Transition` | `{ Background: 150 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
 | always | `Border_Width` | `<\| 0 if (elevated or (selected and variant in ('filter', 'input'))) else 1 \|>` | The width of its border, in pixels. |
 | always | `Border_Color` | `outline_variant` | The color of its border: a color or a gradient. |

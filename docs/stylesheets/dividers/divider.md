@@ -27,7 +27,8 @@ Styles {
     Widget: Divider
     Variant: inset
     Style {
-      Margin: <| {'left': 16} if orientation == 'horizontal' else {'top': 16} |>
+      Margin: <| {'top': 16} if orientation != 'horizontal' else 0 |>
+      Margin_Start: <| 16 if orientation == 'horizontal' else 0 |>
     }
   }
 
@@ -54,7 +55,8 @@ Each rule names `Widget: Divider` and may add the properties the view declares (
 | always | `Background` | `outline_variant` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Width` | `<\| thickness if orientation == 'vertical' else 'auto' \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| thickness if orientation == 'horizontal' else 'auto' \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| `Variant: inset` | `Margin` | `<\| {'left': 16} if orientation == 'horizontal' else {'top': 16} \|>` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
+| `Variant: inset` | `Margin` | `<\| {'top': 16} if orientation != 'horizontal' else 0 \|>` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
+| `Variant: inset` | `Margin_Start` | `<\| 16 if orientation == 'horizontal' else 0 \|>` | Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Margin` for that side. |
 | `Variant: middle` | `Margin` | `<\| {'left': 16, 'right': 16} if orientation == 'horizontal' else {'top': 16, 'bottom': 16} \|>` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
 
 ## Changing it

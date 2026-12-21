@@ -22,7 +22,9 @@ Styles {
       Backdrop_Blur: <| 20 if frosted else 0 |>
       Corner_Radius: full
       Elevation: 3
-      Padding { Left: 4, Right: 12, Top: 0, Bottom: 0 }
+      Padding { Top: 0, Bottom: 0 }
+      Padding_Start: 4
+      Padding_End: 12
       Gap: 4
     }
   }
@@ -84,7 +86,9 @@ Each rule names `Widget: SearchBar` and may add the properties the view declares
 | always | `Backdrop_Blur` | `<\| 20 if frosted else 0 \|>` | Blurs what is behind it, by this many pixels: with a translucent `Background`, a frosted surface. |
 | always | `Corner_Radius` | `full` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Elevation` | `3` | A shadow level, 0 to 5. |
-| always | `Padding` | `{ Left: 4, Right: 12, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `{ Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `4` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `12` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 | always | `Gap` | `4` | Space between its children. |
 
 ### `back` (Container)

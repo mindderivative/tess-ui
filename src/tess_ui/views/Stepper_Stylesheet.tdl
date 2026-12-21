@@ -27,7 +27,7 @@ Styles {
     Style {
       Width: <| density_token(density or 'default', 'stepper_connector') |>
       Height: <| density_token(density or 'default', 'stepper_connector_min') |>
-      Margin: <| {'left': density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'stepper_marker') - density_token(density or 'default', 'stepper_connector')) / 2} |>
+      Margin_Start: <| density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'stepper_marker') - density_token(density or 'default', 'stepper_connector')) / 2 |>
     }
   }
 }

@@ -29,7 +29,7 @@ Styles {
   Rule { Widget: Dialog, Part: icon, Style { Foreground: secondary, Width: 24, Height: 24 } }
   Rule { Widget: Dialog, Part: headline, Style { Foreground: on_surface } }
   Rule { Widget: Dialog, Part: body, Style { Foreground: on_surface_variant } }
-  Rule { Widget: Dialog, Part: bar, Style { Padding { Left: 4, Right: 16, Top: 0, Bottom: 0 }, Gap: 8 } }
+  Rule { Widget: Dialog, Part: bar, Style { Padding { Top: 0, Bottom: 0 }, Padding_Start: 4, Padding_End: 16, Gap: 8 } }
   Rule { Widget: Dialog, Part: bar_title, Style { Foreground: on_surface } }
   Rule { Widget: Dialog, Part: content, Style { Padding: <| {'left': 24, 'right': 24, 'top': 16, 'bottom': 16} if fullscreen else 0 |> } }
 }
@@ -75,7 +75,9 @@ Each rule names `Widget: Dialog` and may add the properties the view declares (a
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Padding` | `{ Left: 4, Right: 16, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `{ Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `4` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `16` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 | always | `Gap` | `8` | Space between its children. |
 
 ### `bar_title` (Text)

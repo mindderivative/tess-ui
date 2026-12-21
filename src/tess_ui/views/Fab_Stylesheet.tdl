@@ -26,7 +26,9 @@ Styles {
     Style {
       Width: <| fab_width(label, icon, size, collapsed, density) |>
       Height: <| density_token(('default' if density == '' else density), 'fab_extended' if (label != '' and not collapsed) else 'fab_' + size) |>
-      Padding: <| {'left': density_token(('default' if density == '' else density), 'fab_pad_left'), 'right': density_token(('default' if density == '' else density), 'fab_pad_right'), 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 |>
+      Padding: <| 0 |>
+      Padding_Start: <| density_token(('default' if density == '' else density), 'fab_pad_left') if (label != '' and not collapsed) else 0 |>
+      Padding_End: <| density_token(('default' if density == '' else density), 'fab_pad_right') if (label != '' and not collapsed) else 0 |>
       Gap: <| density_token(('default' if density == '' else density), 'icon_label_gap') |>
     }
   }

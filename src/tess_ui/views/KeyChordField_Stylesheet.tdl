@@ -10,6 +10,6 @@ Styles {
   Rule {
     Widget: KeyChordField
     Part: record
-    Style { Corner_Radius: full, Border_Width: 1, Border_Color: outline, Padding: <| {'left': 16 if density in ('', 'default') else (12 if density == 'compact' else 8), 'right': 24 if density in ('', 'default') else (16 if density == 'compact' else 12), 'top': 0, 'bottom': 0} |> }
+    Style { Corner_Radius: full, Border_Width: 1, Border_Color: outline, Padding: <| 0 |>, Padding_Start: <| 16 if density in ('', 'default') else (12 if density == 'compact' else 8) |>, Padding_End: <| 24 if density in ('', 'default') else (16 if density == 'compact' else 12) |> }
   }
 }

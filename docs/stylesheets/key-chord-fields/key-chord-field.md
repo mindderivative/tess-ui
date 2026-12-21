@@ -19,7 +19,7 @@ Styles {
   Rule {
     Widget: KeyChordField
     Part: record
-    Style { Corner_Radius: full, Border_Width: 1, Border_Color: outline, Padding: <| {'left': 16 if density in ('', 'default') else (12 if density == 'compact' else 8), 'right': 24 if density in ('', 'default') else (16 if density == 'compact' else 12), 'top': 0, 'bottom': 0} |> }
+    Style { Corner_Radius: full, Border_Width: 1, Border_Color: outline, Padding: <| 0 |>, Padding_Start: <| 16 if density in ('', 'default') else (12 if density == 'compact' else 8) |>, Padding_End: <| 24 if density in ('', 'default') else (16 if density == 'compact' else 12) |> }
   }
 }
 ```
@@ -37,7 +37,9 @@ Each rule names `Widget: KeyChordField` and may add the properties the view decl
 | always | `Corner_Radius` | `full` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Border_Width` | `1` | The width of its border, in pixels. |
 | always | `Border_Color` | `outline` | The color of its border: a color or a gradient. |
-| always | `Padding` | `<\| {'left': 16 if density in ('', 'default') else (12 if density == 'compact' else 8), 'right': 24 if density…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `<\| 0 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `<\| 16 if density in ('', 'default') else (12 if density == 'compact' else 8) \|>` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `<\| 24 if density in ('', 'default') else (16 if density == 'compact' else 12) \|>` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 
 ## Changing it
 

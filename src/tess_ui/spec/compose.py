@@ -31,6 +31,7 @@ from loguru import logger
 
 from tess_ui import tel
 from tess_ui.reactive import Computed, Effect, Signal, untrack
+from tess_ui.spec.cascade import merge_style
 from tess_ui.spec.density import DensityNode
 from tess_ui.spec.nodes import VISIBLE, Handler, LoadError, Node, ViewDoc
 from tess_ui.spec.rules import INTERACTION_STATES, Identity, Rule, RuleSheet
@@ -355,11 +356,13 @@ class Instance:
     def effective_style(self) -> dict[str, Any]:
         """The style at the values things hold now: the stylesheet rules that match, then the inline fields over them."""
         resolved = dict(self._rules.get()) if self._rules is not None else {}
+        inline: dict[str, Any] = {}
         for name in self.style:
             value = self.style_value(name)
             if value is None:  # an expression that works out to nothing leaves the field to the rules
                 continue
-            resolved[name] = value
+            inline[name] = value
+        merge_style(resolved, inline)  # an inline `padding` or `margin` also takes back the logical sides a rule gave
         return resolved
 
     def interaction_signal(self, name: str) -> Signal:

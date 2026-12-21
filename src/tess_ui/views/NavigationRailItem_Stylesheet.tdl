@@ -21,7 +21,9 @@ Styles {
       Width: <| 'auto' if expanded else 56 |>
       Height: <| 56 if expanded else 32 |>
       Corner_Radius: <| 28 if expanded else 16 |>
-      Padding: <| {'left': 16, 'right': 24, 'top': 0, 'bottom': 0} if expanded else 0 |>
+      Padding: <| 0 |>
+      Padding_Start: <| 16 if expanded else 0 |>
+      Padding_End: <| 24 if expanded else 0 |>
       Background: <| 'secondary_container' if selected else 'transparent' |>
       Transition { Background: 150 }
     }

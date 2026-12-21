@@ -30,7 +30,9 @@ Styles {
       Width: <| 'auto' if expanded else 56 |>
       Height: <| 56 if expanded else 32 |>
       Corner_Radius: <| 28 if expanded else 16 |>
-      Padding: <| {'left': 16, 'right': 24, 'top': 0, 'bottom': 0} if expanded else 0 |>
+      Padding: <| 0 |>
+      Padding_Start: <| 16 if expanded else 0 |>
+      Padding_End: <| 24 if expanded else 0 |>
       Background: <| 'secondary_container' if selected else 'transparent' |>
       Transition { Background: 150 }
     }
@@ -70,7 +72,9 @@ Each rule names `Widget: NavigationRailItem` and may add the properties the view
 | always | `Width` | `<\| 'auto' if expanded else 56 \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| 56 if expanded else 32 \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Corner_Radius` | `<\| 28 if expanded else 16 \|>` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| always | `Padding` | `<\| {'left': 16, 'right': 24, 'top': 0, 'bottom': 0} if expanded else 0 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `<\| 0 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `<\| 16 if expanded else 0 \|>` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `<\| 24 if expanded else 0 \|>` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 | always | `Background` | `<\| 'secondary_container' if selected else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Transition` | `{ Background: 150 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |
 

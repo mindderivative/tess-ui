@@ -124,7 +124,7 @@ Container {
     If <| divider |> {
       Divider {
         Name: line
-        Style { Position: absolute, Left: 16, Right: 0, Bottom: 0 }
+        Style { Position: absolute, Inset_Start: 16, Inset_End: 0, Bottom: 0 }
       }
     }
   }

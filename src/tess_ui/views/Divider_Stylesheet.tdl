@@ -18,7 +18,8 @@ Styles {
     Widget: Divider
     Variant: inset
     Style {
-      Margin: <| {'left': 16} if orientation == 'horizontal' else {'top': 16} |>
+      Margin: <| {'top': 16} if orientation != 'horizontal' else 0 |>
+      Margin_Start: <| 16 if orientation == 'horizontal' else 0 |>
     }
   }
 

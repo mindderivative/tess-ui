@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
-from tess_ui import a11y
+from tess_ui import a11y, direction
 from tess_ui.follow import app_of
 from tess_ui.reactive import Effect, Signal, ViewModel
 from tess_ui.theme import Theme
@@ -59,7 +59,7 @@ class _Selection:
             widget.on_click(lambda i=i: choose(i), part=f"item{i}", role="tab")
 
             def on_key(event: Any, i: int = i) -> None:
-                step = keys.get(event.key)
+                step = keys.get(direction.step_key(event.key, event.target))
                 if step is not None:
                     choose((i + step) % count, focus=True)
             widget._undo.append(widget.view._listen(widget.part(f"item{i}"), "key_down", on_key))

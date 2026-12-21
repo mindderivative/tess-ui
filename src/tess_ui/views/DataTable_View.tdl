@@ -55,7 +55,7 @@ Container {
   Measured_Width: <| view_w |>
   A11y { Role: grid, Label: <| label |>, Focusable: true, Busy: <| loading |>, Set_Size: <| len(rows) if len(rows) > 0 else None |> }
   Handlers {
-    On_Key { Call { Action: table_key, Args: [<| event.key |>, <| event.ctrl |>, <| event.shift |>] } }
+    On_Key { Call { Action: table_key, Args: [<| event.step_key |>, <| event.ctrl |>, <| event.shift |>] } }
     On_Focus_Enter { Set { Target: has_focus, Value: <| True |> } }
     On_Focus_Exit { Set { Target: has_focus, Value: <| False |> } }
   }
@@ -170,7 +170,7 @@ Container {
                         Container {
                           Name: hdivider
                           A11y { Hidden: true }
-                          Style { Position: absolute, Right: 0, Top: 0, Width: 1, Height: <| density_token(density or 'default', 'row_height') |>, Background: outline_variant, Pointer_Events: none }
+                          Style { Position: absolute, Inset_End: 0, Top: 0, Width: 1, Height: <| density_token(density or 'default', 'row_height') |>, Background: outline_variant, Pointer_Events: none }
                         }
                       }
                       If <| col['resizable'] |> {
@@ -191,14 +191,14 @@ Container {
                             On_Hover_Enter { Set { Target: edge, Value: <| col['key'] |> } }
                             On_Hover_Exit { Set { Target: edge, Value: <| '' |> } }
                           }
-                          Style { Position: absolute, Right: 0, Top: 0, Width: 4, Height: <| density_token(density or 'default', 'row_height') |>, Cursor: col_resize }
+                          Style { Position: absolute, Inset_End: 0, Top: 0, Width: 4, Height: <| density_token(density or 'default', 'row_height') |>, Cursor: col_resize }
                           Children {
                             Container {
                               Name: handle_line
                               A11y { Hidden: true }
                               Style {
                                 Position: absolute
-                                Right: 1
+                                Inset_End: 1
                                 Top: 0
                                 Width: 2
                                 Height: <| density_token(density or 'default', 'row_height') |>

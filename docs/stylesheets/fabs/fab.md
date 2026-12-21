@@ -35,7 +35,9 @@ Styles {
     Style {
       Width: <| fab_width(label, icon, size, collapsed, density) |>
       Height: <| density_token(('default' if density == '' else density), 'fab_extended' if (label != '' and not collapsed) else 'fab_' + size) |>
-      Padding: <| {'left': density_token(('default' if density == '' else density), 'fab_pad_left'), 'right': density_token(('default' if density == '' else density), 'fab_pad_right'), 'top': 0, 'bottom': 0} if (label != '' and not collapsed) else 0 |>
+      Padding: <| 0 |>
+      Padding_Start: <| density_token(('default' if density == '' else density), 'fab_pad_left') if (label != '' and not collapsed) else 0 |>
+      Padding_End: <| density_token(('default' if density == '' else density), 'fab_pad_right') if (label != '' and not collapsed) else 0 |>
       Gap: <| density_token(('default' if density == '' else density), 'icon_label_gap') |>
     }
   }
@@ -79,7 +81,9 @@ Each rule names `Widget: Fab` and may add the properties the view declares (a `V
 | `Size: large` | `Corner_Radius` | `28` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
 | always | `Width` | `<\| fab_width(label, icon, size, collapsed, density) \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| density_token(('default' if density == '' else density), 'fab_extended' if (label != '' and not collapsed)…` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Padding` | `<\| {'left': density_token(('default' if density == '' else density), 'fab_pad_left'), 'right': density_token(…` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `<\| 0 \|>` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `<\| density_token(('default' if density == '' else density), 'fab_pad_left') if (label != '' and not collapsed…` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `<\| density_token(('default' if density == '' else density), 'fab_pad_right') if (label != '' and not collapse…` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 | always | `Gap` | `<\| density_token(('default' if density == '' else density), 'icon_label_gap') \|>` | Space between its children. |
 | state `hovered` | `Elevation` | `4` | A shadow level, 0 to 5. |
 | state `pressed` | `Elevation` | `3` | A shadow level, 0 to 5. |

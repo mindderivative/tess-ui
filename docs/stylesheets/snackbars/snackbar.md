@@ -26,7 +26,7 @@ Styles {
   Rule {
     Widget: Snackbar
     Part: bar
-    Style { Padding { Left: 16, Right: 8, Top: 0, Bottom: 0 } }
+    Style { Padding { Top: 0, Bottom: 0 }, Padding_Start: 16, Padding_End: 8 }
   }
   Rule {
     Widget: Snackbar
@@ -66,7 +66,9 @@ Each rule names `Widget: Snackbar` and may add the properties the view declares 
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Padding` | `{ Left: 16, Right: 8, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `{ Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `16` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `8` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 
 ### `message` (Text)
 

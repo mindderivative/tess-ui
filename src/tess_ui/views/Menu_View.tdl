@@ -108,8 +108,8 @@ Overlay {
                         Set { Target: subrow, Value: <| i |> }
                       }
                       On_Key {
-                        Set { Target: keyed, Value: <| True if event.key in ('arrow_right', 'enter', 'space', ' ') else keyed |> }
-                        Set { Target: subrow, Value: <| i if event.key == 'arrow_right' else subrow |> }
+                        Set { Target: keyed, Value: <| True if (event.step_key == 'arrow_right' or event.key in ('enter', 'space', ' ')) else keyed |> }
+                        Set { Target: subrow, Value: <| i if event.step_key == 'arrow_right' else subrow |> }
                       }
                     }
                   }

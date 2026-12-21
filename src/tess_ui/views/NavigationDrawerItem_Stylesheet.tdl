@@ -10,7 +10,9 @@ Styles {
     Widget: NavigationDrawerItem
     Style {
       Corner_Radius: 28
-      Padding { Left: 16, Right: 24, Top: 0, Bottom: 0 }
+      Padding { Top: 0, Bottom: 0 }
+      Padding_Start: 16
+      Padding_End: 24
       Gap: 12
       Background: <| 'secondary_container' if selected else 'transparent' |>
       Transition { Background: 150 }

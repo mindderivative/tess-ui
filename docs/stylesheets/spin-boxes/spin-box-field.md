@@ -15,8 +15,8 @@ Tesserae: "0.6"
 # The look of SpinBoxField: the label in on_surface_variant, the supporting text in on_surface_variant and an error in error; 16 pixels in from the edge, as a
 # text field's are.
 Styles {
-  Rule { Widget: SpinBoxField, Part: label, Style { Foreground: <| 'error' if error != '' else 'on_surface_variant' |>, Margin { Left: 4 } } }
-  Rule { Widget: SpinBoxField, Part: help, Style { Foreground: <| 'error' if error != '' else 'on_surface_variant' |>, Margin { Left: 4 } } }
+  Rule { Widget: SpinBoxField, Part: label, Style { Foreground: <| 'error' if error != '' else 'on_surface_variant' |>, Margin_Start: 4 } }
+  Rule { Widget: SpinBoxField, Part: help, Style { Foreground: <| 'error' if error != '' else 'on_surface_variant' |>, Margin_Start: 4 } }
 }
 ```
 
@@ -31,14 +31,14 @@ Each rule names `Widget: SpinBoxField` and may add the properties the view decla
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
 | always | `Foreground` | `<\| 'error' if error != '' else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
-| always | `Margin` | `{ Left: 4 }` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Margin_Start` | `4` | Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Margin` for that side. |
 
 ### `help` (Text)
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
 | always | `Foreground` | `<\| 'error' if error != '' else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
-| always | `Margin` | `{ Left: 4 }` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Margin_Start` | `4` | Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Margin` for that side. |
 
 ## Changing it
 

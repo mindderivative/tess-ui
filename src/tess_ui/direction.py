@@ -8,6 +8,8 @@ This module holds what the toolkit needs around that:
   writes them builds and looks as it does in `ltr` (a documented no-op, never an error).
 - `locale_direction()`: `rtl` when the locale's language is written right to left, else `ltr` (read from `LC_ALL`, `LC_MESSAGES` and `LANG`, in that order).
 - `resolve(value)`: the app's `direction` (`ltr`, `rtl` or `auto`) as `ltr` or `rtl`.
+- `is_rtl(node)` and `step_key(key, node)`: whether a node is laid out right to left, and the key a horizontal arrow means there (`arrow_left` and `arrow_right` swap in `rtl`; every other key is as it was).
+  Every key handler that moves along a row asks `step_key`, so the arrows follow the way the row runs.
 """
 
 from __future__ import annotations
@@ -15,9 +17,9 @@ from __future__ import annotations
 import functools
 import os
 import re
-from typing import Mapping
+from typing import Any, Mapping
 
-__all__ = ["APP_VALUES", "ENGINE_KEYS", "RTL_LANGUAGES", "STYLE_VALUES", "locale_direction", "resolve", "supported"]
+__all__ = ["APP_VALUES", "ENGINE_KEYS", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "is_rtl", "locale_direction", "resolve", "step_key", "supported"]
 
 #: The values of the `Direction` style key: `inherit` takes the parent's.
 STYLE_VALUES = ("ltr", "rtl", "inherit")
@@ -27,6 +29,11 @@ APP_VALUES = ("ltr", "rtl", "auto")
 RTL_LANGUAGES = frozenset({"ar", "he", "fa", "ur", "ps", "sd", "yi", "dv"})
 #: The node properties that only an engine with right-to-left support knows; `supported()` says whether the engine has them.
 ENGINE_KEYS = frozenset({"direction", "padding_start", "padding_end", "margin_start", "margin_end", "inset_start", "inset_end", "mirror_in_rtl"})
+
+#: Where each logical side lands in `ltr`, as (group, physical side): what an engine with no right-to-left support is given, so a style that says `Padding_Start` looks as it does in `ltr`
+#: (`padding_start` is the `padding` group's `left`, `inset_end` is the `right` inset).
+PHYSICAL_SIDE = {"padding_start": ("padding", "left"), "padding_end": ("padding", "right"), "margin_start": ("margin", "left"), "margin_end": ("margin", "right"),
+                 "inset_start": ("inset", "left"), "inset_end": ("inset", "right")}
 
 _SPLIT = re.compile(r"[_\-.@]")
 
@@ -68,3 +75,23 @@ def resolve(value: str) -> str:
     if value not in ("ltr", "rtl"):
         raise ValueError(f"direction must be one of {', '.join(APP_VALUES)}, got {value!r}")
     return value
+
+
+#: The horizontal arrows: what each means in a right-to-left subtree.
+_SWAPPED = {"arrow_left": "arrow_right", "arrow_right": "arrow_left"}
+
+
+def is_rtl(node: Any) -> bool:
+    """Whether `node` is laid out right to left (its resolved direction, inherited from the nearest `Direction`). False for no node, a node already gone, and on an engine with no right-to-left support."""
+    if node is None or not supported():
+        return False
+    try:
+        return node.get("resolved_direction") == "rtl"
+    except (AttributeError, ValueError):
+        return False
+
+
+def step_key(key: str, node: Any) -> str:
+    """The key a handler should act on: `key`, with `arrow_left` and `arrow_right` swapped when `node` (the node that heard it, or the event's `target`) is in a right-to-left subtree.
+    Up, Down, Home, End and the rest come back as they are. Use it where a horizontal arrow means "the next" or "the previous" along a row; a key that means a physical side stays as it is."""
+    return _SWAPPED.get(key, key) if key in _SWAPPED and is_rtl(node) else key

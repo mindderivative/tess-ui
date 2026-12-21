@@ -23,7 +23,7 @@ from __future__ import annotations
 import math
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y, tokens
+from tess_ui import a11y, direction, tokens
 from tess_ui.follow import initial_theme, unfollow
 from tess_ui.icons import icon_path, icon_view_box
 from tess_ui.interaction import Interaction
@@ -396,7 +396,7 @@ class RadioButton(Control):
     def _on_key(self, event: Any) -> None:
         if self.disabled.get() or self.group is None:
             return
-        step = {"arrow_down": 1, "arrow_right": 1, "arrow_up": -1, "arrow_left": -1}.get(event.key)
+        step = {"arrow_down": 1, "arrow_right": 1, "arrow_up": -1, "arrow_left": -1}.get(direction.step_key(event.key, self.node))
         if step is not None:
             self.group._step(self, step)
 
@@ -715,7 +715,14 @@ class Slider(Control):
                                     position="absolute", hit_testable=False, a11y_hidden=True)
         text = self.window.create("text", text="", font_size=12.0, font_weight=500.0, hit_testable=False, a11y_hidden=True)
         bubble.add_child(text)
+        if direction.supported():
+            bubble.set(mirror_in_rtl=True)  # the track is mirrored in right to left (`_mirror`); a second mirror keeps the label's glyphs the right way round
         return bubble, text
+
+    def _mirror(self) -> None:
+        """A horizontal slider runs right to left in a right-to-left subtree: its whole track is painted mirrored (the engine gives the pointer the unmirrored place, so the math is as in left to right) and the arrows swap."""
+        if direction.supported() and not self.vertical:
+            self.node.set(mirror_in_rtl=True)
 
     def _label_width(self, text: str) -> float:
         """How wide a label is that says `text`: the text and the padding, never narrower than the label is high."""
@@ -840,6 +847,7 @@ class Slider(Control):
         return (self._snap(self.value.get()) - self.min) / (self.max - self.min)
 
     def _build(self) -> None:
+        self._mirror()
         mid = self.cross / 2
         thick, round_ = self._thick, self._thick / 2
         self.inactive = self.window.create("box", position="absolute", corner_radius=round_, hit_testable=False, a11y_hidden=True)
@@ -1019,8 +1027,9 @@ class Slider(Control):
         step = self._key_step()
         moves = {"arrow_right": step, "arrow_up": step, "arrow_left": -step, "arrow_down": -step,
                  "page_up": 10 * step, "page_down": -10 * step}
-        if event.key in moves:
-            self._user_set(self.value.get() + moves[event.key])
+        key = direction.step_key(event.key, self.node) if not self.vertical else event.key  # Left raises the value of a slider that runs right to left
+        if key in moves:
+            self._user_set(self.value.get() + moves[key])
         elif event.key == "home":
             self._user_set(self.min)
         elif event.key == "end":
@@ -1107,6 +1116,7 @@ class RangeSlider(Slider):
     def _build(self) -> None:
         from types import SimpleNamespace
 
+        self._mirror()
         mid = self.cross / 2
         thick = self._thick
         self.inactive = self.window.create("box", position="absolute", corner_radius=thick / 2, hit_testable=False, a11y_hidden=True)
@@ -1315,8 +1325,9 @@ class RangeSlider(Slider):
         step = self._key_step()
         moves = {"arrow_right": step, "arrow_up": step, "arrow_left": -step, "arrow_down": -step, "page_up": 10 * step, "page_down": -10 * step}
         lo, hi = self._bounds(i)
-        if event.key in moves:
-            self._user_set(i, self._pair()[i] + moves[event.key])
+        key = direction.step_key(event.key, self.node) if not self.vertical else event.key
+        if key in moves:
+            self._user_set(i, self._pair()[i] + moves[key])
         elif event.key == "home":
             self._user_set(i, lo)
         elif event.key == "end":

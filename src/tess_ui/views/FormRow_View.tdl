@@ -158,7 +158,8 @@ Container {
           Flex_Direction: horizontal
           Align_Content: top_left
           Width: 100%
-          Padding: <| {'left': 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) + density_token(density or 'default', 'form_label_gap'), 'right': 0, 'top': 0, 'bottom': 0} |>
+          Padding: <| {'top': 0, 'bottom': 0} |>
+          Padding_Start: <| 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) + density_token(density or 'default', 'form_label_gap') |>
         }
         Children {
           Text {
@@ -180,7 +181,8 @@ Container {
           Align_Content: left
           Width: 100%
           Gap: 4
-          Padding: <| {'left': 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) + density_token(density or 'default', 'form_label_gap'), 'right': 0, 'top': 0, 'bottom': 0} |>
+          Padding: <| {'top': 0, 'bottom': 0} |>
+          Padding_Start: <| 0 if (layout == 'stacked' or (layout == 'auto' and avail > 0 and avail < 400)) else (label_width if label_width > 0 else density_token(density or 'default', 'form_label_width')) + density_token(density or 'default', 'form_label_gap') |>
         }
         Children {
           Icon {

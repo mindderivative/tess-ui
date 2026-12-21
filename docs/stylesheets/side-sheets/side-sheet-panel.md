@@ -17,11 +17,13 @@ Styles {
   Rule {
     Widget: SideSheetPanel
     Style {
-      Padding { Left: 24, Right: 16, Top: 0, Bottom: 24 }
+      Padding { Top: 0, Bottom: 24 }
+      Padding_Start: 24
+      Padding_End: 16
     }
   }
   Rule { Widget: SideSheetPanel, Part: title, Style { Foreground: on_surface } }
-  Rule { Widget: SideSheetPanel, Part: actions, Style { Padding { Left: 0, Right: 8, Top: 16, Bottom: 0 } } }
+  Rule { Widget: SideSheetPanel, Part: actions, Style { Padding { Top: 16, Bottom: 0 }, Padding_End: 8 } }
 }
 ```
 
@@ -35,7 +37,9 @@ Each rule names `Widget: SideSheetPanel` and may add the properties the view dec
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Padding` | `{ Left: 24, Right: 16, Top: 0, Bottom: 24 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `{ Top: 0, Bottom: 24 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `24` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `16` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 
 ### `title` (Text)
 
@@ -47,7 +51,8 @@ Each rule names `Widget: SideSheetPanel` and may add the properties the view dec
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Padding` | `{ Left: 0, Right: 8, Top: 16, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `{ Top: 16, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_End` | `8` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 
 ## Changing it
 

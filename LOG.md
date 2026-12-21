@@ -4646,3 +4646,13 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - Not built (PR 2): the panel, the highlight, pick mode, the damage overlay, `App.run(inspector=True)`, `TESS_UI_INSPECTOR=1`, the shortcut, and the `Inspector_Hidden` key that keeps the panel out of its own tree.
 - Tests: `tests/test_inspector.py` (skipped on an engine without the calls; the unavailable test runs only there); the `dev-engine` CI job runs it.
 
+
+## 2026-12-21 Right to left, keys and spacing (UI-2, PR 2)
+
+- Keys: `direction.is_rtl(node)` and `direction.step_key(key, node)` (Left and Right swap where `resolved_direction` is `rtl`; false on an engine without it) are the one helper; used by the focus-group handler, the menu bar title keys, the submenu close key, the splitters, the Python tab/segmented/radio/slider/range-slider/carousel/accordion-arrow handlers, and by the views through `event.step_key` (`composed._KeyEvent`, a wrapper of the key events a view handler gets): Tree, Menu, DatePicker, DateRangePicker, DataTable.
+- Sliders: a horizontal `Slider` and `RangeSlider` set `mirror_in_rtl` on their node (the engine gives the pointer the unmirrored place, so the math is untouched) and on each value bubble (a second mirror keeps the label's glyphs right); the arrows swap.
+- Spacing: the asymmetric `Padding`/`Margin`/inset sides of the shipped views are `Padding_Start`/`Padding_End`/`Margin_Start`/`Inset_Start`/`Inset_End` (Button, Chip, ChoicePicker, Fab, KeyChordField, NavigationRailItem, NavigationDrawerItem, TreeNode, FormRow, Dialog, ListItem, SearchBar, SideSheetPanel, Snackbar, Stepper, Divider, DatePicker, SpinBoxField, DataTable). No rule was added.
+- Decisions: on an engine without right-to-left support a logical side is now the physical side it is in `ltr` (`build._engine`, `direction.PHYSICAL_SIDE`), where part 1 dropped it, so no shipped view changes its `ltr` look there (the existing view tests pass unchanged on the pinned engine); a later layer that gives `Padding` or `Margin` drops the logical sides of an earlier layer (`cascade._merge`), so an app's own `Padding` on a shipped widget still wins.
+- `Text_Align` already was `start`, `center`, `end`; `Align_Content` positions `left` and `right` are lowered to the engine's start and end. Nothing to add.
+- Not built: the Tabs indicator and the scrollable tab strip are placed from the left (`X` with a transition); the color pickers, the file browser's Left and Right, the dock handles and the Peek edges stay physical; menus and popups that name `Placement: start|end` are the engine's.
+- Tests: `tests/test_direction_keys.py`, `tests/test_direction_spacing.py` (RTL ones skip without the engine feature).

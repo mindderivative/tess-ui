@@ -193,8 +193,8 @@ def test_a_direction_that_is_not_one_is_refused_where_it_is_written(tmp_path):
         opened(tmp_path, ROW % "Direction: sideways")
 
 
-@pytest.mark.skipif(has_direction, reason="the keys are ignored only where the engine has none")
-def test_on_an_engine_without_right_to_left_the_keys_build_and_change_nothing(tmp_path):
+@pytest.mark.skipif(has_direction, reason="the keys fall back to the left to right sides only where the engine has none")
+def test_on_an_engine_without_right_to_left_the_keys_build_and_lay_out_as_ltr(tmp_path):
     body = (ROW % "Direction: rtl") + """    Container {
       Name: pad
       Style { Direction: rtl, Width: 300, Height: 40, Padding_Start: 20, Margin_End: 4, Inset_Start: 2 }
@@ -206,7 +206,7 @@ def test_on_an_engine_without_right_to_left_the_keys_build_and_change_nothing(tm
     app, view = opened(tmp_path, body, direction="rtl")
     assert not direction.supported()
     assert (x(view, "root.row.a"), x(view, "root.row.b")) == (0, 50)  # laid out as ltr
-    assert x(view, "root.pad.dot") == x(view, "root.pad")
+    assert x(view, "root.pad.dot") - x(view, "root.pad") == 20  # `Padding_Start` is the left padding, as it is in ltr
     assert app.direction.get() == "rtl"  # what the app was told is still what `direction()` says
     with pytest.raises(ValueError):
         view.node("root.row").get("resolved_direction")

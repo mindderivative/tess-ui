@@ -18,7 +18,7 @@ from tess_ui import a11y
 from tess_ui.reactive import Effect, Signal
 from tess_ui.theme import Theme
 from tess_ui.widgets._composed import Widget
-from tess_ui import motion
+from tess_ui import direction, motion
 
 if TYPE_CHECKING:
     from tess_re import Window
@@ -223,7 +223,7 @@ def carousel(
             user_scroll(widget.scroll.get() + float(delta) / 2)
 
     def key(event: Any) -> None:
-        step = {"arrow_right": 1, "arrow_left": -1}.get(event.key)
+        step = {"arrow_right": 1, "arrow_left": -1}.get(direction.step_key(event.key, root))
         if step is None or event.target != root:
             return
         if snapping:
@@ -379,8 +379,9 @@ def splitter(
     def key(event: Any) -> None:
         share = widget.position.get()
         moves = {forward: share + SPLIT_STEP, back: share - SPLIT_STEP, "home": 0.0, "end": 1.0}
-        if event.key in moves:
-            user(round(moves[event.key], 6))
+        pressed = direction.step_key(event.key, handle) if horizontal else event.key  # the first pane is on the right in right to left
+        if pressed in moves:
+            user(round(moves[pressed], 6))
 
     for event_name, fn in (("pointer_down", down), ("pointer_move", move), ("pointer_up", up),
                            ("pointer_cancel", up), ("key_down", key)):

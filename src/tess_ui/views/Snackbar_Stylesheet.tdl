@@ -17,7 +17,7 @@ Styles {
   Rule {
     Widget: Snackbar
     Part: bar
-    Style { Padding { Left: 16, Right: 8, Top: 0, Bottom: 0 } }
+    Style { Padding { Top: 0, Bottom: 0 }, Padding_Start: 16, Padding_End: 8 }
   }
   Rule {
     Widget: Snackbar

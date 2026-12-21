@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from tess_ui.widgets._composed import Widget
 from tess_ui.widgets._views import Call
-from tess_ui import motion
+from tess_ui import direction, motion
 from tess_ui.reactive import Signal, batch
 
 if TYPE_CHECKING:
@@ -470,7 +470,7 @@ def segmented_button(
             change(i)
 
     def on_key(event: Any, i: int) -> None:
-        step = {"arrow_right": 1, "arrow_left": -1}.get(event.key)
+        step = {"arrow_right": 1, "arrow_left": -1}.get(direction.step_key(event.key, event.target))
         if step is None:
             return
         target = (i + step) % count

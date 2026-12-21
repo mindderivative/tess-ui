@@ -16,7 +16,9 @@ Styles {
       Border_Width: 1
       Border_Color: outline
       Corner_Radius: <| 20 if density == '' else density_token(density, 'control_height') / 2 |>
-      Padding: <| {'left': 16 if density in ('', 'default') else (12 if density == 'compact' else 8), 'right': 12 if density in ('', 'default') else 8, 'top': 0, 'bottom': 0} |>
+      Padding: <| {'top': 0, 'bottom': 0} |>
+      Padding_Start: <| 16 if density in ('', 'default') else (12 if density == 'compact' else 8) |>
+      Padding_End: <| 12 if density in ('', 'default') else 8 |>
       Gap: <| 8 if density in ('', 'default', 'compact') else 4 |>
     }
   }

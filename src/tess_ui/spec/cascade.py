@@ -25,7 +25,7 @@ from typing import Any, Iterable, Optional
 from tess_ui.spec import marker
 from tess_ui.project import looks_like
 
-__all__ = ["STYLE_FIELDS", "STYLE_GROUPS", "STYLE_GROUP_OF", "Sheet", "check_stylesheet", "check_theme", "component_key", "resolve_style"]
+__all__ = ["STYLE_FIELDS", "STYLE_GROUPS", "STYLE_GROUP_OF", "Sheet", "check_stylesheet", "check_theme", "component_key", "merge_style", "resolve_style"]
 
 _THEME_FIELDS = ("seed", "dark", "colors", "styles", "components", "typography")
 
@@ -92,6 +92,20 @@ STYLE_GROUPS: dict[str, tuple[str, ...]] = {
 STYLE_GROUP_OF: dict[str, str] = {name: group for group, names in STYLE_GROUPS.items() for name in names}
 
 
+#: The logical sides of each spacing key: a layer that gives the whole key (`padding`) takes them back from a layer before it, as a later `Padding` beats an earlier `Padding_Start`.
+_LOGICAL_OF = (("padding", ("padding_start", "padding_end")), ("margin", ("margin_start", "margin_end")))
+
+
+def merge_style(into: dict[str, Any], style: dict[str, Any]) -> None:
+    """`style` over `into`: a later layer wins. A `padding` or `margin` in `style` also drops the logical sides an earlier layer gave, unless `style` gives them itself."""
+    for whole, sides in _LOGICAL_OF:
+        if whole in style:
+            for side in sides:
+                if side not in style:
+                    into.pop(side, None)
+    into.update(style)
+
+
 @dataclass
 class Sheet:
     """A prepared stylesheet or theme `styles:` list."""
@@ -142,16 +156,16 @@ class Sheet:
         """Merges this sheet's rules for `node` into `into`, in `tess_re`'s
         tier order."""
         for style in self.baseline:
-            into.update(style)
+            merge_style(into, style)
         for style in self.by_kind.get(node.get("kind"), ()):
-            into.update(style)
+            merge_style(into, style)
         if self.by_classes:
             classes = set(node.get("classes") or ())
             for wanted, style in self.by_classes:
                 if wanted <= classes:
-                    into.update(style)
+                    merge_style(into, style)
         for style in self.by_id.get(node.get("id"), ()):
-            into.update(style)
+            merge_style(into, style)
 
 
 def resolve_style(node: dict[str, Any], layers: Iterable[Optional[Sheet]]) -> dict[str, Any]:
@@ -165,7 +179,7 @@ def resolve_style(node: dict[str, Any], layers: Iterable[Optional[Sheet]]) -> di
     for sheet in layers:
         if sheet is not None:
             sheet.resolve(node, resolved)
-    resolved.update(node.get("style") or {})
+    merge_style(resolved, node.get("style") or {})
     key = node.get("component_of")
     components = getattr(layers, "components", None)
     if key and components:

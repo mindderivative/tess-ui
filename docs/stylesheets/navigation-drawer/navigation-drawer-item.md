@@ -19,7 +19,9 @@ Styles {
     Widget: NavigationDrawerItem
     Style {
       Corner_Radius: 28
-      Padding { Left: 16, Right: 24, Top: 0, Bottom: 0 }
+      Padding { Top: 0, Bottom: 0 }
+      Padding_Start: 16
+      Padding_End: 24
       Gap: 12
       Background: <| 'secondary_container' if selected else 'transparent' |>
       Transition { Background: 150 }
@@ -46,7 +48,9 @@ Each rule names `Widget: NavigationDrawerItem` and may add the properties the vi
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
 | always | `Corner_Radius` | `28` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
-| always | `Padding` | `{ Left: 16, Right: 24, Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding` | `{ Top: 0, Bottom: 0 }` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Padding_Start` | `16` | Space inside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Padding` for that side. |
+| always | `Padding_End` | `24` | Space inside it on the side text ends at: the right in `ltr`, the left in `rtl`. It wins over `Padding` for that side. |
 | always | `Gap` | `12` | Space between its children. |
 | always | `Background` | `<\| 'secondary_container' if selected else 'transparent' \|>` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
 | always | `Transition` | `{ Background: 150 }` | Which style changes ease to their new value: a duration in milliseconds, or `{Duration, easing, bounce}`. `all` covers every one that can. A node is where it says when first drawn; only a change eases. |

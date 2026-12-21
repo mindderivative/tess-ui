@@ -32,9 +32,9 @@ Container {
   Handlers {
     On_Selection_Change { Call { Action: "on_change", Args: [<| event |>] } }
     On_Key {
-      Call { Action: "tree_focus", Args: [<| event.key |>, <| tree_row(nodes, expanded, current)['open'] |>, <| tree_row(nodes, expanded, current)['branch'] |>, <| tree_row(nodes, expanded, current)['level'] |>] }
-      Call { Action: "tree_load", Args: [<| tree_to_load(nodes, expanded, tree_keyed(nodes, expanded, current, event.key)) |>] }
-      Set { Target: expanded, Value: <| tree_keyed(nodes, expanded, current, event.key) |> }
+      Call { Action: "tree_focus", Args: [<| event.step_key |>, <| tree_row(nodes, expanded, current)['open'] |>, <| tree_row(nodes, expanded, current)['branch'] |>, <| tree_row(nodes, expanded, current)['level'] |>] }
+      Call { Action: "tree_load", Args: [<| tree_to_load(nodes, expanded, tree_keyed(nodes, expanded, current, event.step_key)) |>] }
+      Set { Target: expanded, Value: <| tree_keyed(nodes, expanded, current, event.step_key) |> }
     }
   }
   A11y { Role: tree, Label: <| label |> }

@@ -36,7 +36,7 @@ Styles {
     Style {
       Width: <| density_token(density or 'default', 'stepper_connector') |>
       Height: <| density_token(density or 'default', 'stepper_connector_min') |>
-      Margin: <| {'left': density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'stepper_marker') - density_token(density or 'default', 'stepper_connector')) / 2} |>
+      Margin_Start: <| density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'stepper_marker') - density_token(density or 'default', 'stepper_connector')) / 2 |>
     }
   }
 }
@@ -103,7 +103,7 @@ Each rule names `Widget: Stepper` and may add the properties the view declares (
 | --- | --- | --- | --- |
 | always | `Width` | `<\| density_token(density or 'default', 'stepper_connector') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| density_token(density or 'default', 'stepper_connector_min') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Margin` | `<\| {'left': density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'step…` | Space outside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Margin_Start` | `<\| density_token(density or 'default', 'stepper_pad_x') + (density_token(density or 'default', 'stepper_marke…` | Space outside it on the side text starts from: the left in `ltr`, the right in `rtl`. It wins over `Margin` for that side. |
 
 ## Changing it
 

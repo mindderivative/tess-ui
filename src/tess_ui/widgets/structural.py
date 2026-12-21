@@ -11,7 +11,7 @@ import math
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any, Callable
 
-from tess_ui import a11y
+from tess_ui import a11y, direction
 from tess_ui.behavior import ChangeEvent, Gate, GatedSignal, caused_by
 from tess_ui.listeners import handled
 from tess_ui.reactive import Effect, Signal
@@ -568,7 +568,7 @@ class _Expandable:
                                            listen=widget.view._listen))
         if arrows:
             keys = {"arrow_right": True, "arrow_left": False}
-            widget._undo.append(widget.view._listen(node, "key_down", lambda e: user_set(keys[e.key]) if e.key in keys else None))
+            widget._undo.append(widget.view._listen(node, "key_down", lambda e: user_set(keys[direction.step_key(e.key, node)]) if e.key in keys else None))
 
     def heard(self) -> None:
         for fn in list(self.changes):

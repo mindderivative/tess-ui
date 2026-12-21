@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, direction, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -238,6 +238,22 @@ def _byte_offsets(text: str, positions: list[int]) -> list[int]:
     if text.isascii():
         return [min(max(p, 0), len(text)) for p in positions]
     return [len(text[:min(max(p, 0), len(text))].encode()) for p in positions]
+
+
+class _KeyEvent:
+    """A key event as a view's handler reads it: the engine's event, and `step_key`, its key as a row of items reads it (`direction.step_key`: Left and Right swap where the node that heard it runs right to left)."""
+
+    __slots__ = ("_event",)
+
+    def __init__(self, event: Any) -> None:
+        self._event = event
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._event, name)
+
+    @property
+    def step_key(self) -> str:
+        return direction.step_key(str(self._event.key), getattr(self._event, "target", None))
 
 
 class _SpecTip:
@@ -553,7 +569,7 @@ class ComposedView(View):
                     self._firing.append(inst)  # what `capture()`, `release()` and `cursor()` act on
                     try:
                         with behavior.caused_by(behavior.reason_of(event, event_obj), inst.id):  # a write the handler makes to a gated state is this cause's
-                            inst.fire(event, event_obj)
+                            inst.fire(event, _KeyEvent(event_obj) if event in ("on_key", "on_submit") else event_obj)
                     finally:
                         self._firing.pop()
 
@@ -838,8 +854,9 @@ class ComposedView(View):
             def key(event: Any, inst: Instance = inst, forward: str = forward, back: str = back, user: Callable[[float], None] = user) -> None:
                 share = float(inst.value("position"))
                 moves = {forward: share + self.SPLIT_STEP, back: share - self.SPLIT_STEP, "home": 0.0, "end": 1.0}
-                if event.key in moves:
-                    user(moves[event.key])
+                pressed = direction.step_key(event.key, event.target) if horizontal else event.key  # the first pane is on the right in right to left
+                if pressed in moves:
+                    user(moves[pressed])
 
             for event_name, fn in (("pointer_down", down), ("pointer_move", move), ("pointer_up", up), ("pointer_cancel", up), ("key_down", key)):
                 self._handler_undos.append(self._listen(handle, event_name, fn))
@@ -1748,7 +1765,7 @@ class ComposedView(View):
                     hold(index)
 
             def on_key(event: Any, group: Instance = group, items: list = items, hold: Callable = hold, index_of: Callable = index_of) -> None:
-                key = getattr(event, "key", "")
+                key = direction.step_key(getattr(event, "key", ""), event.target)  # in a right-to-left group Left is the next item
                 if getattr(event, "alt", False) and "reorderable" in group.props and group.value("reorderable"):
                     return  # Alt with an arrow moves the item (`reorder`), not the focus
                 current = index_of(event.target)
@@ -1950,14 +1967,15 @@ class ComposedView(View):
                             return
                 current = state["open_menu"].get()
                 if current >= 0 and key in ("arrow_left", "arrow_right") and not (alt or ctrl or meta or shift):
+                    way = direction.step_key(key, getattr(event, "target", None) or focused_node())  # in a right-to-left menu bar Left is the next title
                     target = instance_of(getattr(event, "target", None) or focused_node())
                     depth = menus_of(target, bar)
                     opens_submenu = target is not None and any(i.widget == "MenuItem" and i.part is None and bool(i.get("submenu")) for i in target.identities)
-                    if depth < 1 or (key == "arrow_left" and depth != 1) or (key == "arrow_right" and opens_submenu):  # Left in a submenu closes it (`_wire_menu_keys`); Right on a row that opens one opens it
+                    if depth < 1 or (way == "arrow_left" and depth != 1) or (way == "arrow_right" and opens_submenu):  # Left in a submenu closes it (`_wire_menu_keys`); Right on a row that opens one opens it
                         continue
                     order = enabled(bar)
                     if order and current in order:
-                        step = 1 if key == "arrow_right" else -1
+                        step = 1 if way == "arrow_right" else -1
                         open_menu(bar, order[(order.index(current) + step) % len(order)])
                         return
                 if key == "escape" and state["active"].get() and current < 0:
@@ -1998,8 +2016,8 @@ class ComposedView(View):
                 continue
 
             def left(event: Any, inst: Instance = inst) -> None:
-                if str(getattr(event, "key", "")).lower() == "arrow_left" and not any(getattr(event, n, False) for n in ("alt", "ctrl", "meta", "shift")):
-                    self._dismiss_layer(inst)
+                if direction.step_key(str(getattr(event, "key", "")).lower(), self._built.nodes[inst.id]) == "arrow_left" and not any(getattr(event, n, False) for n in ("alt", "ctrl", "meta", "shift")):
+                    self._dismiss_layer(inst)  # Left closes a submenu in left to right, Right in right to left
 
             self._menu_key_undos.append(self._listen(self._built.nodes[inst.id], "key_down", left))
 

@@ -241,9 +241,24 @@ def _engine(node_id: str, style: dict[str, Any], parent: tuple[str, str]) -> dic
         out = engine_style(node_id, style, parent)
     except LayoutError as exc:
         raise SpecBuildError(str(exc)) from None
-    if not direction.supported():  # an engine with no right-to-left: the keys are checked above and then ignored
-        out = {k: v for k, v in out.items() if k not in direction.ENGINE_KEYS}
+    if not direction.supported():  # an engine with no right-to-left: a logical side is the physical one it is in `ltr`, `direction` and `mirror_in_rtl` are ignored
+        for key in [k for k in out if k in direction.ENGINE_KEYS]:
+            value = out.pop(key)
+            if key in direction.PHYSICAL_SIDE and value is not None:
+                _physical_side(out, key, value)
     return out
+
+
+def _physical_side(out: dict[str, Any], key: str, value: Any) -> None:
+    """Puts the logical side `key` (`padding_start`) into `out` as the physical side it is in `ltr`, after the physical sides: a side given both ways is the logical one, as with an engine that has them."""
+    group, side = direction.PHYSICAL_SIDE[key]
+    if group == "inset":
+        out[side] = value
+        return
+    held = out.get(group)
+    sides = {s: float(held if isinstance(held, (int, float)) else held.get(s, 0.0) if held else 0.0) for s in ("top", "right", "bottom", "left")}
+    sides[side] = float(value)
+    out[group] = sides
 
 
 def _with_visible(node: dict[str, Any], engine: dict[str, Any]) -> dict[str, Any]:
@@ -509,6 +524,9 @@ def style_props(style: dict[str, Any], scheme: Optional[dict[str, RGBA]], where:
         elif key in direction.ENGINE_KEYS:  # the engine's, where it has them
             if direction.supported():
                 props[key] = (None if value == "inherit" else value) if key == "direction" else float(value) if key[:3] in ("pad", "mar") else value
+            elif key in direction.PHYSICAL_SIDE:  # no right-to-left in the engine: the left or right side it is in `ltr`
+                group, side = direction.PHYSICAL_SIDE[key]
+                props[side if group == "inset" else f"{group}_{side}"] = float(value)
         elif key == "background":
             props["fill"] = _fill(ctx, where, "background", value)
         elif key == "border_color":
