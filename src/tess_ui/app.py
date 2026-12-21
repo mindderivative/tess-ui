@@ -36,7 +36,7 @@ from tess_ui.project import Project, is_name, view_stem
 from tess_ui import direction as _direction, focusring as _focusring, i18n, ripple as _ripple, tel
 from tess_ui.spec.window import window_of
 from tess_ui.window_view import Frame
-from tess_ui import tokens, window_keys
+from tess_ui import single_instance as _single, tokens, window_keys
 from tess_ui.typing_effects import BLINK_MS
 from tess_ui.reactive import Computed, Effect, Signal, batch
 from tess_ui.spec import load_stylesheet, load_theme
@@ -253,6 +253,10 @@ class App:
     The theme and default stylesheet files are read once, here, by
     Tesserae (so a `FontFallbackWarning` fires once, not once per
     screen). `tess_re` only ever gets the dicts.
+
+    `single_instance="org.example.MyApp"` keeps one running copy of the app: `run()` of the first start takes a lock and listens on a socket, and a second start
+    hands its command line to the first (`on_activate`, `on_open`) and returns at once. `runtime_dir` is where the lock and the socket go (default
+    `$XDG_RUNTIME_DIR`). Both are only read when `run()` starts. See `tess_ui.single_instance`.
     """
 
     def __init__(
@@ -301,6 +305,8 @@ class App:
         transition: str = "none",
         ripple: str = "nodes",
         focus_ring: str = "solid",
+        single_instance: str | None = None,
+        runtime_dir: str | Path | None = None,
     ) -> None:
         #: The app's shared state (M65): any object, typically a class of
         #: `Signal`s every screen reads. A ViewModel reaches it as
@@ -509,6 +515,13 @@ class App:
         self.actions = ActionTable()
         self._settings: list[Settings] = []
         self._notifier: Notifier | None = None
+        #: `App(single_instance=)`: the id, where its two files go, the lock while `run()` holds it, whether this is the first instance, and the two callbacks.
+        self._single_id = _single.check_id(single_instance) if single_instance is not None else None
+        self._runtime_dir = runtime_dir
+        self._single: _single.SingleInstance | None = None
+        self._single_primary = True
+        self._on_activate: Callable[[list[str]], Any] | None = None
+        self._on_open: Callable[[list[str]], Any] | None = None
         self.actions.attach(self, self._keys, window_root)
         tel._actions[0] = self.actions  # the `action_*` functions of an expression read the table of the app made last
         #: While `run(hot_reload=True)` runs: the loop's handle, every
@@ -1452,7 +1465,7 @@ class App:
     def notifier(self) -> Notifier:
         """The app's `tess_ui.notify.Notifier`, made on first use: it sends as the app's title, calls the notification service from a worker thread
         and runs the callbacks on the event-loop thread. Set `app.notifier.desktop_entry` to the name of the app's `.desktop` file so the desktop can
-        group its notifications. Raises `ImportError` naming `tesserae-ui[notify]` when `jeepney` is not installed."""
+        group its notifications. Raises `ImportError` naming `tesserae-ui[desktop]` when `jeepney` is not installed."""
         if self._notifier is None:
             from tess_ui.notify import Notifier
 
@@ -1467,7 +1480,7 @@ class App:
         signal). `body` is plain text; `icon` an icon name or a file path; `urgency` is `"low"`, `"normal"` or `"critical"`; `timeout_ms` is -1 for the
         server's default and 0 for never; `actions` are `(key, label)` pairs, and a click calls `on_action(key)` (the key `"default"` is a click on the
         notification itself); `on_close(reason)` gets `"expired"`, `"dismissed"`, `"closed"` or `"undefined"`; `replace` is a notification (or id) to
-        show this one in place of. Both callbacks run on the event-loop thread. Needs the extra `tesserae-ui[notify]` (`ImportError` without it); with
+        show this one in place of. Both callbacks run on the event-loop thread. Needs the extra `tesserae-ui[desktop]` (`ImportError` without it); with
         no notification service the handle does nothing and one debug line is logged."""
         return self.notifier.notify(summary, body, icon=icon, urgency=urgency, timeout_ms=timeout_ms, actions=actions, replace=replace, on_action=on_action,
                                     on_close=on_close, transient=transient)
@@ -1476,6 +1489,73 @@ class App:
         """What the notification service can do, as its names (`"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), so an app can leave out
         what the desktop does not show; an empty set when there is no service. It asks the service and waits for the answer (once; it is kept)."""
         return self.notifier.get_capabilities()
+
+    def on_activate(self, fn: Callable[[list[str]], Any]) -> Callable[[list[str]], Any]:
+        """Sets what happens in this, the first, instance when a later start hands over its command line (`App(single_instance=...)`): `fn(args)` gets that
+        start's `sys.argv[1:]`, on the event-loop thread. Replaces the default, which restores a minimized window and otherwise leaves the window as it is (the
+        engine has no call that raises one). Returns `fn`, so it can be a decorator."""
+        self._on_activate = fn
+        return fn
+
+    def on_open(self, fn: Callable[[list[str]], Any]) -> Callable[[list[str]], Any]:
+        """Sets what happens in the first instance for the files and URIs of a later start's command line: `fn(items)` gets the arguments that are a URI
+        (`scheme://...`, as given) or an existing path (absolute, a relative one read against the folder that start came from), after `on_activate` has run;
+        it is not called when there are none. Returns `fn`."""
+        self._on_open = fn
+        return fn
+
+    @property
+    def single_instance_primary(self) -> bool:
+        """True unless the last `run()` found another instance holding the lock of `App(single_instance=...)`: then it is False, whether that instance
+        took the command line (`run()` returned at once) or did not answer (this one ran as an ordinary second instance)."""
+        return self._single_primary
+
+    def _start_single_instance(self, max_frames: int | None) -> bool:
+        """Takes the lock and starts listening, or hands this start's command line to the instance that has it. False when `run()` should return now."""
+        self._single_primary = True
+        if self._single_id is None or max_frames is not None:
+            return True
+        guard = _single.SingleInstance(self._single_id, self._runtime_dir)
+        try:
+            first = guard.acquire()
+            if first:
+                handle = self.thread_handle()  # taken here, on the event-loop thread
+                guard.listen(lambda args, cwd: handle.call_soon(partial(self._activated, args, cwd)))
+        except OSError as exc:
+            guard.close()
+            logger.warning("single instance is off for {}: {}", self._single_id, exc)
+            return True
+        if first:
+            self._single = guard
+            return True
+        self._single_primary = False
+        if guard.send(sys.argv[1:], os.getcwd()):
+            logger.info("{} is already running and has been given this command line; this start ends", self._single_id)
+            return False
+        logger.warning("{} holds the lock of {} but did not answer; running as a second instance", self._single_id, guard.lock_path)
+        return True
+
+    def _stop_single_instance(self) -> None:
+        if self._single is not None:
+            self._single.close()
+            self._single = None
+
+    def _activated(self, args: list[str], cwd: str | None) -> None:
+        """A later start's command line, on the event-loop thread: `on_activate(args)`, then `on_open(items)` for its files and URIs."""
+        try:
+            (self._on_activate or self._restore_if_minimized)(args)
+        except Exception:
+            logger.exception("on_activate failed")
+        items = _single.open_items(args, cwd)
+        if items and self._on_open is not None:
+            try:
+                self._on_open(items)
+            except Exception:
+                logger.exception("on_open failed")
+
+    def _restore_if_minimized(self, args: list[str]) -> None:
+        if self._window.get("minimized"):
+            self.restore()
 
     def show(self, name: str) -> Window:
         """Shows the view registered under `name` in the app's window: its
@@ -2096,6 +2176,10 @@ class App:
 
         `inspector=True` (or `TESS_UI_INSPECTOR=1` in the environment) shows the developer inspector beside the app (`enable_inspector`): off by default; `inspector=False` wins over
         the environment; a headless run (`max_frames`, `--check`) never shows it. On an engine that cannot be inspected it raises `InspectorUnavailable`, naming what to install.
+
+        `single_instance="org.example.MyApp"` (see `tess_ui.single_instance`): the first run takes the app's lock and listens for later starts; a second start hands
+        its command line to the first and `run()` returns at once, building nothing (`single_instance_primary` is then False). A headless run (`max_frames`) never
+        takes the lock.
         """
         if self._screens_never_shown():
             raise RuntimeError("App.run() called before show(): screens are registered but none is showing -- "
@@ -2106,6 +2190,14 @@ class App:
             except ValueError:
                 raise ValueError(f"TESS_UI_MAX_FRAMES must be a whole number of frames, "
                                  f"got {os.environ['TESS_UI_MAX_FRAMES']!r}") from None
+        if not self._start_single_instance(max_frames):
+            return
+        try:
+            self._run(max_frames, hot_reload, keepalive, inspector)
+        finally:
+            self._stop_single_instance()
+
+    def _run(self, max_frames: int | None, hot_reload: bool | None, keepalive: bool | float, inspector: bool | None) -> None:
         if hot_reload and getattr(sys, "frozen", False):
             logger.info("hot reload is off in a built app: there are no source files to watch")
             hot_reload = False

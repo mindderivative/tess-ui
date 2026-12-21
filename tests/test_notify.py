@@ -327,12 +327,12 @@ def test_tess_ui_imports_without_jeepney():
 
 def test_notify_without_jeepney_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "jeepney", None)
-    with pytest.raises(ImportError, match=r"tesserae-ui\[notify\]"):
+    with pytest.raises(ImportError, match=r"tesserae-ui\[desktop\]"):
         Notifier()
     app = App(title="t")
-    with pytest.raises(ImportError, match=r"pip install 'tesserae-ui\[notify\]'"):
+    with pytest.raises(ImportError, match=r"pip install 'tesserae-ui\[desktop\]'"):
         app.notify("x")
-    with pytest.raises(ImportError, match=r"tesserae-ui\[notify\]"):
+    with pytest.raises(ImportError, match=r"tesserae-ui\[desktop\]"):
         app.notification_capabilities()
 
 

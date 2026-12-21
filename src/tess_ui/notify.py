@@ -8,7 +8,7 @@ note.close()
 app.notification_capabilities()        # frozenset({"body", "actions", "persistence", ...})
 ```
 
-It needs the optional extra `pip install 'tesserae-ui[notify]'` (`jeepney`, pure Python), imported only when the first notification is sent. Without it
+It needs the optional extra `pip install 'tesserae-ui[desktop]'` (`jeepney`, pure Python), imported only when the first notification is sent. Without it
 `App.notify` raises `ImportError` that names the extra; the rest of the toolkit never needs it. With it but with no session bus or no notification service,
 `notify` returns a handle that does nothing and logs once at debug level: a missing service is never an error at run time.
 
@@ -35,7 +35,7 @@ from tess_ui.reactive import Signal
 __all__ = ["Connection", "JeepneyConnection", "Notification", "Notifier", "ServiceUnavailable", "MISSING_EXTRA"]
 
 #: What `ImportError` says when `jeepney` is not installed.
-MISSING_EXTRA = "desktop notifications need the optional extra: pip install 'tesserae-ui[notify]'"
+MISSING_EXTRA = "desktop notifications need the optional extra: pip install 'tesserae-ui[desktop]'"
 
 SERVICE = "org.freedesktop.Notifications"
 PATH = "/org/freedesktop/Notifications"

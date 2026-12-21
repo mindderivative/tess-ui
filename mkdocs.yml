@@ -82,6 +82,7 @@ nav:
       - Undo & Redo: guide/undo.md
       - Preferences: guide/settings.md
       - Notifications: guide/notifications.md
+      - Single Instance: guide/single-instance.md
       - Controls: guide/controls.md
       - Overlays: guide/overlays.md
       - Windows, Docks & Embedded Views: guide/windows-and-docks.md

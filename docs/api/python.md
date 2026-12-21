@@ -9,6 +9,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
 - [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
 - [Notifications](#notifications): Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
+- [Single instance](#single-instance): One running copy of an app: the lock, the socket, and the second start that hands its command line to the first.
 - [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
@@ -93,7 +94,9 @@ class App(
     high_contrast: bool | str = 'system',
     transition: str = 'none',
     ripple: str = 'nodes',
-    focus_ring: str = 'solid'
+    focus_ring: str = 'solid',
+    single_instance: str | None = None,
+    runtime_dir: str | Path | None = None
 ) -> None
 ```
 
@@ -133,7 +136,9 @@ class App(
 - `notifier` *(property)*: The app's `tess_ui.notify.Notifier`, made on first use: it sends as the app's title, calls the notification service from a worker thread and runs the callbacks on the event-loop thread.
 - `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Any = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False) -> Notification`: Shows a desktop notification through the freedesktop.org notification service and returns its handle (`id`, `update`, `close`, the `closed` signal).
 - `of(view: Any) -> 'App | None'`: The live app whose window `view` (a view, a component, or a window) is on, or `None`: for a ViewModel's constructor, before `super().__init__(view)` gives it `self.app`.
+- `on_activate(fn: Callable[[list[str]], Any]) -> Callable[[list[str]], Any]`: Sets what happens in this, the first, instance when a later start hands over its command line (`App(single_instance=...)`): `fn(args)` gets that start's `sys.argv[1:]`, on the event-loop thread.
 - `on_file_drop(handler: Any) -> None`: Calls `handler(event)` when files are dropped anywhere on the window (`event.paths`); `None` stops it.
+- `on_open(fn: Callable[[list[str]], Any]) -> Callable[[list[str]], Any]`: Sets what happens in the first instance for the files and URIs of a later start's command line: `fn(items)` gets the arguments that are a URI (`scheme://...`, as given) or an existing path (absolute, a relative one read against the folder that start came from), after `on_activate` has run; it is not called when there are none.
 - `open_view(view: str | Path, name: str | None = None) -> Any`: Opens a view written with `widget:` nodes against the ViewModel that serves its name, and registers it under `name` (default: its root `name:`, else its file's name) for `show(name)`.
 - `open_window(view: str | Path, name: str | None = None, *, parent: Any = None, modal: bool = False, center: bool = True) -> Any`: Opens `view` (a path or a name in the project, as `open_view` takes) in a new OS window and returns its `AppWindow`.
 - `platform` *(property)*: `"windows"`, `"macos"`, `"wayland"` or `"x11"`.
@@ -162,6 +167,7 @@ class App(
 - `set_theme_specs(default_theme_spec: Any, custom_theme_spec: Any) -> None`: Re-themes the running app in place: every view the app made.
 - `settings(name: str, fields: Any, **options: Any) -> Settings`: The app's preferences (`tess_ui.settings.Settings`, which takes the same `fields` and `version`, `migrate`, `path`, `debounce_ms`): its writes are timed on this window's clock, and what is pending is written when the window closes or `run()` returns.
 - `show(name: str) -> Window`: Shows the view registered under `name` in the app's window: its root is attached, and the screen shown before it is detached (kept alive, with its state and bindings).
+- `single_instance_primary` *(property)*: True unless the last `run()` found another instance holding the lock of `App(single_instance=...)`: then it is False, whether that instance took the command line (`run()` returned at once) or did not answer (this one ran as an ordinary second instance).
 - `start_trace(path: str | Path) -> None`: Writes every frame drawn from now on to `path`, for ui.perfetto.dev or chrome://tracing, until `stop_trace()`.
 - `stats_handle() -> Any`: An object any thread can read the frame stats from: `handle.read()` is `frame_stats()` without the profile.
 - `stats_overlay` *(property)*: Whether a small readout of the frame rate and what a frame costs shows in the window's top right corner.
@@ -372,7 +378,56 @@ Raised by a `Connection` when there is no session bus or no notification service
 
 **Constants**
 
-- `MISSING_EXTRA` = `"desktop notifications need the optional extra: pip install 'tesserae-ui[notify]'"`
+- `MISSING_EXTRA` = `"desktop notifications need the optional extra: pip install 'tesserae-ui[desktop]'"`
+
+## Single instance
+
+`tess_ui.single_instance`: One running copy of an app: the lock, the socket, and the second start that hands its command line to the first.
+
+### `SingleInstance`
+
+```python
+class SingleInstance(app_id: str, runtime_dir: str | os.PathLike[str] | None = None) -> None
+```
+
+The lock and the socket of one app id: `acquire()` the lock, `listen(handler)` when it is yours, or `send(args)` to the instance that has it.
+
+- `acquire() -> bool`: Takes the lock without waiting: true when this is the first instance (a lock this object already holds counts), false when another holds it.
+- `close() -> None`: Stops listening, removes the socket file and releases the lock.
+- `holds_lock` *(property)*: Whether `acquire()` got the lock and `close()` has not given it back.
+- `listen(handler: Callable[[list[str], str | None], None]) -> None`: Binds the socket (mode 0600) and starts the daemon thread that answers requests with `handler(args, cwd)`.
+- `lock_path` *(property)*: `<runtime dir>/<id>.lock`.
+- `send(args: Iterable[str], cwd: str | os.PathLike[str] | None = None, *, timeout: float | None = None) -> bool`: Sends `activate` with `args` and `cwd` (default: this process's) to the instance that holds the lock and waits for its answer; true when it said `{"ok": true}`.
+- `socket_path` *(property)*: `<runtime dir>/<id>.sock`.
+
+### `check_id`
+
+```python
+check_id(app_id: str) -> str
+```
+
+The id, if it can name a file: letters, digits, `.`, `_` and `-`, at most 128 characters, not starting with a punctuation mark (`org.example.MyApp`). Raises `ValueError` otherwise.
+
+### `default_runtime_dir`
+
+```python
+default_runtime_dir(environ: Any = None) -> Path
+```
+
+The folder for the lock and the socket: `$XDG_RUNTIME_DIR` when it names a folder, else `tess_ui-<uid>` under the temporary folder, made with mode 0700. Raises `OSError` when that folder exists but is not the user's own or is open to others (another user could put a socket there).
+
+### `open_items`
+
+```python
+open_items(args: Iterable[str], cwd: str | None = None) -> list[str]
+```
+
+What `on_open` gets from a request's arguments: each argument that is a URI (`scheme://...`) as it is, and each that names an existing path as its absolute, normalized path (a relative one is read against `cwd`, the folder the second instance was started in); every other argument is left out.
+
+**Constants**
+
+- `MAX_REQUEST` = `65536`
+- `REPLY_TIMEOUT` = `2.0`
 
 ## Inspector
 

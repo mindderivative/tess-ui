@@ -22,11 +22,11 @@ Notifications talk to the session bus with [`jeepney`](https://pypi.org/project/
 Install the extra when the app uses them:
 
 ```text
-pip install 'tesserae-ui[notify]'
+pip install 'tesserae-ui[desktop]'
 ```
 
 It is imported when the first notification is sent, so `import tess_ui` works without it. Without it `app.notify` raises `ImportError` with that command in
-its message.
+its message. The extra was first called `notify`, which still installs the same thing.
 
 ## What a notification says
 

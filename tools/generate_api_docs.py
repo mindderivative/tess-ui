@@ -34,6 +34,7 @@ SECTIONS = (
     ("tess_ui.history", "Undo and redo", "An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions."),
     ("tess_ui.settings", "Settings", "An app's preferences: typed values with defaults and change signals, kept in one TOML file."),
     ("tess_ui.notify", "Notifications", "Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection."),
+    ("tess_ui.single_instance", "Single instance", "One running copy of an app: the lock, the socket, and the second start that hands its command line to the first."),
     ("tess_ui.inspector", "Inspector", "A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage."),
     ("tess_ui.reactive", "Reactivity", "Signals, computed values, effects and the ViewModel base class."),
     ("tess_ui.view", "Views", "A built view: a spec of nodes, reconciled and wired."),
