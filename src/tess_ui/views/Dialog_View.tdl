@@ -57,7 +57,7 @@ Overlay {
               IconButton {
                 Name: close
                 Icon: close
-                Label: Close
+                Label: <| T('Close') |>
                 Handlers {
                   On_Click { Set { Target: open, Value: <| False |> } }
                 }

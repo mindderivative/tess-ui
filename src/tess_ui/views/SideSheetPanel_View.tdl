@@ -32,7 +32,7 @@ Container {
             Name: back
             Icon: arrow_back
             Mirror_In_Rtl: true
-            Label: Back
+            Label: <| T('Back') |>
             Handlers {
               On_Click { Call { Action: "on_back" } }
             }
@@ -54,7 +54,7 @@ Container {
           IconButton {
             Name: close
             Icon: close
-            Label: Close
+            Label: <| T('Close') |>
             Handlers {
               On_Click { Set { Target: open, Value: <| False |> } }
             }

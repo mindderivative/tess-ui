@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from tess_ui import a11y, direction
 from tess_ui.follow import app_of
+from tess_ui.i18n import T
 from tess_ui.reactive import Effect, Signal, ViewModel
 from tess_ui.theme import Theme
 from tess_ui.widgets._composed import Widget
@@ -332,7 +333,7 @@ def pagination(
     parts = ["previous", *(f"{slot}{i}" for i in range(slots)), "next"]
     widget = Widget(window, spec=spec, theme=theme, x=x, y=y,
                     interactive={p: "on_surface_variant" for p in parts}, name=name)
-    a11y.describe(widget.node, role="group", label="Pagination")
+    a11y.describe(widget.node, role="group", label=T("Pagination"))
     widget.current = Signal(current)
     changes: list[Callable[[int], Any]] = []
     widget.on_change = lambda fn: (changes.append(fn), lambda: changes.remove(fn) if fn in changes else None)[1]
@@ -359,7 +360,7 @@ def pagination(
                 gap = page is None
                 widget.part(f"{slot}{k}.label").set(text="…" if gap else str(page + 1))
                 node.set(focusable=not gap, a11y_hidden=gap, cursor="default" if gap else "pointer",
-                         label="" if gap else f"Page {page + 1}")
+                         label="" if gap else T("Page {page}", page=page + 1))
                 widget.interaction(f"{slot}{k}").enabled = not gap
         for part, enabled in (("previous", now > 0), ("next", now < page_count - 1)):
             ink = widget.color("on_surface_variant")
@@ -373,11 +374,11 @@ def pagination(
 
     widget.on_click(lambda: go(widget.current.get() - 1), part="previous")
     widget.on_click(lambda: go(widget.current.get() + 1), part="next")
-    a11y.describe(widget.part("previous"), label="Previous page")
-    a11y.describe(widget.part("next"), label="Next page")
+    a11y.describe(widget.part("previous"), label=T("Previous page"))
+    a11y.describe(widget.part("next"), label=T("Next page"))
     for k in range(slots):
         widget.on_click(lambda k=k: go(widget.shown[k]), part=f"{slot}{k}")
-        a11y.describe(widget.part(f"{slot}{k}"), label=f"Page {k + 1}")
+        a11y.describe(widget.part(f"{slot}{k}"), label=T("Page {page}", page=k + 1))
     effect = Effect(draw)  # after `on_click`, which makes previous and next focusable
     widget._undo.append(effect.dispose)
     widget.part("previous.icon").set(rotation_deg=180.0)  # not a style property, so a re-colour keeps it
@@ -428,8 +429,7 @@ def toolbar(
                              **_border(border_color, border_width)}
     if vertical:
         style.update(flex_direction="vertical", width=64, height=height if height is not None else 360)
-    call = Call("Toolbar", props={"variant": shipped, "orientation": "vertical" if vertical else "horizontal", "vibrant": vibrant, "bare": True,
-                                  "label": "Toolbar"}, style=style)
+    call = Call("Toolbar", props={"variant": shipped, "orientation": "vertical" if vertical else "horizontal", "vibrant": vibrant, "bare": True}, style=style)
     widget = Widget(window, call=call, components={None: f"toolbar.{variant}"}, theme=theme, x=x, y=y, name="toolbar")
     widget.vibrant = vibrant
     return widget

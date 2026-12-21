@@ -34,7 +34,7 @@ The Material 3 modal time picker: a dialog with the time at the top (an hour and
 | `Hour` | `int` | `0` | 0 to 23; set by OK. Two-way: give it a bare reference and the view writes it back. |
 | `Minute` | `int` | `0` | 0 to 59; set by OK. Two-way: give it a bare reference and the view writes it back. |
 | `Twelve` | `bool` | `true` | 12-hour time with an AM / PM selector; otherwise 24-hour time, with an inner ring on the dial and hours 00 to 23. |
-| `Title` | `str` | `"Select time"` | The small heading. |
+| `Title` | `str` |  | The small heading. Left out, it reads Select time, in the app's language. |
 | `On_Ok` | `handler` |  | Called after OK has set hour and minute. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `panel` (Container), `heading` (Text), `header` (Container), `hour_button` (Container), `hour_text` (Text), `colon` (Text), `minute_button` (Container), `minute_text` (Text), `period` (PeriodSelector), `dial` (TimePickerDial), `fields` (TimeInput), `footer` (Container), `mode_button` (IconButton), `spacer` (Container), `cancel` (Button), `ok` (Button).

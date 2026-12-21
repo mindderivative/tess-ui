@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from tess_ui import tokens
+from tess_ui.i18n import T
 from tess_ui.reactive import Computed, Signal
 from tess_ui.scrolling import offset_for_row
 
@@ -150,9 +151,9 @@ def sort_cycle(column: str, current: str, direction: str) -> tuple[str, str]:
 def sort_said(cols: list[dict[str, Any]], column: str, direction: str) -> str:
     """The announcement of a sort the user made."""
     if direction == "NONE" or not column:
-        return "Not sorted"
+        return T("Not sorted")
     title = next((c["title"] for c in cols if c["key"] == column), column)
-    return f"Sorted by {title}, {direction.lower()}"
+    return T("Sorted by {title}, ascending", title=title) if direction == "ASCENDING" else T("Sorted by {title}, descending", title=title)
 
 
 # -- measuring ------------------------------------------------------------------------------------------------------------------
@@ -486,7 +487,7 @@ def _apply(view: Any, scope: Any, g: Grid, cols: list[dict[str, Any]], out: Outc
         count = len(out.selected)
         name = view.timer_name(scope, "table_told")
         _assign(scope, "told", "")  # a text that is the same as the last is not said again: clear it first
-        view.timers.after(ANNOUNCE_MS, lambda: _assign(scope, "told", f"{count} selected"), name)
+        view.timers.after(ANNOUNCE_MS, lambda: _assign(scope, "told", T("{count} selected", count=count)), name)
     if out.sort is not None:
         column, direction = out.sort
         _assign(scope, "sort_column", column)

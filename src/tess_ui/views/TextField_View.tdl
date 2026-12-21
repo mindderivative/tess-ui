@@ -202,7 +202,7 @@ Container {
             Handlers {
               On_Click { Set { Target: reveal, Value: <| not reveal |> } }
             }
-            A11y { Label: <| 'Hide' if reveal else 'Show' |> <| label.lower() or 'text' |>, Role: button }
+            A11y { Label: <| T('Hide {label}', label=(label.lower() or T('text'))) if reveal else T('Show {label}', label=(label.lower() or T('text'))) |>, Role: button }
             Interaction: true
             Children {
               Icon {

@@ -22,7 +22,7 @@ Overlay {
   Children {
     Container {
       Name: sheet
-      A11y { Role: dialog, Label: Navigation }
+      A11y { Role: dialog, Label: <| T('Navigation') |> }
       Style { Flex_Direction: vertical, Height: 100% }
       Children {
         NavigationDrawerPanel {

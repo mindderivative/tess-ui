@@ -49,8 +49,8 @@ The icon picker: a searchable grid of icons, either inline or (`Popup: true`) be
 | `Icons_Folder` | `str` |  | A folder of .svg and .png files offered besides the built-in icons. |
 | `Columns` | `int`, 3 to 16 | `8` | How many icons are in a row. |
 | `Rows` | `int`, 2 to 12 | `6` | How many rows show at once. |
-| `Label` | `str` | `Icon` | What a screen reader calls the picker, and the button that opens it. |
-| `Placeholder` | `str` | `"Choose an icon"` | What the button says while there is no icon. |
+| `Label` | `str` |  | What a screen reader calls the picker, and the button that opens it. Left out, it reads Icon, in the app's language. |
+| `Placeholder` | `str` |  | What the button says while there is no icon. Left out, it reads Choose an icon, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable; a popup does not open. |
 | `On_Change` | `handler` |  | Called after each pick. |
 
@@ -69,7 +69,7 @@ The inside of an icon picker, with no surface and no trigger: a search field ove
 | `Columns` | `int`, 3 to 16 | `8` | How many icons are in a row. |
 | `Rows` | `int`, 2 to 12 | `6` | How many rows show at once. |
 | `Open` | `bool` | `true` | Whether the grid is listed and answers; a popup's panel is open while the popup shows. |
-| `Label` | `str` | `Icon` | What a screen reader calls the picker. |
+| `Label` | `str` |  | What a screen reader calls the picker. Left out, it reads Icon, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
 | `On_Change` | `handler` |  | Called after each pick. |
 

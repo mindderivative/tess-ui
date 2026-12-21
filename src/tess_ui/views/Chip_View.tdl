@@ -92,7 +92,7 @@ Container {
             Call { Action: "on_remove" }
           }
         }
-        A11y { Role: button, Label: <| 'Remove ' + label |> }
+        A11y { Role: button, Label: <| T('Remove {label}', label=label) |> }
         Children {
           Icon {
             Name: close_icon

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from tess_ui import tokens
+from tess_ui.i18n import T
 
 __all__ = ["ESTIMATE_EM", "GAP", "MIN_ITEM", "MIN_LABEL", "Crumb", "Row", "Trail", "hidden_items", "layout", "measure_with", "rows", "text_width"]
 
@@ -107,10 +108,11 @@ def _crumbs(items: Iterable[Any]) -> list[Crumb]:
     return out
 
 
-def layout(items: Iterable[Any], width: float, *, variant: str = "TRAIL", max_item_width: float = 160.0, density: str = "", overflow_label: str = "More items",
+def layout(items: Iterable[Any], width: float, *, variant: str = "TRAIL", max_item_width: float = 160.0, density: str = "", overflow_label: Optional[str] = None,
            measure: Optional[Callable[[str, float, float], float]] = None) -> Trail:
     """The rows of the trail of `items` ({name, value} and optionally {disabled}, root first) in `width` dp (0: not known yet, so none is hidden), and the items the
-    overflow item hides (its tooltip is `overflow_label`). `measure(text, size, weight)` is how wide a text is (the engine's measuring by default)."""
+    overflow item hides (its tooltip is `overflow_label`, `More items` in the app's language when none is given). `measure(text, size, weight)` is how wide a text is (the engine's measuring by default)."""
+    overflow_label = T("More items") if overflow_label is None else overflow_label
     measure = measure or text_width
     crumbs = _crumbs(items)
     n = len(crumbs)
@@ -170,7 +172,7 @@ def layout(items: Iterable[Any], width: float, *, variant: str = "TRAIL", max_it
     if k:
         count = len(trail.hidden)
         trail.rows.append(Row("overflow", "overflow", 1, "…", None, False, more, False, after_root, overflow_label,
-                              f"{count} hidden item{'' if count == 1 else 's'}"))
+                              T("{n} hidden item", "{n} hidden items", count)))
     for crumb in crumbs[1 + k:]:
         separator = "" if (crumb.index == 1 and root_slash) else ("text" if path else "icon")
         trail.rows.append(link(crumb, separator))

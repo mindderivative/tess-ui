@@ -40,7 +40,7 @@ Where the user is in an ordered sequence of steps (a setup flow, a wizard): a ma
 | `Orientation` | `HORIZONTAL` or `VERTICAL` | `HORIZONTAL` | HORIZONTAL: markers in a row with the connectors between them; VERTICAL: in a column, the connector below the marker. |
 | `Linear` | `bool` | `true` | True: only the steps before the current one and the current one can be chosen. False: every step but a DISABLED one. |
 | `Compact` | `bool` | `false` | Show the compact form, "Step 2 of 5" with the current label and a bar, whatever the width. |
-| `Label` | `str` | `Steps` | The accessible name of the list of steps. |
+| `Label` | `str` |  | The accessible name of the list of steps. Left out, it reads Steps, in the app's language. |
 | `On_Select` | `handler` |  | Called when the user chooses a step, with its place (from 1) as `event`: `On_Select: "go_to(event)"`. The host writes `Current` and the states. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `summary` (Container), `summary_text` (Text), `summary_label` (Text), `summary_bar` (LinearProgress), `list` (Container), `item` (Container), `connector` (Container), `cstep` (StepperStep), `step` (StepperStep), `vlist` (Container), `vitem` (Container), `vcstep` (StepperStep), `vstep` (StepperStep), `vconnector` (Container), `announce` (Container), `announce_current` (Text), `announce_errors` (Text).

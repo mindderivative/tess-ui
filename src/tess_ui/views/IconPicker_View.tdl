@@ -16,8 +16,8 @@ Container {
     Icons_Folder { Type: str, Default: "", Doc: "A folder of .svg and .png files offered besides the built-in icons." }
     Columns { Type: int, Default: 8, Min: 3, Max: 16, Doc: "How many icons are in a row." }
     Rows { Type: int, Default: 6, Min: 2, Max: 12, Doc: "How many rows show at once." }
-    Label { Type: str, Default: Icon, Doc: "What a screen reader calls the picker, and the button that opens it." }
-    Placeholder { Type: str, Default: "Choose an icon", Doc: "What the button says while there is no icon." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the picker, and the button that opens it. Left out, it reads Icon, in the app's language." }
+    Placeholder { Type: str, Default: null, Doc: "What the button says while there is no icon. Left out, it reads Choose an icon, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable; a popup does not open." }
     On_Change { Type: handler, Doc: "Called after each pick." }
   }
@@ -64,7 +64,7 @@ Container {
           }
           Text {
             Name: trigger_text
-            Text: <| value if value != '' else placeholder |>
+            Text: <| value if value != '' else (T('Choose an icon') if placeholder is None else placeholder) |>
             Typography_Role: <| body_role(density) |>
             Font_Size: <| dense_text_size(density) |>
             Style { Foreground: on_surface }
@@ -76,7 +76,7 @@ Container {
           }
           Container {
             Name: trigger
-            A11y { Role: button, Label: <| label + ': ' + value if value != '' else label |>, Expanded: <| open |> }
+            A11y { Role: button, Label: <| (T('Icon') if label is None else label) + ': ' + value if value != '' else (T('Icon') if label is None else label) |>, Expanded: <| open |> }
             Disabled: <| disabled |>
             Handlers {
               On_Click { Set { Target: open, Value: <| not open |> } }
@@ -105,7 +105,7 @@ Container {
                 Icons_Folder: <| icons_folder |>
                 Columns: <| columns |>
                 Rows: <| rows |>
-                Label: <| label |>
+                Label: <| T('Icon') if label is None else label |>
                 Disabled: <| disabled |>
                 On_Change: "open = open and not close_on_pick; on_change()"
               }
@@ -121,7 +121,7 @@ Container {
         Icons_Folder: <| icons_folder |>
         Columns: <| columns |>
         Rows: <| rows |>
-        Label: <| label |>
+        Label: <| T('Icon') if label is None else label |>
         Disabled: <| disabled |>
         On_Change: "on_change()"
       }

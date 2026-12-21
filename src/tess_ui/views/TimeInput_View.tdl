@@ -18,7 +18,7 @@ Container {
     Mt: <| ('0' + str(minute))[-2:] |>
     Period: <| 'PM' if hour >= 12 else 'AM' |>
   }
-  A11y { Role: group, Label: Time }
+  A11y { Role: group, Label: <| T('Time') |> }
   Style {
     Flex_Direction: horizontal
     Align_Content: left
@@ -28,7 +28,7 @@ Container {
     TextField {
       Name: hour_field
       Variant: outlined
-      Label: Hour
+      Label: <| T('Hour') |>
       Text: <| ht |>
       Mask: "##"
       Max_Length: 2
@@ -44,7 +44,7 @@ Container {
     TextField {
       Name: minute_field
       Variant: outlined
-      Label: Minute
+      Label: <| T('Minute') |>
       Text: <| mt |>
       Mask: "##"
       Max_Length: 2

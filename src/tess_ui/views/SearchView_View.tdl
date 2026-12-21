@@ -14,7 +14,7 @@ Overlay {
     Results { Type: list, Default: [], Doc: "The rows: {value, label} and optionally {supporting, icon}." }
     Query { Type: str, Default: "", Doc: "What is typed, so the empty state can say there is nothing." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the row pressed." }
-    Empty { Type: str, Default: "No results", Doc: "Shown when there is a query and no rows." }
+    Empty { Type: str, Default: null, Doc: "Shown when there is a query and no rows. Left out, it reads No results, in the app's language." }
     Width { Type: float, Default: 360, Doc: "How wide the view is (the bar's width)." }
     Max_Height { Type: float, Default: 400, Doc: "The rows scroll beyond this." }
     History_Icon { Type: str, Default: history, Doc: "The icon of a row that gives none." }
@@ -25,12 +25,12 @@ Overlay {
   Children {
     Container {
       Name: panel
-      A11y { Role: group, Label: "Search results" }
+      A11y { Role: group, Label: <| T('Search results') |> }
       Style { Flex_Direction: vertical, Width: <| width |> }
       Children {
         Text {
           Name: count
-          Text: <| str(len(results)) + ' results' |>
+          Text: <| T('{n} result', '{n} results', len(results)) |>
           Typography_Role: label_small
           A11y { Live: polite }
           Style { Height: 0 }
@@ -38,7 +38,7 @@ Overlay {
         If <| len(results) == 0 and query != '' |> {
           Text {
             Name: none
-            Text: <| empty |>
+            Text: <| T('No results') if empty is None else empty |>
             Typography_Role: body_large
           }
         }

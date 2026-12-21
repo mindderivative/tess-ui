@@ -15,7 +15,7 @@ Container {
     Expanded { Type: bool, Default: false, Doc: "220 pixels wide, with the labels beside the icons." }
     Alignment { Type: enum, Choices: [top, center, bottom], Default: top, Doc: "Where the destinations sit in the column." }
   }
-  A11y { Role: group, Label: Navigation }
+  A11y { Role: group, Label: <| T('Navigation') |> }
   Style {
     Flex_Direction: vertical
     Width: <| 220 if expanded else 80 |>

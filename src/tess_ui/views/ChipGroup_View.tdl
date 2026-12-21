@@ -25,7 +25,7 @@ Container {
     Chosen { Type: any, Default: "", Model: true, Doc: "none: the value of the chip last pressed." }
     Variant { Type: enum, Choices: [assist, suggestion], Default: assist, Doc: "The look of the chips in `none` mode." }
     Elevated { Type: bool, Default: false, Doc: "Raised chips instead of outlined ones." }
-    Placeholder { Type: str, Default: Add, Doc: "Input mode: the hint in the text field." }
+    Placeholder { Type: str, Default: null, Doc: "Input mode: the hint in the text field. Left out, it reads Add, in the app's language." }
     Entry { Type: str, Default: "", Model: true, Doc: "Input mode: what is typed in the field." }
     Reorderable { Type: bool, Default: false, Doc: "The user can move a chip: drag it (also onto another line of a wrapped group), or Alt+Left and Alt+Right on it. The group never changes `chips`: it calls `on_reorder`, and the ViewModel moves the chip. The text field of an input group is not a chip." }
     On_Reorder { Type: handler, Doc: "Called when a chip is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the chip ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_chip(event.from_index, event.to_index)\"`." }
@@ -72,7 +72,7 @@ Container {
       TextField {
         Name: entry
         Variant: outlined
-        Label: <| placeholder |>
+        Label: <| T('Add') if placeholder is None else placeholder |>
         Text: <| entry |>
         Handlers {
           On_Submit {

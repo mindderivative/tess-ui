@@ -32,11 +32,14 @@ and goes on; as the document is then of unknown state, `dirty` stays true until 
 from __future__ import annotations
 
 import time
+import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
-from tess_ui.reactive import Effect, Signal, batch
+from tess_ui import i18n
+from tess_ui.i18n import T
+from tess_ui.reactive import Effect, Signal, batch, untrack
 
 __all__ = ["Command", "UndoStack"]
 
@@ -78,8 +81,8 @@ class UndoStack:
         self._effects: list[Effect] = []
         self.can_undo = Signal(False)
         self.can_redo = Signal(False)
-        self.undo_label = Signal("Undo")
-        self.redo_label = Signal("Redo")
+        self.undo_label = Signal(T("Undo"))
+        self.redo_label = Signal(T("Redo"))
         self.dirty = Signal(False)
 
     # -- running --------------------------------------------------------------------------------------------------------------
@@ -173,16 +176,27 @@ class UndoStack:
         """Adds the actions `undo` and `redo` to the `ActionTable` `actions`, with those chords (`""` for none). Their label and enabled state follow `undo_label`, `redo_label`,
         `can_undo` and `can_redo`, and their handlers call `undo()` and `redo()`. `redo_alt_shortcut` (default Ctrl+Y, the other chord people reach for) is a second, hidden action
         `redo_alt` with no label, because an action holds one chord; leave it `""` to add none. A text input that has the focus keeps its own Ctrl+Z and Ctrl+Y (the table leaves them
-        to it). A name or chord the table already has is refused with `ValueError` (the actions before it stay added)."""
+        to it). A name or chord the table already has is refused with `ValueError` (the actions before it stay added). The labels are in the app's language and follow `app.set_locale`."""
         specs: list[tuple[str, str, str, Signal | None, Signal, Callable[[], Any]]] = [
-            ("undo", "Undo", undo_shortcut, self.undo_label, self.can_undo, self.undo),
-            ("redo", "Redo", redo_shortcut, self.redo_label, self.can_redo, self.redo),
+            ("undo", T("Undo"), undo_shortcut, self.undo_label, self.can_undo, self.undo),
+            ("redo", T("Redo"), redo_shortcut, self.redo_label, self.can_redo, self.redo),
         ]
         if redo_alt_shortcut:
             specs.append(("redo_alt", "", redo_alt_shortcut, None, self.can_redo, self.redo))
         for name, label, shortcut, label_signal, can, handler in specs:
             action = actions.add(name=name, label=label, shortcut=shortcut, enabled=False, handler=handler)
             self._effects.append(Effect(self._follower(action, label_signal, can)))
+        self._effects.append(Effect(self._locale_follower(weakref.ref(self))))
+
+    @staticmethod
+    def _locale_follower(stack: "weakref.ref[UndoStack]") -> Callable[[], None]:
+        def sync() -> None:
+            i18n.locale.get()  # the labels are words: a new language writes them again
+            target = stack()
+            if target is not None:
+                untrack(target._refresh)  # noqa: SLF001 - the stack's own effect
+
+        return sync
 
     @staticmethod
     def _follower(action: Any, label: Signal | None, can: Signal) -> Callable[[], None]:
@@ -215,14 +229,17 @@ class UndoStack:
         top = self._done[-1] if self._done else None
         below = self._undone[-1] if self._undone else None
 
-        def named(verb: str, command: Command | None) -> str:
-            return f"{verb} {command.label}" if command is not None and command.label else verb
+        def undo_text() -> str:
+            return T("Undo {label}", label=top.label) if top is not None and top.label else T("Undo")
+
+        def redo_text() -> str:
+            return T("Redo {label}", label=below.label) if below is not None and below.label else T("Redo")
 
         def write() -> None:
             self.can_undo.set(top is not None)
             self.can_redo.set(below is not None)
-            self.undo_label.set(named("Undo", top))
-            self.redo_label.set(named("Redo", below))
+            self.undo_label.set(undo_text())
+            self.redo_label.set(redo_text())
             self.dirty.set(self._clean is not top)  # the empty stack is `None` on both sides
 
         batch(write)

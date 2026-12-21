@@ -51,7 +51,7 @@ The Material 3 modal date picker: a dialog with the chosen date at the top (and 
 | `Earliest` | `str` |  | The first date that can be chosen, year-month-day; empty for no limit. |
 | `Latest` | `str` |  | The last date that can be chosen, year-month-day; empty for no limit. |
 | `Week_Starts` | `sunday` or `monday` | `sunday` | Which day the weeks start on. |
-| `Title` | `str` | `"Select date"` | The small heading. |
+| `Title` | `str` |  | The small heading. Left out, it reads Select date, in the app's language. |
 | `On_Ok` | `handler` |  | Called after OK has set the date. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `panel` (Container), `heading` (Text), `header` (Container), `chosen` (Text), `header_filler` (Container), `mode_button` (IconButton), `line` (Divider), `month_bar` (Container), `month` (Text), `month_filler` (Container), `previous` (IconButton), `next` (IconButton), `grid` (Container), `weekdays` (Container), `weekday` (Container), `initial` (Text), `week` (Container), `day` (DatePickerDay), `entry` (TextField), `footer` (Container), `cancel` (Button), `ok` (Button).

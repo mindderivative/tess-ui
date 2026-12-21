@@ -15,7 +15,7 @@ Tesserae: "0.6"
 # `tess_ui/datatable.py`; the look is in DataTable_Stylesheet.tdl.
 Container {
   Params {
-    Label { Type: str, Default: "Table", Doc: "The accessible name of the grid: what the records are (Files, Tasks), not the word Table." }
+    Label { Type: str, Default: null, Doc: "The accessible name of the grid: what the records are (Files, Tasks), not the word Table. Left out, it reads Table, in the app's language." }
     Columns { Type: list, Default: [], Doc: "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}." }
     Rows { Type: list, Default: [], Doc: "The records, in the order to show: each a dict with a field for the key of each column; `icons: {key: icon}` adds an icon before a cell's text." }
     Row_Key { Type: str, Default: id, Doc: "The field of a record that names the row in `selected`; the place of the row in the list when a record has none." }
@@ -24,7 +24,7 @@ Container {
     Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules." }
     Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen rows. Two-way. A key no row has now stays in it." }
     Virtual { Type: bool, Default: false, Doc: "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way." }
-    Empty_Text { Type: str, Default: "No items", Doc: "Shown in the body when there are no rows; the header stays." }
+    Empty_Text { Type: str, Default: null, Doc: "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language." }
     Loading { Type: bool, Default: false, Doc: "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
     Disabled { Type: bool, Default: false, Doc: "The table is dimmed to 38 percent and takes no focus." }
     On_Sort { Type: handler, Doc: "Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order." }
@@ -53,7 +53,7 @@ Container {
   Interaction: false
   Disabled: <| disabled |>
   Measured_Width: <| view_w |>
-  A11y { Role: grid, Label: <| label |>, Focusable: true, Busy: <| loading |>, Set_Size: <| len(rows) if len(rows) > 0 else None |> }
+  A11y { Role: grid, Label: <| T('Table') if label is None else label |>, Focusable: true, Busy: <| loading |>, Set_Size: <| len(rows) if len(rows) > 0 else None |> }
   Handlers {
     On_Key { Call { Action: table_key, Args: [<| event.step_key |>, <| event.ctrl |>, <| event.shift |>] } }
     On_Focus_Enter { Set { Target: has_focus, Value: <| True |> } }
@@ -85,8 +85,8 @@ Container {
                     Tooltip: <| table_tip(col['title'], col['width'], density, True) if col['kind'] == 'data' else '' |>
                     A11y {
                       Role: columnheader
-                      Label: <| col['title'] if col['kind'] == 'data' else 'Select' |>
-                      Description: <| ('sorted ascending' if sort_direction == 'ASCENDING' else 'sorted descending') if (col['kind'] == 'data' and col['key'] == sort_column and sort_direction != 'NONE') else None |>
+                      Label: <| col['title'] if col['kind'] == 'data' else T('Select') |>
+                      Description: <| (T('sorted ascending') if sort_direction == 'ASCENDING' else T('sorted descending')) if (col['kind'] == 'data' and col['key'] == sort_column and sort_direction != 'NONE') else None |>
                       Focusable: false
                     }
                     Handlers {
@@ -112,7 +112,7 @@ Container {
                         Checkbox {
                           Name: check_all
                           Checked: <| table_check(rows, row_key, selected) |>
-                          A11y { Label: Select all rows, Focusable: false }
+                          A11y { Label: <| T('Select all rows') |>, Focusable: false }
                           Style { Pointer_Events: none }
                         }
                       }
@@ -264,7 +264,7 @@ Container {
                               Tooltip: <| table_tip(table_cell(row, col['key']), col['width'], density, False, table_icon(row, col['key']) != '') if col['kind'] == 'data' else '' |>
                               A11y {
                                 Role: gridcell
-                                Label: <| table_cell(row, col['key']) if col['kind'] == 'data' else 'Select ' + table_name(row, table_columns(columns, widths, selection_mode, density)) |>
+                                Label: <| table_cell(row, col['key']) if col['kind'] == 'data' else T('Select {name}', name=table_name(row, table_columns(columns, widths, selection_mode, density))) |>
                                 Focusable: false
                               }
                               Style {
@@ -280,7 +280,7 @@ Container {
                                   Checkbox {
                                     Name: check
                                     Checked: <| table_key_of(row, i, row_key) in table_set(selected) |>
-                                    A11y { Label: <| 'Select ' + table_name(row, table_columns(columns, widths, selection_mode, density)) |>, Focusable: false }
+                                    A11y { Label: <| T('Select {name}', name=table_name(row, table_columns(columns, widths, selection_mode, density))) |>, Focusable: false }
                                     Style { Pointer_Events: none }
                                   }
                                 }
@@ -346,7 +346,7 @@ Container {
                     Children {
                       Text {
                         Name: empty_text
-                        Text: <| empty_text |>
+                        Text: <| T('No items') if empty_text is None else empty_text |>
                         Typography_Role: body_medium
                         Font_Size: <| dense_text_size(density) |>
                         A11y { Live: polite }

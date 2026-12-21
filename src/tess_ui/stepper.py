@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Optional
 
 from tess_ui import tokens
+from tess_ui.i18n import N_, T, translate
 
 __all__ = ["ESTIMATE_EM", "FORMS", "MIN_LABEL", "STATES", "form", "info", "measure_with", "rows", "text_width"]
 
@@ -94,7 +95,7 @@ def _state(raw: Any, number: int) -> str:
 
 
 def _word(state: str) -> str:
-    return {"NOT_STARTED": "not started", "CURRENT": "current", "COMPLETED": "completed", "ERROR": "error", "DISABLED": "disabled", "SKIPPED": "skipped"}[state]
+    return translate({"NOT_STARTED": N_("not started"), "CURRENT": N_("current"), "COMPLETED": N_("completed"), "ERROR": N_("error"), "DISABLED": N_("disabled"), "SKIPPED": N_("skipped")}[state])
 
 
 def _get(step: Any, key: str, default: Any = None) -> Any:
@@ -120,10 +121,11 @@ def steps_of(steps: Any, current: Any, linear: Any = True) -> list[Step]:
         else:
             description = _text(_get(item, "description"))
             if not description:
-                description = "Skipped" if state == "SKIPPED" else ("Optional" if optional else "")
+                description = T("Skipped") if state == "SKIPPED" else (T("Optional") if optional else "")
         selectable = state != "DISABLED" and (number <= at if _truthy(linear) else True)
-        word = "current" if state == "CURRENT" else _word(state)
-        name = f"Step {number} of {count}: {label}, {word}" + (", optional" if optional else "")
+        word = _word(state)
+        name = (T("Step {number} of {count}: {label}, {state}, optional", number=number, count=count, label=label, state=word) if optional
+                else T("Step {number} of {count}: {label}, {state}", number=number, count=count, label=label, state=word))
         out.append(Step(number, label, state, description, _text(_get(item, "icon")), optional, number == at, selectable, name))
     return out
 
@@ -240,6 +242,8 @@ def info(steps: Any, current: Any) -> dict[str, Any]:
     at = next((s for s in items if s.current), None)
     number = at.number if at else 0
     label = at.label if at else ""
-    errors = "; ".join(f"Step {s.number} of {count}: {s.label}, error: {s.description}".rstrip(": ") for s in items if s.state == "ERROR")
-    return {"text": f"Step {number} of {count}", "label": label, "name": f"Step {number} of {count}: {label}" if at else "", "value": number / count if count else 0.0,
-            "current": f"Step {number} of {count}: {label}, current" if at else "", "errors": errors}
+    errors = "; ".join(T("Step {number} of {count}: {label}, error: {description}", number=s.number, count=count, label=s.label, description=s.description).rstrip(": ")
+                       for s in items if s.state == "ERROR")
+    return {"text": T("Step {number} of {count}", number=number, count=count), "label": label,
+            "name": T("Step {number} of {count}: {label}", number=number, count=count, label=label) if at else "", "value": number / count if count else 0.0,
+            "current": T("Step {number} of {count}: {label}, current", number=number, count=count, label=label) if at else "", "errors": errors}

@@ -17,7 +17,7 @@ Container {
       Default: []
       Doc: "The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container."
     }
-    Label { Type: str, Default: Color, Doc: "What a screen reader calls the picker, and the swatch that opens it." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the picker, and the swatch that opens it. Left out, it reads Color, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable; a popup does not open." }
     On_Change { Type: handler, Doc: "Called after each change the user makes." }
   }
@@ -26,7 +26,7 @@ Container {
     If <| popup |> {
       Container {
         Name: trigger
-        A11y { Role: button, Label: <| label |>, Expanded: <| open |> }
+        A11y { Role: button, Label: <| T('Color') if label is None else label |>, Expanded: <| open |> }
         Disabled: <| disabled |>
         Handlers {
           On_Click { Set { Target: open, Value: <| not open |> } }
@@ -50,7 +50,7 @@ Container {
                 Name: popup_panel
                 Value: <| value |>
                 Roles: <| roles |>
-                Label: <| label |>
+                Label: <| T('Color') if label is None else label |>
                 Disabled: <| disabled |>
                 On_Change: "on_change()"
               }
@@ -64,7 +64,7 @@ Container {
         Name: panel
         Value: <| value |>
         Roles: <| roles |>
-        Label: <| label |>
+        Label: <| T('Color') if label is None else label |>
         Disabled: <| disabled |>
         On_Change: "on_change()"
       }

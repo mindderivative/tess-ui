@@ -18,15 +18,15 @@ Container {
     Step { Type: float, Default: 1, Doc: "A number's step; whole numbers stay ints when it is whole." }
     Min_Items { Type: int, Default: 0, Min: 0, Doc: "The fewest items: the remove buttons stop at it." }
     Max_Items { Type: int, Default: 0, Min: 0, Doc: "The most items (0 for no limit): the Add button stops at it." }
-    Label { Type: str, Default: Items, Doc: "What a screen reader calls the list; an item is called by it and its place." }
-    Add_Label { Type: str, Default: Add, Doc: "The Add button's label." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the list; an item is called by it and its place. Left out, it reads Items, in the app's language." }
+    Add_Label { Type: str, Default: null, Doc: "The Add button's label. Left out, it reads Add, in the app's language." }
     Add_Button { Type: bool, Default: true, Doc: "false: the editor has no Add button of its own (the caller puts one where it likes and asks for an item with `add_request`)." }
     Add_Request { Type: int, Default: 0, Doc: "A number the caller raises to ask for one more item (the same as pressing Add): each change to a number above 0 adds one." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable." }
     On_Change { Type: handler, Doc: "Called after each edit the person makes." }
   }
   State { N: 0, Cmd: "", Typed: "", Rows: [], Options: [], Count: 0, Can_Add: true, Can_Remove: true, Message: "" }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Items') if label is None else label |> }
   Style { Flex_Direction: vertical, Gap: <| 8 if density == '' else density_token(density, 'list_editor_row_gap') |> }
   Children {
     ListModel {
@@ -54,7 +54,7 @@ Container {
     }
     Container {
       Name: rows
-      A11y { Role: list, Label: <| label |> }
+      A11y { Role: list, Label: <| T('Items') if label is None else label |> }
       Style { Flex_Direction: vertical, Gap: <| 8 if density == '' else density_token(density, 'list_editor_row_gap') |> }
       Children {
         For i, row In <| enumerate(rows) |> Key <| row['uid'] |> {
@@ -66,7 +66,7 @@ Container {
             Least: <| least |>
             Most: <| most |>
             Step: <| step |>
-            Label: <| label |>
+            Label: <| T('Items') if label is None else label |>
             Position: <| i + 1 |>
             First: <| i == 0 |>
             Last: <| i == count - 1 |>
@@ -84,7 +84,7 @@ Container {
     If <| count == 0 |> {
       Text {
         Name: empty
-        Text: "No items"
+        Text: <| T('No items') |>
         Typography_Role: body_medium
       }
     }
@@ -105,7 +105,7 @@ Container {
             Name: add
             Variant: tonal
             Icon: plus
-            Label: <| add_label |>
+            Label: <| T('Add') if add_label is None else add_label |>
             Disabled: <| not can_add or disabled |>
             Handlers {
               On_Click {

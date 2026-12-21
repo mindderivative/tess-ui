@@ -33,6 +33,7 @@ import weakref
 from typing import Any, Callable, Optional
 
 from tess_ui import a11y, direction
+from tess_ui.i18n import T
 from tess_ui.listeners import handled, listen_window
 from tess_ui.theme import Theme
 from tess_ui.widgets._composed import Widget
@@ -328,7 +329,7 @@ class Snackbar(Overlay):
         if action is not None:
             widget.on_click(lambda: (on_action() if on_action else None, self.close()), part="action")
         if closable:
-            a11y.describe(widget.part("close"), label="Close")
+            a11y.describe(widget.part("close"), label=T("Close"))
             widget.on_click(self.close, part="close")
 
     def _fit(self, width: float, height: float) -> None:
@@ -524,7 +525,7 @@ class NavigationDrawer(_EdgeSheet):
         self.drawer.node.remove()  # off the window's root, into the scrim
         scrim.node.add_child(self.drawer.node)
         super().__init__(window, scrim, self.drawer.node, end=False)
-        a11y.describe(self.drawer.node, label="Navigation")
+        a11y.describe(self.drawer.node, label=T("Navigation"))
         self.drawer.on_change(lambda index: self.close())
 
     def _after_open(self) -> None:
@@ -573,7 +574,7 @@ class SearchView(Overlay):
                         interactive={f"row{i}": "on_surface" for i in range(max_results)})
         super().__init__(window, widget)
         self.node.set(clip_children=True, max_height=float(max_height))
-        a11y.describe(self.node, role="menu", label="Results")
+        a11y.describe(self.node, role="menu", label=T("Results"))
         self.rows = [widget.part(f"row{i}") for i in range(max_results)]
         self._actions: list[Optional[Callable[[], Any]]] = [None] * max_results
         self._count = 0

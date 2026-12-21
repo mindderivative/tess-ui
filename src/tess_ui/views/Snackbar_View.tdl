@@ -82,7 +82,7 @@ Overlay {
                 Call { Action: "on_close" }
               }
             }
-            A11y { Role: button, Label: Close }
+            A11y { Role: button, Label: <| T('Close') |> }
             Children {
               Icon {
                 Name: close_icon

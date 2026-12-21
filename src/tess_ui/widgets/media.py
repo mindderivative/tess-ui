@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 
 from tess_utils import decode_image_file
 
+from tess_ui.i18n import T
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -188,7 +190,7 @@ def node_graph(
                     theme=theme, x=x, y=y, edit=_borders([None], border_color, border_width), name="node_graph")
     viewport = widget.node
     viewport.set(clip_children=True)
-    a11y.describe(viewport, role="group", label="Node graph")
+    a11y.describe(viewport, role="group", label=T("Node graph"))
     # a 0x0 box scales about its own origin, so a graph point p shows at offset + p * zoom
     content = window.create("box", position="absolute", x=0.0, y=0.0, width=0.0, height=0.0, hit_testable=False)
     edges = window.create("box", position="absolute", x=0.0, y=0.0, width=0.0, height=0.0, hit_testable=False,

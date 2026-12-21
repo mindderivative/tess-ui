@@ -20,6 +20,8 @@ import sys
 from dataclasses import dataclass
 from typing import Protocol
 
+from tess_ui.i18n import N_, T, translate
+
 __all__ = ["Entry", "FileSystem", "FileSystemError", "LocalFileSystem", "default", "places", "use", "volumes", "xdg_user_dirs"]
 
 
@@ -84,16 +86,20 @@ def _explain(error: OSError, path: str, what: str) -> FileSystemError:
     """A sentence for an `OSError`, with the place it is about."""
     code = error.errno
     if isinstance(error, PermissionError) or code in (errno.EACCES, errno.EPERM):
-        reason = "permission denied"
+        reason = T("permission denied")
     elif isinstance(error, FileNotFoundError) or code == errno.ENOENT:
-        reason = "it is not there any more"
+        reason = T("it is not there any more")
     elif isinstance(error, NotADirectoryError) or code == errno.ENOTDIR:
-        reason = "it is not a folder"
+        reason = T("it is not a folder")
     elif isinstance(error, FileExistsError) or code == errno.EEXIST:
-        reason = "that name is taken"
+        reason = T("that name is taken")
     else:
         reason = error.strerror or type(error).__name__
-    return FileSystemError(f"Cannot {what} {path}: {reason}", path)
+    if what == "open":
+        return FileSystemError(T("Cannot open {path}: {reason}", path=path, reason=reason), path)
+    if what == "create":
+        return FileSystemError(T("Cannot create {path}: {reason}", path=path, reason=reason), path)
+    return FileSystemError(T("Cannot read {path}: {reason}", path=path, reason=reason), path)
 
 
 class LocalFileSystem:
@@ -177,7 +183,7 @@ def use(filesystem: FileSystem | None) -> FileSystem:
 # -- the places sidebar ---------------------------------------------------------------------------------------------------------------
 
 #: The fixed places after Home: the name shown, the key of the folder in `user-dirs.dirs`, the icon.
-_FIXED_PLACES = (("Desktop", "DESKTOP", "dock_window"), ("Documents", "DOCUMENTS", "file_document"), ("Downloads", "DOWNLOAD", "download"))
+_FIXED_PLACES = ((N_("Desktop"), "DESKTOP", "dock_window"), (N_("Documents"), "DOCUMENTS", "file_document"), (N_("Downloads"), "DOWNLOAD", "download"))
 #: Where a Linux desktop mounts removable volumes (`/proc/mounts` lines under these are volumes).
 _VOLUME_PARENTS = ("/run/media/", "/media/", "/mnt/")
 
@@ -241,10 +247,10 @@ def places(fs: FileSystem | None = None) -> list[dict[str, str]]:
     fs = fs if fs is not None else default()
     home = os.path.normpath(fs.home())
     configured = xdg_user_dirs(home)
-    found = [{"name": "Home", "path": home, "icon": "home"}] if fs.is_dir(home) else []
+    found = [{"name": T("Home"), "path": home, "icon": "home"}] if fs.is_dir(home) else []
     for name, key, icon in _FIXED_PLACES:
         path = configured.get(key) or os.path.join(home, name)
         if fs.is_dir(path) and all(path != place["path"] for place in found):
-            found.append({"name": name, "path": path, "icon": icon})
+            found.append({"name": translate(name), "path": path, "icon": icon})
     found.extend(volume for volume in volumes() if all(volume["path"] != place["path"] for place in found))
     return found

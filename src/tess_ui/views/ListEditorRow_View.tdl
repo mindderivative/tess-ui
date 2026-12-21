@@ -15,7 +15,7 @@ Container {
     Least { Type: float, Default: null, Doc: "A number's least." }
     Most { Type: float, Default: null, Doc: "A number's most." }
     Step { Type: float, Default: 1, Doc: "A number's step." }
-    Label { Type: str, Default: Item, Doc: "What a screen reader calls the item." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the item. Left out, it reads Item, in the app's language." }
     Position { Type: int, Default: 1, Doc: "The row's place in the list, from 1, for a screen reader." }
     First { Type: bool, Default: false, Doc: "The first row: it cannot move up." }
     Last { Type: bool, Default: false, Doc: "The last row: it cannot move down." }
@@ -36,7 +36,7 @@ Container {
     Menu_Open: false
     Colour_Open: false
   }
-  A11y { Role: listitem, Label: <| label + ' ' + str(position) |> }
+  A11y { Role: listitem, Label: <| (T('Item') if label is None else label) + ' ' + str(position) |> }
   Style { Flex_Direction: horizontal, Align_Content: center, Gap: <| 8 if density == '' else density_token(density, 'icon_label_gap') |> }
   Children {
     Container {
@@ -47,7 +47,7 @@ Container {
           TextField {
             Name: text
             Variant: outlined
-            Label: <| label + ' ' + str(position) |>
+            Label: <| (T('Item') if label is None else label) + ' ' + str(position) |>
             Text: <| draft |>
             Disabled: <| disabled |>
             Style { Flex: fill }
@@ -71,7 +71,7 @@ Container {
             Max: <| most |>
             Step: <| step |>
             Disabled: <| disabled |>
-            A11y { Label: <| label + ' ' + str(position) |> }
+            A11y { Label: <| (T('Item') if label is None else label) + ' ' + str(position) |> }
             Handlers {
               On_Change {
                 Set { Target: typed, Value: <| ndraft |> }
@@ -84,7 +84,7 @@ Container {
           Switch {
             Name: flag
             Selected: <| bdraft |>
-            Label: <| label + ' ' + str(position) |>
+            Label: <| (T('Item') if label is None else label) + ' ' + str(position) |>
             Disabled: <| disabled |>
             Handlers {
               On_Change {
@@ -123,7 +123,7 @@ Container {
             Popup: true
             Open: <| colour_open |>
             Value: <| cdraft |>
-            Label: <| label + ' ' + str(position) |>
+            Label: <| (T('Item') if label is None else label) + ' ' + str(position) |>
             Disabled: <| disabled |>
             On_Change: "typed = cdraft; on_commit()"
           }
@@ -133,7 +133,7 @@ Container {
     IconButton {
       Name: up
       Icon: arrow_up
-      Label: "Move up"
+      Label: <| T('Move up') |>
       Disabled: <| first or disabled |>
       Handlers {
         On_Click { Call { Action: "on_up" } }
@@ -142,7 +142,7 @@ Container {
     IconButton {
       Name: down
       Icon: arrow_down
-      Label: "Move down"
+      Label: <| T('Move down') |>
       Disabled: <| last or disabled |>
       Handlers {
         On_Click { Call { Action: "on_down" } }
@@ -151,7 +151,7 @@ Container {
     IconButton {
       Name: remove
       Icon: delete
-      Label: Remove
+      Label: <| T('Remove') |>
       Disabled: <| not can_remove or disabled |>
       Handlers {
         On_Click { Call { Action: "on_remove" } }

@@ -36,7 +36,7 @@ The combo box (ux spec Autocomplete; the WAI-ARIA combobox with a listbox popup)
 | `Value` | `any` |  | The value of the chosen option; a pick writes it (Free: the text taken as the value). Two-way: give it a bare reference and the view writes it back. |
 | `Picked` | `any` |  | The value of the option last picked, written before `On_Pick` is called: bind it to a name the caller reads in its `On_Pick`. Two-way: give it a bare reference and the view writes it back. |
 | `Label` | `str` |  | What is being chosen: the accessible name of the field and the list (the form row beside it shows the visible label). |
-| `Placeholder` | `str` | `"Type to search"` | Shown in the empty field. |
+| `Placeholder` | `str` |  | Shown in the empty field. Left out, it reads Type to search, in the app's language. |
 | `Strict` | `bool` | `true` | true: the value is always one of the options; false: the typed text may be the value. |
 | `Disabled` | `bool` | `false` | Dimmed and does not take the focus. |
 | `Start_Open` | `bool` | `false` | The list is open when the field is made (a chooser that has no button: the field takes the focus and the options are already there). |

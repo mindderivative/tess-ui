@@ -463,7 +463,7 @@ def test_the_arrow_keys_step_a_channel_by_one_and_ten_with_shift_and_stop_at_the
 
 def test_a_field_names_itself_for_a_screen_reader_and_shows_a_short_caption(rig):
     fields = {c: rig.add(cc.ColourField(rig.window, channel=c, value=START)) for c in ("hex", "red", "green", "blue", "alpha")}
-    assert {c: f.input.get("label") for c, f in fields.items()} == {"hex": "Hex colour", "red": "Red", "green": "Green", "blue": "Blue", "alpha": "Alpha"}
+    assert {c: f.input.get("label") for c, f in fields.items()} == {"hex": "Hex color", "red": "Red", "green": "Green", "blue": "Blue", "alpha": "Alpha"}
     assert {c: f.caption.get("text") for c, f in fields.items()} == {"hex": "Hex", "red": "R", "green": "G", "blue": "B", "alpha": "A"}
     assert all(f.input.get("role") == "textbox" for f in fields.values())
     named = rig.add(cc.ColourField(rig.window, channel="hex", value=START, label="Fill"))
@@ -495,7 +495,7 @@ def test_the_swatches_are_the_theme_roles_in_the_theme_colours(rig):
     assert [s.get("fill") for s in swatches.swatches] == [tokens.theme_color(theme, r) for r in cc.SWATCH_ROLES]
     assert [s.get("label") for s in swatches.swatches][:2] == ["Primary", "Secondary"]
     assert all(s.get("role") == "button" for s in swatches.swatches)
-    assert swatches.node.get("role") == "group" and swatches.node.get("label") == "Theme colours"
+    assert swatches.node.get("role") == "group" and swatches.node.get("label") == "Theme colors"
 
 
 def test_pressing_a_swatch_sets_the_value_to_its_role_opaque_and_tells_the_listeners(rig):

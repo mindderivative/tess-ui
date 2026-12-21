@@ -42,7 +42,7 @@ A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to
 | `Opened` | `any` |  | The value of the lazy branch that has just opened, written before `On_Load` is called. Two-way: give it a bare reference and the view writes it back. |
 | `On_Load` | `handler` |  | Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `Loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `Loading`. |
 | `Compact` | `bool` | `false` | 40 pixel rows instead of 56. |
-| `Label` | `str` | `Tree` | The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). |
+| `Label` | `str` |  | The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). Left out, it reads Tree, in the app's language. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `row` (TreeNode).
 

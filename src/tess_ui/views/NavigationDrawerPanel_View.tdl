@@ -14,7 +14,7 @@ Container {
     On_Pick { Type: handler, Doc: "Called after a destination has been pressed (a modal drawer closes itself with it)." }
     Width { Type: float, Default: 360, Doc: "From 256 to 360 pixels." }
   }
-  A11y { Role: group, Label: Navigation }
+  A11y { Role: group, Label: <| T('Navigation') |> }
   Style {
     Flex_Direction: vertical
     Width: <| min(360, max(256, width)) |>

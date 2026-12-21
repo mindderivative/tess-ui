@@ -171,21 +171,19 @@ def _today() -> str:
     return _local_today().isoformat()
 
 
-_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-
-
 def _format_date(iso: Any, pattern: Any = "%a, %b %d") -> str:
-    """`iso` written as `pattern` (`%a` a short weekday, `%A` the weekday, `%b` a short month, `%B` the month, `%d` and `%e` the day, `%m`, `%Y`, `%y`, `%j` and `%%`), in English."""
+    """`iso` written as `pattern` (`%a` a short weekday, `%A` the weekday, `%b` a short month, `%B` the month, `%d` and `%e` the day, `%m`, `%Y`, `%y`, `%j` and `%%`); the names are in the app's language."""
     d = _date(iso)
-    names = {"a": _WEEKDAYS[d.weekday()][:3], "A": _WEEKDAYS[d.weekday()], "b": _MONTHS[d.month - 1][:3], "B": _MONTHS[d.month - 1], "d": f"{d.day:02d}",
-             "e": str(d.day), "m": f"{d.month:02d}", "Y": str(d.year), "y": f"{d.year % 100:02d}", "j": f"{d.timetuple().tm_yday:03d}", "%": "%"}
+    names: dict[str, Callable[[], str]] = {
+        "a": lambda: i18n.weekday_name(d.weekday(), short=True), "A": lambda: i18n.weekday_name(d.weekday()), "b": lambda: i18n.month_name(d.month, short=True),
+        "B": lambda: i18n.month_name(d.month), "d": lambda: f"{d.day:02d}", "e": lambda: str(d.day), "m": lambda: f"{d.month:02d}", "Y": lambda: str(d.year),
+        "y": lambda: f"{d.year % 100:02d}", "j": lambda: f"{d.timetuple().tm_yday:03d}", "%": lambda: "%"}
     text, out, i = str(pattern), [], 0
     while i < len(text):
         if text[i] == "%":
             if i + 1 >= len(text) or text[i + 1] not in names:
                 raise ValueError(f"format_date: {text[i:i + 2]!r} is not a date field")
-            out.append(names[text[i + 1]])
+            out.append(names[text[i + 1]]())
             i += 2
         else:
             out.append(text[i])
@@ -384,13 +382,15 @@ def _action_commands(which: Any = True) -> list[dict[str, Any]]:
 ACTION_FUNCTIONS = frozenset({"action_enabled", "action_label", "action_checked", "action_icon", "action_shortcut", "action_commands"})
 
 
-#: The functions whose value follows state that is not a name in the scope: an action's signals, and the locale (`T`).
-SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T"}
+#: The functions whose value follows state that is not a name in the scope: an action's signals, and the locale (`T`, and the functions that write words or names of the calendar).
+SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T", "format_date", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden"}
+#: What to look for in the text before it is parsed: `T` is one letter, so its call is looked for with its parenthesis.
+_SIGNAL_MARKS = (*sorted(SIGNAL_FUNCTIONS - {"T"}), "T(")
 
 
 def _calls_actions(text: str) -> bool:
     """Whether the expression `text` calls one of `SIGNAL_FUNCTIONS`."""
-    if "action_" not in text and "T(" not in text:
+    if not any(mark in text for mark in _SIGNAL_MARKS):
         return False
     try:
         tree = ast.parse(f"({text}\n)", mode="eval")

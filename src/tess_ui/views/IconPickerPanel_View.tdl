@@ -15,11 +15,11 @@ Container {
     Columns { Type: int, Default: 8, Min: 3, Max: 16, Doc: "How many icons are in a row." }
     Rows { Type: int, Default: 6, Min: 2, Max: 12, Doc: "How many rows show at once." }
     Open { Type: bool, Default: true, Doc: "Whether the grid is listed and answers; a popup's panel is open while the popup shows." }
-    Label { Type: str, Default: Icon, Doc: "What a screen reader calls the picker." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the picker. Left out, it reads Icon, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable." }
     On_Change { Type: handler, Doc: "Called after each pick." }
   }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Icon') if label is None else label |> }
   State { N: 0, Cmd: "", Q: "", Y: 0, Grid: [], Cursor: -1, Count: 0, Current { }, Message: "" }
   Style { Flex_Direction: vertical, Gap: 8, Width: <| columns * 48 + 16 |> }
   Children {
@@ -46,7 +46,7 @@ Container {
     TextField {
       Name: search
       Variant: outlined
-      Label: "Search icons"
+      Label: <| T('Search icons') |>
       Leading: search
       Text: <| q |>
       Style { Width: 100% }
@@ -72,7 +72,7 @@ Container {
         Container {
           Name: list_box
           Interaction: false
-          A11y { Role: list, Label: <| label + ' icons' |>, Focusable: true }
+          A11y { Role: list, Label: <| T('{label} icons', label=(T('Icon') if label is None else label)) |>, Focusable: true }
           Handlers {
             On_Click { Set { Target: y, Value: <| y |> } }
             On_Key {
@@ -149,7 +149,7 @@ Container {
     If <| count == 0 and message == '' |> {
       Text {
         Name: empty
-        Text: "No icon matches"
+        Text: <| T('No icon matches') |>
         Typography_Role: body_medium
         A11y { Role: alert, Live: polite }
       }

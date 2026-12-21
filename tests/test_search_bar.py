@@ -234,7 +234,7 @@ def test_the_number_of_results_is_announced_politely(tmp_path):
     count = view.node("root.sv.panel.count")
     assert count.get("text") == "3 results" and count.get("live") == "polite"
     type_text(view, "do")
-    assert count.get("text") == "1 results"
+    assert count.get("text") == "1 result"
 
 
 def test_no_results_and_nothing_typed_shows_no_message(tmp_path):

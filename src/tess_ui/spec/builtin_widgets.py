@@ -250,7 +250,7 @@ declare("ColourField", {"channel": P("enum", choices=("hex", "red", "green", "bl
                         "value": _COLOUR_VALUE, "label": _COLOUR_LABEL, "disabled": P("bool")},
         doc="A text field for the colour. A valid entry sets `value` at once; an invalid one leaves it and shows the field in the error colours.")
 declare("ColourSwatches", {"roles": P("list", doc="The theme colour roles to show, in order (primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container when left out)."),
-                           "value": _COLOUR_VALUE, "label": P("str", default="Theme colours", doc="What a screen reader calls the row."), "disabled": P("bool")},
+                           "value": _COLOUR_VALUE, "label": P("str", default="Theme colors", doc="What a screen reader calls the row."), "disabled": P("bool")},
         doc="A row of the theme's colour roles; pressing one sets `value` to its colour.")
 
 _FB_OUT = "Output: written to the name it is bound to."

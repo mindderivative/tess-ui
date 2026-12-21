@@ -10,7 +10,7 @@ Container {
   Params {
     Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Query { Type: str, Default: "", Model: true, Doc: "What has been typed." }
-    Placeholder { Type: str, Default: Search, Doc: "Shown while the field is empty." }
+    Placeholder { Type: str, Default: null, Doc: "Shown while the field is empty. Left out, it reads Search, in the app's language." }
     Active {
       Type: bool
       Default: false
@@ -25,14 +25,14 @@ Container {
     Avatar_Text { Type: str, Default: "", Doc: "Letters in a circle at the end." }
     On_Search { Type: handler, Doc: "Called when Enter is pressed." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable; the clear button is not shown." }
-    Clear_Label { Type: str, Default: Clear, Doc: "The name of the clear button for assistive technology." }
+    Clear_Label { Type: str, Default: null, Doc: "The name of the clear button for assistive technology. Left out, it reads Clear, in the app's language." }
   }
   Disabled: <| disabled |>
   Interaction: false
   Handlers {
     On_Click { Set { Target: active, Value: <| True |> } }
   }
-  A11y { Role: group, Label: Search }
+  A11y { Role: group, Label: <| T('Search') |> }
   Style {
     Flex_Direction: horizontal
     Align_Content: left
@@ -47,7 +47,7 @@ Container {
         Handlers {
           On_Click { Set { Target: active, Value: <| False |> } }
         }
-        A11y { Role: button, Label: Back }
+        A11y { Role: button, Label: <| T('Back') |> }
         Children {
           Icon {
             Name: back_icon
@@ -67,7 +67,7 @@ Container {
             Call { Action: "on_leading" }
           }
         }
-        A11y { Role: button, Label: <| 'Menu' if leading_icon == 'menu' else 'Search' |> }
+        A11y { Role: button, Label: <| T('Menu') if leading_icon == 'menu' else T('Search') |> }
         Children {
           Icon {
             Name: leading_glyph
@@ -79,7 +79,7 @@ Container {
     TextInput {
       Name: input
       Text: <| query |>
-      Placeholder: <| placeholder |>
+      Placeholder: <| T('Search') if placeholder is None else placeholder |>
       Typography_Role: body_large
       Disabled: <| disabled |>
       Handlers {
@@ -87,7 +87,7 @@ Container {
         On_Submit { Call { Action: "on_search" } }
       }
       Style { Flex: fill }
-      A11y { Label: <| placeholder |> }
+      A11y { Label: <| T('Search') if placeholder is None else placeholder |> }
     }
     If <| query != '' and not disabled |> {
       Container {
@@ -96,7 +96,7 @@ Container {
         Handlers {
           On_Click { Set { Target: query, Value: <| '' |> } }
         }
-        A11y { Role: button, Label: <| clear_label |>, Focusable: false }
+        A11y { Role: button, Label: <| T('Clear') if clear_label is None else clear_label |>, Focusable: false }
         Children {
           Icon {
             Name: clear_icon

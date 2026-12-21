@@ -34,7 +34,7 @@ The Material 3 search bar: a 56 pixel `surface_container_high` pill with a leadi
 | --- | --- | --- | --- |
 | `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Query` | `str` |  | What has been typed. Two-way: give it a bare reference and the view writes it back. |
-| `Placeholder` | `str` | `Search` | Shown while the field is empty. |
+| `Placeholder` | `str` |  | Shown while the field is empty. Left out, it reads Search, in the app's language. |
 | `Active` | `bool` | `false` | Whether the search is under way (the view shows); focusing the bar sets it, the back arrow clears it. Two-way: give it a bare reference and the view writes it back. |
 | `Leading_Icon` | `str` | `magnify` | The icon at the start while it is not active (menu, for a menu button). |
 | `On_Leading` | `handler` |  | What the leading icon does when it is not a search glass (open a drawer). |
@@ -44,7 +44,7 @@ The Material 3 search bar: a 56 pixel `surface_container_high` pill with a leadi
 | `Avatar_Text` | `str` |  | Letters in a circle at the end. |
 | `On_Search` | `handler` |  | Called when Enter is pressed. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable; the clear button is not shown. |
-| `Clear_Label` | `str` | `Clear` | The name of the clear button for assistive technology. |
+| `Clear_Label` | `str` |  | The name of the clear button for assistive technology. Left out, it reads Clear, in the app's language. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `back` (Container), `back_icon` (Icon), `leading` (Container), `leading_glyph` (Icon), `input` (TextInput), `clear` (Container), `clear_icon` (Icon), `trailing` (Container), `trailing_glyph` (Icon), `trailing_item` (Container), `trailing_item_glyph` (Icon), `avatar` (Container), `avatar_text` (Text).
 
@@ -62,7 +62,7 @@ The Material 3 docked search view: the panel that opens under a search bar (`Anc
 | `Results` | `list` | `[]` | The rows: {value, label} and optionally {supporting, icon}. |
 | `Query` | `str` |  | What is typed, so the empty state can say there is nothing. |
 | `Chosen` | `any` |  | The value of the row pressed. Two-way: give it a bare reference and the view writes it back. |
-| `Empty` | `str` | `"No results"` | Shown when there is a query and no rows. |
+| `Empty` | `str` |  | Shown when there is a query and no rows. Left out, it reads No results, in the app's language. |
 | `Width` | `float` | `360` | How wide the view is (the bar's width). |
 | `Max_Height` | `float` | `400` | The rows scroll beyond this. |
 | `History_Icon` | `str` | `history` | The icon of a row that gives none. |

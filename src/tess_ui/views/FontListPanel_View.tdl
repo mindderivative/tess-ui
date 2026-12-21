@@ -14,11 +14,11 @@ Container {
     Rows { Type: int, Default: 8, Min: 3, Max: 16, Doc: "How many rows show at once." }
     Width { Type: float, Default: 280, Min: 160, Max: 640, Doc: "How wide it is." }
     Open { Type: bool, Default: true, Doc: "Whether the list is built and answers; a popup's panel is open while the popup shows." }
-    Label { Type: str, Default: Font, Doc: "What a screen reader calls the list, and the text field that stands in for it." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the list, and the text field that stands in for it. Left out, it reads Font, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable." }
     On_Change { Type: handler, Doc: "Called after each pick." }
   }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Font') if label is None else label |> }
   State { N: 0, Cmd: "", Q: "", Y: 0, Entries: [], Cursor_Name: "", Count: 0, Mode: "", Message: "", Current { } }
   Style { Flex_Direction: vertical, Gap: 8, Width: <| width |> }
   Children {
@@ -45,7 +45,7 @@ Container {
       TextField {
         Name: free
         Variant: outlined
-        Label: <| label |>
+        Label: <| T('Font') if label is None else label |>
         Text: <| value |>
         Supporting: <| message |>
         Disabled: <| disabled |>
@@ -56,7 +56,7 @@ Container {
       TextField {
         Name: search
         Variant: outlined
-        Label: "Search fonts"
+        Label: <| T('Search fonts') |>
         Leading: search
         Text: <| q |>
         Disabled: <| disabled |>
@@ -84,7 +84,7 @@ Container {
           Container {
             Name: list_box
             Interaction: false
-            A11y { Role: list, Label: <| label + ' families' |>, Focusable: true }
+            A11y { Role: list, Label: <| T('{label} families', label=(T('Font') if label is None else label)) |>, Focusable: true }
             Handlers {
               On_Click { Set { Target: y, Value: <| y |> } }
               On_Key {
@@ -141,7 +141,7 @@ Container {
     If <| mode == 'list' and count == 0 |> {
       Text {
         Name: empty
-        Text: "No font matches"
+        Text: <| T('No font matches') |>
         Typography_Role: body_medium
         A11y { Role: alert, Live: polite }
       }

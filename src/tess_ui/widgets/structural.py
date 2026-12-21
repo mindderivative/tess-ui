@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from tess_ui import a11y, direction
 from tess_ui.behavior import ChangeEvent, Gate, GatedSignal, caused_by
+from tess_ui.i18n import T
 from tess_ui.listeners import handled
 from tess_ui.reactive import Effect, Signal
 from tess_ui.selection import InputNote
@@ -198,7 +199,7 @@ def _multiple(widget: Widget, items: list[Any], nodes: list[Any], start: list[in
     box = widget.node
     box.set(selection_mode="multiple", select_all_key=select_all_key)
     if announce is not None:
-        box.set(selection_announce=announce)
+        box.set(selection_announce=T("{{count}} selected") if announce == "{count} selected" else announce)
     gate = Gate(detail_of=lambda source: "select")
     chosen = Signal(tuple(sorted({i for i in start if 0 <= i < len(nodes) and not no_pick[i]})))
     active = [chosen.get()[0] if chosen.get() else (_edge(off, False) or 0)]
@@ -450,7 +451,7 @@ def chip(
     if on_click is not None:
         widget.on_click(on_click, role="checkbox" if variant == "filter" else "button")
     if removable:
-        a11y.describe(widget.part("remove"), label=f"Remove {label}")
+        a11y.describe(widget.part("remove"), label=T("Remove {label}", label=label))
         widget.on_click(on_remove or (lambda: None), part="remove")
     return widget
 

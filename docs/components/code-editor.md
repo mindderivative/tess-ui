@@ -46,7 +46,7 @@ The code editor (ux spec Code Editor): a multi-line text editor for source text 
 | `Folding` | `bool` | `true` | An arrow in the gutter on the first line of each block that can fold, and the fold keys; it needs Language TDL. |
 | `Highlight_Current_Line` | `bool` | `true` | A band behind the line the caret is on, while the editor has the focus. |
 | `Read_Only` | `bool` | `false` | The text can be selected and copied but not changed; the gutter works. |
-| `Label` | `str` | `Editor` | The editor's accessible name. |
+| `Label` | `str` |  | The editor's accessible name. Left out, it reads Editor, in the app's language. |
 | `Typography_Role` | `str` | `body_medium` | The type role of the text and the gutter. |
 | `On_Change` | `handler` |  | Called after the person has changed the text, with `Text` already holding it (a text the program sets calls nothing). |
 

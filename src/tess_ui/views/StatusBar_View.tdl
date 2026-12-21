@@ -18,7 +18,7 @@ Container {
   }
   State { Avail: 0 }
   Measured_Width: <| avail |>
-  A11y { Role: group, Label: Status }
+  A11y { Role: group, Label: <| T('Status') |> }
   Style {
     Display: grid
     Grid_Template_Columns: <| statusbar_layout(text, items, avail)['columns'] |>

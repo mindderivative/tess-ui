@@ -25,6 +25,7 @@ from typing import Any, Optional
 
 from tess_ui import a11y, behavior, drag, dragdrop, tokens
 from tess_ui.drag import DragSession, DropLine, DropRegistry, DropTarget, Ghost
+from tess_ui.i18n import T
 
 __all__ = ["KIND", "announcement", "close", "list_nodes", "wire"]
 
@@ -37,7 +38,7 @@ _TICK_MS = 16
 
 def announcement(position: int, count: int) -> str:
     """What a screen reader is told after a row moved to `position` (from 1) of `count`."""
-    return f"Moved to position {position} of {count}"
+    return T("Moved to position {position} of {count}", position=position, count=count)
 
 
 def _axis_of(inst: Any) -> str:

@@ -32,6 +32,7 @@ from typing import Any, Callable, Optional
 from tess_ui import a11y, tokens
 from tess_ui.docking import HALF, Dock
 from tess_ui.follow import initial_theme
+from tess_ui.i18n import N_, T, translate
 from tess_ui.interaction import Interaction
 from tess_ui.listeners import Listeners
 from tess_ui.theme import Theme
@@ -53,6 +54,7 @@ STEP = 16.0
 HANDLE_Z = 50
 DEFAULT_SIZE = {"left": 240.0, "right": 240.0, "top": 180.0, "bottom": 180.0}
 _EDGE = ("left", "right", "top", "bottom")
+_RESIZE_SIDE = {"left": N_("Resize the left panels"), "right": N_("Resize the right panels"), "top": N_("Resize the top panels"), "bottom": N_("Resize the bottom panels")}
 
 
 class _Handle:
@@ -237,7 +239,7 @@ class DockHost:
         horizontal = side in ("left", "right")
         node = self.window.create("box", flex_shrink=0.0, align_self="stretch",
                                  **({"width": HANDLE_SPAN, "height": "100%"} if horizontal else {"height": HANDLE_SPAN, "width": "100%"}))
-        return _Handle(self, node, "x" if horizontal else "y", f"Resize the {side} panels",
+        return _Handle(self, node, "x" if horizontal else "y", translate(_RESIZE_SIDE[side]),
                        1.0 if side in ("left", "top") else -1.0, lambda: self.size(side), lambda v: self._put(side, v),
                        lambda: self._bounds(side))
 
@@ -414,7 +416,7 @@ class DockHost:
                 continue
             node = self.view.node(node_id)
             before_id = info["before"]
-            handle = self._split_handle(node, info["axis"], f"Resize {before_id}", lambda before_id=before_id: self._top(self._slot(before_id)),
+            handle = self._split_handle(node, info["axis"], T("Resize {name}", name=before_id), lambda before_id=before_id: self._top(self._slot(before_id)),
                                         node.parent(), before_id)
             self._splits[node_id] = handle
             if before_id in self._split_sizes:
@@ -556,7 +558,7 @@ class DockHost:
         first, second = (new, old) if band in ("left", "top") else (old, new)
         for child in (first, grip, second):
             both.add_child(child)
-        handle = self._split_handle(grip, "x" if horizontal else "y", f"Resize {name}", lambda both=both: both.children()[0], both, name)
+        handle = self._split_handle(grip, "x" if horizontal else "y", T("Resize {name}", name=name), lambda both=both: both.children()[0], both, name)
         self._made_splits.append(handle)
         if size is not None:
             handle.set(size)

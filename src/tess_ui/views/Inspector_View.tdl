@@ -19,7 +19,7 @@ Container {
     On_Refresh { Type: handler, Doc: "Called when the Refresh button is pressed: the host reads the window's tree again." }
   }
   Inspector_Hidden: true
-  A11y { Role: group, Label: Inspector }
+  A11y { Role: group, Label: <| T('Inspector') |> }
   Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Height: 100%, Gap: 8, Padding: 8 }
   Children {
     Container {
@@ -29,14 +29,14 @@ Container {
         TextField {
           Name: find
           Variant: outlined
-          Label: Find
-          Placeholder: "View id, name or accessible name"
+          Label: <| T('Find') |>
+          Placeholder: <| T('View id, name or accessible name') |>
           Text: <| query |>
           Style { Flex: fill }
         }
         Button {
           Name: refresh
-          Label: Refresh
+          Label: <| T('Refresh') |>
           Handlers { On_Click { Call { Action: "on_refresh" } } }
         }
       }
@@ -45,8 +45,8 @@ Container {
       Name: modes
       Style { Flex_Direction: horizontal, Align_Content: left, Gap: 8, Width: 100% }
       Children {
-        Checkbox { Name: pick, Label: Pick, Checked: <| pick |> }
-        Checkbox { Name: damage, Label: Damage, Checked: <| damage |> }
+        Checkbox { Name: pick, Label: <| T('Pick') |>, Checked: <| pick |> }
+        Checkbox { Name: damage, Label: <| T('Damage') |>, Checked: <| damage |> }
       }
     }
     ScrollView {
@@ -55,7 +55,7 @@ Container {
       Children {
         Tree {
           Name: tree
-          Label: "Nodes of the window"
+          Label: <| T('Nodes of the window') |>
           Compact: true
           Nodes: <| nodes |>
           Expanded: <| expanded |>
@@ -70,7 +70,7 @@ Container {
     }
     Container {
       Name: detail
-      A11y { Role: list, Label: "The chosen node" }
+      A11y { Role: list, Label: <| T('The chosen node') |> }
       Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Gap: 2, Padding: 8 }
       Children {
         For row In <| detail |> Key <| row['label'] |> {

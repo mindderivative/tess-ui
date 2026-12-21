@@ -22,7 +22,7 @@ Container {
     Presets { Type: str, Default: "", Doc: "Quick ranges, comma separated, in the order written: TODAY, LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH." }
     First_Day_Of_Week { Type: enum, Choices: [MONDAY, SUNDAY, SATURDAY], Default: MONDAY, Doc: "The day the weeks start on." }
     Required { Type: bool, Default: false, Doc: "Both days must be given: two empty fields are an error when typed." }
-    Label { Type: str, Default: "Date range", Doc: "The accessible name of the pair (the form row beside it shows the visible label)." }
+    Label { Type: str, Default: null, Doc: "The accessible name of the pair (the form row beside it shows the visible label). Left out, it reads Date range, in the app's language." }
     On_Change { Type: handler, Doc: "Called once after a completed change; `start` and `end` hold the range (both empty when it was cleared)." }
   }
   State {
@@ -42,7 +42,7 @@ Container {
     Avail: 0
     Within: false
   }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Date range') if label is None else label |> }
   Measured_Width: <| avail |>
   Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0 }
   Children {
@@ -115,10 +115,10 @@ Container {
               Text: <| start_text |>
               Mask: "####-##-##"
               Max_Length: 10
-              Placeholder: "yyyy-mm-dd"
+              Placeholder: <| T('yyyy-mm-dd') |>
               Typography_Role: body_medium
               Font_Size: <| dense_text_size(density) |>
-              A11y { Label: "Start date", Description: "Year-month-day, for example 2026-03-03", Invalid: <| error_field == 'start' |> }
+              A11y { Label: <| T('Start date') |>, Description: <| T('Year-month-day, for example 2026-03-03') |>, Invalid: <| error_field == 'start' |> }
               Handlers {
                 On_Key {
                   Set { Target: origin, Value: <| 'start' if (event.key == 'arrow_down' and event.alt) else origin |> }
@@ -162,10 +162,10 @@ Container {
               Text: <| end_text |>
               Mask: "####-##-##"
               Max_Length: 10
-              Placeholder: "yyyy-mm-dd"
+              Placeholder: <| T('yyyy-mm-dd') |>
               Typography_Role: body_medium
               Font_Size: <| dense_text_size(density) |>
-              A11y { Label: "End date", Description: "Year-month-day, for example 2026-03-03", Invalid: <| error_field == 'end' |> }
+              A11y { Label: <| T('End date') |>, Description: <| T('Year-month-day, for example 2026-03-03') |>, Invalid: <| error_field == 'end' |> }
               Handlers {
                 On_Key {
                   Set { Target: origin, Value: <| 'end' if (event.key == 'arrow_down' and event.alt) else origin |> }
@@ -183,7 +183,7 @@ Container {
         IconButton {
           Name: calendar_button
           Icon: calendar_month
-          Label: "Choose dates"
+          Label: <| T('Choose dates') |>
           Handlers {
             On_Click {
               Set { Target: origin, Value: <| '' |> }
@@ -217,7 +217,7 @@ Container {
         If <| shown |> {
           Container {
             Name: surface
-            A11y { Role: dialog, Label: "Choose date range" }
+            A11y { Role: dialog, Label: <| T('Choose date range') |> }
             Style {
               Flex_Direction: <| 'horizontal' if geo['panels'] > 1 else 'vertical' |>
               Align_Content: top_left
@@ -229,7 +229,7 @@ Container {
                 Container {
                   Name: presets
                   Focus_Group: both
-                  A11y { Role: group, Label: "Quick ranges" }
+                  A11y { Role: group, Label: <| T('Quick ranges') |> }
                   Style {
                     Flex_Direction: <| 'vertical' if geo['panels'] > 1 else 'horizontal' |>
                     Flex_Wrap: <| 'no_wrap' if geo['panels'] > 1 else 'wrap' |>
@@ -288,7 +288,7 @@ Container {
                                 Name: previous
                                 Icon: chevron_left
                                 Mirror_In_Rtl: true
-                                Label: "Previous month"
+                                Label: <| T('Previous month') |>
                                 Handlers {
                                   On_Click {
                                     Set { Target: n, Value: <| n + 1 |> }
@@ -316,7 +316,7 @@ Container {
                                 Name: next
                                 Icon: chevron_right
                                 Mirror_In_Rtl: true
-                                Label: "Next month"
+                                Label: <| T('Next month') |>
                                 Handlers {
                                   On_Click {
                                     Set { Target: n, Value: <| n + 1 |> }
@@ -338,7 +338,7 @@ Container {
                   }
                   Container {
                     Name: calendar
-                    A11y { Role: group, Label: "Calendar", Focusable: true, Description: "Arrow keys move by day, Page Up and Page Down by month" }
+                    A11y { Role: group, Label: <| T('Calendar') |>, Focusable: true, Description: <| T('Arrow keys move by day, Page Up and Page Down by month') |> }
                     Handlers {
                       On_Key {
                         Set { Target: n, Value: <| n + 1 |> }

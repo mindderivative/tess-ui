@@ -13,7 +13,7 @@ Container {
   Params {
     Menus { Type: list, Default: [], Doc: "The titles, each {label, items} and optionally {disabled}; `&` before a letter of `label` marks its mnemonic." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the row last pressed in any menu." }
-    Label { Type: str, Default: "Menu bar", Doc: "The bar's accessible name." }
+    Label { Type: str, Default: null, Doc: "The bar's accessible name. Left out, it reads Menu bar, in the app's language." }
     Mnemonics {
       Type: enum
       Choices: [on_alt, always, never]
@@ -24,7 +24,7 @@ Container {
     On_Pick { Type: handler, Doc: "Called after a row has been chosen (`chosen` holds its value): what the application does with the command." }
   }
   State { Open_Menu: -1, Keyed: false, Active: false }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Menu bar') if label is None else label |> }
   Style {
     Flex_Direction: horizontal
     Align_Content: left

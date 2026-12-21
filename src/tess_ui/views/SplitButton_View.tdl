@@ -63,7 +63,7 @@ Container {
           Set { Target: menu_open, Value: <| True if event.key in ('arrow_down', 'arrow_up') else menu_open |> }
         }
       }
-      A11y { Label: <| 'More options for ' + label |>, Expanded: <| menu_open |> }
+      A11y { Label: <| T('More options for {label}', label=label) |>, Expanded: <| menu_open |> }
       Style {
         Corner_Radius: <| 'full' if menu_open else {'top_left': 4, 'bottom_left': 4, 'top_right': 'full', 'bottom_right': 'full'} |>
       }

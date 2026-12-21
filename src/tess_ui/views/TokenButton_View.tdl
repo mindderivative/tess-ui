@@ -29,8 +29,8 @@ Container {
     Close_On_Pick { Type: bool, Default: true, Doc: "The list closes when a token is picked." }
     Rows { Type: int, Default: 7, Min: 3, Max: 12, Doc: "How many rows show at once." }
     Width { Type: float, Default: 360, Min: 240, Max: 640, Doc: "How wide the list is." }
-    Label { Type: str, Default: Token, Doc: "What a screen reader calls the button and the list." }
-    Placeholder { Type: str, Default: "Choose a token", Doc: "What the button says while there is no token." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the button and the list. Left out, it reads Token, in the app's language." }
+    Placeholder { Type: str, Default: null, Doc: "What the button says while there is no token. Left out, it reads Choose a token, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable; the list does not open." }
     On_Pick { Type: handler, Doc: "Called after each pick." }
   }
@@ -80,7 +80,7 @@ Container {
         }
         Text {
           Name: trigger_text
-          Text: <| value if value != '' else placeholder |>
+          Text: <| value if value != '' else (T('Choose a token') if placeholder is None else placeholder) |>
           Typography_Role: <| body_role(density) |>
           Font_Size: <| dense_text_size(density) |>
           Style { Foreground: <| 'on_surface' if value != '' else 'on_surface_variant' |> }
@@ -92,7 +92,7 @@ Container {
         }
         Container {
           Name: trigger
-          A11y { Role: button, Label: <| label + ': ' + value if value != '' else label |>, Expanded: <| open |> }
+          A11y { Role: button, Label: <| (T('Token') if label is None else label) + ': ' + value if value != '' else (T('Token') if label is None else label) |>, Expanded: <| open |> }
           Disabled: <| disabled |>
           Handlers {
             On_Click { Set { Target: open, Value: <| not open |> } }
@@ -111,13 +111,13 @@ Container {
       Children {
         Container {
           Name: surface
-          A11y { Role: group, Label: <| label |> }
+          A11y { Role: group, Label: <| T('Token') if label is None else label |> }
           Style { Flex_Direction: vertical, Gap: 8, Width: <| width |> }
           Children {
             TextField {
               Name: search
               Variant: outlined
-              Label: "Search tokens"
+              Label: <| T('Search tokens') |>
               Leading: search
               Text: <| q |>
               Disabled: <| disabled |>
@@ -139,7 +139,7 @@ Container {
             Container {
               Name: list_box
               Interaction: false
-              A11y { Role: list, Label: <| label + ' tokens' |>, Focusable: true }
+              A11y { Role: list, Label: <| T('{label} tokens', label=(T('Token') if label is None else label)) |>, Focusable: true }
               Handlers {
                 On_Click { Set { Target: y, Value: <| y |> } }
                 On_Key {
@@ -232,7 +232,7 @@ Container {
             If <| count == 0 |> {
               Text {
                 Name: empty
-                Text: "No token matches"
+                Text: <| T('No token matches') |>
                 Typography_Role: body_medium
                 A11y { Role: alert, Live: polite }
               }

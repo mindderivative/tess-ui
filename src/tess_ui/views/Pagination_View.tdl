@@ -14,7 +14,7 @@ Container {
     Compact { Type: bool, Default: false, Doc: "Show '3 of 12' instead of the numbers." }
     Dots { Type: bool, Default: false, Doc: "Show a dot for each page instead of the numbers (best under ten pages)." }
   }
-  A11y { Role: group, Label: Pagination }
+  A11y { Role: group, Label: <| T('Pagination') |> }
   Style {
     Flex_Direction: horizontal
     Align_Content: center
@@ -25,7 +25,7 @@ Container {
       Name: previous
       Icon: chevron_left
       Mirror_In_Rtl: true
-      Label: "Previous page"
+      Label: <| T('Previous page') |>
       Disabled: <| page <= 1 |>
       Handlers {
         On_Click { Set { Target: page, Value: <| max(1, page - 1) |> } }
@@ -34,7 +34,7 @@ Container {
     If <| compact |> {
       Text {
         Name: summary
-        Text: <| str(page) + ' of ' + str(pages) |>
+        Text: <| T('{page} of {pages}', page=page, pages=pages) |>
         Typography_Role: label_large
         A11y { Live: polite }
         Style { Padding { Left: 8, Right: 8, Top: 0, Bottom: 0 } }
@@ -48,7 +48,7 @@ Container {
           Handlers {
             On_Click { Set { Target: page, Value: <| n |> } }
           }
-          A11y { Role: button, Label: <| 'Page ' + str(n) |>, Current: <| 'page' if n == page else False |> }
+          A11y { Role: button, Label: <| T('Page {page}', page=n) |>, Current: <| 'page' if n == page else False |> }
           Style { Width: 24, Height: 24, Align_Content: center, Corner_Radius: full }
           Children {
             Container {
@@ -80,7 +80,7 @@ Container {
               Label: <| str(n) |>
               Variant: <| 'filled' if n == page else 'text' |>
               Size: s
-              A11y { Label: <| 'Page ' + str(n) |>, Current: <| 'page' if n == page else False |> }
+              A11y { Label: <| T('Page {page}', page=n) |>, Current: <| 'page' if n == page else False |> }
               Style { Min_Width: 40 }
               Handlers {
                 On_Click { Set { Target: page, Value: <| n |> } }
@@ -94,7 +94,7 @@ Container {
       Name: next
       Icon: chevron_right
       Mirror_In_Rtl: true
-      Label: "Next page"
+      Label: <| T('Next page') |>
       Disabled: <| page >= pages |>
       Handlers {
         On_Click { Set { Target: page, Value: <| min(pages, page + 1) |> } }

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 from tess_ui import font_families, fonts
+from tess_ui.i18n import T
 from tess_ui.mind import Mind
 from tess_ui.reactive import Signal
 
@@ -133,7 +134,7 @@ class FontBrowserControl(Mind):
         except font_families.FontListError as error:
             self._families = []
             self.mode.set("text")
-            self.message.set(f"The installed fonts cannot be listed ({error}): type the family's name.")
+            self.message.set(T("The installed fonts cannot be listed ({error}): type the family's name.", error=error))
 
     def _read_settings(self, values: dict[str, Any]) -> None:
         self._rows = max(1, int(values.get("rows") or 8))

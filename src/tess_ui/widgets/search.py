@@ -48,7 +48,7 @@ def search_bar(
     border_width: float | None = None,
     *,
     disabled: bool = False,
-    clear_label: str = "Clear",
+    clear_label: str | None = None,
     controlled: bool = False,
     theme: "Theme | None" = None,
 ) -> Widget:

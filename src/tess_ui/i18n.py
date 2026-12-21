@@ -9,6 +9,8 @@ each catalog's own header and no table of languages is kept here.
 - `locale`: a `Signal` holding the locale name; the TEL function `T` reads it, so a bound text follows `set_locale`.
 - `resolve_locale(explicit=None)`: the locale an app starts in (the explicit name, else `LC_ALL`, `LC_MESSAGES`, `LANG`, else `en`).
 - `T(msgid, plural=None, n=None, context=None, **params)`: the TEL host function.
+- `N_(msgid)`: marks a message in a table of words that is translated when it is used (`translate(WORDS[i])`), so a tool that collects messages finds it.
+- `month_name`, `weekday_name`, `weekday_initial`: the names of the calendar in the locale (the toolkit's date pickers and `format_date` use them).
 """
 
 from __future__ import annotations
@@ -22,12 +24,27 @@ from loguru import logger
 
 from tess_ui.reactive import Signal
 
-__all__ = ["DOMAIN", "SOURCE_LOCALE", "Translator", "T", "languages", "locale", "normalize", "resolve_locale", "set_locale", "translate", "translator"]
+__all__ = ["DOMAIN", "PACKAGE_LOCALE", "SOURCE_LOCALE", "N_", "Translator", "T", "languages", "locale", "month_name", "normalize", "resolve_locale", "set_locale", "translate", "translator",
+           "weekday_initial", "weekday_name"]
 
 #: The domain of the toolkit's own words; its catalogs ship in the wheel under `tess_ui/locale/`.
 DOMAIN = "tess_ui"
+PACKAGE_LOCALE = Path(__file__).parent / "locale"
 #: The locale of the source text: nothing is looked up for it.
 SOURCE_LOCALE = "en"
+
+
+def N_(msgid: str) -> str:  # noqa: N802 - the name gettext tools look for
+    """`msgid` itself: marks a word in a table so it is collected for translation; it is translated where the table is read."""
+    return msgid
+
+
+_MONTHS = (N_("January"), N_("February"), N_("March"), N_("April"), N_("May"), N_("June"), N_("July"), N_("August"), N_("September"), N_("October"), N_("November"), N_("December"))
+_MONTHS_SHORT = (N_("Jan"), N_("Feb"), N_("Mar"), N_("Apr"), N_("May"), N_("Jun"), N_("Jul"), N_("Aug"), N_("Sep"), N_("Oct"), N_("Nov"), N_("Dec"))
+_WEEKDAYS = (N_("Monday"), N_("Tuesday"), N_("Wednesday"), N_("Thursday"), N_("Friday"), N_("Saturday"), N_("Sunday"))
+_WEEKDAYS_SHORT = (N_("Mon"), N_("Tue"), N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat"), N_("Sun"))
+#: The one-letter head of a weekday column: a message per day (with the day as its context), because many languages do not use the first letter of the name.
+_WEEKDAY_INITIALS = (N_("M"), N_("T"), N_("W"), N_("T"), N_("F"), N_("S"), N_("S"))
 
 
 def normalize(name: str) -> str:
@@ -88,7 +105,7 @@ class Translator:
 
     def __init__(self, locale: str | None = None) -> None:
         self.locale = Signal(resolve_locale(locale))
-        self._dirs: dict[str, Path] = {DOMAIN: Path(__file__).parent / "locale"}
+        self._dirs: dict[str, Path] = {DOMAIN: PACKAGE_LOCALE}
         self._order: list[str] = [DOMAIN]
         self._loaded: dict[tuple[str, str], gettext.NullTranslations | None] = {}
         self._said: set[tuple[str, str]] = set()
@@ -107,7 +124,7 @@ class Translator:
 
     def reset(self) -> None:
         """Back to the toolkit's own domain and the locale of the environment (what a fresh process has)."""
-        self._dirs = {DOMAIN: self._dirs[DOMAIN]}
+        self._dirs = {DOMAIN: PACKAGE_LOCALE}
         self._order = [DOMAIN]
         self._loaded = {}
         self._said = set()
@@ -208,3 +225,22 @@ def T(msgid: str, plural: str | None = None, n: int | float | None = None, conte
     `plural` and `n` choose the form (a plural without `n` is an error); `context` tells two messages that read alike apart; each `{name}` in the text is filled from the
     keyword arguments, and `{n}` from `n`. A message with no translation is shown as written. It reads the locale, so a bound text follows `app.set_locale`."""
     return translator.translate(msgid, plural, n, context, params)
+
+
+def month_name(month: int, short: bool = False) -> str:
+    """The name of month `month` (1 to 12) in the locale; `short` is the abbreviation (`Mar`)."""
+    if short:
+        return translate(_MONTHS_SHORT[month - 1], context="month abbreviation")
+    return translate(_MONTHS[month - 1])
+
+
+def weekday_name(index: int, short: bool = False) -> str:
+    """The name of weekday `index` (0 for Monday to 6) in the locale; `short` is the abbreviation (`Mon`)."""
+    if short:
+        return translate(_WEEKDAYS_SHORT[index], context="weekday abbreviation")
+    return translate(_WEEKDAYS[index])
+
+
+def weekday_initial(index: int) -> str:
+    """The one letter that heads the column of weekday `index` (0 for Monday to 6) in the locale (`M`)."""
+    return translate(_WEEKDAY_INITIALS[index], context=f"{_WEEKDAYS[index]} initial")

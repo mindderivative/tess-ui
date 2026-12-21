@@ -17,7 +17,7 @@ Container {
     Orientation { Type: enum, Choices: [HORIZONTAL, VERTICAL], Default: HORIZONTAL, Doc: "HORIZONTAL: markers in a row with the connectors between them; VERTICAL: in a column, the connector below the marker." }
     Linear { Type: bool, Default: true, Doc: "True: only the steps before the current one and the current one can be chosen. False: every step but a DISABLED one." }
     Compact { Type: bool, Default: false, Doc: "Show the compact form, \"Step 2 of 5\" with the current label and a bar, whatever the width." }
-    Label { Type: str, Default: Steps, Doc: "The accessible name of the list of steps." }
+    Label { Type: str, Default: null, Doc: "The accessible name of the list of steps. Left out, it reads Steps, in the app's language." }
     On_Select { Type: handler, Doc: "Called when the user chooses a step, with its place (from 1) as `event`: `On_Select: \"go_to(event)\"`. The host writes `Current` and the states." }
   }
   State { Avail: 0 }
@@ -58,7 +58,7 @@ Container {
       Container {
         Name: list
         Focus_Group: horizontal_stop
-        A11y { Role: list, Label: <| label |> }
+        A11y { Role: list, Label: <| T('Steps') if label is None else label |> }
         Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true }
         Children {
           For row In <| stepper_rows(steps, current, linear, orientation, compact, avail, density or 'default') |> Key <| row['index'] |> {
@@ -99,7 +99,7 @@ Container {
       Container {
         Name: vlist
         Focus_Group: vertical_stop
-        A11y { Role: list, Label: <| label |> }
+        A11y { Role: list, Label: <| T('Steps') if label is None else label |> }
         Style { Flex_Direction: vertical, Align_Content: left, Width: 100%, Min_Width: 0, Clip_Children: true }
         Children {
           For row In <| stepper_rows(steps, current, linear, orientation, compact, avail, density or 'default') |> Key <| row['index'] |> {

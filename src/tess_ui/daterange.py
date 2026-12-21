@@ -9,7 +9,7 @@ is a one-day range; a pick after a complete range starts a new draft. While the 
 day with the keyboard; the preview changes no value. Days outside `min` and `max` are disabled, and while the end is to choose, so is every day more than `max_span` days (both ends
 counted) from the start.
 
-Dates are text, `year-month-day`. Not built here: right-to-left layout, month and weekday names of another locale (English only), the touch pitch of 48.
+Dates are text, `year-month-day`. Not built here: right-to-left layout, the touch pitch of 48. The names of months and weekdays and the other words are translated (`tess_ui.i18n`) each time they are made.
 """
 
 from __future__ import annotations
@@ -21,7 +21,8 @@ from typing import Any, Optional
 
 from loguru import logger
 
-from tess_ui import tokens
+from tess_ui import i18n, tokens
+from tess_ui.i18n import N_, T
 
 __all__ = ["FIRST_DAYS", "PRESET_LABELS", "RangeModel", "Validation", "add_months", "day_name", "level_of", "months_title", "panel_count", "parse", "preset_range", "prepare_presets",
            "short_date", "sizes", "span_text", "validate"]
@@ -29,12 +30,10 @@ __all__ = ["FIRST_DAYS", "PRESET_LABELS", "RangeModel", "Validation", "add_month
 #: The first day of the week: the `weekday()` (Monday 0) of the day a week starts on.
 FIRST_DAYS = {"MONDAY": 0, "SUNDAY": 6, "SATURDAY": 5}
 #: The quick ranges and their labels, in the order the spec lists them.
-PRESET_LABELS = {"TODAY": "Today", "LAST_7_DAYS": "Last 7 days", "LAST_30_DAYS": "Last 30 days", "THIS_MONTH": "This month"}
-OUTSIDE = "Outside the allowed dates"
+PRESET_LABELS = {"TODAY": N_("Today"), "LAST_7_DAYS": N_("Last 7 days"), "LAST_30_DAYS": N_("Last 30 days"), "THIS_MONTH": N_("This month")}
 #: The window's edge margin: two panels show when the window less this on each side holds the popup.
 EDGE = 24.0
-_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
 #: How far a key looks for an enabled day, in steps.
 REACH = 800
 
@@ -63,16 +62,16 @@ def add_months(day: datetime.date, months: int) -> datetime.date:
 
 def short_date(day: datetime.date) -> str:
     """`March 3`."""
-    return f"{_MONTHS[day.month - 1]} {day.day}"
+    return T("{month} {day}", month=i18n.month_name(day.month), day=day.day)
 
 
 def day_name(day: datetime.date) -> str:
     """`Tuesday, 3 March 2026`: what a screen reader says of a day."""
-    return f"{_WEEKDAYS[day.weekday()]}, {day.day} {_MONTHS[day.month - 1]} {day.year}"
+    return T("{weekday}, {day} {month} {year}", weekday=i18n.weekday_name(day.weekday()), day=day.day, month=i18n.month_name(day.month), year=day.year)
 
 
 def month_title(year: int, month: int) -> str:
-    return f"{_MONTHS[month - 1]} {year}"
+    return T("{month} {year}", month=i18n.month_name(month), year=year)
 
 
 def months_title(year: int, month: int, panels: int) -> str:
@@ -81,20 +80,20 @@ def months_title(year: int, month: int, panels: int) -> str:
     if panels < 2:
         return first
     y, m = divmod(year * 12 + month, 12)
-    return f"{first} and {month_title(y, m + 1)}"
+    return T("{first} and {second}", first=first, second=month_title(y, m + 1))
 
 
 def span_text(start: datetime.date, end: datetime.date) -> str:
     """`March 3 to March 9, 7 days`, `March 3, 1 day`."""
     days = (end - start).days + 1
     if days == 1:
-        return f"{short_date(start)}, 1 day"
-    return f"{short_date(start)} to {short_date(end)}, {days} days"
+        return T("{start}, 1 day", start=short_date(start))
+    return T("{start} to {end}, {n} day", "{start} to {end}, {n} days", days, start=short_date(start), end=short_date(end))
 
 
 def _range_text(start: datetime.date, end: datetime.date) -> str:
     """`March 3 to March 9` (a preset's description)."""
-    return short_date(start) if start == end else f"{short_date(start)} to {short_date(end)}"
+    return short_date(start) if start == end else T("{start} to {end}", start=short_date(start), end=short_date(end))
 
 
 def preset_range(name: str, today: datetime.date) -> tuple[datetime.date, datetime.date]:
@@ -160,12 +159,12 @@ class Validation:
 
 def _limits_text(earliest: str, latest: str) -> str:
     if earliest and latest:
-        return f"Enter a date as year-month-day between {earliest} and {latest}"
+        return T("Enter a date as year-month-day between {earliest} and {latest}", earliest=earliest, latest=latest)
     if earliest:
-        return f"Enter a date as year-month-day on or after {earliest}"
+        return T("Enter a date as year-month-day on or after {earliest}", earliest=earliest)
     if latest:
-        return f"Enter a date as year-month-day on or before {latest}"
-    return "Enter a date as year-month-day"
+        return T("Enter a date as year-month-day on or before {latest}", latest=latest)
+    return T("Enter a date as year-month-day")
 
 
 def validate(start: str, end: str, *, last: str = "end", earliest: str = "", latest: str = "", max_span: int = 0, required: bool = False) -> Validation:
@@ -179,17 +178,17 @@ def validate(start: str, end: str, *, last: str = "end", earliest: str = "", lat
     if bad:
         return Validation(False, start, end, _limits_text(earliest, latest), bad[0])
     if not start and not end:
-        return Validation(False, "", "", "Enter a start and an end date", last) if required else Validation(True, "", "")
+        return Validation(False, "", "", T("Enter a start and an end date"), last) if required else Validation(True, "", "")
     if not start or not end:
-        return Validation(False, start, end, "Enter an end date, or clear both dates" if not end else "Enter a start date, or clear both dates", last)
+        return Validation(False, start, end, T("Enter an end date, or clear both dates") if not end else T("Enter a start date, or clear both dates"), last)
     first, second = days["start"], days["end"]
     assert first is not None and second is not None
     if second < first:
         if last == "start":
-            return Validation(False, start, end, f"Start date must be on or before the end date {end}", "start")
-        return Validation(False, start, end, f"End date must be on or after the start date {start}", "end")
+            return Validation(False, start, end, T("Start date must be on or before the end date {end}", end=end), "start")
+        return Validation(False, start, end, T("End date must be on or after the start date {start}", start=start), "end")
     if max_span and (second - first).days + 1 > max_span:
-        return Validation(False, start, end, f"The period is at most {max_span} days", last)
+        return Validation(False, start, end, T("The period is at most {n} day", "The period is at most {n} days", max_span), last)
     return Validation(True, start, end)
 
 
@@ -242,14 +241,14 @@ class RangeModel:
         return bool(self.draft_start) and not self.draft_end
 
     def reason(self, day: datetime.date) -> str:
-        """Why `day` cannot be chosen: `Outside the allowed dates`, `More than N days from the start`, or empty."""
+        """Why `day` cannot be chosen: `Outside the allowed dates`, `More than N days from the start`, or empty (in the app's language)."""
         text = day.isoformat()
         if (self.earliest and text < self.earliest) or (self.latest and text > self.latest):
-            return OUTSIDE
+            return T("Outside the allowed dates")
         if self.max_span and self._to_choose():
             anchor = parse(self.draft_start)
             if anchor is not None and abs((day - anchor).days) + 1 > self.max_span:
-                return f"More than {self.max_span} days from the start"
+                return T("More than {n} day from the start", "More than {n} days from the start", self.max_span)
         return ""
 
     def enabled(self, day: datetime.date) -> bool:
@@ -272,9 +271,9 @@ class RangeModel:
         """Why the range cannot be applied as a quick range (never clipped): outside the limits, or longer than `max_span`."""
         text_start, text_end = start.isoformat(), end.isoformat()
         if (self.earliest and text_start < self.earliest) or (self.latest and text_end > self.latest):
-            return OUTSIDE
+            return T("Outside the allowed dates")
         if self.max_span and (end - start).days + 1 > self.max_span:
-            return f"The period is at most {self.max_span} days"
+            return T("The period is at most {n} day", "The period is at most {n} days", self.max_span)
         return ""
 
     # -- opening -------------------------------------------------------------------------------------------------------------------
@@ -371,7 +370,7 @@ class RangeModel:
             self._commit(low, high)
         else:
             self.draft_start, self.draft_end = iso, ""
-            self.said = f"Start date {short_date(day)}, choose an end date"
+            self.said = T("Start date {date}, choose an end date", date=short_date(day))
         self._reveal()
         return True
 
@@ -502,7 +501,7 @@ class RangeModel:
             start, end = preset_range(name, self.today)
             reason = self.range_reason(start, end)
             text = _range_text(start, end)
-            rows.append({"name": name, "label": PRESET_LABELS[name], "text": text, "enabled": reason == "", "reason": reason, "description": reason or text})
+            rows.append({"name": name, "label": i18n.translate(PRESET_LABELS[name]), "text": text, "enabled": reason == "", "reason": reason, "description": reason or text})
         return rows
 
     def panels(self) -> list[dict[str, Any]]:
@@ -552,22 +551,31 @@ class RangeModel:
                             band, cap_left = "left", not left_real
                         else:
                             band, cap_left, cap_right = "full", not left_real, not right_real
-                    suffix = ""
+                    kind = ""
                     if chosen_start and chosen_end:
                         if is_start and is_end:
-                            suffix = ", range start, range end"
+                            kind = "both"
                         elif is_start:
-                            suffix = ", range start"
+                            kind = "start"
                         elif is_end:
-                            suffix = ", range end"
+                            kind = "end"
                         elif chosen_start < iso < chosen_end:
-                            suffix = ", in range"
+                            kind = "middle"
                     elif is_start:
-                        suffix = ", range start"
+                        kind = "start"
+                    label = day_name(day)
+                    if kind == "both":
+                        label = T("{day}, range start, range end", day=label)
+                    elif kind == "start":
+                        label = T("{day}, range start", day=label)
+                    elif kind == "end":
+                        label = T("{day}, range end", day=label)
+                    elif kind == "middle":
+                        label = T("{day}, in range", day=label)
                     reason = self.reason(day)
                     cells.append({
-                        "key": iso, "iso": iso, "day": str(day.day), "blank": False, "label": day_name(day) + suffix, "description": reason,
-                        "start": is_start, "end": is_end, "selected": circle, "middle": suffix == ", in range", "today": iso == today, "disabled": reason != "",
+                        "key": iso, "iso": iso, "day": str(day.day), "blank": False, "label": label, "description": reason,
+                        "start": is_start, "end": is_end, "selected": circle, "middle": kind == "middle", "today": iso == today, "disabled": reason != "",
                         "focused": self.grid_focus and iso == self.focus, "circle": circle, "outline": not circle and (iso == today or (previewing and iso == target)),
                         "band": band, "cap_left": cap_left, "cap_right": cap_right, "bar": ("dashed" if dashed else "solid") if band else "",
                     })
@@ -575,6 +583,6 @@ class RangeModel:
             names = [(first_weekday + k) % 7 for k in range(7)]
             panels.append({
                 "key": f"{year:04d}-{month:02d}", "title": month_title(year, month), "first": index == 0, "last": index == self.panels_shown - 1,
-                "weekdays": [{"initial": _WEEKDAYS[n][0], "name": _WEEKDAYS[n]} for n in names], "weeks": weeks,
+                "weekdays": [{"initial": i18n.weekday_initial(n), "name": i18n.weekday_name(n)} for n in names], "weeks": weeks,
             })
         return panels

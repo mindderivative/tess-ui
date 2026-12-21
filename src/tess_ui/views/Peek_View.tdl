@@ -25,7 +25,7 @@ Container {
     Handle { Type: enum, Choices: [AUTO, DOTS, BAR, CHEVRON, NONE], Default: AUTO, Doc: "The mark on the tab: AUTO takes dots for HOVER, a bar for DRAG and a chevron for CLICK; NONE draws none. It is drawn only when `Size` is 8 dp or more." }
     Handle_Opacity { Type: float, Default: 0.6, Min: 0, Max: 1, Doc: "How strong the handle is at rest, from 0 to 1; the pointer on the tab raises it to 1. Below 0.5 re-check the 3 to 1 contrast." }
     Content_Fade { Type: bool, Default: true, Doc: "Whether the content fades in and out with the slide; off, the content is fully drawn whenever the body is wide enough to show it." }
-    Label { Type: str, Default: panel, Doc: "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out." }
+    Label { Type: str, Default: null, Doc: "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out. Left out, it reads panel, in the app's language." }
   }
   State { Hot: false, Inside: false, Gen: 0, Pulling: false, Moved: false, Dragged: false, Start: 0.0, Pull: 0.0 }
   Style {
@@ -38,7 +38,7 @@ Container {
   Children {
     Container {
       Name: body
-      A11y { Role: group, Label: <| label |> }
+      A11y { Role: group, Label: <| T('panel') if label is None else label |> }
       Style {
         Position: absolute
         Left: <| 'auto' if slide_from == 'RIGHT' else 0 |>
@@ -85,7 +85,7 @@ Container {
         Container {
           Name: tab
           Interaction: true
-          A11y { Role: button, Label: <| ('Collapse ' if open else 'Expand ') + label |> }
+          A11y { Role: button, Label: <| T('Collapse {label}', label=(T('panel') if label is None else label)) if open else T('Expand {label}', label=(T('panel') if label is None else label)) |> }
           Style {
             Position: absolute
             Left: <| 'auto' if slide_from == 'LEFT' else 0 |>

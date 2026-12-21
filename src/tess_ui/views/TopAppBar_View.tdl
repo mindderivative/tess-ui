@@ -14,7 +14,7 @@ Container {
     Title { Type: str, Default: "", Doc: "The title." }
     Variant { Type: enum, Choices: [small, center, medium, large], Default: small, Doc: "How tall it is and where the title sits." }
     Leading_Icon { Type: str, Default: "", Doc: "The navigation icon (menu, arrow_back)." }
-    Leading_Label { Type: str, Default: Navigation, Doc: "The navigation icon's name and tooltip." }
+    Leading_Label { Type: str, Default: null, Doc: "The navigation icon's name and tooltip. Left out, it reads Navigation, in the app's language." }
     On_Leading { Type: handler, Doc: "What the navigation icon does." }
     Actions { Type: list, Default: [], Doc: "Up to three icons at the end, each {value, icon, label}." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the action last pressed." }
@@ -37,7 +37,7 @@ Container {
           IconButton {
             Name: leading
             Icon: <| leading_icon |>
-            Label: <| leading_label |>
+            Label: <| T('Navigation') if leading_label is None else leading_label |>
             Tint: on_surface
             Handlers {
               On_Click { Call { Action: "on_leading" } }

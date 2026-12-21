@@ -42,6 +42,7 @@ import copy
 from typing import Any
 
 from tess_ui import tokens
+from tess_ui.i18n import N_, translate
 
 __all__ = ["BUTTONS", "STYLES", "SURFACE_BUTTONS", "TitleBarError", "expand_title_bars", "window_parts"]
 
@@ -51,9 +52,9 @@ BUTTONS = ("minimize", "maximize", "close")
 SURFACE_BUTTONS = ("dismiss",)
 _KEYS = {"id", "kind", "title", "icon", "buttons", "children", "style", "classes", "a11y"}
 _ACTIONS = {"minimize": "window.minimize", "maximize": "window.toggle_maximized", "close": "window.close"}
-_LABELS = {"minimize": "Minimize", "maximize": "Maximize", "close": "Close"}
-#: What each button says when the pointer rests on it (a node's `tooltip`, shown by the view that has the bar).
-_TIPS = {"minimize": "Minimize", "maximize": "Maximize", "close": "Close", "dismiss": "Close"}
+#: The words of the buttons: the name for assistive technology, and what each says when the pointer rests on it (a node's `tooltip`, shown by the view that has the bar). Translated when the bar is made.
+_LABELS = {"minimize": N_("Minimize"), "maximize": N_("Maximize"), "close": N_("Close")}
+_TIPS = {"minimize": N_("Minimize"), "maximize": N_("Maximize"), "close": N_("Close"), "dismiss": N_("Close")}
 #: The bar's height and each button's width: the size desktops use. The
 #: height is a default: `style: {height: ...}` on the TitleBar sets it,
 #: and every part takes the bar's height.
@@ -172,8 +173,8 @@ def _dismiss(bar_id: str) -> dict[str, Any]:
     """The close button of a bar in a dialog or a sheet: it closes the surface (`surface.dismiss`)."""
     button_id = f"{bar_id}.dismiss"
     return {"id": button_id, "kind": "Container", "classes": ["title_bar_button", "title_bar_close"],
-            "interaction": {"color": "error"}, "handlers": {"on_click": "surface.dismiss"}, "a11y": {"label": "Close"},
-            "tooltip": {"text": _TIPS["dismiss"]},
+            "interaction": {"color": "error"}, "handlers": {"on_click": "surface.dismiss"}, "a11y": {"label": translate(_LABELS["close"])},
+            "tooltip": {"text": translate(_TIPS["dismiss"])},
             "style": {"width": BUTTON_WIDTH, "height": "100%", "align_content": "center"},
             "children": [_glyph(button_id, "close")]}
 
@@ -223,6 +224,6 @@ def _button(bar_id: str, name: str) -> dict[str, Any]:
     # (`error`: `error_container` is too pale at a state layer's 8%).
     tint = {"interaction": {"color": "error"}} if name == "close" else {}
     return {"id": button_id, "kind": "Container", "classes": classes, **tint,
-            "handlers": {"on_click": _ACTIONS[name]}, "a11y": {"label": _LABELS[name]}, "tooltip": {"text": _TIPS[name]},
+            "handlers": {"on_click": _ACTIONS[name]}, "a11y": {"label": translate(_LABELS[name])}, "tooltip": {"text": translate(_TIPS[name])},
             "style": {"width": BUTTON_WIDTH, "height": "100%", "align_content": "center"},
             "children": glyphs}

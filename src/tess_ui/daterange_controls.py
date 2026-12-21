@@ -18,6 +18,7 @@ from typing import Any, Optional
 from loguru import logger
 
 from tess_ui import daterange
+from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.mind import Mind
 from tess_ui.reactive import Signal
@@ -176,7 +177,7 @@ class DateRangeControl(Mind):
             self._write_texts(verdict.start, verdict.end)
             self.range_start.set(verdict.start)
             self.range_end.set(verdict.end)
-            self.model.said = daterange.span_text(daterange.parse(verdict.start), daterange.parse(verdict.end)) if verdict.start else "Date range cleared"  # type: ignore[arg-type]
+            self.model.said = daterange.span_text(daterange.parse(verdict.start), daterange.parse(verdict.end)) if verdict.start else T("Date range cleared")  # type: ignore[arg-type]
             self._announce()
             self._finish((verdict.start, verdict.end))
             return True

@@ -14,7 +14,7 @@ Container {
     Value { Type: any, Default: "", Model: true, Doc: "The value of the chosen option; a pick writes it (Free: the text taken as the value)." }
     Picked { Type: any, Default: "", Model: true, Doc: "The value of the option last picked, written before `on_pick` is called: bind it to a name the caller reads in its `On_Pick`." }
     Label { Type: str, Default: "", Doc: "What is being chosen: the accessible name of the field and the list (the form row beside it shows the visible label)." }
-    Placeholder { Type: str, Default: "Type to search", Doc: "Shown in the empty field." }
+    Placeholder { Type: str, Default: null, Doc: "Shown in the empty field. Left out, it reads Type to search, in the app's language." }
     Strict { Type: bool, Default: true, Doc: "true: the value is always one of the options; false: the typed text may be the value." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and does not take the focus." }
     Start_Open { Type: bool, Default: false, Doc: "The list is open when the field is made (a chooser that has no button: the field takes the focus and the options are already there)." }
@@ -54,7 +54,7 @@ Container {
           Name: field
           Variant: outlined
           Label: <| label |>
-          Placeholder: <| placeholder |>
+          Placeholder: <| T('Type to search') if placeholder is None else placeholder |>
           Text: <| text |>
           Disabled: <| disabled |>
           Style { Width: 100% }
@@ -176,7 +176,7 @@ Container {
             If <| count == 0 |> {
               Text {
                 Name: empty
-                Text: "No matches"
+                Text: <| T('No matches') |>
                 Typography_Role: <| body_role(density) |>
                 Style { Padding: 12, Foreground: on_surface_variant }
                 A11y { Role: alert, Live: polite }

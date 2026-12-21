@@ -13,7 +13,7 @@ Overlay {
     Hour { Type: int, Default: 0, Model: true, Doc: "0 to 23; set by OK." }
     Minute { Type: int, Default: 0, Model: true, Doc: "0 to 59; set by OK." }
     Twelve { Type: bool, Default: true, Doc: "12-hour time with an AM / PM selector; otherwise 24-hour time, with an inner ring on the dial and hours 00 to 23." }
-    Title { Type: str, Default: "Select time", Doc: "The small heading." }
+    Title { Type: str, Default: null, Doc: "The small heading. Left out, it reads Select time, in the app's language." }
     On_Ok { Type: handler, Doc: "Called after OK has set hour and minute." }
   }
   Open: <| open |>
@@ -29,7 +29,7 @@ Overlay {
           Dmode: hour
           Typing: false
         }
-        A11y { Role: dialog, Label: <| title |> }
+        A11y { Role: dialog, Label: <| T('Select time') if title is None else title |> }
         Style {
           Flex_Direction: vertical
           Width: <| 328 if density == '' else density_token(density, 'time_width') |>
@@ -38,7 +38,7 @@ Overlay {
         Children {
           Text {
             Name: heading
-            Text: <| title |>
+            Text: <| T('Select time') if title is None else title |>
             Typography_Role: label_medium
           }
           If <| not typing |> {
@@ -52,7 +52,7 @@ Overlay {
                   Handlers {
                     On_Click { Set { Target: dmode, Value: <| 'hour' |> } }
                   }
-                  A11y { Role: button, Label: Hour, Selected: <| dmode == 'hour' |> }
+                  A11y { Role: button, Label: <| T('Hour') |>, Selected: <| dmode == 'hour' |> }
                   Style {
                     Width: <| (96 if twelve else 114) if density == '' else (density_token(density, 'time_box_width') if twelve else density_token(density, 'time_box_width') + 18) |>
                     Height: <| 80 if density == '' else density_token(density, 'time_box_height') |>
@@ -81,7 +81,7 @@ Overlay {
                   Handlers {
                     On_Click { Set { Target: dmode, Value: <| 'minute' |> } }
                   }
-                  A11y { Role: button, Label: Minute, Selected: <| dmode == 'minute' |> }
+                  A11y { Role: button, Label: <| T('Minute') |>, Selected: <| dmode == 'minute' |> }
                   Style {
                     Width: <| (96 if twelve else 114) if density == '' else (density_token(density, 'time_box_width') if twelve else density_token(density, 'time_box_width') + 18) |>
                     Height: <| 80 if density == '' else density_token(density, 'time_box_height') |>
@@ -116,7 +116,7 @@ Overlay {
               Minute: <| dm |>
               Mode: <| dmode |>
               Twelve: <| twelve |>
-              Label: <| 'Hour' if dmode == 'hour' else 'Minute' |>
+              Label: <| T('Hour') if dmode == 'hour' else T('Minute') |>
               Selector: <| 48 if density == '' else density_token(density, 'time_selector') |>
               Hub: <| 8 if density == '' else density_token(density, 'time_hub') |>
               Style { Width: <| 256 if density == '' else density_token(density, 'time_dial') |>, Height: <| 256 if density == '' else density_token(density, 'time_dial') |> }
@@ -137,7 +137,7 @@ Overlay {
               IconButton {
                 Name: mode_button
                 Icon: <| 'clock_outline' if typing else 'keyboard' |>
-                Label: <| 'Switch to the clock' if typing else 'Switch to typing' |>
+                Label: <| T('Switch to the clock') if typing else T('Switch to typing') |>
                 Handlers {
                   On_Click { Set { Target: typing, Value: <| not typing |> } }
                 }
@@ -148,7 +148,7 @@ Overlay {
               }
               Button {
                 Name: cancel
-                Label: Cancel
+                Label: <| T('Cancel') |>
                 Variant: text
                 Handlers {
                   On_Click { Set { Target: open, Value: <| False |> } }
@@ -156,7 +156,7 @@ Overlay {
               }
               Button {
                 Name: ok
-                Label: OK
+                Label: <| T('OK') |>
                 Variant: text
                 Handlers {
                   On_Click {

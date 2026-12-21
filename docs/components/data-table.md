@@ -48,7 +48,7 @@ Records as rows and fields as columns under a header row (the WAI-ARIA grid patt
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Label` | `str` | `Table` | The accessible name of the grid: what the records are (Files, Tasks), not the word Table. |
+| `Label` | `str` |  | The accessible name of the grid: what the records are (Files, Tasks), not the word Table. Left out, it reads Table, in the app's language. |
 | `Columns` | `list` | `[]` | The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}. |
 | `Rows` | `list` | `[]` | The records, in the order to show: each a dict with a field for the key of each column; `Icons: {Key: icon}` adds an icon before a cell's text. |
 | `Row_Key` | `str` | `id` | The field of a record that names the row in `Selected`; the place of the row in the list when a record has none. |
@@ -57,7 +57,7 @@ Records as rows and fields as columns under a header row (the WAI-ARIA grid patt
 | `Selection_Mode` | `NONE` or `SINGLE` or `MULTIPLE` | `NONE` | NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules. |
 | `Selected` | `list` | `[]` | The keys of the chosen rows. Two-way. A key no row has now stays in it. Two-way: give it a bare reference and the view writes it back. |
 | `Virtual` | `bool` | `false` | Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way. |
-| `Empty_Text` | `str` | `"No items"` | Shown in the body when there are no rows; the header stays. |
+| `Empty_Text` | `str` |  | Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language. |
 | `Loading` | `bool` | `false` | The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |
 | `Disabled` | `bool` | `false` | The table is dimmed to 38 percent and takes no focus. |
 | `On_Sort` | `handler` |  | Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: "sort_by(event)"`. The host supplies the rows in the new order. |

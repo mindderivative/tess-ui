@@ -19,6 +19,7 @@ from typing import Any
 
 from tess_ui import tokens
 from tess_ui.follow import app_of
+from tess_ui.i18n import N_, translate
 
 __all__ = ["ANNOUNCE", "BAR_CELL", "DELAY_MS", "LAST_BAR", "MIN_BAR", "MIN_SHOWN_MS", "SHAPES", "VARIANTS", "check_variant", "columns", "count_of", "diameter", "geometry", "lines_of", "text_bars", "wire"]
 
@@ -29,7 +30,7 @@ SHAPES = ("none", "extra_small", "small", "medium", "large", "extra_large", "ful
 DELAY_MS = 200
 MIN_SHOWN_MS = 400
 #: What the region says once, politely, when the skeleton first appears in a wait.
-ANNOUNCE = "Loading"
+ANNOUNCE = N_("Loading")
 #: The share of its width the last bar of a text skeleton takes, and the share a bar of a table cell takes of the cell's content width.
 LAST_BAR = 60
 BAR_CELL = 70
@@ -128,7 +129,7 @@ def _appear(view: Any, inst: Any) -> None:
         return
     inst.state["hold"].set(True)
     inst.state["shown"].set(True)
-    inst.state["told"].set(ANNOUNCE)
+    inst.state["told"].set(translate(ANNOUNCE))
 
     def minimum() -> None:
         if view.handle.closed or inst.disposed:

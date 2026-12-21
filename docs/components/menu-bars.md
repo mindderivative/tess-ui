@@ -32,7 +32,7 @@ The desktop menu bar: a row of titles (File, Edit, View ...) across the top of a
 | --- | --- | --- | --- |
 | `Menus` | `list` | `[]` | The titles, each {label, items} and optionally {disabled}; `&` before a letter of `Label` marks its mnemonic. |
 | `Chosen` | `any` |  | The value of the row last pressed in any menu. Two-way: give it a bare reference and the view writes it back. |
-| `Label` | `str` | `"Menu bar"` | The bar's accessible name. |
+| `Label` | `str` |  | The bar's accessible name. Left out, it reads Menu bar, in the app's language. |
 | `Mnemonics` | `on_alt` or `always` or `never` | `on_alt` | on_alt: the underlines show while the bar is active; always: at rest too; never: not at all (the Alt+letter keys still work). |
 | `Menu_Width` | `float` | `240` | How wide each menu is, from 112 to 280 pixels. |
 | `On_Pick` | `handler` |  | Called after a row has been chosen (`Chosen` holds its value): what the application does with the command. |

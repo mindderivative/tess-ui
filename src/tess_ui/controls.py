@@ -25,6 +25,7 @@ from typing import Any, Callable, Optional
 
 from tess_ui import a11y, direction, tokens
 from tess_ui.follow import initial_theme, unfollow
+from tess_ui.i18n import T
 from tess_ui.icons import icon_path, icon_view_box
 from tess_ui.interaction import Interaction
 from tess_ui.listeners import Listeners, handled, listen_window
@@ -1388,7 +1389,7 @@ class SpinBox:
         self._changes: list[Callable[[Any], None]] = []
         self._undo: list[Callable[[], None]] = []
         self.node = window.create("box", flex_direction="horizontal", align_items="center", gap=4.0)
-        self.decrement, self._dec_icon, self._dec_it = self._button("remove", "Decrease", -1)
+        self.decrement, self._dec_icon, self._dec_it = self._button("remove", T("Decrease"), -1)
         self.field = window.create("box", width=self.FIELD[0], height=self.FIELD[1], corner_radius=8.0,
                                    padding_left=8.0, padding_right=8.0, align_items="center")
         self.input = window.create("text_input", text=self._format(self.value.get()), font_size=14.0, flex_grow=1.0, focusable=True, role="spinbutton")
@@ -1398,7 +1399,7 @@ class SpinBox:
         bounds = {key: float(held) for key, held in (("value_min", self.min), ("value_max", self.max), ("value_step", self.step)) if held is not None}
         a11y.describe(self.input, **bounds)  # a spinbutton states its range and step (AC-SPN-10)
         self._undo.append(Effect(lambda: a11y.describe(self.input, value=float(self.value.get()))).dispose)
-        self.increment, self._inc_icon, self._inc_it = self._button("add", "Increase", 1)
+        self.increment, self._inc_icon, self._inc_it = self._button("add", T("Increase"), 1)
         if self.vertical:  # the buttons stacked at the field's end: increase above decrease
             stack = window.create("box", flex_direction="vertical", width=self.STACK, height=self.FIELD[1])
             stack.add_child(self.increment)
@@ -2199,8 +2200,8 @@ class TimePickerDial(Control):
         twelve = self.twelve.get()
         self.node.set(value=float(hour if mode == "hour" else minute), value_min=0.0, value_max=float(maximum),
                       value_step=1.0 if mode == "hour" else 5.0)
-        a11y.describe(self.node, value_text=(f"{minute} minutes" if mode == "minute" else
-                                             f"{hour % 12 or 12} {'pm' if hour >= 12 else 'am'}" if twelve else f"{hour} hours"))
+        a11y.describe(self.node, value_text=(T("{n} minute", "{n} minutes", minute) if mode == "minute" else
+                                             (T("{hour} pm", hour=hour % 12 or 12) if hour >= 12 else T("{hour} am", hour=hour % 12 or 12)) if twelve else T("{n} hour", "{n} hours", hour)))
         ring = mode == "hour" and not twelve  # the 24-hour hour face: two rings
         if ring and not self.inner_numbers:
             self.inner_numbers = self._ring_numbers(self.INNER)

@@ -12,7 +12,7 @@ Container {
     On_Change { Type: handler, Doc: "Called after a press or an arrow key has chosen a half." }
   }
   Focus_Group: vertical
-  A11y { Role: group, Label: Period }
+  A11y { Role: group, Label: <| T('Period') |> }
   Style {
     Flex_Direction: vertical
     Width: <| 52 if density == '' else density_token(density, 'time_period_width') |>
@@ -25,7 +25,7 @@ Container {
         Name: half
         Interaction: true
         Disabled: <| disabled |>
-        A11y { Role: radio, Label: <| p |>, Checked: <| period == p |> }
+        A11y { Role: radio, Label: <| {'AM': T('AM'), 'PM': T('PM')}[p] |>, Checked: <| period == p |> }
         Handlers {
           On_Click {
             Set { Target: period, Value: <| p |> }
@@ -40,7 +40,7 @@ Container {
         Children {
           Text {
             Name: label
-            Text: <| p |>
+            Text: <| {'AM': T('AM'), 'PM': T('PM')}[p] |>
             Typography_Role: title_medium
             Style { Foreground: <| 'on_tertiary_container' if period == p else 'on_surface_variant' |> }
           }

@@ -69,7 +69,7 @@ A group of chips, wrapping onto new rows. `Chips` is a list of {value, label} an
 | `Chosen` | `any` |  | none: the value of the chip last pressed. Two-way: give it a bare reference and the view writes it back. |
 | `Variant` | `assist` or `suggestion` | `assist` | The look of the chips in `none` mode. |
 | `Elevated` | `bool` | `false` | Raised chips instead of outlined ones. |
-| `Placeholder` | `str` | `Add` | Input mode: the hint in the text field. |
+| `Placeholder` | `str` |  | Input mode: the hint in the text field. Left out, it reads Add, in the app's language. |
 | `Entry` | `str` |  | Input mode: what is typed in the field. Two-way: give it a bare reference and the view writes it back. |
 | `Reorderable` | `bool` | `false` | The user can move a chip: drag it (also onto another line of a wrapped group), or Alt+Left and Alt+Right on it. The group never changes `Chips`: it calls `On_Reorder`, and the ViewModel moves the chip. The text field of an input group is not a chip. |
 | `On_Reorder` | `handler` |  | Called when a chip is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the chip ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: "move_chip(event.from_index, event.to_index)"`. |

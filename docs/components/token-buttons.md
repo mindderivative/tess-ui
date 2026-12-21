@@ -51,8 +51,8 @@ The token button: a button that shows the theme token it holds (its ref, such as
 | `Close_On_Pick` | `bool` | `true` | The list closes when a token is picked. |
 | `Rows` | `int`, 3 to 12 | `7` | How many rows show at once. |
 | `Width` | `float`, 240 to 640 | `360` | How wide the list is. |
-| `Label` | `str` | `Token` | What a screen reader calls the button and the list. |
-| `Placeholder` | `str` | `"Choose a token"` | What the button says while there is no token. |
+| `Label` | `str` |  | What a screen reader calls the button and the list. Left out, it reads Token, in the app's language. |
+| `Placeholder` | `str` |  | What the button says while there is no token. Left out, it reads Choose a token, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable; the list does not open. |
 | `On_Pick` | `handler` |  | Called after each pick. |
 

@@ -39,7 +39,7 @@ The Material 3 toolbar: a row (or, floating, a column) of icon buttons with an o
 | `Orientation` | `horizontal` or `vertical` | `horizontal` | A row, or (for the floating one) a column. |
 | `Vibrant` | `bool` | `false` | primary_container, with on_primary_container icons. |
 | `Width` | `any` |  | A docked toolbar's width; the width of its place when not given. |
-| `Label` | `str` | `Toolbar` | The toolbar's accessible name. |
+| `Label` | `str` |  | The toolbar's accessible name. Left out, it reads Toolbar, in the app's language. |
 | `Items` | `list` | `[]` | The icon buttons, each {value, icon, label} and optionally {disabled, shortcut, toggle, pressed}; {divider: true} is a line between groups. |
 | `Overflow` | `list` | `[]` | Menu rows under a more button at the end (empty shows no button). |
 | `Chosen` | `any` |  | The value of the item or overflow row last pressed. Two-way: give it a bare reference and the view writes it back. |

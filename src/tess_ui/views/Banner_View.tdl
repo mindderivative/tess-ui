@@ -66,7 +66,7 @@ Container {
                   If <| show_icon |> {
                     Container {
                       Name: icon_box
-                      A11y { Hidden: <| variant == 'info' |>, Label: <| {'info': '', 'warning': 'Warning', 'error': 'Error'}[variant] |> }
+                      A11y { Hidden: <| variant == 'info' |>, Label: <| {'info': '', 'warning': T('Warning'), 'error': T('Error')}[variant] |> }
                       Style {
                         Flex_Direction: horizontal
                         Align_Content: center
@@ -162,7 +162,7 @@ Container {
                       IconButton {
                         Name: dismiss
                         Icon: close
-                        Label: Dismiss
+                        Label: <| T('Dismiss') |>
                         Tint: <| {'info': 'on_surface_variant', 'warning': 'on_tertiary_container', 'error': 'on_error_container'}[variant] |>
                         Handlers {
                           On_Click {

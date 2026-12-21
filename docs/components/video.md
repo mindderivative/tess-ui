@@ -40,7 +40,7 @@ A video player: a picture surface with the usual transport controls under it. Te
 | `Buffering` | `bool` | `false` | A wait ring over the picture. |
 | `Caption` | `str` |  | A subtitle line shown at the foot of the picture. |
 | `Step` | `float` | `1` | Seconds the arrow keys move the seek slider (and a drag lands on a multiple of it). |
-| `Label` | `str` | `Video` | What a screen reader calls the player. |
+| `Label` | `str` |  | What a screen reader calls the player. Left out, it reads Video, in the app's language. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `stage` (Container), `picture` (Image), `wait` (CircularProgress), `caption` (Container), `caption_text` (Text), `controls` (Container), `play` (IconButton), `elapsed` (Text), `seek` (Slider), `total` (Text), `volume` (IconButton).
 

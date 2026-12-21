@@ -46,8 +46,8 @@ A list editor: the items of a list as rows, each with the widget of the item kin
 | `Step` | `float` | `1` | A number's step; whole numbers stay ints when it is whole. |
 | `Min_Items` | `int`, 0 or more | `0` | The fewest items: the remove buttons stop at it. |
 | `Max_Items` | `int`, 0 or more | `0` | The most items (0 for no limit): the Add button stops at it. |
-| `Label` | `str` | `Items` | What a screen reader calls the list; an item is called by it and its place. |
-| `Add_Label` | `str` | `Add` | The Add button's label. |
+| `Label` | `str` |  | What a screen reader calls the list; an item is called by it and its place. Left out, it reads Items, in the app's language. |
+| `Add_Label` | `str` |  | The Add button's label. Left out, it reads Add, in the app's language. |
 | `Add_Button` | `bool` | `true` | false: the editor has no Add button of its own (the caller puts one where it likes and asks for an item with `Add_Request`). |
 | `Add_Request` | `int` | `0` | A number the caller raises to ask for one more item (the same as pressing Add): each change to a number above 0 adds one. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
@@ -69,7 +69,7 @@ One row of a list editor: the widget of the item kind (a text field, a spin box,
 | `Least` | `float` |  | A number's least. |
 | `Most` | `float` |  | A number's most. |
 | `Step` | `float` | `1` | A number's step. |
-| `Label` | `str` | `Item` | What a screen reader calls the item. |
+| `Label` | `str` |  | What a screen reader calls the item. Left out, it reads Item, in the app's language. |
 | `Position` | `int` | `1` | The row's place in the list, from 1, for a screen reader. |
 | `First` | `bool` | `false` | The first row: it cannot move up. |
 | `Last` | `bool` | `false` | The last row: it cannot move down. |

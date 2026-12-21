@@ -20,9 +20,9 @@ Container {
     Buffering { Type: bool, Default: false, Doc: "A wait ring over the picture." }
     Caption { Type: str, Default: "", Doc: "A subtitle line shown at the foot of the picture." }
     Step { Type: float, Default: 1, Doc: "Seconds the arrow keys move the seek slider (and a drag lands on a multiple of it)." }
-    Label { Type: str, Default: Video, Doc: "What a screen reader calls the player." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the player. Left out, it reads Video, in the app's language." }
   }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Video') if label is None else label |> }
   Style {
     Flex_Direction: vertical
     Width: <| width |>
@@ -42,7 +42,7 @@ Container {
         If <| buffering |> {
           CircularProgress {
             Name: wait
-            Label: Buffering
+            Label: <| T('Buffering') |>
             Style { Position: absolute, X: 50%, Y: 50%, Translate_X: -24, Translate_Y: -24, Width: 48, Height: 48 }
           }
         }
@@ -71,7 +71,7 @@ Container {
         IconButton {
           Name: play
           Icon: <| 'pause' if playing else 'play' |>
-          Label: <| 'Pause' if playing else 'Play' |>
+          Label: <| T('Pause') if playing else T('Play') |>
           Handlers {
             On_Click { Set { Target: playing, Value: <| not playing |> } }
           }
@@ -89,7 +89,7 @@ Container {
           Value: <| position |>
           Step: <| step |>
           Disabled: <| duration <= 0 |>
-          A11y { Label: Seek, Value_Text: <| str(int(position // 60)) + ':' + str(int(position % 60)).zfill(2) + ' of ' + str(int(duration // 60)) + ':' + str(int(duration % 60)).zfill(2) |> }
+          A11y { Label: <| T('Seek') |>, Value_Text: <| T('{position} of {duration}', position=str(int(position // 60)) + ':' + str(int(position % 60)).zfill(2), duration=str(int(duration // 60)) + ':' + str(int(duration % 60)).zfill(2)) |> }
           Style { Width: <| max(80, width - 200) |> }
           Handlers {
             On_Key {
@@ -107,7 +107,7 @@ Container {
         IconButton {
           Name: volume
           Icon: <| 'volume_off' if muted else 'volume_high' |>
-          Label: <| 'Unmute' if muted else 'Mute' |>
+          Label: <| T('Unmute') if muted else T('Mute') |>
           Handlers {
             On_Click { Set { Target: muted, Value: <| not muted |> } }
           }

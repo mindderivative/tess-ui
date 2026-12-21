@@ -12,7 +12,7 @@ ScrollView {
   Params {
     Items { Type: list, Default: [], Doc: "The items, each {value, title} and optionally {image, supporting, disabled}." }
     Variant { Type: enum, Choices: [uncontained, multi_browse, hero, center_hero], Default: uncontained, Doc: "How big the items are." }
-    Label { Type: str, Default: Carousel, Doc: "The carousel's accessible name: the collection it shows." }
+    Label { Type: str, Default: null, Doc: "The carousel's accessible name: the collection it shows. Left out, it reads Carousel, in the app's language." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the item last pressed." }
     Width { Type: float, Default: 360, Doc: "How wide the carousel is." }
     Height { Type: float, Default: 200, Doc: "How tall the items are." }
@@ -21,7 +21,7 @@ ScrollView {
   Orientation: horizontal
   Snap: <| 'center' if variant == 'center_hero' else 'start' |>
   Focus_Group: horizontal
-  A11y { Role: list, Label: <| label |> }
+  A11y { Role: list, Label: <| T('Carousel') if label is None else label |> }
   Style {
     Width: <| width |>
     Height: <| height |>

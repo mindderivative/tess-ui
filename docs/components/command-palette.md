@@ -55,7 +55,7 @@ The command palette (ux spec Command Palette): a keyboard-first modal layer for 
 | `Open` | `bool` | `false` | Whether the palette is showing; Escape, a press on the scrim and running a command write false. Two-way: give it a bare reference and the view writes it back. |
 | `Commands` | `list` | `[]` | The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens. |
 | `Actions` | `any` | `false` | `true` lists every enabled action of `app.actions` as a command, a list of action names only those, in that order, after `Commands`. A command is {title: the label, description, shortcut: its text, icon, action: the name}; picking one runs the action (`invoke_action`) and puts the command in `Ran`. A disabled action is left out. |
-| `Placeholder` | `str` | `"Type a command"` | Shown in the empty field. |
+| `Placeholder` | `str` |  | Shown in the empty field. Left out, it reads Type a command, in the app's language. |
 | `Max_Results` | `int` | `8` | How many single-line rows show before the list scrolls; the list holds every match. |
 | `Ran` | `any` |  | The command last run, as the host gave it, written before `On_Run` is called: bind it to a name the caller reads in its `On_Run`. Two-way: give it a bare reference and the view writes it back. |
 | `On_Run` | `handler` |  | Called once, after the palette has closed and the focus is back, with the command in `Ran`. |

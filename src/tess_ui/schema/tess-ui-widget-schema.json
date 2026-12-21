@@ -160,7 +160,7 @@
     "format_date": {
       "type": "function",
       "signature": "format_date(iso, pattern='%a, %b %d')",
-      "doc": "`iso` written as `pattern` (`%a` a short weekday, `%A` the weekday, `%b` a short month, `%B` the month, `%d` and `%e` the day, `%m`, `%Y`, `%y`, `%j` and `%%`), in English."
+      "doc": "`iso` written as `pattern` (`%a` a short weekday, `%A` the weekday, `%b` a short month, `%B` the month, `%d` and `%e` the day, `%m`, `%Y`, `%y`, `%j` and `%%`); the names are in the app's language."
     },
     "format_number": {
       "type": "function",
@@ -1214,7 +1214,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Shown in the empty field."
+            "description": "Shown in the empty field. Left out, it reads Type to search, in the app's language."
           },
           "strict": {
             "anyOf": [
@@ -1326,8 +1326,7 @@
           },
           "placeholder": {
             "type": "string",
-            "doc": "Shown in the empty field.",
-            "default": "Type to search"
+            "doc": "Shown in the empty field. Left out, it reads Type to search, in the app's language."
           },
           "strict": {
             "type": "boolean",
@@ -2124,7 +2123,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The trail's accessible name."
+            "description": "The trail's accessible name. Left out, it reads Breadcrumb, in the app's language."
           },
           "max_item_width": {
             "anyOf": [
@@ -2148,7 +2147,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The accessible name and tooltip of the overflow item."
+            "description": "The accessible name and tooltip of the overflow item. Left out, it reads More items, in the app's language."
           },
           "value": {
             "description": "The value of the item last chosen, written before `on_navigate` is called."
@@ -2228,8 +2227,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The trail's accessible name.",
-            "default": "Breadcrumb"
+            "doc": "The trail's accessible name. Left out, it reads Breadcrumb, in the app's language."
           },
           "max_item_width": {
             "type": "number",
@@ -2238,8 +2236,7 @@
           },
           "overflow_label": {
             "type": "string",
-            "doc": "The accessible name and tooltip of the overflow item.",
-            "default": "More items"
+            "doc": "The accessible name and tooltip of the overflow item. Left out, it reads More items, in the app's language."
           },
           "value": {
             "type": "any",
@@ -3621,7 +3618,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The carousel's accessible name: the collection it shows."
+            "description": "The carousel's accessible name: the collection it shows. Left out, it reads Carousel, in the app's language."
           },
           "chosen": {
             "description": "The value of the item last pressed."
@@ -3712,8 +3709,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The carousel's accessible name: the collection it shows.",
-            "default": "Carousel"
+            "doc": "The carousel's accessible name: the collection it shows. Left out, it reads Carousel, in the app's language."
           },
           "chosen": {
             "type": "any",
@@ -4498,7 +4494,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Input mode: the hint in the text field."
+            "description": "Input mode: the hint in the text field. Left out, it reads Add, in the app's language."
           },
           "entry": {
             "anyOf": [
@@ -4609,8 +4605,7 @@
           },
           "placeholder": {
             "type": "string",
-            "doc": "Input mode: the hint in the text field.",
-            "default": "Add"
+            "doc": "Input mode: the hint in the text field. Left out, it reads Add, in the app's language."
           },
           "entry": {
             "type": "string",
@@ -4787,7 +4782,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Shown while no option has the value."
+            "description": "Shown while no option has the value. Left out, it reads Choose, in the app's language."
           },
           "hug": {
             "anyOf": [
@@ -4886,8 +4881,7 @@
           },
           "placeholder": {
             "type": "string",
-            "doc": "Shown while no option has the value.",
-            "default": "Choose"
+            "doc": "Shown while no option has the value. Left out, it reads Choose, in the app's language."
           },
           "hug": {
             "type": "boolean",
@@ -5590,7 +5584,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The editor's accessible name."
+            "description": "The editor's accessible name. Left out, it reads Editor, in the app's language."
           },
           "typography_role": {
             "anyOf": [
@@ -5694,8 +5688,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The editor's accessible name.",
-            "default": "Editor"
+            "doc": "The editor's accessible name. Left out, it reads Editor, in the app's language."
           },
           "typography_role": {
             "type": "string",
@@ -6519,7 +6512,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the picker, and the swatch that opens it."
+            "description": "What a screen reader calls the picker, and the swatch that opens it. Left out, it reads Color, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -6605,8 +6598,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the picker, and the swatch that opens it.",
-            "default": "Color"
+            "doc": "What a screen reader calls the picker, and the swatch that opens it. Left out, it reads Color, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -6772,7 +6764,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the picker."
+            "description": "What a screen reader calls the picker. Left out, it reads Color, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -6846,8 +6838,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the picker.",
-            "default": "Color"
+            "doc": "What a screen reader calls the picker. Left out, it reads Color, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -7726,7 +7717,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Shown in the empty field."
+            "description": "Shown in the empty field. Left out, it reads Type a command, in the app's language."
           },
           "max_results": {
             "anyOf": [
@@ -7810,8 +7801,7 @@
           },
           "placeholder": {
             "type": "string",
-            "doc": "Shown in the empty field.",
-            "default": "Type a command"
+            "doc": "Shown in the empty field. Left out, it reads Type a command, in the app's language."
           },
           "max_results": {
             "type": "number",
@@ -8355,7 +8345,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The accessible name of the grid: what the records are (Files, Tasks), not the word Table."
+            "description": "The accessible name of the grid: what the records are (Files, Tasks), not the word Table. Left out, it reads Table, in the app's language."
           },
           "columns": {
             "anyOf": [
@@ -8471,7 +8461,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Shown in the body when there are no rows; the header stays."
+            "description": "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language."
           },
           "loading": {
             "anyOf": [
@@ -8594,8 +8584,7 @@
         "x-names": {
           "label": {
             "type": "string",
-            "doc": "The accessible name of the grid: what the records are (Files, Tasks), not the word Table.",
-            "default": "Table"
+            "doc": "The accessible name of the grid: what the records are (Files, Tasks), not the word Table. Left out, it reads Table, in the app's language."
           },
           "columns": {
             "type": "array",
@@ -8639,8 +8628,7 @@
           },
           "empty_text": {
             "type": "string",
-            "doc": "Shown in the body when there are no rows; the header stays.",
-            "default": "No items"
+            "doc": "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language."
           },
           "loading": {
             "type": "boolean",
@@ -8926,7 +8914,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The small heading."
+            "description": "The small heading. Left out, it reads Select date, in the app's language."
           },
           "on_ok": {
             "anyOf": [
@@ -9005,8 +8993,7 @@
           },
           "title": {
             "type": "string",
-            "doc": "The small heading.",
-            "default": "Select date"
+            "doc": "The small heading. Left out, it reads Select date, in the app's language."
           },
           "on_ok": {
             "type": "any",
@@ -10332,7 +10319,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The accessible name of the pair (the form row beside it shows the visible label)."
+            "description": "The accessible name of the pair (the form row beside it shows the visible label). Left out, it reads Date range, in the app's language."
           },
           "on_change": {
             "anyOf": [
@@ -10429,8 +10416,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The accessible name of the pair (the form row beside it shows the visible label).",
-            "default": "Date range"
+            "doc": "The accessible name of the pair (the form row beside it shows the visible label). Left out, it reads Date range, in the app's language."
           },
           "on_change": {
             "type": "any",
@@ -13249,7 +13235,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the list and the button that opens it."
+            "description": "What a screen reader calls the list and the button that opens it. Left out, it reads Font, in the app's language."
           },
           "placeholder": {
             "anyOf": [
@@ -13261,7 +13247,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What the button says while there is no family."
+            "description": "What the button says while there is no family. Left out, it reads Choose a font, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -13360,13 +13346,11 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the list and the button that opens it.",
-            "default": "Font"
+            "doc": "What a screen reader calls the list and the button that opens it. Left out, it reads Font, in the app's language."
           },
           "placeholder": {
             "type": "string",
-            "doc": "What the button says while there is no family.",
-            "default": "Choose a font"
+            "doc": "What the button says while there is no family. Left out, it reads Choose a font, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -13572,7 +13556,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the list, and the text field that stands in for it."
+            "description": "What a screen reader calls the list, and the text field that stands in for it. Left out, it reads Font, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -13658,8 +13642,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the list, and the text field that stands in for it.",
-            "default": "Font"
+            "doc": "What a screen reader calls the list, and the text field that stands in for it. Left out, it reads Font, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -15462,7 +15445,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the picker, and the button that opens it."
+            "description": "What a screen reader calls the picker, and the button that opens it. Left out, it reads Icon, in the app's language."
           },
           "placeholder": {
             "anyOf": [
@@ -15474,7 +15457,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What the button says while there is no icon."
+            "description": "What the button says while there is no icon. Left out, it reads Choose an icon, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -15579,13 +15562,11 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the picker, and the button that opens it.",
-            "default": "Icon"
+            "doc": "What a screen reader calls the picker, and the button that opens it. Left out, it reads Icon, in the app's language."
           },
           "placeholder": {
             "type": "string",
-            "doc": "What the button says while there is no icon.",
-            "default": "Choose an icon"
+            "doc": "What the button says while there is no icon. Left out, it reads Choose an icon, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -15795,7 +15776,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the picker."
+            "description": "What a screen reader calls the picker. Left out, it reads Icon, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -15887,8 +15868,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the picker.",
-            "default": "Icon"
+            "doc": "What a screen reader calls the picker. Left out, it reads Icon, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -16610,7 +16590,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the field, and its label."
+            "description": "What a screen reader calls the field, and its label. Left out, it reads Shortcut, in the app's language."
           },
           "variant": {
             "anyOf": [
@@ -16649,7 +16629,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What the field says while it is empty and not being edited."
+            "description": "What the field says while it is empty and not being edited. Left out, it reads Not set, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -16726,8 +16706,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the field, and its label.",
-            "default": "Shortcut"
+            "doc": "What a screen reader calls the field, and its label. Left out, it reads Shortcut, in the app's language."
           },
           "variant": {
             "type": "string",
@@ -16741,8 +16720,7 @@
           },
           "placeholder": {
             "type": "string",
-            "doc": "What the field says while it is empty and not being edited.",
-            "default": "Not set"
+            "doc": "What the field says while it is empty and not being edited. Left out, it reads Not set, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -17583,7 +17561,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the list; an item is called by it and its place."
+            "description": "What a screen reader calls the list; an item is called by it and its place. Left out, it reads Items, in the app's language."
           },
           "add_label": {
             "anyOf": [
@@ -17595,7 +17573,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The Add button's label."
+            "description": "The Add button's label. Left out, it reads Add, in the app's language."
           },
           "add_button": {
             "anyOf": [
@@ -17730,13 +17708,11 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the list; an item is called by it and its place.",
-            "default": "Items"
+            "doc": "What a screen reader calls the list; an item is called by it and its place. Left out, it reads Items, in the app's language."
           },
           "add_label": {
             "type": "string",
-            "doc": "The Add button's label.",
-            "default": "Add"
+            "doc": "The Add button's label. Left out, it reads Add, in the app's language."
           },
           "add_button": {
             "type": "boolean",
@@ -17993,7 +17969,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the item."
+            "description": "What a screen reader calls the item. Left out, it reads Item, in the app's language."
           },
           "position": {
             "anyOf": [
@@ -18184,8 +18160,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the item.",
-            "default": "Item"
+            "doc": "What a screen reader calls the item. Left out, it reads Item, in the app's language."
           },
           "position": {
             "type": "number",
@@ -19773,7 +19748,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The bar's accessible name."
+            "description": "The bar's accessible name. Left out, it reads Menu bar, in the app's language."
           },
           "mnemonics": {
             "anyOf": [
@@ -19864,8 +19839,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The bar's accessible name.",
-            "default": "Menu bar"
+            "doc": "The bar's accessible name. Left out, it reads Menu bar, in the app's language."
           },
           "mnemonics": {
             "type": "string",
@@ -23573,7 +23547,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out."
+            "description": "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out. Left out, it reads panel, in the app's language."
           }
         },
         "required": [
@@ -23675,8 +23649,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out.",
-            "default": "panel"
+            "doc": "What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out. Left out, it reads panel, in the app's language."
           },
           "hot": {
             "type": "boolean",
@@ -25132,7 +25105,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Shown while the field is empty."
+            "description": "Shown while the field is empty. Left out, it reads Search, in the app's language."
           },
           "active": {
             "anyOf": [
@@ -25252,7 +25225,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The name of the clear button for assistive technology."
+            "description": "The name of the clear button for assistive technology. Left out, it reads Clear, in the app's language."
           }
         },
         "required": [
@@ -25310,8 +25283,7 @@
           },
           "placeholder": {
             "type": "string",
-            "doc": "Shown while the field is empty.",
-            "default": "Search"
+            "doc": "Shown while the field is empty. Left out, it reads Search, in the app's language."
           },
           "active": {
             "type": "boolean",
@@ -25357,8 +25329,7 @@
           },
           "clear_label": {
             "type": "string",
-            "doc": "The name of the clear button for assistive technology.",
-            "default": "Clear"
+            "doc": "The name of the clear button for assistive technology. Left out, it reads Clear, in the app's language."
           }
         }
       }
@@ -25554,7 +25525,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Shown when there is a query and no rows."
+            "description": "Shown when there is a query and no rows. Left out, it reads No results, in the app's language."
           },
           "width": {
             "anyOf": [
@@ -25665,8 +25636,7 @@
           },
           "empty": {
             "type": "string",
-            "doc": "Shown when there is a query and no rows.",
-            "default": "No results"
+            "doc": "Shown when there is a query and no rows. Left out, it reads No results, in the app's language."
           },
           "width": {
             "type": "number",
@@ -29679,7 +29649,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The accessible name of the list of steps."
+            "description": "The accessible name of the list of steps. Left out, it reads Steps, in the app's language."
           },
           "on_select": {
             "anyOf": [
@@ -29758,8 +29728,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The accessible name of the list of steps.",
-            "default": "Steps"
+            "doc": "The accessible name of the list of steps. Left out, it reads Steps, in the app's language."
           },
           "on_select": {
             "type": "any",
@@ -32498,7 +32467,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The small heading."
+            "description": "The small heading. Left out, it reads Select time, in the app's language."
           },
           "on_ok": {
             "anyOf": [
@@ -32571,8 +32540,7 @@
           },
           "title": {
             "type": "string",
-            "doc": "The small heading.",
-            "default": "Select time"
+            "doc": "The small heading. Left out, it reads Select time, in the app's language."
           },
           "on_ok": {
             "type": "any",
@@ -33245,7 +33213,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the button and the list."
+            "description": "What a screen reader calls the button and the list. Left out, it reads Token, in the app's language."
           },
           "placeholder": {
             "anyOf": [
@@ -33257,7 +33225,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What the button says while there is no token."
+            "description": "What the button says while there is no token. Left out, it reads Choose a token, in the app's language."
           },
           "disabled": {
             "anyOf": [
@@ -33368,13 +33336,11 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the button and the list.",
-            "default": "Token"
+            "doc": "What a screen reader calls the button and the list. Left out, it reads Token, in the app's language."
           },
           "placeholder": {
             "type": "string",
-            "doc": "What the button says while there is no token.",
-            "default": "Choose a token"
+            "doc": "What the button says while there is no token. Left out, it reads Choose a token, in the app's language."
           },
           "disabled": {
             "type": "boolean",
@@ -33921,7 +33887,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The toolbar's accessible name."
+            "description": "The toolbar's accessible name. Left out, it reads Toolbar, in the app's language."
           },
           "items": {
             "anyOf": [
@@ -34118,8 +34084,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The toolbar's accessible name.",
-            "default": "Toolbar"
+            "doc": "The toolbar's accessible name. Left out, it reads Toolbar, in the app's language."
           },
           "items": {
             "type": "array",
@@ -34370,7 +34335,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The navigation icon's name and tooltip."
+            "description": "The navigation icon's name and tooltip. Left out, it reads Navigation, in the app's language."
           },
           "on_leading": {
             "anyOf": [
@@ -34486,8 +34451,7 @@
           },
           "leading_label": {
             "type": "string",
-            "doc": "The navigation icon's name and tooltip.",
-            "default": "Navigation"
+            "doc": "The navigation icon's name and tooltip. Left out, it reads Navigation, in the app's language."
           },
           "on_leading": {
             "type": "any",
@@ -34758,7 +34722,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01)."
+            "description": "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). Left out, it reads Tree, in the app's language."
           }
         },
         "required": [
@@ -34858,8 +34822,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01).",
-            "default": "Tree"
+            "doc": "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). Left out, it reads Tree, in the app's language."
           },
           "current": {
             "type": "object",
@@ -35504,7 +35467,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "What a screen reader calls the player."
+            "description": "What a screen reader calls the player. Left out, it reads Video, in the app's language."
           }
         },
         "required": [
@@ -35605,8 +35568,7 @@
           },
           "label": {
             "type": "string",
-            "doc": "What a screen reader calls the player.",
-            "default": "Video"
+            "doc": "What a screen reader calls the player. Left out, it reads Video, in the app's language."
           }
         }
       }

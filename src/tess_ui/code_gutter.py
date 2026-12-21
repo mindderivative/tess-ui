@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from tess_ui import tokens
+from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.icons import icon_path, icon_view_box
 
@@ -364,9 +365,9 @@ class CodeGutter:
             arrow = self._arrow(used)
             self._arrow_lines[used] = start
             closed = start in self.folded
-            name = (text_lines[start - 1].split("{")[0].strip().split(" ")[0] or "block") if start - 1 < len(text_lines) else "block"
+            name = (text_lines[start - 1].split("{")[0].strip().split(" ")[0] or T("block")) if start - 1 < len(text_lines) else T("block")
             arrow.set(x=width - ARROW, y=top + rect[0] + max(0.0, (rect[1] - ARROW) / 2), visible=True, fill=self._color(NUMBER_COLOR),
-                      data=icon_path("chevron_right" if closed else "expand_more"), label=f"{'Unfold' if closed else 'Fold'} {name}, {end - start} lines", expanded=not closed)
+                      data=icon_path("chevron_right" if closed else "expand_more"), label=(T("Unfold {name}, {n} line", "Unfold {name}, {n} lines", end - start, name=name) if closed else T("Fold {name}, {n} line", "Fold {name}, {n} lines", end - start, name=name)), expanded=not closed)
             used += 1
         for arrow in self._arrows[used:]:
             arrow.set(visible=False)

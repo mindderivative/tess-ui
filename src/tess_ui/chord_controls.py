@@ -18,6 +18,7 @@ from collections.abc import Callable
 from typing import Any
 
 from tess_ui import key_chords
+from tess_ui.i18n import T
 from tess_ui.mind import Mind
 from tess_ui.reactive import Signal
 
@@ -66,7 +67,7 @@ class ChordRecorder(Mind):
         self.draft.set(value)
         bad = value != "" and key_chords.normalise(value) is None
         self.invalid.set(bad)
-        self.message.set(f"{value} is not a key chord" if bad else "")
+        self.message.set(T("{chord} is not a key chord", chord=value) if bad else "")
 
     def _set(self, chord: str) -> None:
         """The person made `chord` (or the empty one): it is the value, written in its canonical form, and the field shows it."""
@@ -116,7 +117,7 @@ class ChordRecorder(Mind):
             return
         chord = key_chords.from_event(name, ctrl=held["ctrl"], alt=held["alt"], shift=held["shift"], meta=held["meta"])
         if chord is None:
-            self.message.set(f"{name} cannot be part of a key chord")
+            self.message.set(T("{key} cannot be part of a key chord", key=name))
             return
         self.recording.set(False)
         self.preview.set("")
@@ -133,7 +134,7 @@ class ChordRecorder(Mind):
         if chord is None:
             self.draft.set(text)
             self.invalid.set(True)
-            self.message.set(f"{text} is not a key chord: write the modifiers (Ctrl, Alt, Shift, Meta) and one key, joined by +, such as Ctrl+Shift+F1")
+            self.message.set(T("{chord} is not a key chord: write the modifiers (Ctrl, Alt, Shift, Meta) and one key, joined by +, such as Ctrl+Shift+F1", chord=text))
             return
         if chord != self.value.get() or self.invalid.get() or text != chord:
             self._set(chord)

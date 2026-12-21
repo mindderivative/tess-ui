@@ -42,10 +42,10 @@ A field for a keyboard shortcut: the chord as text in an outlined text field (`C
 | --- | --- | --- | --- |
 | `Value` | `str` |  | The key chord, `Ctrl+Alt+Shift+Meta+Key`; empty is no shortcut. Two-way: give it a bare reference and the view writes it back. |
 | `Recording` | `bool` | `false` | Whether the next key press is recorded as the chord. The button sets it; a finished or cancelled recording writes false. Two-way: give it a bare reference and the view writes it back. |
-| `Label` | `str` | `Shortcut` | What a screen reader calls the field, and its label. |
+| `Label` | `str` |  | What a screen reader calls the field, and its label. Left out, it reads Shortcut, in the app's language. |
 | `Variant` | `outlined` or `boxed` | `outlined` | The field's look: `outlined` is the Text Field's outlined variant (the spec); `boxed` is the dark box of a window's own inputs (`surface`, 8 pixel corners), for a form whose other inputs are boxed. |
 | `Show_Label` | `bool` | `true` | Whether the label is drawn. In a form row (the row's own label names the field) it is `false`: the label then only names the field for a screen reader. |
-| `Placeholder` | `str` | `"Not set"` | What the field says while it is empty and not being edited. |
+| `Placeholder` | `str` |  | What the field says while it is empty and not being edited. Left out, it reads Not set, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
 | `On_Change` | `handler` |  | Called after each change the person makes. |
 

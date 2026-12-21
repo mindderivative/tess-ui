@@ -17,7 +17,7 @@ Container {
     Orientation { Type: enum, Choices: [horizontal, vertical], Default: horizontal, Doc: "A row, or (for the floating one) a column." }
     Vibrant { Type: bool, Default: false, Doc: "primary_container, with on_primary_container icons." }
     Width { Type: any, Default: null, Doc: "A docked toolbar's width; the width of its place when not given." }
-    Label { Type: str, Default: Toolbar, Doc: "The toolbar's accessible name." }
+    Label { Type: str, Default: null, Doc: "The toolbar's accessible name. Left out, it reads Toolbar, in the app's language." }
     Items { Type: list, Default: [], Doc: "The icon buttons, each {value, icon, label} and optionally {disabled, shortcut, toggle, pressed}; {divider: true} is a line between groups." }
     Overflow { Type: list, Default: [], Doc: "Menu rows under a more button at the end (empty shows no button)." }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the item or overflow row last pressed." }
@@ -38,7 +38,7 @@ Container {
   Measured_Width: <| avail |>
   State { Menu_Open: false, Avail: 0 }
   Focus_Group: both
-  A11y { Role: toolbar, Label: <| label |>, Hidden: <| hidden |> }
+  A11y { Role: toolbar, Label: <| T('Toolbar') if label is None else label |>, Hidden: <| hidden |> }
   Style {
     Flex_Direction: <| 'vertical' if (variant == 'floating' and orientation == 'vertical') else 'horizontal' |>
     Align_Content: <| 'left' if (variant == 'docked') else 'center' |>
@@ -99,7 +99,7 @@ Container {
       IconButton {
         Name: more
         Icon: <| 'dots_vertical' if orientation == 'vertical' else 'dots_horizontal' |>
-        Label: "More actions"
+        Label: <| T('More actions') |>
         Tint: <| 'on_primary_container' if vibrant else '' |>
         Disabled: <| disabled or hidden |>
         A11y { Expanded: <| menu_open |> }

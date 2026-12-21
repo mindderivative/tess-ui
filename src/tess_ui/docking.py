@@ -45,6 +45,7 @@ from typing import Any, Callable, Optional
 
 from tess_ui import a11y, tokens
 from tess_ui.follow import initial_theme
+from tess_ui.i18n import N_, T, translate
 from tess_ui.icons import icon_path, icon_view_box
 from tess_ui.interaction import Interaction
 from tess_ui.listeners import Listeners, handled
@@ -53,6 +54,9 @@ from tess_ui.theme import Theme
 __all__ = ["DRAG_THRESHOLD", "HALF", "HALF_EDGE", "SIDES", "TAB_HEIGHT", "Dock"]
 
 SIDES = ("left", "right", "top", "bottom", "center")
+#: The words for a side, in the name of a strip and in the "Move to" menu.
+_PANELS_LABEL = {"left": N_("Left panels"), "right": N_("Right panels"), "top": N_("Top panels"), "bottom": N_("Bottom panels"), "center": N_("Center panels")}
+_SIDE_WORDS = {"left": N_("left"), "right": N_("right"), "top": N_("top"), "bottom": N_("bottom"), "center": N_("center")}
 #: What a half's name is prefixed with to make its zone's key (`HALF + "preview"`), wherever a zone's `side` is taken.
 HALF = "half:"
 #: MD3's secondary tabs: 48 px, 16 px either side of a `title_small`
@@ -172,7 +176,7 @@ class Dock:
             outer.update({across: float(size), "flex_shrink": 0.0})
         node = self.window.create("box", **outer)
         strip = self.window.create("box", height=tab_height(), flex_direction="horizontal", flex_shrink=0.0,
-                                   role="tablist", label=f"{side.capitalize()} panels")
+                                   role="tablist", label=translate(_PANELS_LABEL[side]) if side in _PANELS_LABEL else T("{name} panels", name=side.capitalize()))
         divider = self.window.create("box", height=1.0, flex_shrink=0.0, a11y_hidden=True)
         body = self.window.create("box", flex_grow=1.0, clip_children=True)
         for child in (strip, divider, body):
@@ -337,7 +341,7 @@ class Dock:
         sizing = {k: body.get(k) for k in ("width", "height", "flex_grow", "flex_shrink", "flex_basis")}
         node = self.window.create("box", flex_direction="vertical", clip_children=True, **sizing)
         strip = self.window.create("box", height=tab_height(), flex_direction="horizontal", flex_shrink=0.0,
-                                   role="tablist", label=f"{title or name} panels")
+                                   role="tablist", label=T("{name} panels", name=title or name))
         divider = self.window.create("box", height=1.0, flex_shrink=0.0, a11y_hidden=True)
         body.remove()
         parent.insert_child(index, node)
@@ -435,7 +439,7 @@ class Dock:
         if entry.closable:
             close = self.window.create("box", width=CLOSE_SIZE, height=CLOSE_SIZE, corner_radius=CLOSE_SIZE / 2, margin_left=8.0, flex_shrink=0.0,
                                        align_items="center", justify_content="center", focusable=True, role="button",
-                                       label=f"Close {entry.title}", cursor="pointer")
+                                       label=T("Close {title}", title=entry.title), cursor="pointer")
             glyph = self.window.create("path", data=icon_path("close"), view_box=icon_view_box("close"), width=14.0, height=14.0,
                                        fill=self._color("on_surface_variant"), hit_testable=False, a11y_hidden=True)
             close.add_child(glyph)
@@ -716,7 +720,7 @@ class Dock:
             self._menu.close()
         if entry.own is not None:
             return
-        items = [(f"Move to {self._label(zone)}", lambda side=side: self.move(entry.node, side))
+        items = [(T("Move to {place}", place=self._label(zone)), lambda side=side: self.move(entry.node, side))
                  for side, zone in self._zones.items() if side != entry.side and not _inside(zone.node, entry.node)]
         if not items:
             return
@@ -730,8 +734,8 @@ class Dock:
 
     @staticmethod
     def _label(zone: _Zone) -> str:
-        """What "Move to ..." calls a zone: its side, or for a half the titles of what it holds."""
-        return " / ".join(p.title for p in zone.panels) if zone.half else zone.side
+        """What "Move to ..." calls a zone: its side (in the app's language), or for a half the titles of what it holds."""
+        return " / ".join(p.title for p in zone.panels) if zone.half else (translate(_SIDE_WORDS[zone.side]) if zone.side in _SIDE_WORDS else zone.side)
 
     # -- painting ------------------------------------------------------------
 

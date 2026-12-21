@@ -6,7 +6,7 @@ Tesserae: "0.6"
 # The window the developer inspector opens beside the app (`tess_ui.inspector_panel`): the `Inspector` view, served by `InspectorViewModel`. Not a view of a project: `app.run(inspector=True)` opens it by this path.
 Window {
   Name: InspectorPanel
-  Title: Inspector
+  Title: <| T('Inspector') |>
   Min_Width: 300
   Min_Height: 360
   Style { Width: 420, Height: 640, Background: surface }

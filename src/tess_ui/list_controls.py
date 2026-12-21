@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from tess_ui import colour
+from tess_ui.i18n import T
 from tess_ui.mind import Mind
 from tess_ui.reactive import Signal
 
@@ -251,7 +252,7 @@ class ListModelControl(Mind):
         elif word == "remove":
             changed = model.remove(number)
             if not changed and number >= 0 and not model.can_remove:
-                self.message.set(f"The list needs at least {model.min_items} item{'s' if model.min_items != 1 else ''}.")
+                self.message.set(T("The list needs at least {n} item.", "The list needs at least {n} items.", model.min_items))
         elif word == "up":
             changed = model.move(number, -1)
         elif word == "down":

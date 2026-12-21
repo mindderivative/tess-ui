@@ -37,7 +37,7 @@ Container {
   A11y {
     Role: group
     Label: <| label |>
-    Description: <| (description + ' ' if description != '' else '') + ('Required. ' if required else '') + ('Modified.' if modified else '') |>
+    Description: <| (description + ' ' if description != '' else '') + (T('Required.') + ' ' if required else '') + (T('Modified.') if modified else '') |>
     Invalid: <| error != '' |>
   }
   Handlers {
@@ -81,7 +81,7 @@ Container {
             If <| required and missing |> {
               Text {
                 Name: required
-                Text: required
+                Text: <| T('required') |>
                 Typography_Role: label_small
                 A11y { Hidden: true }
               }
@@ -135,7 +135,7 @@ Container {
                   IconButton {
                     Name: reset_button
                     Icon: undo
-                    Label: Reset <| label |> to its default
+                    Label: <| T('Reset {label} to its default', label=label) |>
                     Disabled: <| disabled or not modified |>
                     Handlers {
                       On_Click {

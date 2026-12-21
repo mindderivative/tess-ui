@@ -15,8 +15,8 @@ Container {
     Close_On_Pick { Type: bool, Default: true, Doc: "A popup list closes when a family is picked." }
     Rows { Type: int, Default: 8, Min: 3, Max: 16, Doc: "How many rows show at once." }
     Width { Type: float, Default: 280, Min: 160, Max: 640, Doc: "How wide the list is." }
-    Label { Type: str, Default: Font, Doc: "What a screen reader calls the list and the button that opens it." }
-    Placeholder { Type: str, Default: "Choose a font", Doc: "What the button says while there is no family." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the list and the button that opens it. Left out, it reads Font, in the app's language." }
+    Placeholder { Type: str, Default: null, Doc: "What the button says while there is no family. Left out, it reads Choose a font, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable; a popup does not open." }
     On_Change { Type: handler, Doc: "Called after each pick." }
   }
@@ -38,7 +38,7 @@ Container {
       TextField {
         Name: free
         Variant: outlined
-        Label: <| label |>
+        Label: <| T('Font') if label is None else label |>
         Text: <| value |>
         Supporting: <| message |>
         Disabled: <| disabled |>
@@ -53,7 +53,7 @@ Container {
         Children {
           Text {
             Name: trigger_text
-            Text: <| value if value != '' else placeholder |>
+            Text: <| value if value != '' else (T('Choose a font') if placeholder is None else placeholder) |>
             Typography_Role: <| body_role(density) |>
             Font_Size: <| dense_text_size(density) |>
             Font_Family: <| value if current.get('loadable') else '' |>
@@ -66,7 +66,7 @@ Container {
           }
           Container {
             Name: trigger
-            A11y { Role: button, Label: <| label + ': ' + value if value != '' else label |>, Expanded: <| open |> }
+            A11y { Role: button, Label: <| (T('Font') if label is None else label) + ': ' + value if value != '' else (T('Font') if label is None else label) |>, Expanded: <| open |> }
             Disabled: <| disabled |>
             Handlers {
               On_Click { Set { Target: open, Value: <| not open |> } }
@@ -94,7 +94,7 @@ Container {
                 Open: <| open |>
                 Rows: <| rows |>
                 Width: <| width |>
-                Label: <| label |>
+                Label: <| T('Font') if label is None else label |>
                 Disabled: <| disabled |>
                 On_Change: "open = open and not close_on_pick; on_change()"
               }
@@ -109,7 +109,7 @@ Container {
         Value: <| value |>
         Rows: <| rows |>
         Width: <| width |>
-        Label: <| label |>
+        Label: <| T('Font') if label is None else label |>
         Disabled: <| disabled |>
         On_Change: "on_change()"
       }

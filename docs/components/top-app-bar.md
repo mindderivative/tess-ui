@@ -34,7 +34,7 @@ The Material 3 top app bar: a navigation icon, a title and up to three action ic
 | `Title` | `str` |  | The title. |
 | `Variant` | `small` or `center` or `medium` or `large` | `small` | How tall it is and where the title sits. |
 | `Leading_Icon` | `str` |  | The navigation icon (menu, arrow_back). |
-| `Leading_Label` | `str` | `Navigation` | The navigation icon's name and tooltip. |
+| `Leading_Label` | `str` |  | The navigation icon's name and tooltip. Left out, it reads Navigation, in the app's language. |
 | `On_Leading` | `handler` |  | What the navigation icon does. |
 | `Actions` | `list` | `[]` | Up to three icons at the end, each {value, icon, label}. |
 | `Chosen` | `any` |  | The value of the action last pressed. Two-way: give it a bare reference and the view writes it back. |

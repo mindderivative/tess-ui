@@ -10,7 +10,7 @@ Container {
     Items { Type: list, Default: [], Doc: "The rows: {screen, label, icon} and optionally {badge}; {heading: Text}; {divider: true}." }
     Width { Type: float, Default: 360, Doc: "From 256 to 360 pixels." }
   }
-  A11y { Role: group, Label: Navigation }
+  A11y { Role: group, Label: <| T('Navigation') |> }
   Style {
     Flex_Direction: vertical
     Width: <| min(360, max(256, width)) |>

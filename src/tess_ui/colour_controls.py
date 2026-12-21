@@ -17,6 +17,7 @@ from typing import Any
 from tess_ui import a11y, colour, tokens
 from tess_ui.controls import DISABLED_CONTAINER, DISABLED_CONTENT, Control, with_alpha
 from tess_ui.follow import initial_theme, unfollow
+from tess_ui.i18n import N_, T, translate
 from tess_ui.interaction import Interaction
 from tess_ui.listeners import Listeners, handled
 from tess_ui.reactive import Effect, Signal, untrack
@@ -199,7 +200,7 @@ class ColourArea(_ColourControl):
 
     def __init__(self, window: Any, *, width: float = 256.0, height: float = 176.0, **kwargs: Any) -> None:
         if kwargs.get("label") is None:
-            kwargs["label"] = "Saturation and value"
+            kwargs["label"] = T("Saturation and value")
         super().__init__(window, width=width, height=height, **kwargs)
 
     def _build(self) -> None:
@@ -230,7 +231,7 @@ class ColourArea(_ColourControl):
         self.handle.set(x=x - self.HANDLE / 2, y=y - self.HANDLE / 2, fill=own, stroke_color=_WHITE)
         self.surface.set(x=x - self.HANDLE, y=y - self.HANDLE)
         self.node.set(value=float(round(s * 100)), value_min=0.0, value_max=100.0, value_step=1.0, opacity=0.38 if disabled else 1.0)
-        a11y.describe(self.node, value_text=f"saturation {round(s * 100)} percent, value {round(v * 100)} percent")
+        a11y.describe(self.node, value_text=T("saturation {saturation} percent, value {value} percent", saturation=round(s * 100), value=round(v * 100)))
 
     # -- input -----------------------------------------------------------------------
 
@@ -347,11 +348,11 @@ class ColourStrip(_ColourControl):
             self.board.set(fill=(200, 200, 200, 255))
             handle = (red, green, blue, 255)
             self.node.set(value=float(round(a * 100)), value_min=0.0, value_max=100.0, value_step=1.0)
-            a11y.describe(self.node, value_text=f"{round(a * 100)} percent")
+            a11y.describe(self.node, value_text=T("{value} percent", value=round(a * 100)))
         else:
             handle = colour.parse(colour.from_hsva(h, 1.0, 1.0)) or _BLACK
             self.node.set(value=float(round(h)), value_min=0.0, value_max=360.0, value_step=1.0)
-            a11y.describe(self.node, value_text=f"{round(h)} degrees")
+            a11y.describe(self.node, value_text=T("{value} degrees", value=round(h)))
         x = self._edge + self._fraction() * self._span
         self.handle.set(x=x - self.HANDLE / 2, fill=handle, stroke_color=_WHITE)
         self.surface.set(x=x - self.HANDLE, y=(self.target[1] - self.HANDLE * 2) / 2)
@@ -406,8 +407,8 @@ class ColourField:
     by one, by ten with Shift. Not a `Control`: its focus target is its text input."""
 
     CHANNELS = ("hex", "red", "green", "blue", "alpha")
-    NAMES = {"hex": "Hex colour", "red": "Red", "green": "Green", "blue": "Blue", "alpha": "Alpha"}
-    SHORT = {"hex": "Hex", "red": "R", "green": "G", "blue": "B", "alpha": "A"}
+    NAMES = {"hex": N_("Hex color"), "red": N_("Red"), "green": N_("Green"), "blue": N_("Blue"), "alpha": N_("Alpha")}
+    SHORT = {"hex": N_("Hex"), "red": N_("R"), "green": N_("G"), "blue": N_("B"), "alpha": N_("A")}
     HEIGHT = 40.0
 
     def __init__(self, window: Any, *, channel: str = "hex", value: str = "#000000", theme: Theme | None = None, label: str | None = None,
@@ -427,7 +428,7 @@ class ColourField:
         self._changes: list[Callable[[Any], None]] = []
         self._undo: list[Callable[[], None]] = []
         self._listen: Listen = listen if listen is not None else Listeners().listen
-        shown = label if label is not None else self.SHORT[channel]
+        shown = label if label is not None else translate(self.SHORT[channel], context="color channel abbreviation")
         self.node = window.create("box", flex_direction="vertical", gap=4.0, width=self.width)
         self.caption = window.create("text", text=shown, font_size=12.0, hit_testable=False, a11y_hidden=True)
         self.field = window.create("box", width=self.width, height=self.height, corner_radius=8.0, padding_left=12.0, padding_right=12.0,
@@ -437,7 +438,7 @@ class ColourField:
         self.field.add_child(self.input)
         self.node.add_child(self.caption)
         self.node.add_child(self.field)
-        a11y.describe(self.input, label=label if label is not None else self.NAMES[channel])
+        a11y.describe(self.input, label=label if label is not None else translate(self.NAMES[channel]))
         for event, handler in (("change", self._on_typed), ("focus", self._on_focus), ("unfocus", self._on_leave), ("key_down", self._on_key)):
             self._undo.append(self._listen(self.input, event, handler))
         self._undo.append(a11y.on_action(self.input, {"increment": lambda e: self._bump(1), "decrement": lambda e: self._bump(-1)}, listen=self._listen))
@@ -584,7 +585,7 @@ class ColourSwatches:
         self._undo: list[Callable[[], None]] = []
         self._listen: Listen = listen if listen is not None else Listeners().listen
         self.node = window.create("box", flex_direction="horizontal", flex_wrap="wrap", gap=self.GAP, align_items="center", role="group",
-                                  label=label or "Theme colours")
+                                  label=label or T("Theme colors"))
         self.swatches: list[Any] = []
         self._interactions: list[Interaction] = []
         for role in self.roles:

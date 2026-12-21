@@ -794,7 +794,7 @@ carousel(
     x: float | None = None,
     y: float | None = None,
     *,
-    label: str = 'Carousel',
+    label: str | None = None,
     theme: 'Theme | None' = None
 ) -> Widget
 ```
@@ -1387,7 +1387,7 @@ search_bar(
     border_width: float | None = None,
     *,
     disabled: bool = False,
-    clear_label: str = 'Clear',
+    clear_label: str | None = None,
     controlled: bool = False,
     theme: 'Theme | None' = None
 ) -> Widget
@@ -1518,7 +1518,7 @@ splitter(
     x: float | None = None,
     y: float | None = None,
     *,
-    label: str = 'Resize panes',
+    label: str | None = None,
     theme: 'Theme | None' = None
 ) -> Widget
 ```
@@ -2735,7 +2735,7 @@ See the module's note. `begin` opens the popup; `pick`, `key`, `hover`, `leave`,
 - `preset_rows() -> list[dict[str, Any]]`: The quick ranges, in the order written: `name`, `label`, `text` (the range), `enabled`, `reason` and `description` (the reason, else the range).
 - `preview_days() -> list[str]`: The days of the preview band, in order (empty when there is none).
 - `range_reason(start: datetime.date, end: datetime.date) -> str`: Why the range cannot be applied as a quick range (never clipped): outside the limits, or longer than `max_span`.
-- `reason(day: datetime.date) -> str`: Why `day` cannot be chosen: `Outside the allowed dates`, `More than N days from the start`, or empty.
+- `reason(day: datetime.date) -> str`: Why `day` cannot be chosen: `Outside the allowed dates`, `More than N days from the start`, or empty (in the app's language).
 - `set_committed(start: str, end: str) -> None`: The committed range changed from outside the popup (code, a typed pair): while the popup is closed the draft follows it.
 - `set_panels(panels: int) -> None`: The window changed width: one panel or two; the day with the keyboard stays in view.
 - `shift(months: int) -> bool`: The previous and next buttons: both panels move by `months`; the day with the keyboard moves with them (the same day number, else the last).

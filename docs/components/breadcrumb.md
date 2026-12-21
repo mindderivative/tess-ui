@@ -35,9 +35,9 @@ A one-line trail of the places that lead to the current one (a folder path, a se
 | --- | --- | --- | --- |
 | `Items` | `list` | `[]` | The trail, root first: each {name, value} and optionally {disabled}. The last item is the current place. |
 | `Variant` | `TRAIL` or `PATH` | `TRAIL` | TRAIL separates with a chevron icon; PATH with the character /, for file system paths. |
-| `Label` | `str` | `Breadcrumb` | The trail's accessible name. |
+| `Label` | `str` |  | The trail's accessible name. Left out, it reads Breadcrumb, in the app's language. |
 | `Max_Item_Width` | `float` | `160` | The widest an item is, in dp: a longer label ends with an ellipsis and has a tooltip. |
-| `Overflow_Label` | `str` | `"More items"` | The accessible name and tooltip of the overflow item. |
+| `Overflow_Label` | `str` |  | The accessible name and tooltip of the overflow item. Left out, it reads More items, in the app's language. |
 | `Value` | `any` |  | The value of the item last chosen, written before `On_Navigate` is called. Two-way: give it a bare reference and the view writes it back. |
 | `Index` | `int` | `-1` | The place in `Items` of the item last chosen, from 0, written before `On_Navigate` is called. Two-way: give it a bare reference and the view writes it back. |
 | `On_Navigate` | `handler` |  | Called once for each item the user chooses (`Value` and `Index` hold it). |

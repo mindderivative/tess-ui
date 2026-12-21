@@ -50,8 +50,8 @@ The font list: a searchable list of the installed font families, each in its own
 | `Close_On_Pick` | `bool` | `true` | A popup list closes when a family is picked. |
 | `Rows` | `int`, 3 to 16 | `8` | How many rows show at once. |
 | `Width` | `float`, 160 to 640 | `280` | How wide the list is. |
-| `Label` | `str` | `Font` | What a screen reader calls the list and the button that opens it. |
-| `Placeholder` | `str` | `"Choose a font"` | What the button says while there is no family. |
+| `Label` | `str` |  | What a screen reader calls the list and the button that opens it. Left out, it reads Font, in the app's language. |
+| `Placeholder` | `str` |  | What the button says while there is no family. Left out, it reads Choose a font, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable; a popup does not open. |
 | `On_Change` | `handler` |  | Called after each pick. |
 
@@ -69,7 +69,7 @@ The inside of a font list, with no surface and no button: a search field over a 
 | `Rows` | `int`, 3 to 16 | `8` | How many rows show at once. |
 | `Width` | `float`, 160 to 640 | `280` | How wide it is. |
 | `Open` | `bool` | `true` | Whether the list is built and answers; a popup's panel is open while the popup shows. |
-| `Label` | `str` | `Font` | What a screen reader calls the list, and the text field that stands in for it. |
+| `Label` | `str` |  | What a screen reader calls the list, and the text field that stands in for it. Left out, it reads Font, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
 | `On_Change` | `handler` |  | Called after each pick. |
 

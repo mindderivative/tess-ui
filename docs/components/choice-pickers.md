@@ -31,7 +31,7 @@ The choice picker (ux spec Choice Picker): an outlined button that shows the cur
 | `Value` | `any` |  | The value of the chosen option: a pick writes it (a caller that gives an expression keeps its own copy until the expression changes). Two-way: give it a bare reference and the view writes it back. |
 | `Picked` | `any` |  | The value of the row last pressed, written before `On_Pick` is called: bind it to a name the caller reads in its `On_Pick`. Two-way: give it a bare reference and the view writes it back. |
 | `Label` | `str` |  | What is being chosen: the button's accessible name. |
-| `Placeholder` | `str` | `Choose` | Shown while no option has the value. |
+| `Placeholder` | `str` |  | Shown while no option has the value. Left out, it reads Choose, in the app's language. |
 | `Hug` | `bool` | `false` | As wide as the longest label (at least 56 pixels) instead of the width of its place. |
 | `Disabled` | `bool` | `false` | Dimmed and does not open. |
 | `On_Pick` | `handler` |  | Called after a row has been chosen (`Value` holds it). |

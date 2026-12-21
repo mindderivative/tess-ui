@@ -13,16 +13,16 @@ Container {
   Params {
     Items { Type: list, Default: [], Doc: "The trail, root first: each {name, value} and optionally {disabled}. The last item is the current place." }
     Variant { Type: enum, Choices: [TRAIL, PATH], Default: TRAIL, Doc: "TRAIL separates with a chevron icon; PATH with the character /, for file system paths." }
-    Label { Type: str, Default: Breadcrumb, Doc: "The trail's accessible name." }
+    Label { Type: str, Default: null, Doc: "The trail's accessible name. Left out, it reads Breadcrumb, in the app's language." }
     Max_Item_Width { Type: float, Default: 160, Doc: "The widest an item is, in dp: a longer label ends with an ellipsis and has a tooltip." }
-    Overflow_Label { Type: str, Default: "More items", Doc: "The accessible name and tooltip of the overflow item." }
+    Overflow_Label { Type: str, Default: null, Doc: "The accessible name and tooltip of the overflow item. Left out, it reads More items, in the app's language." }
     Value { Type: any, Default: "", Model: true, Doc: "The value of the item last chosen, written before `on_navigate` is called." }
     Index { Type: int, Default: -1, Model: true, Doc: "The place in `items` of the item last chosen, from 0, written before `on_navigate` is called." }
     On_Navigate { Type: handler, Doc: "Called once for each item the user chooses (`value` and `index` hold it)." }
   }
   State { Avail: 0, Menu_Open: false, Keyed: false, Picked: -1 }
   Measured_Width: <| avail |>
-  A11y { Role: navigation, Label: <| label |> }
+  A11y { Role: navigation, Label: <| T('Breadcrumb') if label is None else label |> }
   Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0 }
   Children {
     Container {
@@ -30,7 +30,7 @@ Container {
       A11y { Role: list }
       Style { Flex_Direction: horizontal, Align_Content: left }
       Children {
-        For row In <| breadcrumb_rows(items, avail, variant, max_item_width, density, overflow_label) |> Key <| row['key'] |> {
+        For row In <| breadcrumb_rows(items, avail, variant, max_item_width, density, T('More items') if overflow_label is None else overflow_label) |> Key <| row['key'] |> {
           Container {
             Name: entry
             A11y { Role: listitem, Label: <| row['name'] if row['kind'] == 'current' else '' |>, Current: <| 'page' if row['kind'] == 'current' else False |> }
@@ -105,7 +105,7 @@ Container {
                   Name: more
                   Interaction: true
                   Tooltip: <| row['tooltip'] |>
-                  A11y { Role: button, Label: <| overflow_label |>, Description: <| row['description'] |>, Expanded: <| menu_open |> }
+                  A11y { Role: button, Label: <| T('More items') if overflow_label is None else overflow_label |>, Description: <| row['description'] |>, Expanded: <| menu_open |> }
                   Style { Flex_Direction: horizontal, Align_Content: center }
                   Handlers {
                     On_Press { Set { Target: keyed, Value: <| False |> } }

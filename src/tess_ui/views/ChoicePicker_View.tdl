@@ -14,7 +14,7 @@ Container {
     Value { Type: any, Default: "", Model: true, Doc: "The value of the chosen option: a pick writes it (a caller that gives an expression keeps its own copy until the expression changes)." }
     Picked { Type: any, Default: "", Model: true, Doc: "The value of the row last pressed, written before `on_pick` is called: bind it to a name the caller reads in its `On_Pick`." }
     Label { Type: str, Default: "", Doc: "What is being chosen: the button's accessible name." }
-    Placeholder { Type: str, Default: "Choose", Doc: "Shown while no option has the value." }
+    Placeholder { Type: str, Default: null, Doc: "Shown while no option has the value. Left out, it reads Choose, in the app's language." }
     Hug { Type: bool, Default: false, Doc: "As wide as the longest label (at least 56 pixels) instead of the width of its place." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and does not open." }
     On_Pick { Type: handler, Doc: "Called after a row has been chosen (`value` holds it)." }
@@ -30,7 +30,7 @@ Container {
       A11y {
         Role: button
         Label: <| label |>
-        Value_Text: <| ([o['label'] for o in options if o['value'] == value] + [placeholder])[0] |>
+        Value_Text: <| ([o['label'] for o in options if o['value'] == value] + [T('Choose') if placeholder is None else placeholder])[0] |>
         Expanded: <| menu_open |>
       }
       Handlers {
@@ -44,7 +44,7 @@ Container {
       Children {
         Text {
           Name: shown
-          Text: <| ([o['label'] for o in options if o['value'] == value] + [placeholder])[0] |>
+          Text: <| ([o['label'] for o in options if o['value'] == value] + [T('Choose') if placeholder is None else placeholder])[0] |>
           Typography_Role: label_large
           Font_Size: <| dense_text_size(density) |>
           Max_Lines: 1

@@ -54,7 +54,7 @@ The colour picker: a square of saturation and value, hue and alpha strips, a hex
 | `Popup` | `bool` | `false` | Show a swatch of the color that opens the picker in a layer, instead of the picker itself. |
 | `Open` | `bool` | `false` | A popup picker: whether it is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
 | `Roles` | `list` | `[]` | The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
-| `Label` | `str` | `Color` | What a screen reader calls the picker, and the swatch that opens it. |
+| `Label` | `str` |  | What a screen reader calls the picker, and the swatch that opens it. Left out, it reads Color, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable; a popup does not open. |
 | `On_Change` | `handler` |  | Called after each change the user makes. |
 
@@ -70,7 +70,7 @@ The inside of a colour picker, with no surface and no trigger: a square of satur
 | --- | --- | --- | --- |
 | `Value` | `str` | `"#000000"` | The color: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase). Two-way: give it a bare reference and the view writes it back. |
 | `Roles` | `list` | `[]` | The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
-| `Label` | `str` | `Color` | What a screen reader calls the picker. |
+| `Label` | `str` |  | What a screen reader calls the picker. Left out, it reads Color, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
 | `On_Change` | `handler` |  | Called after each change the user makes. |
 
@@ -118,7 +118,7 @@ A row of the theme's colour roles; pressing one sets `value` to its colour.
 | --- | --- | --- | --- |
 | `Roles` | `list` |  | The theme colour roles to show, in order (primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container when left out). |
 | `Value` | `str` | `"#000000"` | The colour: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase; capitals are read and written back lowercase). Two-way. |
-| `Label` | `str` | `"Theme colours"` | What a screen reader calls the row. |
+| `Label` | `str` | `"Theme colors"` | What a screen reader calls the row. |
 | `Disabled` | `bool` |  |  |
 
 ## Using it

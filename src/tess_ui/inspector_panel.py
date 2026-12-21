@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Callable, Optional
 from loguru import logger
 
 from tess_ui.actions import Action
+from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.reactive import Effect, Signal, ViewModel, untrack
 
@@ -284,13 +285,13 @@ class InspectorViewModel(ViewModel):
     def _show_nodes(self, rows: list[dict[str, Any]], query: str) -> None:
         if not query:
             self.nodes.set(rows)
-            self.status.set(f"{len(self._flat)} nodes")
+            self.status.set(T("{n} node", "{n} nodes", len(self._flat)))
             return
         found = self.panel.inspector.find(query)
         for node in found:
             self._flat.setdefault(node["id"], node)
         self.nodes.set([{"value": node["id"], "label": _label(node)} for node in found])
-        self.status.set(f"{len(found)} of {len(self._flat)} nodes match")
+        self.status.set(T("{found} of {total} nodes match", found=len(found), total=len(self._flat)))
 
     def _on_query(self, query: str) -> None:
         if not self._loaded:
@@ -326,12 +327,13 @@ class InspectorViewModel(ViewModel):
 
     @staticmethod
     def _facts(node: dict[str, Any]) -> list[dict[str, Any]]:
-        facts = [("View id", node["view_id"]), ("Widget", node["widget"]), ("Name", node["name"]), ("Source", node["source"]), ("Kind", node["kind"]), ("Rect", _rect_text(node["rect"]))]
+        facts = [(T("View id"), node["view_id"]), (T("Widget"), node["widget"]), (T("Name"), node["name"]), (T("Source"), node["source"]), (T("Kind"), node["kind"]),
+                 (T("Rect"), _rect_text(node["rect"]))]
         a11y = node.get("a11y") or {}
-        facts += [("Role", a11y.get("role")), ("Access name", a11y.get("name"))]
+        facts += [(T("Role"), a11y.get("role")), (T("Access name"), a11y.get("name"))]
         flags = [name for name in ("visible", "focused", "focusable", "enabled") if node.get(name)]
         flags += [name for name in ("hovered", "pressed", "captured") if (node.get("state") or {}).get(name)]
-        facts.append(("State", ", ".join(flags)))
+        facts.append((T("State"), ", ".join(flags)))
         return [{"label": label, "value": value} for label, value in facts if value not in (None, "")]
 
     def facts(self) -> dict[str, Any]:
@@ -355,7 +357,7 @@ class InspectorPanel:
         self.vm = InspectorViewModel(self)
         self.vm.start()
         app.bind(self.vm)
-        app.actions.add(Action(ACTION, "Inspector", shortcut=SHORTCUT, icon="", description="Shows or hides the developer inspector's panel", checked=True, handler=self._toggled))
+        app.actions.add(Action(ACTION, T("Inspector"), shortcut=SHORTCUT, icon="", description=T("Shows or hides the developer inspector's panel"), checked=True, handler=self._toggled))
         self.appwindow: Any = None
         self.open()
 

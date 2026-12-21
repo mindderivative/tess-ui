@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from tess_ui import a11y
+from tess_ui.i18n import T
 from tess_ui.reactive import Effect, Signal
 from tess_ui.theme import Theme
 from tess_ui.widgets._composed import Widget
@@ -111,7 +112,7 @@ def carousel(
     x: float | None = None,
     y: float | None = None,
     *,
-    label: str = "Carousel",
+    label: str | None = None,
     theme: "Theme | None" = None,
 ) -> Widget:
     """MD3's carousel: a clip holding items 16 px in, 8 apart and
@@ -135,7 +136,7 @@ def carousel(
     widget = Widget(window, spec=spec, theme=theme, x=x, y=y, name=name)
     root = widget.node
     root.set(clip_children=True, focusable=True)
-    a11y.describe(root, role="group", label=label)
+    a11y.describe(root, role="group", label=T("Carousel") if label is None else label)
     snapping = layout != "uncontained"
     widget.layout = layout
     widget.slots = []
@@ -285,7 +286,7 @@ def splitter(
     x: float | None = None,
     y: float | None = None,
     *,
-    label: str = "Resize panes",
+    label: str | None = None,
     theme: "Theme | None" = None,
 ) -> Widget:
     """Two panes and the handle between them: `first` and `second`
@@ -332,7 +333,7 @@ def splitter(
         widget.part(part).add_child(node)
     handle = widget.part("handle")
     handle.set(focusable=True, cursor="ew_resize" if horizontal else "ns_resize")
-    a11y.describe(handle, role="separator", label=label, value_min=0.0, value_max=1.0, value_step=SPLIT_STEP)
+    a11y.describe(handle, role="separator", label=T("Resize panes") if label is None else label, value_min=0.0, value_max=1.0, value_step=SPLIT_STEP)
     widget.orientation = orientation
     widget.position = Signal(float(position))
     changes: list[Callable[[float], Any]] = []

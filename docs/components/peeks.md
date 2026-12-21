@@ -58,7 +58,7 @@ A peek (a Tesserae component, not Material 3; the nearest pattern is the bottom 
 | `Handle` | `AUTO` or `DOTS` or `BAR` or `CHEVRON` or `NONE` | `AUTO` | The mark on the tab: AUTO takes dots for HOVER, a bar for DRAG and a chevron for CLICK; NONE draws none. It is drawn only when `Size` is 8 dp or more. |
 | `Handle_Opacity` | `float`, 0 to 1 | `0.6` | How strong the handle is at rest, from 0 to 1; the pointer on the tab raises it to 1. Below 0.5 re-check the 3 to 1 contrast. |
 | `Content_Fade` | `bool` | `true` | Whether the content fades in and out with the slide; off, the content is fully drawn whenever the body is wide enough to show it. |
-| `Label` | `str` | `panel` | What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out. |
+| `Label` | `str` |  | What the peek holds, for the name of the tab: Expand <label> while it rests, Collapse <label> while it is out. Left out, it reads panel, in the app's language. |
 
 Children go in the default slot.
 

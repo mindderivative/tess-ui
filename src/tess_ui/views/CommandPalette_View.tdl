@@ -15,7 +15,7 @@ Container {
     Open { Type: bool, Default: false, Model: true, Doc: "Whether the palette is showing; Escape, a press on the scrim and running a command write false." }
     Commands { Type: list, Default: [], Doc: "The commands, each {title} and optionally {description, shortcut, group, icon, enabled, keywords}; read when the palette opens." }
     Actions { Type: any, Default: false, Doc: "`true` lists every enabled action of `app.actions` as a command, a list of action names only those, in that order, after `commands`. A command is {title: the label, description, shortcut: its text, icon, action: the name}; picking one runs the action (`invoke_action`) and puts the command in `ran`. A disabled action is left out." }
-    Placeholder { Type: str, Default: "Type a command", Doc: "Shown in the empty field." }
+    Placeholder { Type: str, Default: null, Doc: "Shown in the empty field. Left out, it reads Type a command, in the app's language." }
     Max_Results { Type: int, Default: 8, Doc: "How many single-line rows show before the list scrolls; the list holds every match." }
     Ran { Type: any, Default: "", Model: true, Doc: "The command last run, as the host gave it, written before `on_run` is called: bind it to a name the caller reads in its `On_Run`." }
     On_Run { Type: handler, Doc: "Called once, after the palette has closed and the focus is back, with the command in `ran`." }
@@ -67,7 +67,7 @@ Container {
       Children {
         Container {
           Name: surface
-          A11y { Role: dialog, Label: "Command palette" }
+          A11y { Role: dialog, Label: <| T('Command palette') |> }
           Style { Flex_Direction: vertical, Width: <| geo['width'] |>, Max_Height: <| geo['max_height'] |> }
           Children {
             Container {
@@ -82,10 +82,10 @@ Container {
                 TextInput {
                   Name: input
                   Text: <| text |>
-                  Placeholder: <| placeholder |>
+                  Placeholder: <| T('Type a command') if placeholder is None else placeholder |>
                   Typography_Role: body_medium
                   Font_Size: <| dense_text_size(density) |>
-                  A11y { Label: Command, Description: <| placeholder |>, Expanded: true, Controls: list }
+                  A11y { Label: <| T('Command') |>, Description: <| T('Type a command') if placeholder is None else placeholder |>, Expanded: true, Controls: list }
                   Handlers {
                     On_Key {
                       Set { Target: n, Value: <| n + 1 |> }
@@ -105,7 +105,7 @@ Container {
             ScrollView {
               Name: list
               Scroll_Offset: <| scroll |>
-              A11y { Role: listbox, Label: Commands }
+              A11y { Role: listbox, Label: <| T('Commands') |> }
               Style { Flex_Direction: vertical, Height: <| geo['list_height'] |> }
               Children {
                 For i, row In <| enumerate(rows) |> Key <| row['kind'] + '_' + str(i) |> {
@@ -210,7 +210,7 @@ Container {
             If <| count == 0 |> {
               Text {
                 Name: empty
-                Text: <| 'No commands match' if text.strip() != '' else 'No commands available' |>
+                Text: <| T('No commands match') if text.strip() != '' else T('No commands available') |>
                 Typography_Role: body_medium
               }
             }

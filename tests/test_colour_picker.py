@@ -263,8 +263,8 @@ def test_screen_reader_roles_labels_and_values(tmp_path):
     assert (hue.node.get("label"), hue.node.get("value_text")) == ("Hue", "220 degrees")
     assert (alpha.node.get("label"), alpha.node.get("value_text")) == ("Alpha", "100 percent")
     labels = [control(view, n).input.get("label") for n in ("hex", "channels.red", "channels.green", "channels.blue", "channels.alpha")]
-    assert labels == ["Hex colour", "Red", "Green", "Blue", "Alpha"]
-    assert control(view, "swatches").node.get("label") == "Theme colours"
+    assert labels == ["Hex color", "Red", "Green", "Blue", "Alpha"]
+    assert control(view, "swatches").node.get("label") == "Theme colors"
     named, _ = opened(tmp_path / "named", call="ColourPicker { Name: cp, Value: <| c |>, Label: Fill }")
     assert named._built.nodes["root.cp.panel"].get("label") == "Fill"
 

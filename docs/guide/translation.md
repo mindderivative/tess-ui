@@ -43,10 +43,36 @@ The locale is `App(locale="de")` when given, else the first of the environment v
 modifier are ignored (`de_AT.UTF-8` is `de_AT`), and a language is tried with fallbacks: `de_AT`, then `de`, then the English text.
 
 `app.set_locale("fr")` changes the language while the app runs: every `T(...)` in a binding is evaluated again, so the screens change with no rebuild. `app.locale` is a
-signal holding the name. `tess_ui.i18n` has the same pieces for Python code: `translate(msgid, plural, n, context, params)` and `set_locale`.
+signal holding the name. `tess_ui.i18n` has the same pieces for Python code: `translate(msgid, plural, n, context, params)` and `set_locale`. `format_date` writes the names of months and weekdays in the app's language,
+and a binding that calls it follows `set_locale` as one that calls `T` does.
+
+## The toolkit's own words
+
+The words the toolkit itself shows are translated by the `tess_ui` domain: the labels and names of its views (Cancel, OK, Close, Previous month), the month and weekday names of the date pickers and of
+`format_date`, the file dialog's words and messages, and the announcements a screen reader hears (`Moved to position 2 of 5`, `3 selected`, `Sorted by Name, ascending`). Each is written in English inside
+`T(...)` (or `translate(...)` in Python), with `{name}` for a value and a plural form where a number shows, so a translator can reorder the sentence. The catalogs ship as they are contributed: none
+is in the package yet, so every word reads in English until one is.
+
+A param of a shipped view whose default is a word (`Label` of a Tree, `Placeholder` of a Choice Picker, `Title` of a Date Picker) has no default value: left out, the view writes the word in the app's
+language, and a text you give is shown as you wrote it. Words with a special shape:
+
+| Message | How to translate it |
+| --- | --- |
+| `January` to `December`, `Monday` to `Sunday` | The full names. The short names (`Jan`, `Mon`) have the contexts `month abbreviation` and `weekday abbreviation`. |
+| `M`, `T`, `W`, ... with a context such as `Monday initial` | The one letter over a weekday column. There is one message per day, because the letter of some languages is not the first letter of the name. |
+| `%a, %b %e`, `%B %Y`, `%A, %e %B %Y` with the context `date format` | The order and punctuation of a date; `%a` and `%A` are the short and full weekday, `%b` and `%B` the short and full month, `%e` the day. |
+| `{{count}} selected` | The text a list's screen reader reads when the selection changes: the engine fills `{count}`, so it is written with doubled braces. |
+
+To contribute a language today, read the messages from the source: every `T('...')`, `translate("...")` and `N_("...")` in `src/tess_ui` and in the shipped views (`src/tess_ui/views`), and write a
+gettext catalog for the domain `tess_ui` as `tess_ui/locale/<language>/LC_MESSAGES/tess_ui.mo`. The tool that collects them into a template and compiles a `.po` file comes in the next part of this work.
+
+### Not yet routed through `T`
+
+- The names of keys and modifiers in a shortcut or a key chord field (`Ctrl`, `Escape`, `PageUp`), which are also the text a chord is stored in.
+- The unit of a file's size in the file dialog (`B`, `KB`) and the year-month-day form of a file's date.
+- The default title of a window (`Tesserae App`), the label a Fab takes from its icon's name when it has none, and the output of the `tesserae` command line.
+- The words of the app-owned configuration app (`apps/shell_config`) and of the project templates, which belong to the apps that use them.
 
 ## What is not built yet
 
-- The toolkit's own words (dialog buttons, picker labels, month and weekday names, announcements) are not yet routed through `T`, so a catalog for the `tess_ui` domain has nothing to translate.
-- There is no tool yet that collects the `T(...)` calls of a project into a catalog template, nor one that compiles a `.po` file into a `.mo`; use the gettext tools (`xgettext`,
-  `msgfmt`) for now.
+- There is no tool yet that collects the `T(...)` calls of a project into a catalog template, nor one that compiles a `.po` file into a `.mo`; use the gettext tools (`xgettext`, `msgfmt`) for now.

@@ -22,20 +22,21 @@ from typing import Any, Optional
 
 from loguru import logger
 
-from tess_ui import tokens
+from tess_ui import i18n, tokens
 from tess_ui.breadcrumb import text_width  # the engine's own measure of a text, in the toolkit's font (`breadcrumb.measure_with(window)` says which window)
+from tess_ui.i18n import N_, T
 
 __all__ = ["Command", "MAX_RECENT", "NOT_AVAILABLE", "PaletteModel", "WORD_START", "announcement", "geometry", "level_of", "prepare", "row_height", "runs_of", "words_of"]
 
 #: How many of the last commands run are kept, and shown under "Recent".
 MAX_RECENT = 5
 #: The reason a disabled command shows when the host gave none.
-NOT_AVAILABLE = "Not available"
+NOT_AVAILABLE = N_("Not available")
 #: The characters after which a title has a new word.
 WORD_START = " -_/.:("
 #: The header of the commands that have no group.
-OTHER = "Other"
-RECENT = "Recent"
+OTHER = N_("Other")
+RECENT = N_("Recent")
 #: The window's edge margin, the container's padding and the line under the field.
 EDGE = 8.0
 PADDING = 8.0
@@ -112,7 +113,7 @@ class Command:
     @property
     def reason(self) -> str:
         """The second line of a disabled row."""
-        return "" if self.enabled else (self.description.strip() or NOT_AVAILABLE)
+        return "" if self.enabled else (self.description.strip() or i18n.translate(NOT_AVAILABLE))
 
 
 def prepare(items: Any, said: Optional[set[Any]] = None) -> list[Command]:
@@ -204,10 +205,10 @@ def runs_of(title: str, spans: list[tuple[int, int]]) -> list[Any]:
 def announcement(query: str, matches: int, total: int) -> str:
     """What is said once the person stops typing: "5 results", "1 result", "No commands match"; an emptied query says how many commands there are."""
     if not words_of(query):
-        return "No commands available" if total == 0 else f"{total} command" + ("" if total == 1 else "s")
+        return T("No commands available") if total == 0 else T("{n} command", "{n} commands", total)
     if matches == 0:
-        return "No commands match"
-    return f"{matches} result" + ("" if matches == 1 else "s")
+        return T("No commands match")
+    return T("{n} result", "{n} results", matches)
 
 
 class PaletteModel:
@@ -290,7 +291,7 @@ class PaletteModel:
         else:
             recent = [by_key[k] for k in recent_keys[:MAX_RECENT]]
             if recent:
-                rows.append(self._header(RECENT))
+                rows.append(self._header(i18n.translate(RECENT)))
                 rows += [self._row(c, words, []) for c in recent]
             shown = {c.key for c in recent}
             groups: dict[str, list[Command]] = {}
@@ -298,7 +299,7 @@ class PaletteModel:
                 if command.key not in shown:
                     groups.setdefault(command.group, []).append(command)
             for group in [g for g in groups if g] + ([""] if "" in groups else []):
-                rows.append(self._header(group or OTHER))
+                rows.append(self._header(group or i18n.translate(OTHER)))
                 rows += [self._row(c, words, []) for c in groups[group]]
             self.count = len(self.commands)
         self.rows = rows

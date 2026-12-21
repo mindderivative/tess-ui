@@ -63,7 +63,7 @@ The Material 3 date range picker as a docked field pair (ux spec Date Range Pick
 | `Presets` | `str` |  | Quick ranges, comma separated, in the order written: TODAY, LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH. |
 | `First_Day_Of_Week` | `MONDAY` or `SUNDAY` or `SATURDAY` | `MONDAY` | The day the weeks start on. |
 | `Required` | `bool` | `false` | Both days must be given: two empty fields are an error when typed. |
-| `Label` | `str` | `"Date range"` | The accessible name of the pair (the form row beside it shows the visible label). |
+| `Label` | `str` |  | The accessible name of the pair (the form row beside it shows the visible label). Left out, it reads Date range, in the app's language. |
 | `On_Change` | `handler` |  | Called once after a completed change; `Start` and `End` hold the range (both empty when it was cleared). |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `mind` (DateRange), `pair` (Container), `start_box` (Container), `start_input` (TextInput), `separator` (Text), `end_box` (Container), `end_input` (TextInput), `calendar_button` (IconButton), `error_line` (Text), `live` (Text), `layer` (Overlay), `surface` (Container), `presets` (Container), `preset` (Button), `divider` (Container), `months` (Container), `bar` (Container), `month_bar` (Container), `previous` (IconButton), `lead` (Container), `month` (Text), `next` (IconButton), `trail` (Container), `calendar` (Container), `panel` (Container), `weekdays` (Container), `weekday` (Container), `initial` (Text), `week` (Container), `day` (DateRangeDay).

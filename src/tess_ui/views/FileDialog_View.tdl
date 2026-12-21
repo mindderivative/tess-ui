@@ -72,7 +72,7 @@ Overlay {
   Children {
     Container {
       Name: panel
-      A11y { Role: dialog, Label: <| headline if headline != '' else {'open': 'Open file', 'save': 'Save file', 'folder': 'Choose folder'}[mode] |> }
+      A11y { Role: dialog, Label: <| headline if headline != '' else {'open': T('Open file'), 'save': T('Save file'), 'folder': T('Choose folder')}[mode] |> }
       State {
         N: 0
         Cmd: ""
@@ -151,7 +151,7 @@ Overlay {
         }
         Text {
           Name: headline
-          Text: <| headline if headline != '' else {'open': 'Open file', 'save': 'Save file', 'folder': 'Choose folder'}[mode] |>
+          Text: <| headline if headline != '' else {'open': T('Open file'), 'save': T('Save file'), 'folder': T('Choose folder')}[mode] |>
           Typography_Role: headline_small
           Heading: 2
         }
@@ -163,7 +163,7 @@ Overlay {
               Name: back
               Icon: arrow_back
               Mirror_In_Rtl: true
-              Label: Back
+              Label: <| T('Back') |>
               Disabled: <| not can_back |>
               Handlers {
                 On_Click {
@@ -176,7 +176,7 @@ Overlay {
               Name: forward
               Icon: arrow_forward
               Mirror_In_Rtl: true
-              Label: Forward
+              Label: <| T('Forward') |>
               Disabled: <| not can_forward |>
               Handlers {
                 On_Click {
@@ -188,7 +188,7 @@ Overlay {
             IconButton {
               Name: up
               Icon: arrow_up
-              Label: Up
+              Label: <| T('Up') |>
               Disabled: <| not can_up |>
               Handlers {
                 On_Click {
@@ -200,7 +200,7 @@ Overlay {
             IconButton {
               Name: home
               Icon: home
-              Label: Home
+              Label: <| T('Home') |>
               Handlers {
                 On_Click {
                   Set { Target: n, Value: <| n + 1 |> }
@@ -211,7 +211,7 @@ Overlay {
             IconButton {
               Name: refresh
               Icon: refresh
-              Label: Refresh
+              Label: <| T('Refresh') |>
               Handlers {
                 On_Click {
                   Set { Target: n, Value: <| n + 1 |> }
@@ -222,7 +222,7 @@ Overlay {
             TextField {
               Name: path_field
               Variant: outlined
-              Label: Path
+              Label: <| T('Path') |>
               Text: <| typed |>
               Handlers {
                 On_Submit {
@@ -242,7 +242,7 @@ Overlay {
               Container {
                 Name: places_box
                 Interaction: false
-                A11y { Role: list, Label: Places, Focusable: true }
+                A11y { Role: list, Label: <| T('Places') |>, Focusable: true }
                 Handlers {
                   On_Key {
                     Set { Target: n, Value: <| n + 1 |> }
@@ -315,7 +315,7 @@ Overlay {
               Children {
                 Container {
                   Name: crumbs
-                  A11y { Role: group, Label: "Folders in the path" }
+                  A11y { Role: group, Label: <| T('Folders in the path') |> }
                   Style { Flex_Direction: horizontal, Align_Content: left, Gap: 0, Height: 36 }
                   Children {
                     For i, c In <| enumerate(crumbs) |> Key <| c['path'] |> {
@@ -361,21 +361,21 @@ Overlay {
                       Children {
                         Text {
                           Name: column_name
-                          Text: Name
+                          Text: <| T('Name') |>
                           Typography_Role: label_large
                         }
                       }
                     }
                     Text {
                       Name: column_size
-                      Text: Size
+                      Text: <| T('Size') |>
                       Typography_Role: label_large
                       Text_Align: end
                       Style { Width: 80, Align_Self: left }
                     }
                     Text {
                       Name: column_modified
-                      Text: Modified
+                      Text: <| T('Modified') |>
                       Typography_Role: label_large
                       Style { Width: 140, Align_Self: left }
                     }
@@ -389,7 +389,7 @@ Overlay {
                     Container {
                       Name: list_box
                       Interaction: false
-                      A11y { Role: list, Label: <| 'Folders' if mode == 'folder' else 'Files and folders' |> }
+                      A11y { Role: list, Label: <| T('Folders') if mode == 'folder' else T('Files and folders') |> }
                       Handlers {
                         On_Click { Set { Target: y, Value: <| y |> } }
                         On_Key {
@@ -477,7 +477,7 @@ Overlay {
         If <| len(entries) == 0 and message == '' |> {
           Text {
             Name: empty
-            Text: "This folder is empty"
+            Text: <| T('This folder is empty') |>
             Typography_Role: body_medium
           }
         }
@@ -497,14 +497,14 @@ Overlay {
               TextField {
                 Name: new_folder_field
                 Variant: outlined
-                Label: "New folder name"
+                Label: <| T('New folder name') |>
                 Text: <| new_name |>
                 Style { Flex: fill }
               }
               Button {
                 Name: new_folder_make
                 Variant: tonal
-                Label: Create
+                Label: <| T('Create') |>
                 Disabled: <| new_name.strip() == '' |>
                 Handlers {
                   On_Click {
@@ -518,7 +518,7 @@ Overlay {
               Button {
                 Name: new_folder_cancel
                 Variant: text
-                Label: Cancel
+                Label: <| T('Cancel') |>
                 Handlers {
                   On_Click {
                     Set { Target: making, Value: <| False |> }
@@ -533,7 +533,7 @@ Overlay {
           TextField {
             Name: filename_field
             Variant: outlined
-            Label: "File name"
+            Label: <| T('File name') |>
             Text: <| fname |>
             Handlers {
               On_Submit {
@@ -550,14 +550,14 @@ Overlay {
             Checkbox {
               Name: show_hidden_box
               Checked: <| hidden |>
-              Label: "Show hidden files"
+              Label: <| T('Show hidden files') |>
             }
             If <| mode != 'open' |> {
               Button {
                 Name: new_folder_button
                 Variant: text
                 Icon: plus
-                Label: "New folder"
+                Label: <| T('New folder') |>
                 Handlers {
                   On_Click { Set { Target: making, Value: <| True |> } }
                 }
@@ -599,7 +599,7 @@ Overlay {
             Button {
               Name: cancel
               Variant: text
-              Label: Cancel
+              Label: <| T('Cancel') |>
               Handlers {
                 On_Click {
                   Set { Target: open, Value: <| False |> }
@@ -610,7 +610,7 @@ Overlay {
             Button {
               Name: accept
               Variant: filled
-              Label: <| accept_label if accept_label != '' else {'open': 'Open', 'save': 'Save', 'folder': 'Choose'}[mode] |>
+              Label: <| accept_label if accept_label != '' else {'open': T('Open', context='button'), 'save': T('Save', context='button'), 'folder': T('Choose', context='button')}[mode] |>
               Disabled: <| not valid |>
               Handlers {
                 On_Click {
@@ -628,18 +628,18 @@ Overlay {
           Children {
             Container {
               Name: replace_panel
-              A11y { Role: dialog, Label: "Replace file" }
+              A11y { Role: dialog, Label: <| T('Replace file') |> }
               Style { Flex_Direction: vertical, Width: 360 }
               Children {
                 Text {
                   Name: replace_headline
-                  Text: "Replace file?"
+                  Text: <| T('Replace file?') |>
                   Typography_Role: headline_small
                   Heading: 2
                 }
                 Text {
                   Name: replace_body
-                  Text: <| chosen + ' is there already. Saving writes over it.' |>
+                  Text: <| T('{name} is there already. Saving writes over it.', name=chosen) |>
                   Typography_Role: body_medium
                 }
                 Container {
@@ -649,7 +649,7 @@ Overlay {
                     Button {
                       Name: replace_cancel
                       Variant: text
-                      Label: Cancel
+                      Label: <| T('Cancel') |>
                       Handlers {
                         On_Click { Set { Target: confirm, Value: <| False |> } }
                       }
@@ -657,7 +657,7 @@ Overlay {
                     Button {
                       Name: replace_yes
                       Variant: filled
-                      Label: Replace
+                      Label: <| T('Replace') |>
                       Handlers {
                         On_Click {
                           Set { Target: n, Value: <| n + 1 |> }

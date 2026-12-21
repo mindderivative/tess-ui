@@ -17,7 +17,7 @@ Overlay {
     Earliest { Type: str, Default: "", Doc: "The first date that can be chosen, year-month-day; empty for no limit." }
     Latest { Type: str, Default: "", Doc: "The last date that can be chosen, year-month-day; empty for no limit." }
     Week_Starts { Type: enum, Choices: [sunday, monday], Default: sunday, Doc: "Which day the weeks start on." }
-    Title { Type: str, Default: "Select date", Doc: "The small heading." }
+    Title { Type: str, Default: null, Doc: "The small heading. Left out, it reads Select date, in the app's language." }
     On_Ok { Type: handler, Doc: "Called after OK has set the date." }
   }
   Open: <| open |>
@@ -35,12 +35,12 @@ Overlay {
           Foc: <| date_start(date, current_date(), earliest, latest) |>
           Grab: true
         }
-        A11y { Role: dialog, Label: <| title |> }
+        A11y { Role: dialog, Label: <| T('Select date') if title is None else title |> }
         Style { Flex_Direction: vertical, Width: <| 384 if density == '' else density_token(density, 'date_width') |>, Gap: 8 }
         Children {
           Text {
             Name: heading
-            Text: <| title |>
+            Text: <| T('Select date') if title is None else title |>
             Typography_Role: label_medium
           }
           Container {
@@ -49,7 +49,7 @@ Overlay {
             Children {
               Text {
                 Name: chosen
-                Text: <| format_date(dd, '%a, %b %e') if dd != '' else 'No date' |>
+                Text: <| format_date(dd, T('%a, %b %e', context='date format')) if dd != '' else T('No date') |>
                 Typography_Role: headline_large
                 A11y { Live: polite }
               }
@@ -60,7 +60,7 @@ Overlay {
               IconButton {
                 Name: mode_button
                 Icon: <| 'calendar' if typing else 'keyboard' |>
-                Label: <| 'Switch to the calendar' if typing else 'Switch to typing' |>
+                Label: <| T('Switch to the calendar') if typing else T('Switch to typing') |>
                 Handlers {
                   On_Click {
                     Set { Target: typed, Value: <| typed if typing else dd |> }
@@ -83,7 +83,7 @@ Overlay {
               Children {
                 Text {
                   Name: month
-                  Text: <| format_date(str(vy) + '-' + ('0' + str(vm))[-2:] + '-01', '%B %Y') |>
+                  Text: <| format_date(str(vy) + '-' + ('0' + str(vm))[-2:] + '-01', T('%B %Y', context='date format')) |>
                   Typography_Role: title_small
                   A11y { Live: polite }
                 }
@@ -95,7 +95,7 @@ Overlay {
                   Name: previous
                   Icon: chevron_left
                   Mirror_In_Rtl: true
-                  Label: "Previous month"
+                  Label: <| T('Previous month') |>
                   Handlers {
                     On_Click {
                       Set { Target: vy, Value: <| vy - 1 if vm == 1 else vy |> }
@@ -108,7 +108,7 @@ Overlay {
                   Name: next
                   Icon: chevron_right
                   Mirror_In_Rtl: true
-                  Label: "Next month"
+                  Label: <| T('Next month') |>
                   Handlers {
                     On_Click {
                       Set { Target: vy, Value: <| vy + 1 if vm == 12 else vy |> }
@@ -123,7 +123,7 @@ Overlay {
           If <| not typing |> {
             Container {
               Name: grid
-              A11y { Role: grid, Label: <| format_date(str(vy) + '-' + ('0' + str(vm))[-2:] + '-01', '%B %Y') |> }
+              A11y { Role: grid, Label: <| format_date(str(vy) + '-' + ('0' + str(vm))[-2:] + '-01', T('%B %Y', context='date format')) |> }
               Style { Flex_Direction: vertical, Width: <| 336 if density == '' else 7 * density_token(density, 'control_height') |>, Margin_Start: <| 0 if density == '' else (density_token(density, 'date_width') - 48 - 7 * density_token(density, 'control_height')) / 2 |> }
               Handlers {
                 On_Key {
@@ -142,12 +142,12 @@ Overlay {
                     For k In <| range(7) |> Key <| k |> {
                       Container {
                         Name: weekday
-                        A11y { Role: columnheader, Label: <| ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(k + (6 if week_starts == 'sunday' else 0)) % 7] |> }
+                        A11y { Role: columnheader, Label: <| format_date(date_add_days('2024-01-01', (k + (6 if week_starts == 'sunday' else 0)) % 7), '%A') |> }
                         Style { Width: <| 48 if density == '' else density_token(density, 'control_height') |>, Height: <| 40 if density == '' else density_token(density, 'date_weekday') |>, Align_Content: center }
                         Children {
                           Text {
                             Name: initial
-                            Text: <| ['M', 'T', 'W', 'T', 'F', 'S', 'S'][(k + (6 if week_starts == 'sunday' else 0)) % 7] |>
+                            Text: <| [T('M', context='Monday initial'), T('T', context='Tuesday initial'), T('W', context='Wednesday initial'), T('T', context='Thursday initial'), T('F', context='Friday initial'), T('S', context='Saturday initial'), T('S', context='Sunday initial')][(k + (6 if week_starts == 'sunday' else 0)) % 7] |>
                             Typography_Role: <| body_role(density) |>
                             Font_Size: <| dense_text_size(density) |>
                             Text_Align: center
@@ -168,7 +168,7 @@ Overlay {
                         DatePickerDay {
                           Name: day
                           Day: <| str(int(iso[8:10])) |>
-                          Label: <| format_date(iso, '%A, %e %B %Y') |>
+                          Label: <| format_date(iso, T('%A, %e %B %Y', context='date format')) |>
                           Outside: <| int(iso[5:7]) != vm |>
                           Selected: <| iso == dd |>
                           Today: <| iso == current_date() |>
@@ -193,11 +193,11 @@ Overlay {
             TextField {
               Name: entry
               Variant: outlined
-              Label: Date
-              Supporting: year-month-day
+              Label: <| T('Date') |>
+              Supporting: <| T('year-month-day') |>
               Mask: "####-##-##"
               Text: <| typed |>
-              Error: <| ('Enter a date as year-month-day' + (' between ' + earliest + ' and ' + latest if (earliest != '' and latest != '') else (' on or after ' + earliest if earliest != '' else (' on or before ' + latest if latest != '' else '')))) if typed != dd else '' |>
+              Error: <| (T('Enter a date as year-month-day between {earliest} and {latest}', earliest=earliest, latest=latest) if (earliest != '' and latest != '') else (T('Enter a date as year-month-day on or after {earliest}', earliest=earliest) if earliest != '' else (T('Enter a date as year-month-day on or before {latest}', latest=latest) if latest != '' else T('Enter a date as year-month-day')))) if typed != dd else '' |>
               On_Edit: "dd = typed if date_valid(typed, earliest, latest) else dd"
             }
           }
@@ -207,7 +207,7 @@ Overlay {
             Children {
               Button {
                 Name: cancel
-                Label: Cancel
+                Label: <| T('Cancel') |>
                 Variant: text
                 Handlers {
                   On_Click { Set { Target: open, Value: <| False |> } }
@@ -215,7 +215,7 @@ Overlay {
               }
               Button {
                 Name: ok
-                Label: OK
+                Label: <| T('OK') |>
                 Variant: text
                 Disabled: <| typing and typed != dd |>
                 Handlers {

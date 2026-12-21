@@ -15,12 +15,12 @@ Container {
       Default: []
       Doc: "The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container."
     }
-    Label { Type: str, Default: Color, Doc: "What a screen reader calls the picker." }
+    Label { Type: str, Default: null, Doc: "What a screen reader calls the picker. Left out, it reads Color, in the app's language." }
     Disabled { Type: bool, Default: false, Doc: "Dimmed and not editable." }
     On_Change { Type: handler, Doc: "Called after each change the user makes." }
   }
   State { Hue: 0 }
-  A11y { Role: group, Label: <| label |> }
+  A11y { Role: group, Label: <| T('Color') if label is None else label |> }
   Style { Flex_Direction: vertical, Gap: 12, Width: 256 }
   Children {
     ColourArea {
@@ -36,7 +36,7 @@ Container {
     ColourStrip {
       Name: hue_strip
       Channel: hue
-      Label: Hue
+      Label: <| T('Hue') |>
       Value: <| value |>
       Hue: <| hue |>
       Disabled: <| disabled |>
@@ -48,7 +48,7 @@ Container {
     ColourStrip {
       Name: alpha_strip
       Channel: alpha
-      Label: Alpha
+      Label: <| T('Alpha') |>
       Value: <| value |>
       Hue: <| hue |>
       Disabled: <| disabled |>

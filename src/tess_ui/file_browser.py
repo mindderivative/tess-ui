@@ -24,6 +24,7 @@ from typing import Any
 
 from tess_ui import filesystem
 from tess_ui.filesystem import Entry, FileSystem, FileSystemError
+from tess_ui.i18n import N_, T, translate
 
 __all__ = ["FileBrowser", "Filter", "MODES", "read_filters"]
 
@@ -53,7 +54,7 @@ class Filter:
         return ""
 
 
-ALL_FILES = Filter("All files", ("*",))
+ALL_FILES = Filter(N_("All files"), ("*",))
 
 
 def read_filters(filters: Iterable[Any] | None) -> list[Filter]:
@@ -75,7 +76,7 @@ def read_filters(filters: Iterable[Any] | None) -> list[Filter]:
             raise ValueError(f"a filter has a label and a list of patterns such as ['*.tdl'], got {item!r}")
         found.append(Filter(label, tuple(patterns)))
     if not any("*" in f.patterns for f in found):
-        found.append(ALL_FILES)
+        found.append(Filter(translate(ALL_FILES.label), ALL_FILES.patterns))
     return found
 
 
@@ -235,7 +236,7 @@ class FileBrowser:
         """Reads the folder `path` and makes it the current one; false, with `message` set, when it cannot be."""
         try:
             if not self.fs.is_dir(path):
-                self.message = (f"{path} is not a folder" if self.fs.exists(path) else f"There is no folder {path}")
+                self.message = T("{path} is not a folder", path=path) if self.fs.exists(path) else T("There is no folder {path}", path=path)
                 return False
             entries = self.fs.list_dir(path)
         except FileSystemError as error:
@@ -321,7 +322,7 @@ class FileBrowser:
     def _go(self, target: str) -> bool:
         path = self._resolve(target)
         if not self._inside(path):
-            self.message = f"{path} is outside {self.root}"
+            self.message = T("{path} is outside {root}", path=path, root=self.root)
             return False
         return self._load(path)
 
@@ -398,11 +399,11 @@ class FileBrowser:
         wanted = self._resolve(text)
         if self.fs.exists(wanted) and not self.fs.is_dir(wanted):
             if not self._inside(wanted):
-                self.message = f"{wanted} is outside {self.root}"
+                self.message = T("{path} is outside {root}", path=wanted, root=self.root)
                 self._changed()
                 return False
             if self.mode == "folder":
-                self.message = f"{wanted} is not a folder"
+                self.message = T("{path} is not a folder", path=wanted)
                 self._changed()
                 return False
             if not self._go(os.path.dirname(wanted)):
@@ -568,7 +569,7 @@ class FileBrowser:
             return False
         made = os.path.join(self.path, name.strip())
         if self.fs.exists(made):
-            self.message = f"{name.strip()} already exists"
+            self.message = T("{name} already exists", name=name.strip())
             self._changed()
             return False
         try:
@@ -587,9 +588,9 @@ class FileBrowser:
     def _name_problem(name: str) -> str:
         text = name.strip()
         if not text:
-            return "Type a name"
+            return T("Type a name")
         if text in (".", "..") or any(c in text for c in ("/", "\\", "\0")) or (os.sep in text):
-            return f"{text} is not a name: it cannot hold / or \\"
+            return T("{name} is not a name: it cannot hold / or \\", name=text)
         return ""
 
     # -- the answer -----------------------------------------------------------------------------------------------------------------
@@ -626,7 +627,7 @@ class FileBrowser:
         if problem:
             return problem
         if self._is_dir(os.path.join(self.path, self.filename())) and self.fs.exists(os.path.join(self.path, self.filename())):
-            return f"{self.filename()} is a folder"
+            return T("{name} is a folder", name=self.filename())
         return ""
 
     @property
