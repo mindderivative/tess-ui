@@ -122,8 +122,35 @@ A `Padding` or `Margin` that a later rule or the node gives takes back the logic
 `Text_Align` takes `start`, `center` and `end` (there is no `left` or `right`), and the positions of `Align_Content` (`left`, `top_right`, ...) are the engine's start and end sides, so
 text and content that start at the "left" start at the right in `rtl`.
 
+## Where things sit against an anchor
+
+An engine's `start` and `end` placements, and its corners `top_start`, `top_end`, `bottom_start` and `bottom_end`, are its left and right sides whatever the direction. Tesserae gives the engine the other side where the
+anchor runs right to left, so `Placement: end` is the side the text runs toward: a submenu opens toward the left of its item in `rtl`, a tooltip or an overlay placed `start` sits at the right of what it belongs to, and a
+badge placed `top_end` is at the top left. This holds for an `Overlay` and an overlay class opened from Python (`Overlay.open(anchor, placement)`), a tooltip's `placement` and a node's `Anchor` and `Placement` style. `below`,
+`above` and `center` are as they were, and so is every placement in `ltr`. *(Engine.)*
+
+A layer is not in the subtree of its anchor, so it would take the window's direction. Tesserae gives it the direction of its anchor when it is shown (unless the layer says its own `Direction`), so a menu that opens
+from a button inside a `Direction: rtl` container is laid out right to left too.
+
+## Parts that stay as they are, on purpose
+
+- **The color picker's square and strips.** The saturation and value square and the hue and alpha strips are pictures: saturation grows toward the right and a strip is painted from its left end to its right
+  in every direction, so they and their arrow keys (Right raises the value) stay physical. The hex field and the red, green, blue and alpha fields around them are laid out like any row: the first is at the right in `rtl`.
+- **The code editor's gutter**, and a `Peek`'s edge (`Slide_From` names a physical side).
+
+## The tab bar, text fields, the title bar and the file browser
+
+- **Tabs.** In `rtl` the first tab is at the right, the sliding indicator is under the selected tab (it eases to the new place as it does in `ltr`), a bar that has fewer tabs than its width starts at the right, and a scrolling
+  strip starts at its right end: the chosen tab is scrolled into view from there, and the arrow keys follow the way the row reads. The bar takes its direction from its own node, so `Direction: rtl` on a parent is enough.
+- **Text fields.** A leading icon is at the right in `rtl` and a trailing icon at the left, the floating label starts where the text does (it is placed with `Inset_Start`), and the padding of a search bar, a choice picker's
+  button and a field is on the side it starts at.
+- **The title bar.** A bar's padding is on the side it starts at: in `rtl` the icon and title are at the right and the window buttons at the left, which is where Windows and most Linux desktops put them in a right-to-left
+  locale. A `padding` in the bar's own `Style` replaces it.
+- **The file browser.** Alt with the arrow toward the start goes back and Alt with the other arrow goes forward, as `step_key` reads them: Alt+Right goes back in `rtl`. The crumb separators already mirror.
+
 ## Not built yet
 
-- **Other bidirectional issues.** Text that mixes directions, the caret and the selection in a right-to-left field, the tab strip's sliding indicator and its scrolling (placed from the left), the color pickers, the file
-  browser's Left and Right, the dock handles, the `Peek` edges (`Slide_From` names a physical side on purpose) and the title bar's buttons have not been reviewed.
+- **Other bidirectional issues.** Text that mixes directions, and the caret and the selection in a right-to-left field, have not been reviewed.
+- **The room for macOS's own buttons.** A title bar reserves the width of the traffic lights (`app.titlebar_inset`) before its icon; macOS keeps them at the left, but in `rtl` that room is at the right.
+- **The dock handles** have not been reviewed.
 - **Locale strings.** Month and weekday names are still English; this page is about layout only.

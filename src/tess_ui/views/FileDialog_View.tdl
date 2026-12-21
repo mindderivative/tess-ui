@@ -396,7 +396,7 @@ Overlay {
                           Set { Target: n, Value: <| n + 1 |> }
                           Set {
                             Target: cmd
-                            Value: <| str(n) + ' key ' + event.key + (' shift' if event.shift else '') + (' ctrl' if event.ctrl else '') + (' alt' if event.alt else '') |>
+                            Value: <| str(n) + ' key ' + event.step_key + (' shift' if event.shift else '') + (' ctrl' if event.ctrl else '') + (' alt' if event.alt else '') |>
                           }
                         }
                       }

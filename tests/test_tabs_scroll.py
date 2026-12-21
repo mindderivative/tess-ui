@@ -94,8 +94,13 @@ def test_a_scrolling_tab_is_as_wide_as_its_content_between_72_and_264():
 
 
 def test_the_chosen_tab_is_the_first_when_the_value_is_no_tab():
-    assert layout(items(3), "nope", 500, 120.0)["current"] == {"x": 0.0, "width": 120.0}
-    assert layout(items(3), "v2", 500, 120.0)["current"] == {"x": 240.0, "width": 120.0}
+    assert layout(items(3), "nope", 500, 120.0)["current"] == {"x": 0.0, "width": 120.0, "left": 0.0}
+    assert layout(items(3), "v2", 500, 120.0)["current"] == {"x": 240.0, "width": 120.0, "left": 240.0}
+
+
+def test_the_chosen_tabs_left_edge_is_measured_from_the_right_end_of_the_row_in_rtl():
+    assert layout(items(3), "v2", 500, 120.0, rtl=True)["current"] == {"x": 240.0, "width": 120.0, "left": 140.0}  # the row is as wide as the bar when the tabs do not fill it
+    assert layout(items(12), "v0", 300, 120.0, rtl=True)["current"]["left"] == layout(items(12), "v0", 300, 120.0)["total"] - layout(items(12), "v0", 300, 120.0)["current"]["width"]
 
 
 def test_reveal_moves_the_offset_as_little_as_it_takes_and_stays_within_the_tabs():

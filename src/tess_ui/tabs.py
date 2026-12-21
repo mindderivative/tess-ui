@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from typing import Any, Iterable, Mapping
 
-from tess_ui import motion, tokens
+from tess_ui import direction, motion, tokens
 from tess_ui.breadcrumb import text_width
 from tess_ui.reactive import Computed, Signal
 from tess_ui.theme import Theme
@@ -60,10 +60,11 @@ def bar_height(has_icon: bool, variant: Any, density: Any) -> float:
     return tokens.density_token(tokens.DENSITY_LEVELS[level], "control_height")
 
 
-def layout(tabs: Any, selected: Any, avail: Any, tab_width: Any, variant: Any = "primary", density: Any = "") -> dict[str, Any]:
+def layout(tabs: Any, selected: Any, avail: Any, tab_width: Any, variant: Any = "primary", density: Any = "", rtl: Any = False) -> dict[str, Any]:
     """The bar as drawn: `scrollable`, `height` (of the tab row), `viewport` (the scroll view's own height: the row, or when the bar scrolls the row, the divider and the room for the thumb), `total` (the
-    length of all the tabs), `current` (`x` and `width` of the chosen tab, the first when none is) and `rows`, one mapping for each tab: its own keys (`value`, `label`, `icon`, `badge`) and `x`, `width`,
-    `height`, `label_max` (how wide its label may be) and `tooltip` (the whole label when it is cut, else empty)."""
+    length of all the tabs), `current` (`x` and `width` of the chosen tab, the first when none is, measured from where the row starts; and `left`, the same tab's left edge in the bar: `x` in `ltr`, from the
+    right end of the row in `rtl`) and `rows`, one mapping for each tab: its own keys (`value`, `label`, `icon`, `badge`) and `x`, `width`, `height`, `label_max` (how wide its label may be) and `tooltip` (the
+    whole label when it is cut, else empty). `x` is always measured from the start of the row: the left in `ltr`, the right in `rtl` (where the engine lays the tabs out from the right)."""
     items = _items(tabs)
     level = _level(density)
     pad, gap = _PAD[level], _GAP[level]
@@ -92,8 +93,9 @@ def layout(tabs: Any, selected: Any, avail: Any, tab_width: Any, variant: Any = 
         rows.append({**item, "x": x, "width": tab, "height": height, "label_max": room, "tooltip": label if wide > room else ""})
         x += tab
     chosen = next((r for r in rows if r["value"] == selected), rows[0] if rows else {"x": 0.0, "width": given})
+    left = max(x, width) - chosen["x"] - chosen["width"] if rtl else chosen["x"]  # the row is as wide as the bar when the tabs do not fill it
     return {"scrollable": scrollable, "height": height, "viewport": height + 1.0 + LANE if scrollable else height, "total": x,
-            "current": {"x": chosen["x"], "width": chosen["width"]}, "rows": rows}
+            "current": {"x": chosen["x"], "width": chosen["width"], "left": left}, "rows": rows}
 
 
 def reveal(offset: float, x: float, width: float, viewport: float, total: float) -> float:
@@ -137,6 +139,11 @@ def wire(view: Any) -> None:
         scope, content = ident.scope, view._built.nodes[f"{inst.id}.bar"]
         view._handler_undos.append(view._listen(bar, "wheel", lambda event, bar=bar, content=content: _wheel(event, bar, content)))
         avail = inst.state["avail"].get()  # (the view's own State is not in the scope its params are read in)
+        if inst.state["rtl"].get() != direction.is_rtl(bar):  # where the indicator is drawn from: the bar's own direction, which the view cannot read
+            inst.state["rtl"].set(not inst.state["rtl"].get())
+        wanted = "100%" if inst.state["rtl"].get() else "auto"  # a row narrower than the bar: the engine puts a scroll view's content at the left in `rtl`; as wide as the bar it starts at the right
+        if content.get("min_width") != wanted:
+            content.set(min_width=wanted)
         info = layout(_read(scope, "tabs"), _read(scope, "selected"), avail, _read(scope, "tab_width", 120.0), _read(scope, "variant", "primary"), _read(scope, "density", ""))
         if not info["scrollable"]:
             seen.pop(inst.id, None)

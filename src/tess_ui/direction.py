@@ -10,6 +10,8 @@ This module holds what the toolkit needs around that:
 - `resolve(value)`: the app's `direction` (`ltr`, `rtl` or `auto`) as `ltr` or `rtl`.
 - `is_rtl(node)` and `step_key(key, node)`: whether a node is laid out right to left, and the key a horizontal arrow means there (`arrow_left` and `arrow_right` swap in `rtl`; every other key is as it was).
   Every key handler that moves along a row asks `step_key`, so the arrows follow the way the row runs.
+- `place(placement, anchor)` and `follow_anchor(window, layer, anchor)`: a node or a layer placed against an anchor. The engine's `start`, `end`, `top_start`, ... are its left and right sides whatever the direction,
+  so `place` hands it the other side where the anchor runs right to left, and `follow_anchor` gives a layer (which is not in its anchor's subtree) the anchor's direction.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ import os
 import re
 from typing import Any, Mapping
 
-__all__ = ["APP_VALUES", "ENGINE_KEYS", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "is_rtl", "locale_direction", "resolve", "step_key", "supported"]
+__all__ = ["APP_VALUES", "ENGINE_KEYS", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "follow_anchor", "is_rtl", "locale_direction", "place", "resolve", "step_key", "supported"]
 
 #: The values of the `Direction` style key: `inherit` takes the parent's.
 STYLE_VALUES = ("ltr", "rtl", "inherit")
@@ -95,3 +97,33 @@ def step_key(key: str, node: Any) -> str:
     """The key a handler should act on: `key`, with `arrow_left` and `arrow_right` swapped when `node` (the node that heard it, or the event's `target`) is in a right-to-left subtree.
     Up, Down, Home, End and the rest come back as they are. Use it where a horizontal arrow means "the next" or "the previous" along a row; a key that means a physical side stays as it is."""
     return _SWAPPED.get(key, key) if key in _SWAPPED and is_rtl(node) else key
+
+
+#: What each placement that names a horizontal side is on the other side (the engine's `start` and `end` are its left and right).
+_FLIPPED = {"start": "end", "end": "start", "top_start": "top_end", "top_end": "top_start", "bottom_start": "bottom_end", "bottom_end": "bottom_start"}
+
+
+#: The direction `follow_anchor` last gave each layer (by `hash`), to tell it from a `Direction` the layer was built with.
+_FOLLOWED: dict[int, str | None] = {}
+
+
+def place(placement: str, anchor: Any) -> str:
+    """The placement to give the engine for `placement` against `anchor`: where `anchor` runs right to left, `start`, `end` and the corners that name one (`top_start`, `bottom_end`, ...) are
+    the engine's other side, so a submenu, a tooltip or a badge sits at the start or the end of what it belongs to, the way the anchor reads. `below`, `above` and `center` and every placement in
+    `ltr` (and on an engine with no right-to-left support) come back as they are."""
+    return _FLIPPED.get(placement, placement) if placement in _FLIPPED and is_rtl(anchor) else placement
+
+
+def follow_anchor(window: Any, layer: Any, anchor: Any) -> None:
+    """Gives `layer`, a node shown with `window.show_layer(...)` against `anchor`, the direction of `anchor` (a layer sits beside the window's root, not in its anchor's subtree, so it would take the
+    window's), unless the layer says its own `Direction`. A layer whose anchor runs the way the window does keeps inheriting, so it follows a later `set_direction`. Does nothing without an anchor,
+    and on an engine with no right-to-left support."""
+    if anchor is None or not supported():
+        return
+    held = layer.get("direction")
+    if held is not None and held != _FOLLOWED.get(hash(layer)):  # the layer's own, not the one an earlier show gave it
+        return
+    own = "rtl" if is_rtl(anchor) else "ltr"
+    way = None if own == window.root.get("resolved_direction") else own
+    layer.set(direction=way)
+    _FOLLOWED[hash(layer)] = way

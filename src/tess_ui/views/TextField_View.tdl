@@ -217,9 +217,9 @@ Container {
           Container {
             Name: label_box
             Style {
-              Transition { X: 150, Y: 150 }  # the label glides up when the field is used and back down when it is empty again
+              Transition { Y: 150 }  # the label glides up when the field is used and back down when it is empty again
               Position: absolute
-              X: <| 12 + (36 if leading != '' else 0) + (0 if (focused or text != '') and variant == 'outlined' else 4) |>
+              Inset_Start: <| 12 + (36 if leading != '' else 0) + (0 if (focused or text != '') and variant == 'outlined' else 4) |>
               Y: <| ((8 if variant == 'filled' else -8) if (focused or text != '') else 18) |>
               Padding { Left: 4, Right: 4, Top: 0, Bottom: 0 }
               # an outlined label sits on the border when raised, and a fill behind it hides the line there

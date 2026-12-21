@@ -72,7 +72,8 @@ somewhere other than the top of the window.
 It's a bar that moves the window when it's dragged (from anywhere but
 its buttons and the app's own controls) and maximizes on a double-click.
 It holds the icon and title at its start, the app's children in the
-middle, and minimize, maximize and close at the right. Maximize shows
+middle, and minimize, maximize and close at the end: the right, and the
+left in a right-to-left app (see [Right to left](right-to-left.md)). Maximize shows
 the restore glyph while the window is maximized, and its buttons call
 the app's actions with no ViewModel method needed, and say what they do
 when the pointer rests on them. Its parts' ids are

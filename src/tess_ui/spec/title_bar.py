@@ -156,12 +156,14 @@ def _title_bar(node: dict[str, Any]) -> dict[str, Any]:
                   "children": list(node.get("children") or [])})
     if controls is not None:
         parts.append(controls)
+    given = node.get("style") or {}
+    # the padding is on the side the bar starts at (the left, and the right in right-to-left); a `padding` of the bar's own style replaces it
+    spacing = {} if "padding" in given else {"padding": {"left": 0, "right": 0, "top": 0, "bottom": 0}, "padding_start": _start_padding(), "padding_end": 0}
     return {
         "id": bar_id, "kind": "Container", "window_region": "none" if surface else "drag",
         "classes": ["title_bar", *(node.get("classes") or [])],
         **({"a11y": node["a11y"]} if "a11y" in node else {}),
-        "style": {"height": _bar_height(), "align_content": "left", "gap": _gap(),
-                  "padding": {"left": _start_padding(), "right": 0, "top": 0, "bottom": 0}, **(node.get("style") or {})},
+        "style": {"height": _bar_height(), "align_content": "left", "gap": _gap(), **spacing, **given},
         "children": parts,
     }
 

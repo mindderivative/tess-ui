@@ -32,7 +32,7 @@ from __future__ import annotations
 import weakref
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y
+from tess_ui import a11y, direction
 from tess_ui.listeners import handled, listen_window
 from tess_ui.theme import Theme
 from tess_ui.widgets._composed import Widget
@@ -120,7 +120,8 @@ class Overlay:
             return
         self._fit(*self._window_size())
         self._before_open()
-        self.window.show_layer(self.node, anchor=anchor, placement=placement, modal=self.modal,
+        direction.follow_anchor(self.window, self.node, anchor)
+        self.window.show_layer(self.node, anchor=anchor, placement=direction.place(placement, anchor), modal=self.modal,
                                dismissible=self.dismissible)
         self._open = True
         if self._scrim is not None:

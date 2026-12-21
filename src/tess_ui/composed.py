@@ -1165,7 +1165,9 @@ class ComposedView(View):
             undos.append(self._listen(layer, "pointer_enter", lambda event, inst_id=inst.id: self.timers.cancel(f"tipclose:{inst_id}")))
             undos.append(self._listen(layer, "pointer_leave", lambda event, inst_id=inst.id: self.timers.after(
                 self.TIP_GRACE, lambda: self._hide_tip(inst_id, "pointer", "grace"), name=f"tipclose:{inst_id}")))
-        self.window.show_layer(layer, anchor=self._built.outer[inst.id], placement=self._tip_value(inst, "placement", "below"), modal=False,
+        anchor = self._built.outer[inst.id]
+        direction.follow_anchor(self.window, layer, anchor)
+        self.window.show_layer(layer, anchor=anchor, placement=direction.place(self._tip_value(inst, "placement", "below"), anchor), modal=False,
                                dismissible=False)
 
         def dismiss(event: Any, inst_id: str = inst.id) -> None:
@@ -1313,6 +1315,7 @@ class ComposedView(View):
                     self._anchored[inst.id] = ("gone",)
                     self._anchor_hidden.add(inst.id)
                 continue
+            placement = direction.place(placement, target)
             key = (id(target), placement, offset)
             if before != key:
                 node.set(anchor=target, placement=placement, offset=offset)
@@ -1373,7 +1376,8 @@ class ComposedView(View):
             extra["offset"] = offset_pair(inst.value("offset"), f"Overlay {inst.id!r}")
         if inst.value("flip") is False:
             extra["flip"] = False
-        self.window.show_layer(layer, anchor=anchor, placement=inst.value("placement") or "below", modal=bool(inst.value("modal")),
+        direction.follow_anchor(self.window, layer, anchor)
+        self.window.show_layer(layer, anchor=anchor, placement=direction.place(inst.value("placement") or "below", anchor), modal=bool(inst.value("modal")),
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
         if inst.value("modal"):

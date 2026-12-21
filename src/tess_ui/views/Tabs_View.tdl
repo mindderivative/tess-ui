@@ -24,7 +24,7 @@ Container {
     On_Reorder { Type: handler, Doc: "Called when a tab is moved, with `{from_index, to_index, reason}` as `event` (`to_index` is where the tab ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_tab(event.from_index, event.to_index)\"`." }
     Tab_Width { Type: float, Default: 120, Doc: "How wide each tab is, or less when the tabs do not fit (never under 72); with more tabs than fit at 72 the bar scrolls and each tab is as wide as its content (72 to 264)." }
   }
-  State { Avail: 0 }
+  State { Avail: 0, Rtl: false }
   Measured_Width: <| avail |>
   Style { Flex_Direction: vertical, Flex: expand_horizontal, Min_Width: 0 }
   Children {
@@ -103,7 +103,7 @@ Container {
           Name: indicator
           Style {
             Position: absolute
-            X: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['current']['x'] + (0 if variant == 'secondary' else 12) |>
+            X: <| tabs_layout(tabs, selected, avail, tab_width, variant, density, rtl)['current']['left'] + (0 if variant == 'secondary' else 12) |>
             Y: <| (62 if any([t.get('icon', '') != '' for t in tabs]) else 46) if variant == 'primary' else 46 |>
             Width: <| tabs_layout(tabs, selected, avail, tab_width, variant, density)['current']['width'] if variant == 'secondary' else tabs_layout(tabs, selected, avail, tab_width, variant, density)['current']['width'] - 24 |>
             Height: <| 3 if variant == 'primary' else 2 |>

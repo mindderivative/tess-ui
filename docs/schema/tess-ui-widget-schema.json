@@ -339,8 +339,8 @@
     },
     "tabs_layout": {
       "type": "function",
-      "signature": "tabs_layout(tabs, selected, avail, tab_width, variant='primary', density='')",
-      "doc": "The bar as drawn: `scrollable`, `height` (of the tab row), `viewport` (the scroll view's own height: the row, or when the bar scrolls the row, the divider and the room for the thumb), `total` (the length of all the tabs), `current` (`x` and `width` of the chosen tab, the first when none is) and `rows`, one mapping for each tab: its own keys (`value`, `label`, `icon`, `badge`) and `x`, `width`, `height`, `label_max` (how wide its label may be) and `tooltip` (the whole label when it is cut, else empty)."
+      "signature": "tabs_layout(tabs, selected, avail, tab_width, variant='primary', density='', rtl=False)",
+      "doc": "The bar as drawn: `scrollable`, `height` (of the tab row), `viewport` (the scroll view's own height: the row, or when the bar scrolls the row, the divider and the room for the thumb), `total` (the length of all the tabs), `current` (`x` and `width` of the chosen tab, the first when none is, measured from where the row starts; and `left`, the same tab's left edge in the bar: `x` in `ltr`, from the right end of the row in `rtl`) and `rows`, one mapping for each tab: its own keys (`value`, `label`, `icon`, `badge`) and `x`, `width`, `height`, `label_max` (how wide its label may be) and `tooltip` (the whole label when it is cut, else empty)."
     },
     "toolbar_step": {
       "type": "function",
@@ -30289,6 +30289,10 @@
           },
           "avail": {
             "type": "number",
+            "doc": ""
+          },
+          "rtl": {
+            "type": "boolean",
             "doc": ""
           }
         }
