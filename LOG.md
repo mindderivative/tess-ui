@@ -4634,3 +4634,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - Directional icons marked in the views: Breadcrumb, MenuItem, TreeNode, SearchBar, SideSheetPanel, FileDialog, Pagination, DatePicker, DateRangePicker; listed in `docs/guide/right-to-left.md`.
 - Not built (PR 2): swapped arrow keys, logical spacing in the shipped views, other bidirectional issues.
 - Tests: `tests/test_direction.py` (RTL ones skip without the engine feature through `tests/_engine.py`).
+
+## 2026-12-21 CI: AGENTS.md check
+
+- `tools/check_agent_docs.py` is now the shared deterministic check (AGENTS.md at most 150 lines and 2,000 tokens, every backticked path exists, CLAUDE.md is the one-line import, no public-repo leaks), with the old `--fix` kept. A path-filtered workflow `agents-md.yml` runs it; `tests/test_check_agent_docs.py` covers it.
