@@ -65,6 +65,7 @@ nav:
       - Apps & Screens: guide/apps-and-screens.md
       - Layout: guide/layout.md
       - Right to Left: guide/right-to-left.md
+      - Translation: guide/translation.md
       - Gradients & Effects: guide/effects.md
       - Rich Text & Links: guide/rich-text.md
       - Touch, Gestures & Files: guide/gestures.md

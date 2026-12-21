@@ -61,6 +61,7 @@ SECTIONS = (
     ("tess_ui.binding", "Bindings", "The `{{ expression }}` language."),
     ("tess_ui.fonts", "Fonts", "Registering font files.", ("register_font",)),
     ("tess_ui.icons", "Icons", "The built-in icon set."),
+    ("tess_ui.i18n", "Translation", "`T(...)`, gettext catalogs and the locale: the words of a view in the language of the user.", ("Translator", "translate", "set_locale", "resolve_locale", "T")),
     ("tess_ui.log", "Logging", "Tesserae's log format."),
     ("tess_ui.spec", "Spec loading", "Reading, expanding and watching view files."),
 )

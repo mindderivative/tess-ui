@@ -33,7 +33,7 @@ from tess_ui.actions import ActionTable
 from tess_ui.follow import alive, app_of, register_app, register_window, retheme
 from tess_ui.listeners import Listeners, listen_window
 from tess_ui.project import Project, is_name, view_stem
-from tess_ui import direction as _direction, focusring as _focusring, ripple as _ripple, tel
+from tess_ui import direction as _direction, focusring as _focusring, i18n, ripple as _ripple, tel
 from tess_ui.spec.window import window_of
 from tess_ui.window_view import Frame
 from tess_ui import tokens, window_keys
@@ -264,6 +264,9 @@ class App:
         dark: bool | str | None = None,
         density: str | None = None,
         direction: str | None = None,
+        locale: str | None = None,
+        domain: str | None = None,
+        locale_dir: str | Path | None = None,
         resizable: bool | None = None,
         start_position: str | None = None,
         theme_store: str | Path | None = None,
@@ -349,6 +352,15 @@ class App:
         self._direction = Signal(_direction.resolve(reading.get("direction")))
         self.direction = Computed(self._direction.get)
         tel._app_direction.set(self._direction.get())
+        #: The locale the app's words are translated for (`T(...)` in a view): `App(locale=)`, else `LC_ALL`, `LC_MESSAGES` or `LANG`, else `en`. `app.set_locale('de')` changes it
+        #: and every bound `T(...)` follows. `App(domain=, locale_dir=)` names the app's gettext catalogs: `<locale_dir>/<lang>/LC_MESSAGES/<domain>.mo` (`tess_ui.i18n`).
+        if (domain is None) != (locale_dir is None):
+            raise ValueError("App: domain and locale_dir go together (the catalog name and the folder that holds the languages)")
+        i18n.translator.reset()
+        if domain is not None and locale_dir is not None:
+            i18n.translator.add_catalog_dir(domain, locale_dir)
+        i18n.translator.set_locale(i18n.resolve_locale(locale))
+        self.locale = Computed(i18n.translator.locale.get)
         #: Where the user's light/dark choice is kept (a file holding `system`, `light` or `dark`); what it holds wins over `dark=` (AC-TH-4). A value that is not one of the three is ignored (AC-TH-6).
         self._theme_store = Path(theme_store) if theme_store is not None else None
         stored = self._stored_theme()
@@ -930,6 +942,10 @@ class App:
         tel._app_direction.set(resolved)
         if _direction.supported():
             self._window.root.set(direction=resolved)
+
+    def set_locale(self, name: str) -> None:
+        """Changes the locale (`de`, `de_AT`, `de_AT.UTF-8`) the app's words are translated for; every bound `T(...)` runs again, and `app.locale` reads the change."""
+        i18n.translator.set_locale(name)
 
     def set_theme_seed(self, theme_seed: tuple[int, int, int, int] | None) -> None:
         """Changes the color the theme is made from, re-theming every screen in place (`None` for no seed: the baseline palette). A seed the theme cannot

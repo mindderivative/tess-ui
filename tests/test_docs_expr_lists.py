@@ -10,7 +10,7 @@ import tess_el._whitelist as whitelist
 import tess_ui.tel as tel
 
 PAGE = (Path(__file__).resolve().parent.parent / "docs" / "guide" / "bindings.md").read_text(encoding="utf-8")
-WORDS = set(re.findall(r"[a-z_]+", PAGE))
+WORDS = set(re.findall(r"[A-Za-z_]+", PAGE))
 
 
 @pytest.mark.parametrize("name", sorted(tel.BUILTIN_NAMES))

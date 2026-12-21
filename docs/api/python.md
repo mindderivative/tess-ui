@@ -36,6 +36,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Bindings](#bindings): The `{{ expression }}` language.
 - [Fonts](#fonts): Registering font files.
 - [Icons](#icons): The built-in icon set.
+- [Translation](#translation): `T(...)`, gettext catalogs and the locale: the words of a view in the language of the user.
 - [Logging](#logging): Tesserae's log format.
 - [Spec loading](#spec-loading): Reading, expanding and watching view files.
 
@@ -55,6 +56,9 @@ class App(
     dark: bool | str | None = None,
     density: str | None = None,
     direction: str | None = None,
+    locale: str | None = None,
+    domain: str | None = None,
+    locale_dir: str | Path | None = None,
     resizable: bool | None = None,
     start_position: str | None = None,
     theme_store: str | Path | None = None,
@@ -146,6 +150,7 @@ class App(
 - `set_direction(value: str) -> None`: Changes the way text runs for the whole app: `ltr`, `rtl`, or `auto` (the locale's language, read now).
 - `set_high_contrast(value: bool | str) -> None`: `True` or `False` fixes the app's contrast, re-theming every screen in place; `"system"` follows the OS.
 - `set_icon(icon: str | Path | None) -> None`: The window's icon, from an image file (a PNG, best square), or `None` for none.
+- `set_locale(name: str) -> None`: Changes the locale (`de`, `de_AT`, `de_AT.UTF-8`) the app's words are translated for; every bound `T(...)` runs again, and `app.locale` reads the change.
 - `set_reduced_motion(value: bool | str) -> None`: `True` or `False` fixes the app's motion; `"system"` goes back to following the OS.
 - `set_stylesheet_spec(stylesheet_spec: dict[str, Any] | None) -> None`: Replaces the app's default stylesheet in place: every view the app made is re-styled, and views built later use it too.
 - `set_theme_seed(theme_seed: tuple[int, int, int, int] | None) -> None`: Changes the color the theme is made from, re-theming every screen in place (`None` for no seed: the baseline palette).
@@ -3061,6 +3066,70 @@ The view box `name`'s path is drawn in: MDI's 24 x 24 for an MDI icon, Material 
 - `ICON_VIEW_BOX` = `(0.0, -960.0, 960.0, 960.0)`
 - `ICONS` = `dict of 170`
 - `MDI_VIEW_BOX` = `(0.0, 0.0, 24.0, 24.0)`
+
+## Translation
+
+`tess_ui.i18n`: `T(...)`, gettext catalogs and the locale: the words of a view in the language of the user.
+
+### `Translator`
+
+```python
+class Translator(locale: str | None = None) -> None
+```
+
+Gettext catalogs per domain, and the locale they are read for.
+
+- `add_catalog_dir(domain: str, path: str | Path) -> None`: Reads the catalogs of `domain` from `path` (`<path>/<lang>/LC_MESSAGES/<domain>.mo`).
+- `reset() -> None`: Back to the toolkit's own domain and the locale of the environment (what a fresh process has).
+- `set_locale(name: str) -> None`: Changes the locale (`de`, `de_AT`, `de_AT.UTF-8`); everything that read `locale` runs again.
+- `translate(msgid: str, plural: str | None = None, n: int | float | None = None, context: str | None = None, params: Mapping[str, Any] | None = None) -> str`: `msgid` in the locale (`plural` when `n` is not 1 in a language with no catalog), with `{name}` filled from `params` and `{n}` from `n`.
+
+### `translate`
+
+```python
+translate(
+    msgid: str,
+    plural: str | None = None,
+    n: int | float | None = None,
+    context: str | None = None,
+    params: Mapping[str, Any] | None = None
+) -> str
+```
+
+`Translator.translate` of the shared `translator`.
+
+### `set_locale`
+
+```python
+set_locale(name: str) -> None
+```
+
+Changes the locale of `translator`.
+
+### `resolve_locale`
+
+```python
+resolve_locale(
+    explicit: str | None = None,
+    environ: Mapping[str, str] | None = None
+) -> str
+```
+
+The locale to start in: `explicit`, else the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and not empty, else `en`.
+
+### `T`
+
+```python
+T(
+    msgid: str,
+    plural: str | None = None,
+    n: int | float | None = None,
+    context: str | None = None,
+    **params: Any
+) -> str
+```
+
+The text of a message in the app's locale: `T('Cancel')`, `T('{n} file', 'files', count)`, `T('Open', context='menu')`, `T('Hello, {name}', name=user)`. `plural` and `n` choose the form (a plural without `n` is an error); `context` tells two messages that read alike apart; each `{name}` in the text is filled from the keyword arguments, and `{n}` from `n`.
 
 ## Logging
 

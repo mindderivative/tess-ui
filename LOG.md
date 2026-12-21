@@ -4697,3 +4697,10 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 ## 2026-12-21 Design notes
 
 - The design pages written before the Action model, drag and drop, translation, inspector, settings store and undo stack were built are kept in `docs/design/` (what was decided and why; the guide pages say how to use each).
+
+## 2026-12-21 Translation, part 1 (UI-1)
+
+- Built: `tess_ui.i18n` (`Translator`, `translate`, `set_locale`, `resolve_locale`, the `locale` signal, the toolkit domain `tess_ui` read from `tess_ui/locale/`), the TEL host function `T(msgid, plural=None, n=None, context=None, **params)`, `App(locale=, domain=, locale_dir=)`, `app.set_locale`, `app.locale`; the guide page `docs/guide/translation.md`, the bindings row, the API section "Translation".
+- Decisions: stdlib `gettext` (`GNUTranslations`), so plural forms come from each catalog. Locale resolution is explicit, `LC_ALL`, `LC_MESSAGES`, `LANG`, `en`; encoding and modifier stripped; `de_AT` tries `de_AT` then `de`. A missing message returns the msgid (English plural rule) and is noted once at debug; interpolation is `str.format_map`, a missing key keeps its placeholder. `T` reads the module `Signal` `i18n.locale`, and `tel` counts a call of `T` as reactive (like `action_*`), so a bound text re-evaluates on `set_locale`. A plural with no `n` in a call written in an expression is an `ExprError` at compile time (a view load error naming the line); a call made from Python raises `ValueError`. `App` resets the shared translator (module state, like the density), and `tests/conftest.py` resets it per test.
+- Not built: the toolkit's own words through `T` (part 2), extraction and `.po`/`.mo` tools (part 3), no `tess_ui/locale/` catalogs shipped.
+- Tests: `tests/test_i18n.py` (catalogs written in `tmp_path` by a small `.mo` writer).

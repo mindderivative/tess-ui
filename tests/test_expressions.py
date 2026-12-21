@@ -124,7 +124,7 @@ def test_a_comprehension_variable_cannot_be_called_and_a_name_that_is_not_a_func
 def test_the_built_in_list_is_the_documented_one():
     assert set(BUILTIN_NAMES) == {
         "len", "min", "max", "abs", "round", "sum", "str", "int", "float", "bool", "sorted", "reversed", "range", "enumerate", "zip", "any",
-        "all", "list", "dict", "tuple", "set", "isinstance", "direction", "format_number", "pluralize", "clamp",
+        "all", "list", "dict", "tuple", "set", "isinstance", "T", "direction", "format_number", "pluralize", "clamp",
         "date_add_days", "date_weekday", "days_in_month", "format_date", "current_date", "date_focus", "date_start", "date_valid", "density_token", "body_role", "dense_text_size", "mnemonic_plain", "mnemonic_of", "mnemonic_runs", "toolbar_step", "tree_rows", "tree_row", "tree_keyed", "tree_to_load", "press_twice", "chevron_hit", "table_columns", "table_width", "table_key_of", "table_cell", "table_icon", "table_name", "table_set", "table_check", "table_tip", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden", "tabs_layout", "statusbar_layout", "skeleton_bars", "skeleton_count", "skeleton_columns", "skeleton_diameter", "fab_width", "action_enabled", "action_label", "action_checked", "action_icon", "action_shortcut", "action_commands"}
 
 

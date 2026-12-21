@@ -146,6 +146,17 @@ def _the_apps_density_does_not_outlive_its_test():
 
 
 @pytest.fixture(autouse=True)
+def _the_translator_does_not_outlive_its_test():
+    """`T(...)` reads the shared translator (`tess_ui.i18n.translator`: catalog folders and the locale, module state): a test starts and ends with the toolkit's domain and the locale
+    of the (test) environment."""
+    from tess_ui import i18n
+
+    i18n.translator.reset()
+    yield
+    i18n.translator.reset()
+
+
+@pytest.fixture(autouse=True)
 def _the_apps_actions_do_not_outlive_its_test():
     """The `action_*` functions of an expression read the action table of the app made last (`tel._actions`, module state): a test starts and ends with none."""
     from tess_ui import tel

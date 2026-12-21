@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import breadcrumb, date_keys, datatable, skeleton, statusbar, stepper, tabs, tokens
+from tess_ui import breadcrumb, date_keys, datatable, i18n, skeleton, statusbar, stepper, tabs, tokens
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -384,15 +384,37 @@ def _action_commands(which: Any = True) -> list[dict[str, Any]]:
 ACTION_FUNCTIONS = frozenset({"action_enabled", "action_label", "action_checked", "action_icon", "action_shortcut", "action_commands"})
 
 
+#: The functions whose value follows state that is not a name in the scope: an action's signals, and the locale (`T`).
+SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T"}
+
+
 def _calls_actions(text: str) -> bool:
-    """Whether the expression `text` calls one of `ACTION_FUNCTIONS`."""
-    if "action_" not in text:
+    """Whether the expression `text` calls one of `SIGNAL_FUNCTIONS`."""
+    if "action_" not in text and "T(" not in text:
         return False
     try:
         tree = ast.parse(f"({text}\n)", mode="eval")
     except SyntaxError:
         return False
-    return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ACTION_FUNCTIONS for n in ast.walk(tree))
+    return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in SIGNAL_FUNCTIONS for n in ast.walk(tree))
+
+
+def _check_translations(text: str, origin: Optional[Origin]) -> None:
+    """Raises `ExprError` for a call of `T` that gives a plural and no `n` (a mistake in the code, found when the view loads, not data)."""
+    if "T(" not in text:
+        return
+    try:
+        tree = ast.parse(f"({text}\n)", mode="eval")
+    except SyntaxError:
+        return
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "T":
+            keywords = {k.arg for k in node.keywords if k.arg is not None}
+            has_plural = len(node.args) >= 2 or "plural" in keywords
+            has_n = len(node.args) >= 3 or "n" in keywords or any(isinstance(a, ast.Starred) for a in node.args)
+            if has_plural and not has_n and not any(k.arg is None for k in node.keywords):
+                raise ExprError("T gives a plural and no n", source=text, line=node.lineno, column=node.col_offset - (1 if node.lineno == 1 else 0), origin=origin,
+                                hint="write T('{n} file', 'files', count): the third argument is the number that chooses the form", code="bad-call")
 
 
 def _fab_width(label: str, icon: str, size: str, collapsed: bool, density: str = "") -> float:
@@ -412,6 +434,7 @@ def _direction() -> str:
 
 
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
+    "T": i18n.T,
     "direction": _direction,
     "fab_width": _fab_width,
     "format_number": _format_number, "pluralize": _pluralize, "date_add_days": _date_add_days, "date_weekday": _date_weekday,
@@ -589,6 +612,7 @@ class Expr:
         self.paths: frozenset[str] = expression.paths
         self._bare = self.source if self.source.isidentifier() and self.names == {self.source} else None
         self._acts = _calls_actions(self.source)
+        _check_translations(self.source, self.origin)
 
     def is_reactive(self, scope: Any) -> bool:
         """Whether any name it reads is reactive in `scope` (conservative: a name that may hold a Signal counts), or it calls an `action_*` function (it reads the action's signals)."""

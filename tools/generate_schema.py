@@ -63,6 +63,7 @@ BUILTIN_DOCS: dict[str, tuple[str, str]] = {
     "clamp": ("clamp(value, low, high)", "The value held between `low` and `high`."),
 }
 HOST_DOCS = {
+    "T": "The text of a message in the app's language (`T('Cancel')`, `T('{n} file', 'files', count)`, `T('Open', context='menu')`, `T('Hi {name}', name=user)`); shown as written when it has no translation.",
     "format_number": "A number written with `digits` decimal places and thousands separators.",
     "pluralize": "`one` when `n` is 1, else `other` (the plural: `one` with an s when left out).",
     "days_in_month": "How many days the month (1 to 12) of the year has.",

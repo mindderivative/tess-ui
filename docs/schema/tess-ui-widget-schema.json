@@ -3,6 +3,11 @@
   "$id": "https://mindderivative.github.io/tess-ui/schema/tess-ui-widget-schema.json",
   "description": "A view of the current language, as the TDL front end reads it from `*_View.tdl`: a tree of `widget` nodes, with a branch for each built-in widget and each view Tesserae ships; `tesserae schema --project` adds the project's own.",
   "x-globals": {
+    "T": {
+      "type": "function",
+      "signature": "T(msgid, plural=None, n=None, context=None, params)",
+      "doc": "The text of a message in the app's locale: `T('Cancel')`, `T('{n} file', 'files', count)`, `T('Open', context='menu')`, `T('Hello, {name}', name=user)`."
+    },
     "abs": {
       "type": "function",
       "signature": "abs(x)",
