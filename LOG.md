@@ -4693,3 +4693,7 @@ Branch `feat/tel-adapter` (worktree `../tesserae-wt-tel-adapter`), pushed after 
 - Not built: GSettings/dconf, per-window state (`windowstate` stays), sync, schema export, adoption in the config app.
 - Tests: `tests/test_settings.py` (values, file, migration, debounce on the engine clock, writer round trips).
 
+
+## 2026-12-21 Design notes
+
+- The design pages written before the Action model, drag and drop, translation, inspector, settings store and undo stack were built are kept in `docs/design/` (what was decided and why; the guide pages say how to use each).

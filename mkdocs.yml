@@ -300,5 +300,12 @@ nav:
       - Python API: api/python.md
       - TDL Reference: api/tdl.md
   - Architecture: architecture.md
+  - Design notes:
+      - Actions: design/action-model.md
+      - Drag and drop: design/drag-and-drop.md
+      - Translation: design/i18n.md
+      - Inspector: design/inspector.md
+      - Settings store: design/settings-store.md
+      - Undo stack: design/undo-stack.md
   - Migrating: migration.md
   - Changelog: changelog.md
