@@ -23,7 +23,7 @@ import time
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from loguru import logger
 from tess_re import App as _TreApp
@@ -44,6 +44,9 @@ from tess_ui.spec.nodes import LoadError
 from tess_ui.view import View as TesseraeView
 from tess_ui.viewmodel import Bindings, check_view
 from tess_ui.spec.watch import ComposedWatcher, FileWatcher
+
+if TYPE_CHECKING:
+    from tess_ui.settings import Settings
 
 #: How often `run(keepalive=True)` ticks, in seconds: about 50 times a second,
 #: which costs about half a percent of one core while a window is idle.
@@ -488,6 +491,7 @@ class App:
         self._keys.listen(window_root, "pointer_down", self._history_button)
         #: The app's named actions and their shortcuts (`tess_ui.actions`): one key listener at the window's root invokes the enabled action a press matches.
         self.actions = ActionTable()
+        self._settings: list[Settings] = []
         self.actions.attach(self, self._keys, window_root)
         tel._actions[0] = self.actions  # the `action_*` functions of an expression read the table of the app made last
         #: While `run(hot_reload=True)` runs: the loop's handle, every
@@ -1399,6 +1403,16 @@ class App:
         listen_window(self._window, "maximized", later)
         self._window_write = write
 
+    def settings(self, name: str, fields: Any, **options: Any) -> Settings:
+        """The app's preferences (`tess_ui.settings.Settings`, which takes the same `fields` and `version`, `migrate`, `path`, `debounce_ms`): its
+        writes are timed on this window's clock, and what is pending is written when the window closes or `run()` returns."""
+        from tess_ui.settings import Settings
+
+        store = Settings(name, fields, window=self._window, **options)
+        self._settings.append(store)
+        listen_window(self._window, "closed", lambda event: store.close())
+        return store
+
     def show(self, name: str) -> Window:
         """Shows the view registered under `name` in the app's window: its
         root is attached, and the screen shown before it is detached (kept
@@ -2082,6 +2096,8 @@ class App:
         finally:
             ticking[0] = False
             self._stop_watchers()
+            for store in self._settings:
+                store.flush()
             if report:
                 Path(report).write_text(str(drawn[0]), encoding="utf-8")
             # A later run() starts from a fresh tess_re App, as before

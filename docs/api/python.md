@@ -7,6 +7,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [App](#app): The entry point: screens, one window, the loop.
 - [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
 - [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
+- [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
 - [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
@@ -149,6 +150,7 @@ class App(
 - `set_stylesheet_spec(stylesheet_spec: dict[str, Any] | None) -> None`: Replaces the app's default stylesheet in place: every view the app made is re-styled, and views built later use it too.
 - `set_theme_seed(theme_seed: tuple[int, int, int, int] | None) -> None`: Changes the color the theme is made from, re-theming every screen in place (`None` for no seed: the baseline palette).
 - `set_theme_specs(default_theme_spec: Any, custom_theme_spec: Any) -> None`: Re-themes the running app in place: every view the app made.
+- `settings(name: str, fields: Any, **options: Any) -> Settings`: The app's preferences (`tess_ui.settings.Settings`, which takes the same `fields` and `version`, `migrate`, `path`, `debounce_ms`): its writes are timed on this window's clock, and what is pending is written when the window closes or `run()` returns.
 - `show(name: str) -> Window`: Shows the view registered under `name` in the app's window: its root is attached, and the screen shown before it is detached (kept alive, with its state and bindings).
 - `start_trace(path: str | Path) -> None`: Writes every frame drawn from now on to `path`, for ui.perfetto.dev or chrome://tracing, until `stop_trace()`.
 - `stats_handle() -> Any`: An object any thread can read the frame stats from: `handle.read()` is `frame_stats()` without the profile.
@@ -233,6 +235,58 @@ A stack of `Command`s with redo, grouping, coalescing and a clean point. `max_de
 - `redo() -> bool`: Does the newest undone step again and says whether there was one.
 - `run(label: str, do: Callable[[], Any], undo: Callable[[], Any], *, merge_key: str | None = None, merge_ms: float = 800) -> None`: Calls `do()` and keeps the command as the newest step (redo is cleared).
 - `undo() -> bool`: Takes back the newest step and says whether there was one.
+
+## Settings
+
+`tess_ui.settings`: An app's preferences: typed values with defaults and change signals, kept in one TOML file.
+
+### `Field`
+
+```python
+class Field(
+    default: Any,
+    *,
+    type: Any = None,
+    min: Optional[float] = None,
+    max: Optional[float] = None,
+    choices: Optional[tuple[Any, ...] | list[Any]] = None
+) -> None
+```
+
+One setting: its default and what a value may be.
+
+- `check(value: Any) -> Any`: `value` as this field holds it (a copy, `int` and `float` converted), or `_Bad` saying why not.
+
+### `Settings`
+
+```python
+class Settings(
+    app_name: str,
+    fields: Mapping[str, Any],
+    *,
+    version: int = 1,
+    migrate: Optional[Mapping[int, Callable[[dict[str, Any]], dict[str, Any]]]] = None,
+    path: Optional[str | os.PathLike[str]] = None,
+    debounce_ms: float = 500,
+    window: Any = None
+) -> None
+```
+
+The preferences of one app: the fields as `Signal` attributes, kept in a TOML file.
+
+- `close() -> None`: Writes what is pending and stops the timer; later changes are written by `flush()` only.
+- `flush() -> bool`: Writes the file now if anything changed since the last write; `True` when it is up to date, `False` when the write failed (it is tried again at the next flush).
+- `on_change(fn: Callable[[str, Any], None]) -> Callable[[], None]`: Calls `fn(name, value)` after any setting changes by `set()`, `update()` or a reset (not for the values read from the file); returns the function that stops it.
+- `reset(name: str) -> None`: Puts the setting `name` back to its default.
+- `reset_all() -> None`: Puts every setting back to its default (its subscribers are told once).
+
+### `write`
+
+```python
+write(data: Mapping[str, Any]) -> str
+```
+
+`data` as TOML text: plain values at the top, then a `[table]` for each dict (nested ones as `[a.b]`); lists are one line, a dict in a list an inline table. `bool`, `int`, `float` (`inf`, `-inf`, `nan` included), `str`, `list`, `tuple` (as a list) and `dict` with text keys; anything else (`None`, a set) is a `TypeError`; a `datetime`, `date` or `time` is written as TOML's own.
 
 ## Inspector
 
