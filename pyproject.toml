@@ -41,7 +41,12 @@ Repository = "https://github.com/mindderivative/tess-ui"
 
 [project.optional-dependencies]
 build = ["pyinstaller>=6.10"]
-dev = ["pytest>=8.0", "pytest-xdist>=3.5", "pyinstaller>=6.10", "jsonschema>=4.17", "ruff>=0.6", "mypy>=1.10", "pyyaml>=6.0"]  # pyyaml: the tests and tools read YAML (workflow files, docs data, a test's input text); the package reads none
+notify = ["jeepney>=0.9,<0.10"]  # desktop notifications (tess_ui.notify), imported only when the first one is sent
+dev = ["pytest>=8.0", "pytest-xdist>=3.5", "pyinstaller>=6.10", "jsonschema>=4.17", "ruff>=0.6", "mypy>=1.10", "pyyaml>=6.0", "jeepney>=0.9,<0.10"]  # pyyaml: the tests and tools read YAML (workflow files, docs data, a test's input text); the package reads none
+
+[[tool.mypy.overrides]]
+module = ["jeepney", "jeepney.*"]  # the optional notify extra: no type hints of its own, and not always installed
+ignore_missing_imports = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tess_ui"]

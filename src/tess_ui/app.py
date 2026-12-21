@@ -47,6 +47,7 @@ from tess_ui.spec.watch import ComposedWatcher, FileWatcher
 
 if TYPE_CHECKING:
     from tess_ui.settings import Settings
+    from tess_ui.notify import Notification, Notifier
 
 #: How often `run(keepalive=True)` ticks, in seconds: about 50 times a second,
 #: which costs about half a percent of one core while a window is idle.
@@ -507,6 +508,7 @@ class App:
         #: The app's named actions and their shortcuts (`tess_ui.actions`): one key listener at the window's root invokes the enabled action a press matches.
         self.actions = ActionTable()
         self._settings: list[Settings] = []
+        self._notifier: Notifier | None = None
         self.actions.attach(self, self._keys, window_root)
         tel._actions[0] = self.actions  # the `action_*` functions of an expression read the table of the app made last
         #: While `run(hot_reload=True)` runs: the loop's handle, every
@@ -1446,6 +1448,35 @@ class App:
         listen_window(self._window, "closed", lambda event: store.close())
         return store
 
+    @property
+    def notifier(self) -> Notifier:
+        """The app's `tess_ui.notify.Notifier`, made on first use: it sends as the app's title, calls the notification service from a worker thread
+        and runs the callbacks on the event-loop thread. Set `app.notifier.desktop_entry` to the name of the app's `.desktop` file so the desktop can
+        group its notifications. Raises `ImportError` naming `tesserae-ui[notify]` when `jeepney` is not installed."""
+        if self._notifier is None:
+            from tess_ui.notify import Notifier
+
+            handle = self.thread_handle()  # taken here, on the event-loop thread
+            self._notifier = Notifier(app_name=self._title or "", post=handle.call_soon, background=True)
+        return self._notifier
+
+    def notify(self, summary: str, body: str = "", *, icon: str = "", urgency: str = "normal", timeout_ms: int = -1, actions: Any = (),
+               replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None,
+               transient: bool = False) -> Notification:
+        """Shows a desktop notification through the freedesktop.org notification service and returns its handle (`id`, `update`, `close`, the `closed`
+        signal). `body` is plain text; `icon` an icon name or a file path; `urgency` is `"low"`, `"normal"` or `"critical"`; `timeout_ms` is -1 for the
+        server's default and 0 for never; `actions` are `(key, label)` pairs, and a click calls `on_action(key)` (the key `"default"` is a click on the
+        notification itself); `on_close(reason)` gets `"expired"`, `"dismissed"`, `"closed"` or `"undefined"`; `replace` is a notification (or id) to
+        show this one in place of. Both callbacks run on the event-loop thread. Needs the extra `tesserae-ui[notify]` (`ImportError` without it); with
+        no notification service the handle does nothing and one debug line is logged."""
+        return self.notifier.notify(summary, body, icon=icon, urgency=urgency, timeout_ms=timeout_ms, actions=actions, replace=replace, on_action=on_action,
+                                    on_close=on_close, transient=transient)
+
+    def notification_capabilities(self) -> frozenset[str]:
+        """What the notification service can do, as its names (`"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), so an app can leave out
+        what the desktop does not show; an empty set when there is no service. It asks the service and waits for the answer (once; it is kept)."""
+        return self.notifier.get_capabilities()
+
     def show(self, name: str) -> Window:
         """Shows the view registered under `name` in the app's window: its
         root is attached, and the screen shown before it is detached (kept
@@ -2131,6 +2162,9 @@ class App:
             self._stop_watchers()
             for store in self._settings:
                 store.flush()
+            if self._notifier is not None:
+                self._notifier.close()
+                self._notifier = None
             if report:
                 Path(report).write_text(str(drawn[0]), encoding="utf-8")
             # A later run() starts from a fresh tess_re App, as before

@@ -8,6 +8,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
 - [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
 - [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
+- [Notifications](#notifications): Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
 - [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
@@ -128,6 +129,9 @@ class App(
 - `navigate(name: str, **params: Any) -> Window`: Shows the screen registered under `name` as a step in the history : `back()` returns from it.
 - `navigate_to(route: str) -> Window`: Navigates to the screen the first matching route names, with the params it reads from `route` (a deep link, say `"notes/42"`).
 - `navigate_with(name: str, *, transition: str, origin: Any = None, params: dict[str, Any] | None = None) -> Window`: `navigate(name, **params)` with this `transition` instead of the app's.
+- `notification_capabilities() -> frozenset[str]`: What the notification service can do, as its names (`"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), so an app can leave out what the desktop does not show; an empty set when there is no service.
+- `notifier` *(property)*: The app's `tess_ui.notify.Notifier`, made on first use: it sends as the app's title, calls the notification service from a worker thread and runs the callbacks on the event-loop thread.
+- `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Any = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False) -> Notification`: Shows a desktop notification through the freedesktop.org notification service and returns its handle (`id`, `update`, `close`, the `closed` signal).
 - `of(view: Any) -> 'App | None'`: The live app whose window `view` (a view, a component, or a window) is on, or `None`: for a ViewModel's constructor, before `super().__init__(view)` gives it `self.app`.
 - `on_file_drop(handler: Any) -> None`: Calls `handler(event)` when files are dropped anywhere on the window (`event.paths`); `None` stops it.
 - `open_view(view: str | Path, name: str | None = None) -> Any`: Opens a view written with `widget:` nodes against the ViewModel that serves its name, and registers it under `name` (default: its root `name:`, else its file's name) for `show(name)`.
@@ -293,6 +297,82 @@ write(data: Mapping[str, Any]) -> str
 ```
 
 `data` as TOML text: plain values at the top, then a `[table]` for each dict (nested ones as `[a.b]`); lists are one line, a dict in a list an inline table. `bool`, `int`, `float` (`inf`, `-inf`, `nan` included), `str`, `list`, `tuple` (as a list) and `dict` with text keys; anything else (`None`, a set) is a `TypeError`; a `datetime`, `date` or `time` is written as TOML's own.
+
+## Notifications
+
+`tess_ui.notify`: Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
+
+### `Connection`
+
+```python
+class Connection(*args, **kwargs)
+```
+
+What a `Notifier` needs of a bus: a blocking method call and a signal subscription.
+
+- `call(destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]`: Calls a method and returns the reply's body.
+- `subscribe(signal_name: str, callback: Callable[..., None]) -> None`: Has `callback(*arguments)` called for each `signal_name` signal of the notification service.
+
+### `JeepneyConnection`
+
+```python
+class JeepneyConnection(bus: str = 'SESSION') -> None
+```
+
+The real `Connection`: the session bus through `jeepney`, imported here, so `ImportError` (naming the extra) is raised when it is missing.
+
+- `call(destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]`: Sends a method call and returns the body of the reply; `ServiceUnavailable` when there is no bus, nobody owns the service or no reply comes.
+- `close() -> None`: Closes both connections; the reading thread ends within a second.
+- `subscribe(signal_name: str, callback: Callable[..., None]) -> None`: Calls `callback(*arguments)` for each `signal_name` signal of the service, on the reading thread (opened here, by the first call).
+
+### `Notification`
+
+```python
+class Notification(
+    notifier: Notifier,
+    request: _Request,
+    on_action: Callable[[str], None] | None,
+    on_close: Callable[[str], None] | None
+) -> None
+```
+
+One notification shown (or asked for) by `App.notify`.
+
+- `close() -> None`: Asks the server to remove the notification (`closed_reason` becomes `"closed"` when it has).
+- `closed_reason` *(property)*: Why the notification went away (`"expired"`, `"dismissed"`, `"closed"`, `"undefined"`), or `None` while it is shown.
+- `id` *(property)*: The server's number for the notification; 0 while unknown, or when there is no service.
+- `update(summary: str | None = None, body: str | None = None, *, icon: str | None = None, urgency: str | None = None, timeout_ms: int | None = None, actions: Iterable[tuple[str, str]] | Mapping[str, str] | None = None, transient: bool | None = None) -> None`: Shows the notification again with the given parts changed (what is left out stays as it was), in place of the one shown: the same id is sent as `replaces_id`.
+
+### `Notifier`
+
+```python
+class Notifier(
+    connection: Connection | None = None,
+    app_name: str = '',
+    *,
+    desktop_entry: str | None = None,
+    post: Callable[[Callable[[], None]], None] | None = None,
+    background: bool = False
+) -> None
+```
+
+Sends notifications over a `Connection` (`JeepneyConnection` by default) as the application `app_name`.
+
+- `close() -> None`: Stops the worker thread and closes the connection (when it has a `close`).
+- `get_capabilities() -> frozenset[str]`: What the server can do (`GetCapabilities`: `"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), asked once and kept; the call blocks for the server's answer.
+- `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Iterable[tuple[str, str]] | Mapping[str, str] = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False) -> Notification`: Shows a notification and returns its handle; see `App.notify`.
+
+### `ServiceUnavailable`
+
+```python
+class ServiceUnavailable
+```
+
+Raised by a `Connection` when there is no session bus or no notification service to talk to.
+
+**Constants**
+
+- `MISSING_EXTRA` = `"desktop notifications need the optional extra: pip install 'tesserae-ui[notify]'"`
 
 ## Inspector
 
