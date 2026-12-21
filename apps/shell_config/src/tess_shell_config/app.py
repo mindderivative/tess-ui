@@ -100,7 +100,11 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
     dock_host.on_shown(view_tab)
     view_tab(dock_host.shown_panels())
     roles = view._scheme or tokens.BASELINE
-    preview = PreviewPane(window, stage, tuple(roles["on_surface"]), tuple(roles["surface_container_high"]))
+    def rgba(color: Any) -> tuple[int, int, int, int]:
+        red, green, blue, alpha = color
+        return (int(red), int(green), int(blue), int(alpha))
+
+    preview = PreviewPane(window, stage, rgba(roles["on_surface"]), rgba(roles["surface_container_high"]))
     drawn = [(0.0, 0.0)]
 
     def refit(event: Any = None) -> None:
