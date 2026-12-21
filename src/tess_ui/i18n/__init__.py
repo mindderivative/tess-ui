@@ -29,7 +29,7 @@ __all__ = ["DOMAIN", "PACKAGE_LOCALE", "SOURCE_LOCALE", "N_", "Translator", "T",
 
 #: The domain of the toolkit's own words; its catalogs ship in the wheel under `tess_ui/locale/`.
 DOMAIN = "tess_ui"
-PACKAGE_LOCALE = Path(__file__).parent / "locale"
+PACKAGE_LOCALE = Path(__file__).parent.parent / "locale"
 #: The locale of the source text: nothing is looked up for it.
 SOURCE_LOCALE = "en"
 
@@ -244,3 +244,4 @@ def weekday_name(index: int, short: bool = False) -> str:
 def weekday_initial(index: int) -> str:
     """The one letter that heads the column of weekday `index` (0 for Monday to 6) in the locale (`M`)."""
     return translate(_WEEKDAY_INITIALS[index], context=f"{_WEEKDAYS[index]} initial")
+

@@ -13,7 +13,7 @@ import pytest
 
 import tess_ui
 from tess_ui import App, Signal, ViewModel, daterange, i18n, reorder
-from tests._mo import write_mo
+from tess_ui.i18n_tools import write_mo
 
 pytest.importorskip("tess_dl")
 pytest.importorskip("tess_el")

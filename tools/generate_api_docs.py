@@ -62,6 +62,7 @@ SECTIONS = (
     ("tess_ui.fonts", "Fonts", "Registering font files.", ("register_font",)),
     ("tess_ui.icons", "Icons", "The built-in icon set."),
     ("tess_ui.i18n", "Translation", "`T(...)`, gettext catalogs and the locale: the words of a view in the language of the user.", ("Translator", "translate", "set_locale", "resolve_locale", "T")),
+    ("tess_ui.i18n_tools", "Translator tools", "Collect the words of a project into a template, start and merge a language's `.po`, check it and compile it to a `.mo`: `python -m tess_ui.i18n`.", ("extract", "parse_po", "dump_po", "init", "update", "check", "compile_catalog")),
     ("tess_ui.log", "Logging", "Tesserae's log format."),
     ("tess_ui.spec", "Spec loading", "Reading, expanding and watching view files."),
 )

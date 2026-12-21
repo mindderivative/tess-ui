@@ -63,8 +63,9 @@ language, and a text you give is shown as you wrote it. Words with a special sha
 | `%a, %b %e`, `%B %Y`, `%A, %e %B %Y` with the context `date format` | The order and punctuation of a date; `%a` and `%A` are the short and full weekday, `%b` and `%B` the short and full month, `%e` the day. |
 | `{{count}} selected` | The text a list's screen reader reads when the selection changes: the engine fills `{count}`, so it is written with doubled braces. |
 
-To contribute a language today, read the messages from the source: every `T('...')`, `translate("...")` and `N_("...")` in `src/tess_ui` and in the shipped views (`src/tess_ui/views`), and write a
-gettext catalog for the domain `tess_ui` as `tess_ui/locale/<language>/LC_MESSAGES/tess_ui.mo`. The tool that collects them into a template and compiles a `.po` file comes in the next part of this work.
+To contribute a language, collect the toolkit's words with `python -m tess_ui.i18n extract --toolkit -o locale/tess_ui.pot`, start a language with `init` and translate it as in [Translating](#translating)
+below, then compile it to `tess_ui/locale/<language>/LC_MESSAGES/tess_ui.mo` (the folder the toolkit's domain is read from, so a catalog placed there ships in the wheel). The `.po` file is the source that is kept in the
+repository; the `.mo` is built from it.
 
 ### Not yet routed through `T`
 
@@ -73,6 +74,33 @@ gettext catalog for the domain `tess_ui` as `tess_ui/locale/<language>/LC_MESSAG
 - The default title of a window (`Tesserae App`), the label a Fab takes from its icon's name when it has none, and the output of the `tesserae` command line.
 - The words of the app-owned configuration app (`apps/shell_config`) and of the project templates, which belong to the apps that use them.
 
-## What is not built yet
+## Translating
 
-- There is no tool yet that collects the `T(...)` calls of a project into a catalog template, nor one that compiles a `.po` file into a `.mo`; use the gettext tools (`xgettext`, `msgfmt`) for now.
+The tools are plain Python (no gettext tools needed) and run as `python -m tess_ui.i18n <command>`:
+
+| Command | What it does |
+| --- | --- |
+| `extract <folder> [--domain NAME] [-o locale/NAME.pot]` | Collects the messages of a project into a template: `T(...)` and `N_(...)` in the `<| ... |>` expressions of every `.tdl` file, and `T`, `translate`, `N_` and `ngettext` calls in every `.py` file. Each message carries its source `#: file:line`, its plural and its context. The order is fixed, so the file is the same each time. `--toolkit` (no folder) collects the toolkit's own words. |
+| `init <pot> <language> [-o locale/<language>/LC_MESSAGES/NAME.po]` | Starts a language: the same messages, empty, with the `Language` and `Plural-Forms` headers filled for common languages (a language not known has the English rule, two forms) and a text slot for each plural form. |
+| `update <pot> <po>` | Merges a new template into a translated file: translations stay, new messages are added empty, messages that are gone are kept as obsolete (`#~`), and a message whose plural text changed is marked `fuzzy`. |
+| `compile <po> [-o file.mo]` | Writes the `.mo`. Untranslated, obsolete and `fuzzy` messages are left out, so they read in English. |
+| `check <po>...` | Lists each `{name}` that a translation lost or invented and each plural with the wrong number of forms; the exit status is 1 when there is a problem. |
+
+`extract` warns with `file:line` about a call whose message is not a string literal (`T(label)`): such a message cannot be collected, so write the sentence in the call, or list it with `N_("...")` where
+it is defined and pass it to `T` later. A message with a `{name}` keeps the same names in every translation; a translator may move them, and `{n}` is written in each plural form.
+
+A project's workflow:
+
+```text
+python -m tess_ui.i18n extract . --domain my-app -o locale/my-app.pot
+python -m tess_ui.i18n init locale/my-app.pot de
+# translate locale/de/LC_MESSAGES/my-app.po in an editor
+python -m tess_ui.i18n check locale/de/LC_MESSAGES/my-app.po
+python -m tess_ui.i18n compile locale/de/LC_MESSAGES/my-app.po
+# later, after the words changed:
+python -m tess_ui.i18n extract . --domain my-app -o locale/my-app.pot
+python -m tess_ui.i18n update locale/my-app.pot locale/de/LC_MESSAGES/my-app.po
+```
+
+The `.mo` goes where `App(domain="my-app", locale_dir=here / "locale")` looks: `locale/de/LC_MESSAGES/my-app.mo`. The toolkit's own catalogs are made the same way with the domain `tess_ui`
+and live inside the package, `tess_ui/locale/<language>/LC_MESSAGES/tess_ui.mo`. `tess_ui.i18n_tools` has the same pieces for Python code: `extract`, `parse_po` and `dump_po`, `init`, `update`, `check` and `compile_catalog`.

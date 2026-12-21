@@ -6,7 +6,7 @@ from loguru import logger
 from tess_ui import App, i18n
 from tess_ui.spec.nodes import LoadError
 from tess_ui.tel import ExprError, compile_expr
-from tests._mo import write_mo
+from tess_ui.i18n_tools import write_mo
 from tests.helpers import MapScope
 
 HEADER = "---\nTDL: 0.2\nName: main\n---\n"

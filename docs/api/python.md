@@ -37,6 +37,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Fonts](#fonts): Registering font files.
 - [Icons](#icons): The built-in icon set.
 - [Translation](#translation): `T(...)`, gettext catalogs and the locale: the words of a view in the language of the user.
+- [Translator tools](#translator-tools): Collect the words of a project into a template, start and merge a language's `.po`, check it and compile it to a `.mo`: `python -m tess_ui.i18n`.
 - [Logging](#logging): Tesserae's log format.
 - [Spec loading](#spec-loading): Reading, expanding and watching view files.
 
@@ -3130,6 +3131,70 @@ T(
 ```
 
 The text of a message in the app's locale: `T('Cancel')`, `T('{n} file', 'files', count)`, `T('Open', context='menu')`, `T('Hello, {name}', name=user)`. `plural` and `n` choose the form (a plural without `n` is an error); `context` tells two messages that read alike apart; each `{name}` in the text is filled from the keyword arguments, and `{n}` from `n`.
+
+## Translator tools
+
+`tess_ui.i18n_tools`: Collect the words of a project into a template, start and merge a language's `.po`, check it and compile it to a `.mo`: `python -m tess_ui.i18n`.
+
+### `extract`
+
+```python
+extract(
+    root: str | Path,
+    domain: str | None = None,
+    skip: Iterable[str] = ()
+) -> tuple[Catalog, list[str]]
+```
+
+Collects the messages under `root` into a template catalog; returns it and the warnings (a call whose msgid is not a string literal, a file that does not parse).
+
+### `parse_po`
+
+```python
+parse_po(text: str) -> Catalog
+```
+
+Reads a `.po` or `.pot` text; the entry with the empty msgid is the header. Raises `ValueError` naming the line of a malformed file.
+
+### `dump_po`
+
+```python
+dump_po(catalog: Catalog) -> str
+```
+
+The text of `catalog`: the header, then the live entries in order, then the obsolete ones (`#~`).
+
+### `init`
+
+```python
+init(template: Catalog, language: str) -> Catalog
+```
+
+A catalog for `language` from a template: the same messages, empty, with a plural slot per form and the header filled.
+
+### `update`
+
+```python
+update(template: Catalog, current: Catalog) -> Catalog
+```
+
+Merges a new template into a translated catalog: translations stay, new messages are added empty, messages gone from the template are marked obsolete, and a message whose plural text changed is flagged fuzzy.
+
+### `check`
+
+```python
+check(catalog: Catalog) -> list[str]
+```
+
+The problems of a catalog, one line each: an unpaired brace, a `{name}` missing from or added to a translation, a wrong number of plural forms. Untranslated, fuzzy-free and obsolete entries are skipped where they have no text.
+
+### `compile_catalog`
+
+```python
+compile_catalog(catalog: Catalog) -> bytes
+```
+
+The `.mo` of a catalog: its translated, live, non-fuzzy messages (a plural entry joins its forms with NUL, a context goes before the msgid with EOT).
 
 ## Logging
 
