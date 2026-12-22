@@ -4799,6 +4799,12 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Not built: a blur handler on text fields (the text field has none, so `touch()` is called by the app; `submit` touches all), `FormSummary` and focus by name (`first_invalid()` returns the name), the configuration application's move to it.
 - Tests: `tests/test_forms.py` (pure Python, fake scheduler, German catalog).
 
+## 2026-12-22 Forms follow-ups (UI-21b)
+
+- Built: `Form.summary` (the showing errors as `{name, label, message}`; `Field(label=...)`), `Form.focus_first_invalid(view)` and `ComposedView.focus_name(name)` (a non-raising focus by name for Python, which also reaches into a composed control such as a text field).
+- Decision: no shipped `FormSummary` component. A component's `focus(name)` handler resolves names in its own view, so it cannot reach the caller's fields; the guide shows the `For` over `form.summary` written beside the fields, which can. This is the design note's own fallback.
+- Tests: `tests/test_forms.py` (summary, `focus_first_invalid` with a fake view), `tests/test_composed.py` (`focus_name`).
+
 ## 2026-12-22 Reconcile of wide containers (fix/perf-reconcile-child-index)
 
 - Built: `View._reconcile_node` reads the parent's `children()` once and again only after it destroyed, built or inserted a child; `_child_index` (a read of every child per child, so quadratic) is gone.

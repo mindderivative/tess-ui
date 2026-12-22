@@ -309,3 +309,12 @@ def test_the_built_in_actions_resolve_for_a_view_and_nothing_else_does():
     for path in ("window.bogus", "surface.explode", "navigate", "save", "window"):
         assert resolve(path) is None, path
     assert resolve("window.close")() is None and resolve("navigate.back")() is None and resolve("navigate_to")("Home") is None  # no App: nothing to do
+
+
+def test_focus_name_moves_the_focus_to_the_node_by_name_and_says_when_it_cannot():
+    view, _, _ = render(page('Checkbox { Name: a, Label: A }', 'Checkbox { Name: b, Label: B }'))
+    assert view.focus_name("b") is True
+    assert view.node("root.b").get("focused") is True and view.node("root.a").get("focused") is not True
+    assert view.focus_name("a") is True and view.node("root.a").get("focused") is True
+    assert view.focus_name("nope") is False
+    assert view.handle.focus_name("b") is True and view.node("root.b").get("focused") is True  # what a ViewModel holds as `self.view`
