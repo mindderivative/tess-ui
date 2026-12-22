@@ -552,6 +552,7 @@ class View:
             outer = self._built.nodes[node_id]  # its children live in its body, or its content box (M71)
         old_children = {c["id"]: c for c in old.get("children") or []}
         kept: set[str] = set()
+        present: Optional[list[Any]] = None  # `outer`'s child nodes, read once and again only after this loop changed them (a read per child was quadratic in the number of children)
         for index, child in enumerate(new.get("children") or []):
             previous = old_children.get(child["id"])
             if previous is not None and self._same_shape(previous, child):
@@ -563,13 +564,17 @@ class View:
                     kept.add(child["id"])
                     self._destroy_child(child["id"], outer)
                     self._forget(previous)
+                present = None
                 child_node = build_with(self.window, child, scheme=self._scheme, layers=self._layers,
                                         frames=self._frames, into=self._built, listen=self._events.listen,
                                         parent=node_id)
             child_node = self._placed(child["id"], child_node, outer)
             # a tess_re Node is a fresh handle on each call, so compare with ==, not `is`
-            if child_node.parent() != outer or _child_index(outer, child_node) != index:
+            if present is None:
+                present = outer.children()
+            if child_node.parent() != outer or index >= len(present) or present[index] != child_node:
                 outer.insert_child(index, child_node)
+                present = None
         for child_id, child in old_children.items():
             if child_id not in kept:
                 self._destroy_child(child_id, outer)
@@ -1120,13 +1125,6 @@ def _walk(spec: dict[str, Any]):
     yield spec
     for child in spec.get("children") or []:
         yield from _walk(child)
-
-
-def _child_index(parent: Any, child: Any) -> int:
-    for index, node in enumerate(parent.children()):
-        if node == child:
-            return index
-    return -1
 
 
 def _a11y_value(field_name: str, value: Any, where: str) -> Any:
