@@ -62,7 +62,7 @@ with the caret at 1 is the character before the caret). `slice(start, end)` is a
 
 - `runs()`: the `Runs` of a `Text`. A plain piece is a string and a marked one a mapping with `text` and the keys of a run (`weight` 700, `italic`, `underline`, `strikethrough`,
   `color`, `link`). An empty doc gives `[]`, which `Runs` refuses: show `Text: ""` then.
-- `spans()`: `[start, end, style]` of each marked range, in characters, with the same keys: the shape a text input's styled spans will take.
+- `spans()`: `[start, end, style]` of each marked range, in characters, with the same keys: the shape of a text input's [`Style_Spans`](rich-text.md#in-a-text-field).
 - `style_spans(color=None, link_color=None)`: what the engine takes (`style_spans` of a `text_input` node): UTF-8 byte ranges, in order, none empty and none overlapping. A mark with a
   color needs `color`, a function from a role or a CSS color to an `(r, g, b, a)` tuple (`ValueError` otherwise). A link takes `link_color` and an underline when `link_color` is given,
   as `Runs` does; the engine styles no link on its own.
@@ -89,4 +89,4 @@ italic, strike and links, apart from the edge spaces above. Ranges that cross (b
 ## Not here
 
 Blocks (headings, lists, quotes), images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
-is what one will edit.
+is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

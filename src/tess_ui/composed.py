@@ -40,7 +40,7 @@ from tess_ui.typing_effects import OPTIONS, TypingEffects
 from tess_ui.spec.images import extract_images
 from tess_ui.spec.lower import SPLIT_HANDLE, lower
 from tess_ui.spec.mask import Mask
-from tess_ui.spec import placement as placement_module
+from tess_ui.spec import placement as placement_module, richtext
 from tess_ui.spec.placement import offset_pair
 from tess_ui.spec.nodes import ViewDoc
 from tess_ui.spec.themes import view_font_families
@@ -288,6 +288,7 @@ class ComposedView(View):
         self._gutters: dict[str, tuple[tuple, Any, Any]] = {}  # an input's id -> its settings, node and gutter
         self._gutters_wired: set[str] = set()
         self._syntax: dict[str, tuple[Any, list]] = {}  # an input's id -> its node and the spans it was given
+        self._styled: dict[str, tuple[Any, list]] = {}  # the same for `style_spans`
         self._typing: dict[str, tuple[tuple, Any, TypingEffects]] = {}  # an input's id -> its effects: they outlive a re-wire (the caret has to remember where it was)
         self._typing_wired: set[str] = set()
         self._state_undos: list[Callable[[], None]] = []
@@ -530,6 +531,7 @@ class ComposedView(View):
                 self._enforce_input(inst, node)
                 self._wire_typing(inst, node)
                 self._wire_syntax(inst, node)
+                self._wire_style(inst, node)
                 self._wire_wrap(inst, node)
                 self._wire_gutter(inst, node)
                 helped = inst.widget == "TextInput" or len(self._handler_undos) > helpers  # these listen on the node too and are to come before the ones below (the input is put right before any listener writes it back)
@@ -2264,7 +2266,7 @@ class ComposedView(View):
             held[2].detach()
         gutter = CodeGutter(self.window, self._built.outer[inst.id], node, numbers=numbers, band=band, folding=folding,
                             scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen,
-                            on_folds=lambda: self._wire_syntax(inst, node),
+                            on_folds=lambda: self._wire_colors(inst, node),
                             write_text=(lambda text: inst.models["text"][1].assign(inst.models["text"][0], text)) if "text" in inst.models else None)  # the colors are given again whenever what is hidden changes
         if self._found_from_text(inst):
             gutter.set_folds(inst.value("fold_ranges") or [])
@@ -2314,6 +2316,39 @@ class ComposedView(View):
             return
         node.set(syntax_spans=resolved)
         self._syntax[inst.id] = (node, resolved)
+
+    def _wire_colors(self, inst: Instance, node: Any) -> None:
+        """The colors and the styles of an input, given again (what a fold hides changed)."""
+        self._wire_syntax(inst, node)
+        self._wire_style(inst, node)
+
+    def _wire_style(self, inst: Instance, node: Any) -> None:
+        """A `TextInput`'s `style_spans`: `[start, end, style]` in characters, handed to the engine as styled byte ranges (`spec.richtext.style_spans`). Like the syntax colors they are set only
+        when they, or the colors the theme gives them, are not what the node has, and not while they were found from an older text (`style_of`)."""
+        if inst.widget != "TextInput":
+            return
+        of = inst.value("style_of")
+        text = inst.value("text") or ""
+        if of is not None and of != text:  # the engine has moved the styles it has with the edits: these would put them back
+            return
+        scheme = self._scheme or tokens.baseline_scheme()
+        dark, high = bool(self._theme["dark"]), self._high_contrast()
+
+        def color(name: Any) -> Any:
+            return tuple(tokens.syntax_color(name, dark, high)) if str(name).startswith("syntax.") else tuple(tokens.resolve_color(name, scheme))
+
+        spans = inst.value("style_spans")
+        resolved: list = []
+        if spans and not inst.value("obscured"):
+            r, g, b, a = tokens.resolve_color("primary", scheme)
+            resolved = richtext.style_spans(spans, text, color, (r, g, b, a), f"TextInput {inst.id!r}")
+        held = self._gutters.get(inst.id)
+        if held is not None and held[2].fold_bytes:  # as the colors: no run lies in, or across, the text a fold hides
+            resolved = _outside(resolved, held[2].fold_bytes)
+        if self._styled.get(inst.id, (node, [])) == (node, resolved):
+            return
+        node.set(style_spans=resolved)
+        self._styled[inst.id] = (node, resolved)
 
     def _prune_typing(self) -> None:
         """Takes the effects of an input that is no longer there, or no longer asks for any."""
