@@ -1,0 +1,47 @@
+---
+TDL: 0.2
+Name: Gauge
+Tesserae: "0.6"
+---
+# A gauge (a Tesserae component, not Material 3): one value on a three-quarter dial between `Least` and `Most`, drawn as an arc with the value written in its middle and the two ends of the range under it, to show a reading such as a load or a level.
+# `Zones` color the dial by range: a list of `{upto, color}` (`color` a theme role or a color), each zone running from the one before it up to its `upto` and the last one to `Most`; the arc takes the color of the zone the value is in and the track shows
+# the zones faintly (`primary` and a plain track with no zones). `Label` is written under the value and names the gauge for a screen reader, `Unit` follows the value. The arc moves to each new value (`Animate`), at once under reduced motion. It is not
+# interactive: it is a progress bar for a screen reader (the engine has no meter role) with the value, `Least`, `Most` and the value as text (`72 percent`), named by `Label` (else a sentence made of the value: `Gauge, 1 series. Value is at 72 percent.`) and
+# described by `Description`. The default size is 160 by 140 dp at the default density (136 by 120 compact, 112 by 100 dense); a `Style` on the call sets another. The arc, the zones and the texts are drawn by the gauge from the theme; there is no stylesheet.
+Container {
+  Params {
+    Value { Type: float, Default: 0, Doc: "The reading. A value outside `Least` and `Most` fills or empties the arc and is still written as it is; None counts as `Least` and is written as a dash." }
+    Least { Type: float, Default: 0, Doc: "The value at the start of the dial." }
+    Most { Type: float, Default: 100, Doc: "The value at the end of the dial; it must be above `Least`." }
+    Zones { Type: list, Default: [], Doc: "The colored ranges, each {upto, color}: the zone a value is in is the first whose `upto` is at or above it (the last for a value above them all). `color` is a theme role or a color." }
+    Unit { Type: str, Default: null, Doc: "A word after the value, in the middle of the dial and in the description (percent)." }
+    Label { Type: str, Default: null, Doc: "Written under the value, and the accessible name. Left out, a sentence made of the value." }
+    Description { Type: str, Default: null, Doc: "The accessible description. Left out, the sentence made of the value when a Label names the gauge." }
+    Animate { Type: bool, Default: true, Doc: "Move the arc from its last value to each new one (from empty the first time). Never under reduced motion." }
+  }
+  State { W: 0, H: 0 }
+  A11y {
+    Role: progressbar
+    Label: <| gauge_label(value, label, unit) |>
+    Description: <| gauge_description(value, label, description, unit) |>
+    Value: <| clamp(least if value is None else value, least, most) |>
+    Value_Min: <| least |>
+    Value_Max: <| most |>
+    Value_Text: <| gauge_text(value, unit) |>
+  }
+  Style {
+    Width: <| density_token(density or 'default', 'gauge_width') |>
+    Height: <| density_token(density or 'default', 'gauge_height') |>
+    Min_Width: 0
+    Min_Height: 0
+    Direction: ltr
+  }
+  Children {
+    Container {
+      Name: plot
+      Measured_Width: <| w |>
+      Measured_Height: <| h |>
+      Style { Width: 100%, Height: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
+    }
+  }
+}

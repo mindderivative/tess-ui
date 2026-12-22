@@ -1,16 +1,25 @@
-"""The line chart and the sparkline (`views/LineChart_View.tdl`, `views/Sparkline_View.tdl`): the data read into lines, the plan of what to draw, and the nodes drawn from it.
+"""The charts (`views/LineChart_View.tdl`, `Sparkline_View.tdl`, `BarChart_View.tdl`, `Gauge_View.tdl`): the data read into series, the plan of what to draw, and the nodes drawn from it.
 
 The three layers are kept apart so each can be checked alone:
 
-* `read_series` turns the caller's `Series` (`{name, values, x?, color?}`) into `Line`s and says whether the x axis is the index, numbers or dates. Nothing here needs a window.
-* `plan_chart` is a function of the lines, the box and the density `Metrics`: the plot area, the scales, the ticks, and for each line the pixel points, the path data of the line, the area under it and its
-  markers. The text a tick needs measured is measured by a function the caller gives, so a test passes a fixed one. It is built on `tess_ui.charts` (`nice_ticks`, `time_ticks`, `PlotArea`, `ChartGeometry`, `decimate`).
-* `wire(view)`, which `ComposedView._sync` calls after each build, draws the plan as `path`, `box` and `text` nodes in the box of the view's `plot` node (and the legend into its `legend` node), and listens for the pointer and
-  the keys. A change of the data, the options or the size draws again in one frame (a timer of 0 ms, so a burst of changes is one redraw); the size is read first and the nodes are written after.
+* `read_series` and `read_bars` turn the caller's `Series` (`{name, values, x?, color?}`) into `Line`s (a bar chart ignores `x`: a value belongs to the category at its place); `read_series` also says whether the
+  x axis is the index, numbers or dates. Nothing here needs a window.
+* `plan_chart`, `plan_bars` and `plan_gauge` are functions of the data, the box and the density `Metrics`: the plot area, the scales, the ticks, and for each line the pixel points and the path data of the line, the
+  area under it and its markers, for each bar its rectangle and value label, for a gauge its arc and zones. The text a tick needs measured is measured by a function the caller gives, so a test passes a fixed one. They are
+  built on `tess_ui.charts` (`nice_ticks`, `time_ticks`, `PlotArea`, `ChartGeometry`, `decimate`).
+* `wire(view)`, which `ComposedView._sync` calls after each build, draws the plan as `path`, `box` and `text` nodes in the box of the view's `plot` node (and the legend into its `legend` node), and listens for the pointer
+  and the keys of a line chart and a bar chart. A change of the data, the options or the size draws again in one frame (a timer of 0 ms, so a burst of changes is one redraw); the size is read first and the nodes are
+  written after.
 
-Hover and keys: the pointer over the plot, or Left and Right while the chart has the focus, put a crosshair at the nearest point and open a tooltip layer (the toolkit's own, `Window.show_layer`) listing the nearest
-point of each series; Home and End go to the first and last point, Escape hides it. The keys are physical: the x axis is not mirrored in a right-to-left layout, so Left is always toward the start of the axis. The focused point is
-announced politely (`CPU: 42 at 12:00`), and a click, or Enter on the focused chart, calls `On_Select` with `event.series`, `event.index`, `event.name`, `event.value` and `event.x`.
+Hover and keys: the pointer over the plot, or Left and Right while a line chart has the focus, put a crosshair at the nearest point and open a tooltip layer (the toolkit's own, `Window.show_layer`) listing the nearest
+point of each series; Home and End go to the first and last point, Escape hides it. The keys are physical: the x axis is not mirrored in a right-to-left layout, so Left is always toward the start of the axis. The focused
+point is announced politely (`CPU: 42 at 12:00`), and a click, or Enter on the focused chart, calls `On_Select` with `event.series`, `event.index`, `event.name`, `event.value` and `event.x`.
+
+In a bar chart the pointer over a category's band puts a ring round the bar nearest it and a tooltip (the category and the bar's value); the arrows walk the bars (`bar_walk`: along the category axis, then between the
+series of a category), Home and End go to the first and last category, and `On_Select` gets `event.series`, `event.index` (the category's place), `event.name`, `event.value` and `event.category`. A bar grows from the
+baseline the first time the chart is shown, and a gauge's arc moves to each new value, unless motion is reduced.
+
+`table_columns` and `table_rows` give a chart's data as the columns and rows of a `DataTable`: the accessible alternative to the picture (`Show_Table`).
 """
 
 from __future__ import annotations
@@ -28,9 +37,11 @@ from tess_ui.i18n import T
 from tess_ui.reactive import Computed, Effect, Signal
 from tess_ui.theme import Theme
 
-__all__ = ["Axis", "ChartPlan", "Hit", "Line", "Metrics", "REACH", "Trace", "close", "controller", "description_of", "hits_at", "label_of", "marker_path", "metrics_for", "nearest_x", "plan_chart", "read_series", "retheme", "wire"]
+__all__ = ["Axis", "BarPlan", "ChartPlan", "GaugePlan", "Hit", "Line", "Metrics", "REACH", "Trace", "bar_at", "bar_categories", "bar_walk", "close", "controller", "description_of", "gauge_text", "hits_at",
+           "label_of", "marker_path", "metrics_for", "nearest_x", "plan_bars", "plan_chart", "plan_gauge", "read_bars", "read_series", "read_zones", "retheme", "table_columns", "table_height", "table_rows",
+           "wire", "zone_color"]
 
-WIDGETS = {"LineChart": "line", "Sparkline": "sparkline"}
+WIDGETS = {"LineChart": "line", "Sparkline": "sparkline", "BarChart": "bar", "Gauge": "gauge"}
 #: How long the line takes to draw in the first time the chart is shown (ms); under reduced motion it is drawn at once.
 DRAW_IN_MS = 700
 #: The tooltip's distance above the point (dp), and the radius (dp) of the dot that marks a point under the crosshair.
@@ -153,6 +164,8 @@ def description_of(kind: str, series: Any, label: Any, description: Any, unit: A
 def _sentence(kind: str, series: Any, label: Any, unit: Any) -> str:
     if kind == "sparkline":
         lines, _ = read_series([{"name": label or T("Values"), "values": list(series or [])}], "Values")
+    elif kind == "gauge":
+        lines, _ = read_series([{"name": label or T("Value"), "values": [series]}], "Value")
     else:
         lines, _ = read_series(series)
     return charts.describe(kind, [{"name": line.name, "values": line.ys} for line in lines], str(unit or ""))
@@ -381,6 +394,334 @@ def nearest_x(plan: ChartPlan, pixel: float) -> Optional[float]:
     return best
 
 
+# -- bars ---------------------------------------------------------------------------------------------------------------------------
+
+
+def bar_categories(categories: Any, count: int) -> list[str]:
+    """The names of `count` categories: the text of each of `categories`, and for any it leaves out the place of the category (counted from 1)."""
+    if categories is not None and not isinstance(categories, (list, tuple)):
+        raise ValueError(f"Categories is a list of text, not {categories!r}")
+    names = [str(c) for c in categories or []]
+    return names + [str(i + 1) for i in range(len(names), count)]
+
+
+def read_bars(raw: Any, categories: Any = None) -> tuple[list[Line], list[str]]:
+    """`(series, category names)` for a bar chart's `Series` (a list of `{name, values}` and optionally `color`; an `x` is ignored: a value belongs to the category at its place)
+    and `Categories`. Every series is made as long as there are categories (a short one has gaps at the end) and there are as many categories as the longest of the series and
+    `Categories`, the missing names being the places counted from 1. A `ValueError` names the entry that is wrong."""
+    entries = [{k: v for k, v in e.items() if k != "x"} if isinstance(e, Mapping) else e for e in raw] if isinstance(raw, (list, tuple)) else raw
+    lines, _ = read_series(entries)
+    given = bar_categories(categories, 0)
+    count = max([len(line.ys) for line in lines] + [len(given)])
+    for line in lines:
+        line.ys = line.ys + [None] * (count - len(line.ys))
+        line.xs = [float(i) for i in range(count)]
+    return lines, bar_categories(given, count)
+
+
+@dataclass
+class BarPlan:
+    """Everything a bar chart draws, as numbers and text: the plot `area`, the `Bar`s (ordered by category, then series: `bar.series` is the place in `lines`), the pixel of
+    zero on the value axis (`baseline`), the ticks of both axes as `(pixel, text)` (a category's pixel is the middle of its band), and the value labels (`labels` maps a bar's place
+    in `bars` to `(x, y, text, inside)`, the top left corner of the text; stacked bars label the ones that are big enough). `index` finds a bar by `(series, category)`."""
+
+    width: float
+    height: float
+    area: PlotArea
+    horizontal: bool
+    mode: str
+    baseline: float
+    categories: list[str]
+    category_ticks: list[tuple[float, str]]
+    value_ticks: list[tuple[float, str]]
+    lines: list[Line]
+    bars: list[charts.Bar]
+    labels: dict[int, tuple[float, float, str, bool]] = field(default_factory=dict)
+    index: dict[tuple[int, int], int] = field(default_factory=dict)
+    by_category: list[list[int]] = field(default_factory=list)
+
+    def anchor(self, bar: charts.Bar) -> tuple[float, float]:
+        """Where a tooltip points: the middle of the bar's top edge."""
+        return bar.x + bar.w / 2, bar.y
+
+
+def _bar_range(rows: Sequence[Sequence[Optional[float]]], count: int, stacked: bool) -> tuple[float, float]:
+    """The lowest and highest value a bar reaches (zero is always inside): the values, or for stacked bars the sum of the positive and of the negative ones of each category."""
+    low = high = 0.0
+    if stacked:
+        for i in range(count):
+            column = [v for v in (row[i] for row in rows) if v is not None]
+            low, high = min(low, sum(v for v in column if v < 0)), max(high, sum(v for v in column if v > 0))
+    else:
+        for row in rows:
+            for v in row:
+                if v is not None:
+                    low, high = min(low, v), max(high, v)
+    return low, high
+
+
+def plan_bars(lines: Sequence[Line], categories: Sequence[str], width: float, height: float, m: Metrics, measure: Callable[[str], tuple[float, float]], *, y_min: Optional[float] = None,
+              y_max: Optional[float] = None, mode: str = "grouped", horizontal: bool = False, gap: float = 0.2, values: bool = False) -> BarPlan:
+    """The plan of a bar chart `width` by `height` dp. The value axis is rounded out to nice ticks (it includes zero; `y_min` and `y_max`, the view's `Least` and `Most`, fix a side) and
+    runs up the left (vertical bars) or along the bottom (horizontal bars, whose first category is at the top). The plot leaves room for the tick labels and, with `values`, for the
+    value labels outside the bars. `gap` is the share of a category's band left empty."""
+    if y_min is not None and y_max is not None and y_min > y_max:
+        raise ValueError(f"Least ({y_min}) is above Most ({y_max})")
+    count = len(categories)
+    rows = [list(line.ys) for line in lines]
+    low, high = _bar_range(rows, count, mode == "stacked")
+    low, high = (low if y_min is None else y_min), (high if y_max is None else y_max)
+    ticks, nice_low, nice_high, step = charts.nice_ticks(low, high)
+    low, high = (nice_low if y_min is None else y_min), (nice_high if y_max is None else y_max)
+    slack = step * 1e-9
+    ticks = [t for t in ticks if low - slack <= t <= high + slack]
+    tick_texts = [charts.format_tick(t, step) for t in ticks]
+    tick_h = measure("0")[1]
+    widest_tick = max((measure(text)[0] for text in tick_texts), default=0.0)
+    widest_value = max((measure(charts._number(v))[0] for row in rows for v in row if v is not None), default=0.0) if values else 0.0
+    if horizontal:
+        padding = (m.pad + max((measure(c)[0] for c in categories), default=0.0) + m.gap, m.pad, max(m.pad, widest_tick / 2) + (widest_value + 4.0 if values else 0.0), m.pad + tick_h + m.gap)
+    else:
+        padding = (m.pad + widest_tick + m.gap, max(m.pad, tick_h / 2) + (tick_h + 2.0 if values else 0.0), m.pad, m.pad + tick_h + m.gap)
+    area = PlotArea.of(width, height, padding)
+    span = float(max(count, 1))
+    if horizontal:
+        value_scale, category_scale = Scale(low, high, area.x, area.right), Scale(0.0, span, area.y, area.bottom)
+        scales = (value_scale, category_scale)
+    else:
+        category_scale, value_scale = Scale(0.0, span, area.x, area.right), Scale(low, high, area.y, area.bottom, inverted=True)
+        scales = (category_scale, value_scale)
+    band = (category_scale.pixel_hi - category_scale.pixel_lo) / count if count else 0.0
+    category_ticks: list[tuple[float, str]] = []
+    if count and band > 0:
+        need = tick_h + 2.0 if horizontal else max(measure(c)[0] for c in categories) + m.gap
+        stride = max(1, math.ceil(need / band))
+        category_ticks = [(category_scale.pixel_lo + (i + 0.5) * band, categories[i]) for i in range(0, count, stride)]
+    bars = ChartGeometry.bar_rects(rows, list(categories), scales, mode, gap, "horizontal" if horizontal else "vertical") if rows else []
+    plan = BarPlan(width, height, area, horizontal, mode, value_scale.to_pixel(0.0, clip=True), list(categories), category_ticks, [(value_scale.to_pixel(t), text) for t, text in zip(ticks, tick_texts)],
+                   list(lines), bars)
+    plan.by_category = [[] for _ in range(count)]
+    for k, bar in enumerate(bars):
+        plan.index[(bar.series, bar.category)] = k
+        plan.by_category[bar.category].append(k)
+    if values:
+        stacked = mode == "stacked"
+        share = 1.0 if stacked else 1.0 / (1.0 - gap)
+        for k, bar in enumerate(bars):
+            text = charts._number(bar.value)
+            w, h = measure(text)
+            if horizontal:
+                if h > bar.h * share or (stacked and w > bar.w):
+                    continue
+                y = bar.y + bar.h / 2 - h / 2
+                x = bar.x + bar.w / 2 - w / 2 if stacked else bar.x + bar.w + 4.0 if bar.value >= 0 else bar.x - w - 4.0
+            else:
+                if w > bar.w * share or (stacked and h > bar.h):
+                    continue
+                x = bar.x + bar.w / 2 - w / 2
+                y = bar.y + bar.h / 2 - h / 2 if stacked else bar.y - h - 2.0 if bar.value >= 0 else bar.y + bar.h + 2.0
+            plan.labels[k] = (x, y, text, stacked)
+    return plan
+
+
+def bar_at(plan: BarPlan, x: float, y: float) -> Optional[int]:
+    """The place in `plan.bars` of the bar nearest the plot point `(x, y)`, among the bars of the category the point is over (a point over a gap is nearest the bar beside it): `None` outside
+    the plot area and in a category with no bar."""
+    area, count = plan.area, len(plan.categories)
+    if not count or not (area.x <= x <= area.right and area.y <= y <= area.bottom):
+        return None
+    along, start, size = (y, area.y, area.h) if plan.horizontal else (x, area.x, area.w)
+    if size <= 0:
+        return None
+    category = min(count - 1, int((along - start) / (size / count)))
+    best: Optional[int] = None
+    best_distance = math.inf
+    for k in plan.by_category[category]:
+        bar = plan.bars[k]
+        distance = math.hypot(max(bar.x - x, 0.0, x - (bar.x + bar.w)), max(bar.y - y, 0.0, y - (bar.y + bar.h)))
+        if distance < best_distance:
+            best, best_distance = k, distance
+    return best
+
+
+def bar_walk(plan: BarPlan, current: Optional[tuple[int, int]], move: str) -> Optional[tuple[int, int]]:
+    """Where the keys go from the bar `current` (`(series, category)`, `None` for no bar yet): `move` is `next_category` or `prev_category` (the same series, or the nearest one when it has no bar
+    there), `next_series` or `prev_series` (within the category, skipping series with no bar), `first` or `last` (the first and last category with a bar). From no bar the first move forward, and
+    `first`, go to the first bar and any move back, and `last`, to the last. At an end the bar stays. `None` when the chart has no bar."""
+    if not plan.bars:
+        return None
+    first, last = plan.bars[0], plan.bars[-1]
+    if current is None or current not in plan.index:
+        target = last if move in ("prev_category", "prev_series", "last") else first
+        return target.series, target.category
+    series, category = current
+
+    def nearest(c: int) -> Optional[tuple[int, int]]:
+        ks = plan.by_category[c]
+        if not ks:
+            return None
+        k = min(ks, key=lambda k: abs(plan.bars[k].series - series))
+        return plan.bars[k].series, c
+
+    if move in ("next_series", "prev_series"):
+        others = sorted(plan.bars[k].series for k in plan.by_category[category])
+        beyond = [s for s in others if (s > series if move == "next_series" else s < series)]
+        return (beyond[0] if move == "next_series" else beyond[-1], category) if beyond else current
+    if move == "first" or move == "last":
+        cats = [c for c in range(len(plan.categories)) if plan.by_category[c]]
+        return nearest(cats[0] if move == "first" else cats[-1])
+    step = 1 if move == "next_category" else -1
+    c = category + step
+    while 0 <= c < len(plan.categories):
+        found = nearest(c)
+        if found is not None:
+            return found
+        c += step
+    return current
+
+
+# -- the gauge -----------------------------------------------------------------------------------------------------------------------
+
+#: The dial runs from -135 to 135 degrees (0 is the top, clockwise): three quarters of a circle that leaves the bottom open for the two end labels.
+GAUGE_START, GAUGE_END = -135.0, 135.0
+_BELOW = math.cos(math.radians(45.0))  # how far under the center the ends of that arc are, in radii
+
+
+def read_zones(raw: Any) -> list[tuple[float, str]]:
+    """The gauge's `Zones` as `(upto, color)` pairs in order of `upto`: a list of `{upto, color}` where `color` is a theme role or a color. A `ValueError` names the entry that is wrong."""
+    if raw is None:
+        return []
+    if not isinstance(raw, (list, tuple)):
+        raise ValueError(f"Zones is a list of {{upto, color}}, not {raw!r}")
+    zones: list[tuple[float, str]] = []
+    for i, zone in enumerate(raw):
+        if not isinstance(zone, Mapping) or not isinstance(zone.get("color"), str):
+            raise ValueError(f"Zones[{i}] is {{upto, color}} with a theme role or a color as text, not {zone!r}")
+        upto = _number_of(zone.get("upto"), f"Zones[{i}] upto")
+        if upto is None:
+            raise ValueError(f"Zones[{i}] upto is a number, not {zone.get('upto')!r}")
+        zones.append((upto, zone["color"]))
+    return sorted(zones, key=lambda z: z[0])
+
+
+def zone_color(zones: Sequence[tuple[float, str]], value: float, default: str = "primary") -> str:
+    """The color of the zone `value` is in: the first zone whose `upto` is at or above it, the last zone's for a value above them all, `default` when there are no zones."""
+    for upto, color in zones:
+        if value <= upto:
+            return color
+    return zones[-1][1] if zones else default
+
+
+def gauge_text(value: Any, unit: Any = None) -> str:
+    """The text of a gauge's value: the number (grouped by thousands) and the `unit` after it; an en dash for no value."""
+    number = _float(value)
+    if number is None:
+        return "–"
+    return f"{charts._number(number)} {unit}" if unit else charts._number(number)
+
+
+@dataclass
+class GaugePlan:
+    """Everything a gauge draws: the dial's center and outer `radius` and the arc's `thickness` in a box `width` by `height`, the `geometry` (`charts.Gauge`: the arc as a stroke path and the
+    fraction of the value), the `zones` as `(from fraction, to fraction, color)`, the `color` of the zone of the value, and the texts: the value, the two ends of the range, and the name."""
+
+    width: float
+    height: float
+    cx: float
+    cy: float
+    radius: float
+    thickness: float
+    geometry: charts.Gauge
+    zones: list[tuple[float, float, str]]
+    color: str
+    value_text: str
+    min_text: str
+    max_text: str
+    ends: tuple[tuple[float, float], tuple[float, float]]
+
+
+def plan_gauge(value: Optional[float], least: float, most: float, zones: Sequence[tuple[float, str]], unit: Any, width: float, height: float, m: Metrics, thickness: float,
+               measure: Callable[[str], tuple[float, float]]) -> Optional[GaugePlan]:
+    """The plan of a gauge in a box `width` by `height` dp: the biggest dial that fits inside the padding `m.pad` with the two end labels under it, centered. `None` when the box is too
+    small for a dial."""
+    if not most > least:
+        raise ValueError(f"Most ({most}) must be above Least ({least})")
+    pad = m.pad
+    label_h = measure("0")[1] + m.gap
+    radius = min((width - 2 * pad) / 2, (height - 2 * pad - label_h) / (1 + _BELOW))
+    if radius < 12:
+        return None
+    thickness = min(thickness, radius / 2)
+    cx = width / 2
+    cy = pad + (height - 2 * pad - label_h - (1 + _BELOW) * radius) / 2 + radius
+    shown = least if value is None else value
+    geometry = ChartGeometry.gauge_arc(shown, least, most, GAUGE_START, GAUGE_END, radius, thickness, cx, cy)
+    segments: list[tuple[float, float, str]] = []
+    start = 0.0
+    for position, (upto, color) in enumerate(zones):
+        end = 1.0 if position == len(zones) - 1 else _clamp((upto - least) / (most - least), 0.0, 1.0)
+        if end > start:
+            segments.append((start, end, color))
+            start = end
+    middle = radius - thickness / 2
+    ends = [(cx + middle * math.sin(math.radians(deg)), cy - middle * math.cos(math.radians(deg))) for deg in (GAUGE_START, GAUGE_END)]
+    return GaugePlan(width, height, cx, cy, radius, thickness, geometry, segments, zone_color(zones, shown), gauge_text(value, unit), charts._number(least), charts._number(most), (ends[0], ends[1]))
+
+
+# -- the table alternative -----------------------------------------------------------------------------------------------------------
+
+#: How many rows of the data table show before it scrolls.
+TABLE_ROWS = 6
+
+
+def _labels_of(labels: Any) -> Optional[list[str]]:
+    if labels is not None and not isinstance(labels, (list, tuple)):
+        raise ValueError(f"X_Labels is a list of text, not {labels!r}")
+    return [str(t) for t in labels] if labels else None
+
+
+def _table_source(kind: str, series: Any, labels: Any) -> tuple[str, list[float], list[str], list[Line], list[dict[float, Optional[float]]]]:
+    """`(title of the first column, the key of each row, its text, the series, each series' value at each key)` of a chart's data."""
+    if kind == "bar":
+        lines, names = read_bars(series, labels)
+        keys = [float(i) for i in range(len(names))]
+        return T("Category"), keys, names, lines, [dict(zip(keys, line.ys)) for line in lines]
+    lines, axis_kind = read_series(series)
+    axis = Axis(axis_kind, _labels_of(labels))
+    keys = sorted({x for line in lines for x in line.xs})
+    title = T("Date") if axis_kind == "time" else T("X") if axis_kind == "number" else T("Category") if axis.labels else T("Position")
+    return title, keys, [axis.format(x) for x in keys], lines, [dict(zip(line.xs, line.ys)) for line in lines]
+
+
+def table_columns(kind: str, series: Any, labels: Any = None, unit: Any = None) -> list[dict[str, Any]]:
+    """The columns of the data table that shows a chart's data (`kind` is `line` or `bar`): the x (or category) and one column of numbers for each series, named for it and the `unit`."""
+    title, _, _, lines, _ = _table_source(kind, series, labels)
+    columns: list[dict[str, Any]] = [{"key": "x", "title": title, "width": 140}]
+    for position, line in enumerate(lines):
+        columns.append({"key": f"s{position}", "title": T("{name} ({unit})", name=line.name, unit=unit) if unit else line.name, "align": "END"})
+    return columns
+
+
+def table_rows(kind: str, series: Any, labels: Any = None, unit: Any = None) -> list[dict[str, Any]]:
+    """The rows of that table: one for each x or category, the numbers written with `format_number` and an empty cell for a gap."""
+    _, keys, texts, lines, cells = _table_source(kind, series, labels)
+    rows = []
+    for place, (key, text) in enumerate(zip(keys, texts)):
+        row: dict[str, Any] = {"id": place, "x": text}
+        for position, held in enumerate(cells):
+            value = held.get(key)
+            row[f"s{position}"] = "" if value is None else charts._number(value)
+        rows.append(row)
+    return rows
+
+
+def table_height(kind: str, series: Any, labels: Any, density: Any) -> float:
+    """The height in dp of the data table under a chart: its header and up to `TABLE_ROWS` rows."""
+    _, keys, *_ = _table_source(kind, series, labels)
+    level = density if density in tokens.DENSITY_LEVELS else "default"
+    return (min(len(keys), TABLE_ROWS) + 1) * tokens.density_token(level, "row_height")
+
+
 # -- the chart on the screen --------------------------------------------------------------------------------------------------------
 
 
@@ -426,7 +767,7 @@ class _Chart:
         self.params = SimpleNamespace()
         self.lines: list[Line] = []
         self.axis = Axis()
-        self.plan: Optional[ChartPlan] = None
+        self.plan: Any = None  # a `ChartPlan`, a `BarPlan` or a `GaugePlan`, by the kind of chart
         self.drawn = SimpleNamespace(grid=None, axes=None, areas=[], lines=[], markers=[], x_labels=[], y_labels=[], crosshair=None, dots=[], anchor=None, dot=None, legend=[])
         self.animated = False
         self.cursor_x: Optional[float] = None
@@ -442,6 +783,11 @@ class _Chart:
     @property
     def sparkline(self) -> bool:
         return self.kind == "sparkline"
+
+    @property
+    def interactive(self) -> bool:
+        """Whether the pointer and the keys are heard: a line chart and a bar chart."""
+        return self.kind in ("line", "bar")
 
     def _param(self, name: str, default: Any = None) -> Any:
         return _held(_identity(self.inst).scope, name, default)
@@ -533,8 +879,7 @@ class _Chart:
                 gone.destroy()
             self._reset_drawn()
             return
-        plan = plan_chart(self.lines, self.axis, width, height, m, measure, y_min=_float(p.least), y_max=_float(p.most), area=bool(p.area), smooth=bool(p.smooth), markers=bool(p.markers),
-                          max_points=_whole(p.max_points, 2000), axes=not self.sparkline)
+        plan = self._make_plan(width, height, m, measure)
         self.plan, self._all_x = plan, None
         colors = self._colors(scheme)
         nodes = self._paint(plan, colors, scheme, m, font, measure, bool(p.grid) if p.grid is not None else True)
@@ -544,7 +889,17 @@ class _Chart:
         if legend_node is not None:
             self._paint_legend(legend_node, p.legend, colors, scheme, m, font)
         self._start_draw_in(p)
-        if self.cursor_x is not None and not self.sparkline:
+        self._restore_cursor()
+
+    def _make_plan(self, width: float, height: float, m: Metrics, measure: Callable[[str], tuple[float, float]]) -> Any:
+        p = self.params
+        return plan_chart(self.lines, self.axis, width, height, m, measure, y_min=_float(p.least), y_max=_float(p.most), area=bool(p.area), smooth=bool(p.smooth), markers=bool(p.markers),
+                          max_points=_whole(p.max_points, 2000), axes=not self.sparkline)
+
+    def _restore_cursor(self) -> None:
+        """After a redraw: the cursor goes back to where it was, if there is still a point."""
+        plan = self.plan
+        if self.cursor_x is not None and plan is not None and not self.sparkline:
             self.cursor_x = nearest_x(plan, plan.x_scale.to_pixel(self.cursor_x))
             self._place_cursor(self.cursor_x, announce=False) if self.cursor_x is not None else self._clear_cursor()
 
@@ -611,6 +966,11 @@ class _Chart:
                 nodes.append(d.dot)
         return nodes
 
+    def _swatch(self, m: Metrics, color: Any, position: int) -> Any:
+        """The mark of a series in the legend: a short thick line."""
+        thick = max(m.stroke, 3.0)
+        return self.view.window.create("box", width=m.swatch, height=thick, corner_radius=thick / 2, fill=tuple(color), hit_testable=False, a11y_hidden=True)
+
     def _paint_legend(self, node: Any, legend: Any, colors: list[Any], scheme: Mapping[str, Any], m: Metrics, font: Mapping[str, Any]) -> None:
         """The legend: a swatch and the name of each series, wrapped in rows. It follows the layout direction (the node's row is reversed in right-to-left)."""
         create = self.view.window.create
@@ -627,7 +987,7 @@ class _Chart:
             text_font = {**self.view._tip_text("label_medium")}
             for position, line in enumerate(self.lines):
                 entry = create("box", flex_direction="horizontal", gap=6.0, align_items="center", hit_testable=False, a11y_hidden=True)
-                swatch = create("box", width=m.swatch, height=max(m.stroke, 3.0), corner_radius=max(m.stroke, 3.0) / 2, fill=tuple(colors[position]), hit_testable=False, a11y_hidden=True)
+                swatch = self._swatch(m, colors[position], position)
                 name = create("text", text=line.name, fill=tuple(scheme["on_surface_variant"]), hit_testable=False, a11y_hidden=True, **text_font)
                 entry.add_child(swatch)
                 entry.add_child(name)
@@ -699,13 +1059,16 @@ class _Chart:
 
     def _show_tip(self, hits: list[Hit], header: str) -> None:
         self._hide_tip()
+        self._open_tip([header, *(T("{name}: {value}", name=h.name, value=self._value_text(h.value)) for h in hits)])
+
+    def _open_tip(self, texts: list[str]) -> None:
+        """Opens the tooltip layer above the anchor with one line for each of `texts`."""
         view = self.view
         scheme = view._scheme or tokens.BASELINE
         ink = tuple(scheme["inverse_on_surface"])
         font = view._tip_text("body_small")
         layer = view.window.create("box", flex_direction="vertical", gap=2.0, fill=tuple(scheme["inverse_surface"]), corner_radius=4.0, max_width=view.TIP_WIDTH, padding_left=8.0, padding_right=8.0,
                                    padding_top=4.0, padding_bottom=4.0, hit_testable=False, a11y_hidden=True, role="tooltip")
-        texts = [header, *(T("{name}: {value}", name=h.name, value=self._value_text(h.value)) for h in hits)]
         for text in texts:
             layer.add_child(view.window.create("text", text=text, fill=ink, **font))
         view.window.show_layer(layer, anchor=self.drawn.anchor, placement="above", modal=False, dismissible=False, offset=(0.0, -TIP_OFFSET))
@@ -806,6 +1169,324 @@ class _Chart:
         self.view.timers.cancel(f"chart:{self.inst_id}")
 
 
+#: How long the bars take to grow from the baseline the first time the chart is shown, and the gauge to move to a value (ms); under reduced motion both happen at once.
+GROW_MS = 500
+TWEEN_MS = 400
+#: What the keys do in a bar chart. The keys are physical: the axes are not mirrored in a right-to-left layout. Along the category axis (Left and Right for bars that stand, Up and Down for bars that
+#: lie) the next category is right or down; the other pair moves between the series of the category, the next series being right or down too.
+_BAR_KEYS = {
+    False: {"arrow_right": "next_category", "arrow_left": "prev_category", "arrow_down": "next_series", "arrow_up": "prev_series", "home": "first", "end": "last"},
+    True: {"arrow_down": "next_category", "arrow_up": "prev_category", "arrow_right": "next_series", "arrow_left": "prev_series", "home": "first", "end": "last"},
+}
+
+
+class _BarChart(_Chart):
+    """What one BarChart keeps between builds: the series and categories read, the plan, the bar under the pointer or the keys (`cursor`, `(series, category)`) and its tooltip."""
+
+    def __init__(self, view: Any, inst_id: str, widget: str) -> None:
+        super().__init__(view, inst_id, widget)
+        self.categories: list[str] = []
+        self.cursor: Optional[tuple[int, int]] = None
+        self._reset_drawn()
+
+    def _reset_drawn(self) -> None:
+        self.drawn = SimpleNamespace(grid=None, axes=None, bars=[], values=[], x_labels=[], y_labels=[], cursor=None, anchor=None, legend=[])
+
+    def _follow(self) -> None:
+        inst = self.inst
+        p = SimpleNamespace(**{name: self._param(name) for name in ("least", "most", "grid", "legend", "animate", "unit", "density", "mode", "orientation", "gap", "values")})
+        p.size = (float(inst.state["w"].get() or 0.0), float(inst.state["h"].get() or 0.0))
+        self.lines, self.categories = read_bars(self._param("series"), self._param("categories"))
+        self.params = p
+        self.view.timers.after(0, self.refresh, f"chart:{self.inst_id}")
+
+    def _make_plan(self, width: float, height: float, m: Metrics, measure: Callable[[str], tuple[float, float]]) -> Any:
+        p = self.params
+        gap = _float(p.gap)
+        return plan_bars(self.lines, self.categories, width, height, m, measure, y_min=_float(p.least), y_max=_float(p.most), mode=str(p.mode or "GROUPED").lower(),
+                         horizontal=str(p.orientation or "VERTICAL").upper() == "HORIZONTAL", gap=0.2 if gap is None else _clamp(gap, 0.0, 0.9), values=bool(p.values))
+
+    def _swatch(self, m: Metrics, color: Any, position: int) -> Any:
+        """The mark of a series in the legend: a square with the outline the bars have."""
+        scheme = self.view._scheme or tokens.BASELINE
+        return self.view.window.create("box", width=m.swatch, height=m.swatch, corner_radius=2.0, fill=tuple(color), stroke_color=tuple(scheme["outline"]), stroke_width=m.grid, hit_testable=False,
+                                       a11y_hidden=True)
+
+    def _paint(self, plan: BarPlan, colors: list[Any], scheme: Mapping[str, Any], m: Metrics, font: Mapping[str, Any], measure: Callable[[str], tuple[float, float]], grid: bool) -> list[Any]:  # type: ignore[override]
+        create = self.view.window.create
+        self._reset_drawn()
+        d = self.drawn
+        nodes: list[Any] = []
+        area, w, h, n = plan.area, plan.width, plan.height, charts._n
+
+        def path(data: str, **style: Any) -> Any:
+            return create("path", data=data, view_box=(0.0, 0.0, w, h), position="absolute", x=0.0, y=0.0, width=w, height=h, fill=_CLEAR, hit_testable=False, a11y_hidden=True, **style)
+        if grid and plan.value_ticks:
+            data = "".join((f"M{n(pixel)} {n(area.y)}V{n(area.bottom)}" if plan.horizontal else f"M{n(area.x)} {n(pixel)}H{n(area.right)}") for pixel, _ in plan.value_ticks)
+            d.grid = path(data, stroke_color=tuple(scheme["outline_variant"]), stroke_width=m.grid)
+            nodes.append(d.grid)
+        d.axes = path(f"M{n(area.x)} {n(area.y)}V{n(area.bottom)}H{n(area.right)}", stroke_color=tuple(scheme["outline"]), stroke_width=m.grid)
+        nodes.append(d.axes)
+        outline = tuple(scheme["outline"])
+        for bar in plan.bars:
+            d.bars.append(create("box", position="absolute", x=bar.x, y=bar.y, width=bar.w, height=bar.h, corner_radius=min(2.0, bar.w / 2, bar.h / 2), fill=tuple(colors[bar.series]),
+                                 stroke_color=outline, stroke_width=m.grid, hit_testable=False, a11y_hidden=True))
+        nodes.extend(d.bars)
+        value_font = {**font, "font_size": m.tick}
+        for k, (x, y, text, inside) in plan.labels.items():
+            d.values.append(create("text", text=text, position="absolute", x=x, y=y, fill=tuple(scheme["surface" if inside else "on_surface"]), hit_testable=False, a11y_hidden=True, **value_font))
+        nodes.extend(d.values)
+        ink = tuple(scheme["on_surface_variant"])
+        for pixel, text in plan.value_ticks:
+            label_w, label_h = measure(text)
+            if plan.horizontal:
+                d.x_labels.append(create("text", text=text, position="absolute", x=_clamp(pixel - label_w / 2, 0.0, max(0.0, w - label_w)), y=area.bottom + m.gap, fill=ink, hit_testable=False,
+                                         a11y_hidden=True, **font))
+            else:
+                d.y_labels.append(create("text", text=text, position="absolute", x=area.x - m.gap - label_w, y=pixel - label_h / 2, fill=ink, hit_testable=False, a11y_hidden=True, **font))
+        for pixel, text in plan.category_ticks:
+            label_w, label_h = measure(text)
+            if plan.horizontal:
+                d.y_labels.append(create("text", text=text, position="absolute", x=area.x - m.gap - label_w, y=pixel - label_h / 2, fill=ink, hit_testable=False, a11y_hidden=True, **font))
+            else:
+                d.x_labels.append(create("text", text=text, position="absolute", x=_clamp(pixel - label_w / 2, 0.0, max(0.0, w - label_w)), y=area.bottom + m.gap, fill=ink, hit_testable=False,
+                                         a11y_hidden=True, **font))
+        nodes.extend(d.y_labels + d.x_labels)
+        d.cursor = create("box", position="absolute", x=0.0, y=0.0, width=1.0, height=1.0, corner_radius=2.0, stroke_color=tuple(scheme["on_surface"]), stroke_width=2.0, visible=False,
+                          hit_testable=False, a11y_hidden=True)
+        d.anchor = create("box", position="absolute", x=0.0, y=0.0, width=1.0, height=1.0, visible=False, hit_testable=False, a11y_hidden=True)
+        nodes.extend([d.cursor, d.anchor])
+        return nodes
+
+    def _start_draw_in(self, p: Any) -> None:
+        """The first time the chart is shown with a size, each bar grows from the baseline of the value axis; at once under reduced motion."""
+        if self.animated:
+            return
+        self.animated = True
+        plan = self.plan
+        ms = motion.duration(self.view.window, GROW_MS)
+        if plan is None or p.animate is False or not ms:
+            return
+        easing = Theme.easing("emphasized_decelerate")
+        for node, bar in zip(self.drawn.bars, plan.bars):
+            if plan.horizontal:
+                node.set(x=plan.baseline, width=0.0)
+                node.animate("x", bar.x, ms, easing=easing)
+                node.animate("width", bar.w, ms, easing=easing)
+            else:
+                node.set(y=plan.baseline, height=0.0)
+                node.animate("y", bar.y, ms, easing=easing)
+                node.animate("height", bar.h, ms, easing=easing)
+        for node in self.drawn.values:
+            node.set(opacity=0.0)
+            node.animate("opacity", 1.0, ms, easing=easing)
+
+    # -- the cursor and its tooltip -----------------------------------------------------------------------------------------------
+
+    def _restore_cursor(self) -> None:
+        plan = self.plan
+        if self.cursor is not None and plan is not None and self.cursor in plan.index:
+            self._place_bar(self.cursor, announce=False)
+        elif self.cursor is not None:
+            self._clear_cursor()
+
+    def _place_bar(self, key: tuple[int, int], announce: bool) -> None:
+        plan, d = self.plan, self.drawn
+        if plan is None or d.cursor is None or key not in plan.index:
+            return
+        bar = plan.bars[plan.index[key]]
+        d.cursor.set(x=bar.x - 1.0, y=bar.y - 1.0, width=bar.w + 2.0, height=bar.h + 2.0, visible=True)
+        anchor_x, anchor_y = plan.anchor(bar)
+        d.anchor.set(x=anchor_x, y=anchor_y, visible=True)
+        self.cursor = key
+        line, category = plan.lines[bar.series], plan.categories[bar.category]
+        value = self._value_text(bar.value)
+        self._hide_tip()
+        self._open_tip([category, T("{name}: {value}", name=line.name, value=value)])
+        if announce:
+            self.inst.state["said"].set(T("{name}: {value} at {x}", name=line.name, value=value, x=category))
+
+    def _clear_cursor(self) -> None:
+        self.cursor = None
+        self._hide_tip()
+        for node in (self.drawn.cursor, self.drawn.anchor):
+            if node is not None:
+                node.set(visible=False)
+
+    # -- events -------------------------------------------------------------------------------------------------------------------
+
+    def moved(self, event: Any) -> None:
+        self.hovering = True
+        plan, x, y = self.plan, self._plot_x(event), getattr(event, "y", None)
+        if plan is None or x is None or y is None:
+            return
+        found = bar_at(plan, x, float(y))
+        if found is None:
+            if not self.focused:
+                self._clear_cursor()
+            return
+        bar = plan.bars[found]
+        if (bar.series, bar.category) != self.cursor:
+            self._place_bar((bar.series, bar.category), announce=False)
+
+    def key_down(self, event: Any) -> None:
+        plan = self.plan
+        if event.target != self.node or plan is None or event.ctrl or event.alt or event.meta:
+            return
+        key = str(event.key)
+        if key == "escape":
+            if self.cursor is not None:
+                self._clear_cursor()
+                event.stop()
+            return
+        if key in ("enter", "space") and self.cursor is not None:
+            self._choose(self.cursor)
+            event.stop()
+            return
+        move = _BAR_KEYS[plan.horizontal].get(key)
+        target = None if move is None else bar_walk(plan, self.cursor, move)
+        if target is None:
+            return
+        self._place_bar(target, announce=True)
+        event.stop()
+
+    def clicked(self, event: Any) -> None:
+        """A click chooses the bar nearest it. (A click with no position is the engine's activation by Enter or Space, which `key_down` has taken.)"""
+        plan, x, y = self.plan, self._plot_x(event), getattr(event, "y", None)
+        if plan is None or x is None or y is None:
+            return
+        found = bar_at(plan, x, float(y))
+        if found is not None:
+            bar = plan.bars[found]
+            self._place_bar((bar.series, bar.category), announce=False)
+            self._choose((bar.series, bar.category))
+
+    def _choose(self, key: tuple[int, int]) -> None:  # type: ignore[override]
+        plan = self.plan
+        handler = _held(_identity(self.inst).scope, "on_select")
+        if plan is None or key not in plan.index or not callable(handler):
+            return
+        bar = plan.bars[plan.index[key]]
+        line = plan.lines[bar.series]
+        handler(SimpleNamespace(series=line.index, index=bar.category, name=line.name, value=bar.value, category=plan.categories[bar.category]))
+
+
+class _Gauge(_Chart):
+    """What one Gauge keeps between builds: the dial drawn and the fraction of it that is on the screen, so a new value moves from where the last one was."""
+
+    def __init__(self, view: Any, inst_id: str, widget: str) -> None:
+        super().__init__(view, inst_id, widget)
+        self.shown = 0.0
+        self._reset_drawn()
+
+    def _reset_drawn(self) -> None:
+        self.drawn = SimpleNamespace(track=[], arc=None, value=None, caption=None, ends=[])
+
+    def _follow(self) -> None:
+        inst = self.inst
+        p = SimpleNamespace(**{name: self._param(name) for name in ("value", "least", "most", "zones", "unit", "label", "animate", "density")})
+        p.size = (float(inst.state["w"].get() or 0.0), float(inst.state["h"].get() or 0.0))
+        p.zones = read_zones(p.zones)
+        least, most = _float(p.least), _float(p.most)
+        if least is not None and most is not None and not most > least:
+            raise ValueError(f"Most ({most}) must be above Least ({least})")
+        self.params = p
+        self.view.timers.after(0, self.refresh, f"chart:{self.inst_id}")
+
+    def refresh(self) -> None:
+        """Draws the dial again from what the view says now, and moves the arc from the fraction it showed to the new one."""
+        inst, view = self.inst, self.view
+        if inst is None or inst.disposed or view.handle.closed or inst.id not in view._built.nodes:
+            return
+        plot = view._built.nodes.get(f"{inst.id}.plot")
+        if plot is None:
+            return
+        p = self.params
+        width, height = p.size
+        scheme = view._scheme or tokens.BASELINE
+        level = p.density if p.density in tokens.DENSITY_LEVELS else "default"
+        m = metrics_for(level)
+        font = {**view._tip_text("label_small"), "font_size": m.tick}
+        host = self._ensure(plot, "host", (max(width, 0.0), max(height, 0.0)))
+        self.plot = plot
+        old = host.children()
+        least, most = _float(p.least), _float(p.most)
+        plan = None
+        if width > 0 and height > 0:
+            plan = plan_gauge(_float(p.value), 0.0 if least is None else least, 100.0 if most is None else most, p.zones, p.unit, width, height, m,
+                              tokens.density_token(level, "gauge_thickness"), self._measure(font))
+        self.plan = plan
+        nodes = self._paint(plan, scheme, font, p) if plan is not None else []
+        if plan is None:
+            self._reset_drawn()
+        host.set_children(nodes)
+        for gone in old:
+            gone.destroy()
+        if plan is not None:
+            self._move(plan.geometry.fraction, p)
+
+    def _paint(self, plan: GaugePlan, scheme: Mapping[str, Any], font: Mapping[str, Any], p: Any) -> list[Any]:  # type: ignore[override]
+        create = self.view.window.create
+        self._reset_drawn()
+        d = self.drawn
+        w, h = plan.width, plan.height
+        roles = dict(scheme)
+
+        def stroke(color: Any, **extra: Any) -> Any:
+            return create("path", data=plan.geometry.arc, view_box=(0.0, 0.0, w, h), position="absolute", x=0.0, y=0.0, width=w, height=h, fill=_CLEAR, stroke_color=tuple(color),
+                          stroke_width=plan.thickness, stroke_cap="butt", hit_testable=False, a11y_hidden=True, **extra)
+        nodes: list[Any] = []
+        if plan.zones:
+            for start, end, color in plan.zones:
+                r, g, b, _ = tokens.resolve_color(color, roles)
+                d.track.append(stroke((r, g, b, 72), trim_start=start, trim_end=end))
+        else:
+            d.track.append(stroke(scheme["outline_variant"], trim_start=0.0, trim_end=1.0))
+        d.arc = stroke(tokens.resolve_color(plan.color, roles), trim_start=0.0, trim_end=plan.geometry.fraction)
+        nodes.extend([*d.track, d.arc])
+        inner = 1.8 * (plan.radius - plan.thickness)
+        size = max(12.0, plan.radius * 0.42)
+        value_font = {**self.view._tip_text("headline_small"), "font_size": size}
+        value_w, value_h = self._measure(value_font)(plan.value_text)
+        while value_w > inner and size > 10.0:
+            size *= 0.9
+            value_font = {**value_font, "font_size": size}
+            value_w, value_h = self._measure(value_font)(plan.value_text)
+        caption = str(p.label) if p.label else ""
+        caption_font = {**self.view._tip_text("label_medium")}
+        caption_w, caption_h = self._measure(caption_font)(caption) if caption else (0.0, 0.0)
+        top = plan.cy - (value_h + (caption_h + 2.0 if caption else 0.0)) / 2
+        d.value = create("text", text=plan.value_text, position="absolute", x=plan.cx - value_w / 2, y=top, fill=tuple(scheme["on_surface"]), hit_testable=False, a11y_hidden=True, **value_font)
+        nodes.append(d.value)
+        if caption:
+            d.caption = create("text", text=caption, position="absolute", x=plan.cx - caption_w / 2, y=top + value_h + 2.0, fill=tuple(scheme["on_surface_variant"]), hit_testable=False,
+                               a11y_hidden=True, **caption_font)
+            nodes.append(d.caption)
+        measure = self._measure(font)
+        for (x, _), text in zip(plan.ends, (plan.min_text, plan.max_text)):
+            label_w, _ = measure(text)
+            d.ends.append(create("text", text=text, position="absolute", x=_clamp(x - label_w / 2, 0.0, max(0.0, w - label_w)), y=plan.cy + plan.radius * _BELOW + 2.0,
+                                 fill=tuple(scheme["on_surface_variant"]), hit_testable=False, a11y_hidden=True, **font))
+        nodes.extend(d.ends)
+        return nodes
+
+    def _move(self, target: float, p: Any) -> None:
+        """The arc goes from the fraction it showed (nothing, the first time) to `target`; at once under reduced motion and with `Animate: false`."""
+        arc = self.drawn.arc
+        start, self.shown, first = self.shown, target, not self.animated
+        self.animated = True
+        ms = 0 if p.animate is False else motion.duration(self.view.window, TWEEN_MS)
+        if first:
+            start = 0.0
+        if not ms or start == target:
+            return
+        arc.set(trim_end=start)
+        arc.animate("trim_end", target, ms, easing=Theme.easing("standard"))
+
+
+_CLASSES: dict[str, Callable[[Any, str, str], _Chart]] = {"line": _Chart, "sparkline": _Chart, "bar": _BarChart, "gauge": _Gauge}
+
+
 def wire(view: Any) -> None:
     """After each build, for every LineChart and Sparkline: follows what it says (data, options, size) and draws it, and hears the pointer and the keys of a LineChart."""
     held = _controllers(view)
@@ -814,12 +1495,12 @@ def wire(view: Any) -> None:
         live.add(inst.id)
         ctl = held.get(inst.id)
         if ctl is None:
-            ctl = held[inst.id] = _Chart(view, inst.id, _identity(inst).widget)
+            ctl = held[inst.id] = _CLASSES[WIDGETS[_identity(inst).widget]](view, inst.id, _identity(inst).widget)
         ctl.inst, ctl.node = inst, view._built.outer[inst.id]
         plot, legend = view._built.nodes.get(f"{inst.id}.plot"), view._built.nodes.get(f"{inst.id}.legend")
         rebuilt = plot is not ctl.plot and plot is not None
         ctl.plot, ctl.legend = plot, legend
-        if not ctl.sparkline and plot is not None:
+        if ctl.interactive and plot is not None:
             for node, event, fn in ((plot, "pointer_move", ctl.moved), (plot, "pointer_leave", ctl.left), (plot, "click", ctl.clicked), (ctl.node, "key_down", ctl.key_down),
                                     (ctl.node, "focus", ctl.focus_in), (ctl.node, "unfocus", ctl.focus_out)):
                 view._handler_undos.append(view._listen(node, event, fn))

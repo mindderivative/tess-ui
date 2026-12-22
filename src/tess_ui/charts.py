@@ -274,14 +274,17 @@ class Bar(NamedTuple):
 
 
 class Gauge(NamedTuple):
-    """A gauge's geometry: `track` (the whole arc) and `fill` (from the start to the value, empty at the minimum) as path data, the value's `angle` in degrees
-    (0 at the top, clockwise), its `fraction` of the range and the `needle` line `(x1, y1, x2, y2)` from the center to the middle of the arc's thickness."""
+    """A gauge's geometry: `track` (the whole arc) and `fill` (from the start to the value, empty at the minimum) as path data of filled shapes, the value's `angle` in degrees
+    (0 at the top, clockwise), its `fraction` of the range, the `needle` line `(x1, y1, x2, y2)` from the center to the middle of the arc's thickness, and `arc`, the open
+    path along the middle of the thickness over the whole sweep: stroked as wide as the thickness and trimmed to a fraction, it draws the track or the fill, and the
+    engine can animate the trim."""
 
     track: str
     fill: str
     angle: float
     fraction: float
     needle: tuple[float, float, float, float]
+    arc: str
 
 
 def gap_runs(xs: Sequence[float], ys: Sequence[Any]) -> list[tuple[list[float], list[float]]]:
@@ -382,48 +385,55 @@ class ChartGeometry:
         return "".join(parts)
 
     @staticmethod
-    def bar_rects(values: Sequence[Sequence[Any]], categories: Sequence[Any], scales: tuple[Scale, Scale], mode: str = "grouped", gap: float = 0.2) -> list[Bar]:
-        """The bars of `values` (one list per series, one value per category). The x scale's pixel range is split into one band per category and `gap` (0 to 1) is the
-        share of a band left empty between groups. `grouped` puts the series side by side; `stacked` piles them, positive values up from zero and negative ones down.
-        The y scale gives the heights; the bars are clipped to its pixel range, and a gap value has no bar. Returns `Bar`s ordered by category, then series."""
+    def bar_rects(values: Sequence[Sequence[Any]], categories: Sequence[Any], scales: tuple[Scale, Scale], mode: str = "grouped", gap: float = 0.2,
+                  orientation: str = "vertical") -> list[Bar]:
+        """The bars of `values` (one list per series, one value per category). The category axis's pixel range is split into one band per category and `gap` (0 to 1) is
+        the share of a band left empty between groups. `grouped` puts the series side by side; `stacked` piles them, positive values out from zero and negative ones the
+        other way. `vertical` bars stand on the x axis: the x scale is the category axis (left to right) and the y scale gives the heights. `horizontal` bars lie along
+        the y axis: the y scale is the category axis (the first category at the smaller pixel, so at the top) and the x scale gives the lengths. The bars are clipped to the
+        value scale's pixel range, and a gap value has no bar. Returns `Bar`s ordered by category, then series."""
         if mode not in ("grouped", "stacked"):
             raise ValueError(f"mode must be 'grouped' or 'stacked', not {mode!r}")
+        if orientation not in ("vertical", "horizontal"):
+            raise ValueError(f"orientation must be 'vertical' or 'horizontal', not {orientation!r}")
         if not 0 <= gap < 1:
             raise ValueError(f"gap must be at least 0 and below 1, not {gap!r}")
-        sx, sy = scales
+        horizontal = orientation == "horizontal"
+        value_scale, category_scale = (scales[0], scales[1]) if horizontal else (scales[1], scales[0])
         n = len(categories)
         for row in values:
             if len(row) != n:
                 raise ValueError(f"a series has {len(row)} values for {n} categories")
         if n == 0 or not values:
             return []
-        x0, x1 = sx.pixel_lo, sx.pixel_hi
-        band = (x1 - x0) / n
+        c0 = category_scale.pixel_lo
+        band = (category_scale.pixel_hi - c0) / n
         group = band * (1 - gap)
-        top, bottom = sy.pixel_lo, sy.pixel_hi
-        base = sy.to_pixel(0.0, clip=True)
+        low, high = value_scale.pixel_lo, value_scale.pixel_hi
+        base = value_scale.to_pixel(0.0, clip=True)
         bars: list[Bar] = []
         for i in range(n):
-            left = x0 + i * band + (band - group) / 2
+            start = c0 + i * band + (band - group) / 2
             pos = neg = 0.0
             for s, row in enumerate(values):
                 v = row[i]
                 if _is_gap(v) or not math.isfinite(v):
                     continue
                 if mode == "grouped":
-                    w = group / len(values)
-                    bx = left + s * w
-                    a, b = base, sy.to_pixel(v, clip=True)
+                    thick = group / len(values)
+                    at = start + s * thick
+                    a, b = base, value_scale.to_pixel(v, clip=True)
                 else:
-                    w, bx = group, left
+                    thick, at = group, start
                     if v >= 0:
-                        a, b = sy.to_pixel(pos, clip=True), sy.to_pixel(pos + v, clip=True)
+                        a, b = value_scale.to_pixel(pos, clip=True), value_scale.to_pixel(pos + v, clip=True)
                         pos += v
                     else:
-                        a, b = sy.to_pixel(neg, clip=True), sy.to_pixel(neg + v, clip=True)
+                        a, b = value_scale.to_pixel(neg, clip=True), value_scale.to_pixel(neg + v, clip=True)
                         neg += v
-                y = min(a, b)
-                bars.append(Bar(s, i, bx, min(max(y, top), bottom), w, abs(b - a), v))
+                lo = min(max(min(a, b), low), high)
+                extent = abs(b - a)
+                bars.append(Bar(s, i, lo, at, extent, thick, v) if horizontal else Bar(s, i, at, lo, thick, extent, v))
         return bars
 
     @staticmethod
@@ -459,7 +469,8 @@ class ChartGeometry:
 
         a = math.radians(angle)
         needle = (cx, cy, cx + needle_r * math.sin(a), cy - needle_r * math.cos(a))
-        return Gauge(sector(start_deg, start_deg + span), "" if t == 0 else sector(start_deg, angle), angle, t, needle)
+        middle = f"M{at(needle_r, start_deg)}A{_n(needle_r)} {_n(needle_r)} 0 {int(abs(span) > 180)} {int(span > 0)} {at(needle_r, start_deg + span)}"
+        return Gauge(sector(start_deg, start_deg + span), "" if t == 0 else sector(start_deg, angle), angle, t, needle, middle)
 
     @staticmethod
     def nearest_point(points: Sequence[Any], x: float) -> int | None:

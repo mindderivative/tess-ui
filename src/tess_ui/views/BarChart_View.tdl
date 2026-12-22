@@ -1,0 +1,89 @@
+---
+TDL: 0.2
+Name: BarChart
+Tesserae: "0.6"
+---
+# A bar chart (a Tesserae component, not Material 3): one or more series drawn as bars over a category axis and a value axis with tick labels, a grid and a legend. `Series` is a list of `{name, values}` and optionally `color` (a theme role or a color;
+# the palette of the theme otherwise), with one value for each of the `Categories` (a `None` or NaN value is a gap with no bar). `Mode` is GROUPED (the series side by side in each category) or STACKED (piled up: positive values up from zero, negative ones down);
+# `Orientation` is VERTICAL (bars stand, the categories run left to right) or HORIZONTAL (bars lie, the first category at the top). The value axis includes zero and is rounded out to nice ticks unless `Least` or `Most` fixes a side. Bars have a thin outline and the
+# legend names the series in the order the bars are drawn, so color is never the only cue; `Values` writes each bar's value. The first time the chart shows, the bars grow from the baseline (`Animate`), at once under reduced motion. Hover or focus shows a ring round the
+# bar and a tooltip with the category and the bar's value; while the chart has the focus the arrows walk the bars (Left and Right along the categories of a vertical chart, Up and Down along those of a horizontal one, and the other pair between the series of a category;
+# Home and End go to the first and last category; the keys are physical: the axes are not mirrored in a right-to-left layout), Escape hides the ring, and the bar is announced politely (`Sales: 40 at Jan`). `On_Select` runs on a click, or Enter on the focused chart,
+# with `event.series`, `event.index` (the category's place), `event.name`, `event.value` and `event.category`. The chart is an `img` named by `Label` (else a sentence made of the data) and described by `Description`. `Show_Table` adds the same data as a data table
+# under the chart, the accessible alternative to the picture. The title and the legend follow the layout direction; the plot does not.
+Container {
+  Params {
+    Series { Type: list, Default: [], Doc: "The bars, each {name, values} and optionally {color}: `values` has a number for each category (None or NaN is a gap with no bar), `color` is a theme role or a color." }
+    Categories { Type: list, Default: null, Doc: "The names of the categories, in order. A category with no name is called by its place, counted from 1." }
+    Mode { Type: enum, Choices: [GROUPED, STACKED], Default: GROUPED, Doc: "GROUPED puts the series of a category side by side; STACKED piles them up (positive values up from zero, negative ones down)." }
+    Orientation { Type: enum, Choices: [VERTICAL, HORIZONTAL], Default: VERTICAL, Doc: "VERTICAL: bars stand and the categories run left to right. HORIZONTAL: bars lie, the first category at the top." }
+    Least { Type: float, Default: null, Doc: "The lowest value on the value axis. Left out, it is the lowest bar (or zero) rounded down to a tick." }
+    Most { Type: float, Default: null, Doc: "The highest value on the value axis. Left out, it is the highest bar (or zero) rounded up to a tick." }
+    Grid { Type: bool, Default: true, Doc: "Grid lines at the value ticks." }
+    Legend { Type: enum, Choices: [none, bottom], Default: bottom, Doc: "Where the legend (a swatch and the name of each series) goes: below the plot, or nowhere." }
+    Gap { Type: float, Default: 0.2, Min: 0, Max: 0.9, Doc: "The share of a category's band left empty between groups of bars, from 0 to 0.9." }
+    Values { Type: bool, Default: false, Doc: "Write each bar's value: outside the bar when grouped, inside it when stacked (left out of a bar that is too small)." }
+    Animate { Type: bool, Default: true, Doc: "Grow the bars from the baseline the first time the chart shows. Never under reduced motion." }
+    Unit { Type: str, Default: null, Doc: "A word after each value in the tooltip, the announcement and the description (percent)." }
+    Title { Type: str, Default: null, Doc: "A heading above the plot." }
+    Label { Type: str, Default: null, Doc: "The accessible name. Left out, a sentence made of the data." }
+    Description { Type: str, Default: null, Doc: "The accessible description. Left out, the sentence made of the data when a Label names the chart." }
+    Show_Table { Type: bool, Default: false, Doc: "Show the same data as a data table under the chart (the accessible alternative to the picture): the category, then a column of numbers for each series. Give the chart room for it: with a `Height` of its own the table takes its share." }
+    On_Select { Type: handler, Doc: "Called when a bar is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (the place of its category), `event.name`, `event.value` and `event.category`." }
+  }
+  State { W: 0, H: 0, Said: "" }
+  Interaction: true
+  A11y {
+    Role: img
+    Focusable: true
+    Label: <| bar_label(series, label, unit) |>
+    Description: <| bar_description(series, label, description, unit) |>
+  }
+  Style {
+    Flex_Direction: vertical
+    Align_Content: top_left
+    Width: 100%
+    Height: <| density_token(density or 'default', 'chart_height') + (chart_table_height('bar', series, categories, density) + 4 if show_table else 0) |>
+    Min_Width: 0
+    Min_Height: 0
+    Gap: 4
+  }
+  Children {
+    If <| title is not None and title != '' |> {
+      Text {
+        Name: title
+        Text: <| title |>
+        Typography_Role: title_small
+        A11y { Hidden: true }
+      }
+    }
+    Container {
+      Name: plot
+      Measured_Width: <| w |>
+      Measured_Height: <| h |>
+      Style { Width: 100%, Flex: expand_vertical, Min_Width: 0, Min_Height: 0, Direction: ltr }
+    }
+    If <| legend == 'bottom' and len(series) > 0 |> {
+      Container {
+        Name: legend
+        A11y { Hidden: true }
+        Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+      }
+    }
+    If <| show_table |> {
+      DataTable {
+        Name: table
+        Label: <| T('Chart data') |>
+        Columns: <| chart_table_columns('bar', series, categories, unit) |>
+        Rows: <| chart_table_rows('bar', series, categories, unit) |>
+        Virtual: true
+        Style { Width: 100%, Height: <| chart_table_height('bar', series, categories, density) |> }
+      }
+    }
+    Container {
+      Name: status
+      A11y { Role: status, Live: polite, Label: <| said |>, Hidden: <| said == '' |> }
+      Style { Position: absolute, Left: 0, Top: 0, Width: 1, Height: 1, Pointer_Events: none }
+    }
+  }
+}

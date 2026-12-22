@@ -9,7 +9,8 @@ Tesserae: "0.6"
 # years. At most `Max_Points` points are drawn for a series (a long one keeps its peaks and dips for the pixel width of the plot); `Smooth` rounds the line without overshooting the data. The first time the chart shows, the lines draw themselves in (`Animate`),
 # at once under reduced motion. Hover or focus shows a crosshair and a tooltip with the nearest value of each series; while the chart has the focus Left and Right move the point (physical: the plot is not mirrored in a right-to-left layout), Home and End
 # go to the first and last point and Escape hides it, and the point is announced politely (`CPU: 42 at 12:00`). `On_Select` runs on a click, or Enter on the focused chart, with `event.series`, `event.index`, `event.name`, `event.value` and `event.x`.
-# The chart is an `img` named by `Label` (else a sentence made of the data: `Line chart, 2 series. CPU rises from 12 to 80 percent.`) and described by `Description`. The title and the legend follow the layout direction; the plot does not.
+# The chart is an `img` named by `Label` (else a sentence made of the data: `Line chart, 2 series. CPU rises from 12 to 80 percent.`) and described by `Description`. `Show_Table` adds the same data as a data table under the chart, the
+# accessible alternative to the picture. The title and the legend follow the layout direction; the plot does not.
 Container {
   Params {
     Series { Type: list, Default: [], Doc: "The lines, each {name, values} and optionally {x, color}: `values` are numbers (None or NaN is a gap), `x` one number or ISO date (2026-03-01) for each value (dates make a time axis; without `x` the place of the value is used), `color` a theme role or a color." }
@@ -27,6 +28,7 @@ Container {
     Title { Type: str, Default: null, Doc: "A heading above the plot." }
     Label { Type: str, Default: null, Doc: "The accessible name. Left out, a sentence made of the data." }
     Description { Type: str, Default: null, Doc: "The accessible description. Left out, the sentence made of the data when a Label names the chart." }
+    Show_Table { Type: bool, Default: false, Doc: "Show the same data as a data table under the chart (the accessible alternative to the picture): the x or the place, then a column of numbers for each series. Give the chart room for it: with a `Height` of its own the table takes its share." }
     On_Select { Type: handler, Doc: "Called when a point is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (its place in values), `event.name`, `event.value` and `event.x`." }
   }
   State { W: 0, H: 0, Said: "" }
@@ -41,7 +43,7 @@ Container {
     Flex_Direction: vertical
     Align_Content: top_left
     Width: 100%
-    Height: <| density_token(density or 'default', 'chart_height') |>
+    Height: <| density_token(density or 'default', 'chart_height') + (chart_table_height('line', series, x_labels, density) + 4 if show_table else 0) |>
     Min_Width: 0
     Min_Height: 0
     Gap: 4
@@ -66,6 +68,16 @@ Container {
         Name: legend
         A11y { Hidden: true }
         Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+      }
+    }
+    If <| show_table |> {
+      DataTable {
+        Name: table
+        Label: <| T('Chart data') |>
+        Columns: <| chart_table_columns('line', series, x_labels, unit) |>
+        Rows: <| chart_table_rows('line', series, x_labels, unit) |>
+        Virtual: true
+        Style { Width: 100%, Height: <| chart_table_height('line', series, x_labels, density) |> }
       }
     }
     Container {

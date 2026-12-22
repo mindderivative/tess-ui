@@ -1209,7 +1209,7 @@ The font size, weight, line height and tracking of the MD3 type role `role`, or 
 - `DRAG_START_PX` = `4.0`
 - `LAYER_FLIP_THRESHOLD` = `0.0`
 - `LAYER_VIEWPORT_MARGIN` = `8.0`
-- `DENSITY` = `dict of 95`
+- `DENSITY` = `dict of 98`
 - `DENSITY_LEVELS` = `('default', 'compact', 'dense')`
 - `DENSE_TEXT_SIZE` = `13.0`
 - `ELEVATION_LEVELS` = `dict of 6`
@@ -3203,7 +3203,7 @@ class ChartGeometry()
 Data to pixels: the points of a line, the path data of lines and areas, the rectangles of bars, the arcs of a gauge and the nearest point to a pointer. Every method is static and deterministic; nothing is drawn.
 
 - `area_path_data(points: Sequence[Any], baseline: float, smooth: bool = False) -> str`: SVG path data of the filled area between the line through `points` and the pixel row `baseline`; each run of points is its own closed shape.
-- `bar_rects(values: Sequence[Sequence[Any]], categories: Sequence[Any], scales: tuple[Scale, Scale], mode: str = 'grouped', gap: float = 0.2) -> list[Bar]`: The bars of `values` (one list per series, one value per category).
+- `bar_rects(values: Sequence[Sequence[Any]], categories: Sequence[Any], scales: tuple[Scale, Scale], mode: str = 'grouped', gap: float = 0.2, orientation: str = 'vertical') -> list[Bar]`: The bars of `values` (one list per series, one value per category).
 - `gauge_arc(value: float, min: float, max: float, start_deg: float, end_deg: float, radius: float, thickness: float, cx: float = 0.0, cy: float = 0.0) -> Gauge`: The arc of a gauge centered at `(cx, cy)` from `start_deg` to `end_deg` (0 degrees is the top, angles grow clockwise; a three-quarter dial is -135 to 135), its outer `radius` and `thickness`.
 - `line_path_data(points: Sequence[Any], smooth: bool = False) -> str`: SVG path data through `points`; each gap starts a new `M`.
 - `line_points(values: Sequence[Any], scales: tuple[Scale, Scale], xs: Sequence[float] | None = None) -> list[tuple[float, float] | None]`: The pixel points of a series: `values` against `xs` (the index when omitted).
@@ -3233,11 +3233,12 @@ class Gauge(
     fill: ForwardRef('str'),
     angle: ForwardRef('float'),
     fraction: ForwardRef('float'),
-    needle: ForwardRef('tuple[float, float, float, float]')
+    needle: ForwardRef('tuple[float, float, float, float]'),
+    arc: ForwardRef('str')
 )
 ```
 
-A gauge's geometry: `track` (the whole arc) and `fill` (from the start to the value, empty at the minimum) as path data, the value's `angle` in degrees (0 at the top, clockwise), its `fraction` of the range and the `needle` line `(x1, y1, x2, y2)` from the center to the middle of the arc's thickness.
+A gauge's geometry: `track` (the whole arc) and `fill` (from the start to the value, empty at the minimum) as path data of filled shapes, the value's `angle` in degrees (0 at the top, clockwise), its `fraction` of the range, the `needle` line `(x1, y1, x2, y2)` from the center to the middle of the arc's thickness, and `arc`, the open path along the middle of the thickness over the whole sweep: stroked as wide as the thickness and trimmed to a fraction, it draws the track or the fill, and the engine can animate the trim.
 
 ### `nice_ticks`
 

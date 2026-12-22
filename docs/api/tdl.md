@@ -86,6 +86,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`Autocomplete`](../components/autocompletes.md) | The combo box (ux spec Autocomplete; the WAI-ARIA combobox with a listbox popup): an outlined text field with a popup list of options that narrows as… |
 | [`Badge`](../components/badges.md) | The Material 3 badge: a 6 dp dot (no value) or a 16 dp pill holding a count or short text. |
 | [`Banner`](../components/banners.md) | A banner (a Tesserae component built on Material 3 roles; Material 3 itself no longer lists one): a persistent message in the layout flow at the top… |
+| [`BarChart`](../components/charts.md) | A bar chart (a Tesserae component, not Material 3): one or more series drawn as bars over a category axis and a value axis with tick labels, a grid a… |
 | [`Breadcrumb`](../components/breadcrumb.md) | A one-line trail of the places that lead to the current one (a folder path, a settings path): each ancestor a link, the last item the current place (… |
 | [`Button`](../components/buttons.md) | The Material 3 button: filled, tonal, elevated, outlined or text, in five sizes, with a leading and a trailing icon, a toggle form, a loading form an… |
 | [`ButtonGroup`](../components/button-groups.md) | The Material 3 button group: buttons that behave as a set. |
@@ -126,6 +127,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`FontList`](../components/font-lists.md) | The font list: a searchable list of the installed font families, each in its own face where the engine can draw it, either inline or (`Popup: true`)… |
 | [`FontListPanel`](../components/font-lists.md) | The inside of a font list, with no surface and no button: a search field over a list of the installed font families, each shown in its own face when… |
 | [`FormRow`](../components/form-rows.md) | A form row (a Tesserae pattern; Material 3 has none): one setting of a settings or configuration form. |
+| [`Gauge`](../components/charts.md) | A gauge (a Tesserae component, not Material 3): one value on a three-quarter dial between `Least` and `Most`, drawn as an arc with the value written… |
 | [`GraphNode`](../components/node-graph.md) | A node of a NodeGraph. |
 | `Icon` | A glyph from the built-in set, or from SVG path data. |
 | [`IconBrowser`](../components/icon-pickers.md) | The icon picker's mind: it draws nothing. |

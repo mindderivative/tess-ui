@@ -53,6 +53,16 @@
       "signature": "any(items)",
       "doc": "Whether at least one of the items is true."
     },
+    "bar_description": {
+      "type": "function",
+      "signature": "bar_description(series, label, description, unit)",
+      "doc": "The accessible description of a bar chart: its `description`, else a sentence about its data when a `label` is the name, else nothing."
+    },
+    "bar_label": {
+      "type": "function",
+      "signature": "bar_label(series, label, unit)",
+      "doc": "The accessible name of a bar chart: its `label`, else a sentence about its data."
+    },
     "body_role": {
       "type": "function",
       "signature": "body_role(level)",
@@ -82,6 +92,21 @@
       "type": "function",
       "signature": "chart_label(series, label, unit, area=False)",
       "doc": "The accessible name of a line chart: its `label`, else a sentence about its data."
+    },
+    "chart_table_columns": {
+      "type": "function",
+      "signature": "chart_table_columns(kind, series, labels=None, unit=None)",
+      "doc": "The columns of the data table under a chart (`kind` is `line` or `bar`): the x or category, then one for each series."
+    },
+    "chart_table_height": {
+      "type": "function",
+      "signature": "chart_table_height(kind, series, labels=None, density=None)",
+      "doc": "The height in pixels of the data table under a chart."
+    },
+    "chart_table_rows": {
+      "type": "function",
+      "signature": "chart_table_rows(kind, series, labels=None, unit=None)",
+      "doc": "The rows of the data table under a chart: one for each x or category."
     },
     "chevron_hit": {
       "type": "function",
@@ -176,6 +201,21 @@
       "type": "function",
       "signature": "format_number(x, digits=0)",
       "doc": "A number written with `digits` decimal places and thousands separators."
+    },
+    "gauge_description": {
+      "type": "function",
+      "signature": "gauge_description(value, label, description, unit)",
+      "doc": "The accessible description of a gauge: its `description`, else a sentence about its value when a `label` is the name, else nothing."
+    },
+    "gauge_label": {
+      "type": "function",
+      "signature": "gauge_label(value, label, unit)",
+      "doc": "The accessible name of a gauge: its `label`, else a sentence about its value."
+    },
+    "gauge_text": {
+      "type": "function",
+      "signature": "gauge_text(value, unit=None)",
+      "doc": "The text of a gauge's value for a screen reader: the number and the `unit`."
     },
     "int": {
       "type": "function",
@@ -416,6 +456,7 @@
         "Autocomplete",
         "Badge",
         "Banner",
+        "BarChart",
         "Breadcrumb",
         "Button",
         "ButtonGroup",
@@ -456,6 +497,7 @@
         "FontList",
         "FontListPanel",
         "FormRow",
+        "Gauge",
         "GraphNode",
         "Icon",
         "IconBrowser",
@@ -1992,6 +2034,480 @@
           },
           "avail": {
             "type": "number",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "BarChart"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The bars, each {name, values} and optionally {color}: `values` has a number for each category (None or NaN is a gap with no bar), `color` is a theme role or a color."
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The names of the categories, in order. A category with no name is called by its place, counted from 1."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "GROUPED",
+                  "STACKED"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "GROUPED puts the series of a category side by side; STACKED piles them up (positive values up from zero, negative ones down)."
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "VERTICAL",
+                  "HORIZONTAL"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "VERTICAL: bars stand and the categories run left to right. HORIZONTAL: bars lie, the first category at the top."
+          },
+          "least": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The lowest value on the value axis. Left out, it is the lowest bar (or zero) rounded down to a tick."
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The highest value on the value axis. Left out, it is the highest bar (or zero) rounded up to a tick."
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Grid lines at the value ticks."
+          },
+          "legend": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "bottom"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Where the legend (a swatch and the name of each series) goes: below the plot, or nowhere."
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.9
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The share of a category's band left empty between groups of bars, from 0 to 0.9."
+          },
+          "values": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Write each bar's value: outside the bar when grouped, inside it when stacked (left out of a bar that is too small)."
+          },
+          "animate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Grow the bars from the baseline the first time the chart shows. Never under reduced motion."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A word after each value in the tooltip, the announcement and the description (percent)."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A heading above the plot."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name. Left out, a sentence made of the data."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible description. Left out, the sentence made of the data when a Label names the chart."
+          },
+          "show_table": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Show the same data as a data table under the chart (the accessible alternative to the picture): the category, then a column of numbers for each series. Give the chart room for it: with a `Height` of its own the table takes its share."
+          },
+          "on_select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when a bar is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (the place of its category), `event.name`, `event.value` and `event.category`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "series",
+            "categories",
+            "mode",
+            "orientation",
+            "least",
+            "most",
+            "grid",
+            "legend",
+            "gap",
+            "values",
+            "animate",
+            "unit",
+            "title",
+            "label",
+            "description",
+            "show_table",
+            "on_select"
+          ]
+        },
+        "x-names": {
+          "series": {
+            "type": "array",
+            "doc": "The bars, each {name, values} and optionally {color}: `values` has a number for each category (None or NaN is a gap with no bar), `color` is a theme role or a color.",
+            "default": []
+          },
+          "categories": {
+            "type": "array",
+            "doc": "The names of the categories, in order. A category with no name is called by its place, counted from 1."
+          },
+          "mode": {
+            "type": "string",
+            "doc": "GROUPED puts the series of a category side by side; STACKED piles them up (positive values up from zero, negative ones down).",
+            "default": "GROUPED"
+          },
+          "orientation": {
+            "type": "string",
+            "doc": "VERTICAL: bars stand and the categories run left to right. HORIZONTAL: bars lie, the first category at the top.",
+            "default": "VERTICAL"
+          },
+          "least": {
+            "type": "number",
+            "doc": "The lowest value on the value axis. Left out, it is the lowest bar (or zero) rounded down to a tick."
+          },
+          "most": {
+            "type": "number",
+            "doc": "The highest value on the value axis. Left out, it is the highest bar (or zero) rounded up to a tick."
+          },
+          "grid": {
+            "type": "boolean",
+            "doc": "Grid lines at the value ticks.",
+            "default": true
+          },
+          "legend": {
+            "type": "string",
+            "doc": "Where the legend (a swatch and the name of each series) goes: below the plot, or nowhere.",
+            "default": "bottom"
+          },
+          "gap": {
+            "type": "number",
+            "doc": "The share of a category's band left empty between groups of bars, from 0 to 0.9.",
+            "default": 0.2
+          },
+          "values": {
+            "type": "boolean",
+            "doc": "Write each bar's value: outside the bar when grouped, inside it when stacked (left out of a bar that is too small).",
+            "default": false
+          },
+          "animate": {
+            "type": "boolean",
+            "doc": "Grow the bars from the baseline the first time the chart shows. Never under reduced motion.",
+            "default": true
+          },
+          "unit": {
+            "type": "string",
+            "doc": "A word after each value in the tooltip, the announcement and the description (percent)."
+          },
+          "title": {
+            "type": "string",
+            "doc": "A heading above the plot."
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name. Left out, a sentence made of the data."
+          },
+          "description": {
+            "type": "string",
+            "doc": "The accessible description. Left out, the sentence made of the data when a Label names the chart."
+          },
+          "show_table": {
+            "type": "boolean",
+            "doc": "Show the same data as a data table under the chart (the accessible alternative to the picture): the category, then a column of numbers for each series. Give the chart room for it: with a `Height` of its own the table takes its share.",
+            "default": false
+          },
+          "on_select": {
+            "type": "any",
+            "doc": "Called when a bar is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (the place of its category), `event.name`, `event.value` and `event.category`."
+          },
+          "w": {
+            "type": "number",
+            "doc": ""
+          },
+          "h": {
+            "type": "number",
+            "doc": ""
+          },
+          "said": {
+            "type": "string",
             "doc": ""
           }
         }
@@ -14171,6 +14687,308 @@
       "if": {
         "properties": {
           "widget": {
+            "const": "Gauge"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The reading. A value outside `Least` and `Most` fills or empties the arc and is still written as it is; None counts as `Least` and is written as a dash."
+          },
+          "least": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The value at the start of the dial."
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The value at the end of the dial; it must be above `Least`."
+          },
+          "zones": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The colored ranges, each {upto, color}: the zone a value is in is the first whose `upto` is at or above it (the last for a value above them all). `color` is a theme role or a color."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A word after the value, in the middle of the dial and in the description (percent)."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Written under the value, and the accessible name. Left out, a sentence made of the value."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible description. Left out, the sentence made of the value when a Label names the gauge."
+          },
+          "animate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Move the arc from its last value to each new one (from empty the first time). Never under reduced motion."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "value",
+            "least",
+            "most",
+            "zones",
+            "unit",
+            "label",
+            "description",
+            "animate"
+          ]
+        },
+        "x-names": {
+          "value": {
+            "type": "number",
+            "doc": "The reading. A value outside `Least` and `Most` fills or empties the arc and is still written as it is; None counts as `Least` and is written as a dash.",
+            "default": 0
+          },
+          "least": {
+            "type": "number",
+            "doc": "The value at the start of the dial.",
+            "default": 0
+          },
+          "most": {
+            "type": "number",
+            "doc": "The value at the end of the dial; it must be above `Least`.",
+            "default": 100
+          },
+          "zones": {
+            "type": "array",
+            "doc": "The colored ranges, each {upto, color}: the zone a value is in is the first whose `upto` is at or above it (the last for a value above them all). `color` is a theme role or a color.",
+            "default": []
+          },
+          "unit": {
+            "type": "string",
+            "doc": "A word after the value, in the middle of the dial and in the description (percent)."
+          },
+          "label": {
+            "type": "string",
+            "doc": "Written under the value, and the accessible name. Left out, a sentence made of the value."
+          },
+          "description": {
+            "type": "string",
+            "doc": "The accessible description. Left out, the sentence made of the value when a Label names the gauge."
+          },
+          "animate": {
+            "type": "boolean",
+            "doc": "Move the arc from its last value to each new one (from empty the first time). Never under reduced motion.",
+            "default": true
+          },
+          "w": {
+            "type": "number",
+            "doc": ""
+          },
+          "h": {
+            "type": "number",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
             "const": "GraphNode"
           }
         },
@@ -17129,6 +17947,18 @@
             ],
             "description": "The accessible description. Left out, the sentence made of the data when a Label names the chart."
           },
+          "show_table": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Show the same data as a data table under the chart (the accessible alternative to the picture): the x or the place, then a column of numbers for each series. Give the chart room for it: with a `Height` of its own the table takes its share."
+          },
           "on_select": {
             "anyOf": [
               {
@@ -17184,6 +18014,7 @@
             "title",
             "label",
             "description",
+            "show_table",
             "on_select"
           ]
         },
@@ -17255,6 +18086,11 @@
           "description": {
             "type": "string",
             "doc": "The accessible description. Left out, the sentence made of the data when a Label names the chart."
+          },
+          "show_table": {
+            "type": "boolean",
+            "doc": "Show the same data as a data table under the chart (the accessible alternative to the picture): the x or the place, then a column of numbers for each series. Give the chart room for it: with a `Height` of its own the table takes its share.",
+            "default": false
           },
           "on_select": {
             "type": "any",
