@@ -161,13 +161,20 @@ def edge(placement: str, anchor: Any) -> dict[str, str]:
 
 def edge_shift(placement: str, anchor: Any, node: Any) -> float:
     """How far to move a node placed `below` or `above` `anchor` by its style (`Style { Anchor: ... }`), which has no `align`, to line it up with the anchor's start edge: in `rtl` the anchor's width minus
-    its own (what the two laid out at last), else 0. The shift is in the anchor's coordinates, as an `offset` is."""
+    its own (the width it laid out at, else the width its style gave), else 0. The shift is in the anchor's coordinates, as an `offset` is."""
     if not edge(placement, anchor):
         return 0.0
-    try:
-        return float(anchor.get("layout_width") or 0.0) - float(node.get("layout_width") or 0.0)
-    except (AttributeError, TypeError, ValueError):
+    def width(one: Any) -> float:
+        for key in ("layout_width", "width"):  # what it laid out at, else the number its style gave (a node is not laid out yet when the view is first synced)
+            try:
+                value = one.get(key)
+            except (AttributeError, ValueError):
+                return 0.0
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                return float(value)
         return 0.0
+
+    return width(anchor) - width(node)
 
 
 def follow_anchor(window: Any, layer: Any, anchor: Any) -> None:
