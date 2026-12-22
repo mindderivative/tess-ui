@@ -1,0 +1,10 @@
+---
+TDL: 0.2
+Name: SwipeActions
+Tesserae: "0.6"
+---
+# The look of SwipeActions: the row slides 200 ms (no time under reduced motion) over actions that are `secondary_container` (a destructive one `error`), each 80 dp wide by default with a 24 dp icon over a `label_medium` label.
+Styles {
+  Rule { Widget: SwipeActions, Part: start_icon, Style { Foreground: on_secondary_container, Width: 24, Height: 24 } }
+  Rule { Widget: SwipeActions, Part: end_icon, Style { Foreground: on_secondary_container, Width: 24, Height: 24 } }
+}

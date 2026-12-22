@@ -94,6 +94,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Data table](data-table.md) | `DataTable` |
 | [Tree table](tree-table.md) | `TreeTable` |
 | [Grid view](grid-view.md) | `GridView` |
+| [Swipe actions](swipe-actions.md) | `SwipeActions` |
 | [Skeleton](skeleton.md) | `Skeleton` |
 | [Peeks](peeks.md) | `Peek` |
 | [Viewports](viewports.md) | `Viewport` |

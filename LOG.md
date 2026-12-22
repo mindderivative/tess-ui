@@ -4981,6 +4981,12 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Before and after (100-row DataTable, one row edit, min of the runs, three rounds): `_wire_anchors` 2.85 / 2.81 / 3.05 ms to 0.60 / 0.64 / 0.51; `effective_style` calls inside the update 1234 to 108; the whole step (update plus frame) 17.5 / 15.6 / 16.7 ms to 15.7 / 15.1 / 14.4.
 - Tests: `tests/test_anchor_skip.py` (old versus new over 6 random edit runs of anchors by style, rule, call name, a target that goes; the count of styles worked out in an edit; a style change that starts an anchor and one that ends it; a rule and a call name). Mutation check: leaving the rules out of the flag fails 8 of 9. Added to the dev-engine list of `ci.yml`; it also runs in the main job.
 
+## 2026-12-22 Swipe actions (feat/ui-18-swipe-actions, gap-list UI-18, step 2)
+
+- Decided: no gesture model. `SwipeActions` listens to `on_swipe` only (the row never claims the pan, so a list holding it scrolls). The slide is `Translate_X` with a transition (reduced motion is the transition's own), driven by `swipe_shift(open, ...)`, so setting the two-way `open` from code slides it. Which side is which comes from `event.toward`, and the rtl sign from the row's own node (`wire` writes `rtl` after each build; a node's `Direction` is not seen by expressions). A full swipe is read from the lift point (last quarter) because the engine gives no distance.
+- A11y route: the actions are real buttons always in the tree and the Tab order; focusing one shows its side; Escape closes. Closing on a press outside and on the scroll of a holding list use `view._listen` on the window root and on `ScrollView`/`VirtualList` ancestors (as tooltips do), kept in `view._swipe_hooks`.
+- Not built: dragging the row with a finger (would take the pan), a context menu from the actions. UNVERIFIED: a real touch screen, the feel, a screen reader.
+- Tests: `tests/test_swipe_actions.py`, in the dev-engine job's list (rtl test).
 
 ## 2026-12-22 Engine dev.11: the three right-to-left expected failures pass (fix/engine-dev11-rtl)
 

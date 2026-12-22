@@ -382,6 +382,21 @@
       "signature": "sum(items)",
       "doc": "The total of a list of numbers."
     },
+    "swipe_label": {
+      "type": "function",
+      "signature": "swipe_label(item)",
+      "doc": "The text of an action: its `label` (its `key` when it gives none)."
+    },
+    "swipe_shift": {
+      "type": "function",
+      "signature": "swipe_shift(opened, start_total, end_total, rtl)",
+      "doc": "How far the row is slid, in dp to the right (negative to the left): the START actions are shown by sliding the row toward the end edge, the END actions toward the start edge; the edges swap in right to left."
+    },
+    "swipe_total": {
+      "type": "function",
+      "signature": "swipe_total(actions, width)",
+      "doc": "How wide the actions of one side are together: `width` dp for each."
+    },
     "table_cell": {
       "type": "function",
       "signature": "table_cell(row, key)",
@@ -634,6 +649,7 @@
         "Stepper",
         "StepperStep",
         "Svg",
+        "SwipeActions",
         "Switch",
         "Tabs",
         "Text",
@@ -32714,6 +32730,292 @@
             "alt",
             "mirror_in_rtl"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "SwipeActions"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "start_actions": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The actions at the start edge: each {key, label} and optionally {icon, destructive, disabled}. Shown by a flick toward the end edge."
+          },
+          "end_actions": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The actions at the end edge, in the same shape. Shown by a flick toward the start edge."
+          },
+          "action_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The width of each action in dp."
+          },
+          "full_swipe": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether a flick that lifts in the last quarter of the row does the first action of the side it shows."
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Which side is shown: start, end or empty (closed). Two-way: set it to show or close the actions from code."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The row does not respond to a flick and its actions are not pressable."
+          },
+          "on_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when an action is done (a press, Enter or Space on it, or a full swipe), with `{key, side, action}` as `event`: `On_Action: \"act(event)\"`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "start_actions",
+            "end_actions",
+            "action_width",
+            "full_swipe",
+            "open",
+            "disabled",
+            "on_action"
+          ]
+        },
+        "x-names": {
+          "start_actions": {
+            "type": "array",
+            "doc": "The actions at the start edge: each {key, label} and optionally {icon, destructive, disabled}. Shown by a flick toward the end edge.",
+            "default": []
+          },
+          "end_actions": {
+            "type": "array",
+            "doc": "The actions at the end edge, in the same shape. Shown by a flick toward the start edge.",
+            "default": []
+          },
+          "action_width": {
+            "type": "number",
+            "doc": "The width of each action in dp.",
+            "default": 80
+          },
+          "full_swipe": {
+            "type": "boolean",
+            "doc": "Whether a flick that lifts in the last quarter of the row does the first action of the side it shows.",
+            "default": true
+          },
+          "open": {
+            "type": "string",
+            "doc": "Which side is shown: start, end or empty (closed). Two-way: set it to show or close the actions from code.",
+            "default": ""
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "The row does not respond to a flick and its actions are not pressable.",
+            "default": false
+          },
+          "on_action": {
+            "type": "any",
+            "doc": "Called when an action is done (a press, Enter or Space on it, or a full swipe), with `{key, side, action}` as `event`: `On_Action: \"act(event)\"`."
+          },
+          "rtl": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "view_w": {
+            "type": "number",
+            "doc": ""
+          }
         }
       }
     },
