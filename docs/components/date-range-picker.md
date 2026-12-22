@@ -84,9 +84,9 @@ One day of a date range picker (ux spec Date Range Picker): a square as wide and
 | `Disabled` | `bool` | `false` | Dimmed, and not pressable. |
 | `Circle` | `bool` | `false` | A filled circle: the start or the end of the range. |
 | `Edge` | `bool` | `false` | A 1 dp outline of `primary`: today, or the day the preview ends on. |
-| `Band` | `` or `full` or `left` or `right` |  | The range band: across the cell, or the left or right half of it. |
-| `Cap_Left` | `bool` | `false` | The band's left end is rounded. |
-| `Cap_Right` | `bool` | `false` | The band's right end is rounded. |
+| `Band` | `` or `full` or `left` or `right` |  | The range band: across the cell, or the half of it toward the earlier days (`Left`) or the later days (`Right`): the sides of a row that runs from the left in `ltr` and from the right in `rtl`. |
+| `Cap_Left` | `bool` | `false` | The band's end on the side the row starts from (the left in `ltr`, the right in `rtl`) is rounded. |
+| `Cap_Right` | `bool` | `false` | The band's end on the side the row ends at (the right in `ltr`, the left in `rtl`) is rounded. |
 | `Bar` | `` or `solid` or `dashed` |  | The 2 dp bar along the bottom of the band. |
 | `Ring` | `bool` | `false` | The keyboard is on this day: draw the focus ring. |
 | `Blank` | `bool` | `false` | A cell of the grid that holds no day (a day of the neighboring month, which the neighboring panel shows): nothing is drawn and nothing is read out. |

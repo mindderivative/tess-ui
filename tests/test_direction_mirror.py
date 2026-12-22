@@ -55,6 +55,8 @@ SAMPLES = {
     "choice_picker": ("ChoicePicker { Name: x, Label: Edge, Value: top, Options: <| [{'value': 'top', 'label': 'Top'}, {'value': 'left', 'label': 'Left'}] |>, Style { Width: 240 } }", {}, ()),
     "spin_box": ("SpinBoxField { Name: x, Label: Count, Value: 3 }", {}, ()),
     "card": ("Card { Name: x, Headline: Trip, Subhead: Three days, Style { Width: 240 } }", {}, ()),
+    "date_range_day_band_toward_later": ("DateRangeDay { Name: x, Day: '7', Band: right, Bar: solid, Cap_Left: true }", {}, ()),
+    "date_range_day_band_toward_earlier": ("DateRangeDay { Name: x, Day: '9', Band: left, Bar: solid, Cap_Right: true }", {}, ()),
     "date_range_picker": ("DateRangePicker { Name: x, Start: <| s |>, End: <| e |> }", {"s": "2026-10-07", "e": "2026-10-14"}, (), {"width": 900, "height": 700}),
     "switch_on": ("Switch { Name: x, Selected: true }", {}, (HANDLE,)),
     "switch_off_with_icons": ("Switch { Name: x, Selected: false, Icons: true }", {}, (HANDLE, HANDLE + ".0")),

@@ -4833,3 +4833,8 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Measured (2 series, headless, open plus 10 frames / change the data plus a frame): 1000 points 56 / 3.8 ms to 62 / 2.9 ms (open is noise), 10000 points 64 / 17.3 ms to 50 / 7.3 ms, 100000 points 258 / 143 ms to 127 / 48 ms. A random comparison with the old code (3000 series with gaps, NaN, infinity, booleans, texts, subclasses, unsorted x) found no difference in the lines, the errors or the description.
 - Not built: caching the reading across `label_of`, `description_of` and the plan (a chart reads its series three times on a change), decimating before `read_series` (the hit tests need every point), an incremental append for a streaming chart.
 - Tests: `tests/test_chart_fast_path.py`.
+
+## 2026-12-22 Layout direction: the range band follows the row (feat/ui-2-rtl-remainder)
+
+- Built: the `DateRangeDay` band is placed with `Inset_Start` and its rounded ends follow the side the row starts from, so in `rtl` the half toward the later days is at the left and the rounded cap is at the row's right end. Mirror-image samples for both halves in `tests/test_direction_mirror.py` (dev-engine job).
+- Not built: the field popup that opens at the left edge when the field fills its row, the macOS traffic-light room at the left in `rtl`, the dock handles, text that mixes directions (all listed in `docs/guide/right-to-left.md`). Icons by name, carets, sliders, progress and scrolling were already built.
