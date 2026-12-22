@@ -119,3 +119,34 @@ Text {
 ```
 
 To copy from a handler instead, `copy(text)` puts text on the clipboard ([The clipboard](view-language.md#the-clipboard)).
+
+## In a text field
+
+A `TextInput` takes `Style_Spans`, the styles of parts of what is typed, so a field can show bold, italic, underlined, struck or colored text (the model for it is a
+[`RichDoc`](rich-text-model.md), whose `spans()` is this list). Each span is `[start, end, style]`, with `start` and `end` counted in characters (`end` not included) and the
+style a mapping with any of `weight` (700 is bold), `italic`, `underline`, `strikethrough`, `color` (a theme role or a color) and `link`:
+
+```tdl
+TextInput {
+  Name: note
+  Text: <| text |>
+  Multiline: true
+  Style_Spans: <| spans |>
+  Style_Of: <| of |>
+}
+```
+
+```python
+self.text = Signal("Sale: now")
+self.spans = Signal([[6, 9, {"weight": 700}], [0, 5, {"link": "terms"}]])
+```
+
+- The spans are the field's looks only: the text is not changed. Give them in order; a span that starts inside the one before is cut to start where it ends, a position outside
+  the text is moved to its start or end, and an empty span is left out. A mistake (a span that is not `[start, end, style]`, an unknown key, a `weight` outside 1 to 1000, a flag that is not
+  true or false) is an error that names the field and the span (`TextInput 'root.note': style_spans[1]: unknown style key(s) ['bold']`). Keys are read without regard to case.
+- A `link` draws the span as a link, the theme's `primary` and underlined unless the style has its own `color` or `underline`. The engine's spans of a text input cannot hold the link's
+  name, so the field does not give it back: an app that wants a click on it keeps its own list of links. `font_size` and `font_family` are not accepted in a field's
+  spans yet.
+- The spans do not move with the text in every engine: after an edit the app sets the new ones (an engine that moves them has already done it, see the code editor's `Syntax_Of`). `Style_Of` says what text the spans were found from: while it is not the text of the field the spans are left alone,
+  and once it is they are set.
+- An `Obscured` field has no styles. `Syntax_Spans` may be given too (the colors are under the styles).

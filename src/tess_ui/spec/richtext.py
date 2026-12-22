@@ -21,13 +21,16 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-__all__ = ["RUN_KEYS", "build", "measure", "spans_of"]
+__all__ = ["RUN_KEYS", "STYLE_KEYS", "build", "measure", "spans_of", "style_spans"]
 
 RGBA = tuple[int, int, int, int]
 
 RUN_KEYS = ("text", "color", "weight", "italic", "underline", "strikethrough", "font_size", "font_family", "link")
 
 Pieces = list[tuple[str, dict[str, Any]]]
+
+#: The keys of the style of a `TextInput`'s `style_spans` (a run's keys without `text`, `font_size` and `font_family`: a size changes the line, and the input does not yet know how).
+STYLE_KEYS = ("color", "weight", "italic", "underline", "strikethrough", "link")
 
 
 def build(runs: Any, where: str, color: Callable[[Any], RGBA],
@@ -101,3 +104,63 @@ def measure(window: Any, pieces: Pieces, base: dict[str, Any]) -> tuple[float, f
         width += w - window.measure_text("||", **font)[0]
         height = max(height, h)
     return width, height
+
+
+def style_spans(spans: Any, text: str, color: Callable[[Any], RGBA], link_color: RGBA, where: str = "style_spans") -> list[tuple[int, int, dict[str, Any]]]:
+    """The engine's `style_spans` for a text input's `[start, end, style]` list: `start` and `end` in characters of `text` (UTF-8 byte offsets in the result), `style` a mapping
+    with any of `STYLE_KEYS` (a key is read without regard to case). A position outside the text is moved to its start or end and an empty span dropped; a span that starts inside the one before
+    is cut to start where it ends (the engine takes them in order, apart). A link is drawn in the theme's `primary` and underlined unless the style says otherwise; the engine's spans of a
+    text input cannot hold the link's name (its `style_spans` refuse `link`, as tried on 0.6.17), so the name is left out of the result. Raises `ValueError`, naming `where`
+    and the span's place, for a list that is not one, a span that is not `[start, end, style]` and a style that is not right."""
+    if spans is None or spans == []:
+        return []
+    if not isinstance(spans, (list, tuple)):
+        raise ValueError(f"{where}: style_spans is a list of [start, end, style], got {spans!r}")
+    ascii_text = text.isascii()
+    size = len(text)
+    out: list[tuple[int, int, dict[str, Any]]] = []
+    floor = 0
+    for index, item in enumerate(spans):
+        name = f"{where}: style_spans[{index}]"
+        if not isinstance(item, (list, tuple)) or len(item) != 3:
+            raise ValueError(f"{name} is [start, end, style], got {item!r}")
+        start, end, given = item
+        for value in (start, end):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{name}: start and end are whole numbers (characters), got {value!r}")
+        if not isinstance(given, dict):
+            raise ValueError(f"{name}: the style is a mapping, got {given!r}")
+        style: dict[str, Any] = {}
+        mapped = {str(key).lower(): value for key, value in given.items()}
+        unknown = set(mapped) - set(STYLE_KEYS)
+        if unknown:
+            raise ValueError(f"{name}: unknown style key(s) {sorted(unknown)}, expected {', '.join(STYLE_KEYS)}")
+        if "link" in mapped:
+            if not isinstance(mapped["link"], str) or not mapped["link"]:
+                raise ValueError(f"{name}: link must be a non-empty string, got {mapped['link']!r}")
+            style.update(color=link_color, underline=True)  # a text input's spans take no link (engine 0.6.17): it looks like one, and the app keeps the name
+        if "color" in mapped:
+            try:
+                style["color"] = color(mapped["color"])
+            except ValueError as error:
+                raise ValueError(f"{name}: {error}") from None
+        if "weight" in mapped:
+            weight = mapped["weight"]
+            if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not 1 <= weight <= 1000:
+                raise ValueError(f"{name}: weight must be a number from 1 to 1000, got {weight!r}")
+            style["weight"] = float(weight)
+        for key in ("italic", "underline", "strikethrough"):
+            if key in mapped:
+                if not isinstance(mapped[key], bool):
+                    raise ValueError(f"{name}: {key} must be true or false, got {mapped[key]!r}")
+                style[key] = mapped[key]
+        a, b = max(0, min(start, size)), max(0, min(end, size))
+        a = max(a, floor)
+        if b <= a or not style:
+            continue
+        floor = b
+        if ascii_text:
+            out.append((a, b, style))
+        else:
+            out.append((len(text[:a].encode()), len(text[:b].encode()), style))
+    return out
