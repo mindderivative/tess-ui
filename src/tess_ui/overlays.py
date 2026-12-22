@@ -186,7 +186,7 @@ class Dialog(Overlay):
         name = "dialog"
         content = [Call("Text", "headline", {"text": headline, "typography_role": "headline_small"}, {"foreground": "on_surface"}),
                    Call("Text", "body", {"text": text, "typography_role": "body_medium"},
-                        {"foreground": "on_surface_variant", "flex": "expand_vertical"})]
+                        {"foreground": "on_surface_variant", "width": float(width) - 48.0})]
         if self.actions:
             content.append(Call("Container", "actions", style={"flex_direction": "horizontal", "align_content": "top_right", "gap": 8}, children=[
                 Call("Button", f"action{i}", {"label": label, "variant": "text", "size": "s"}, interaction="primary")
@@ -200,9 +200,24 @@ class Dialog(Overlay):
                                **{f"panel.action{i}.label": f"panel.actions.action{i}.label" for i in range(len(self.actions))}})
         super().__init__(window, widget)
         panel = widget.part("panel")
+        self._text, self._min_height = text, float(height)
+        self._fit_body(float(width) - 48.0)
+        widget.after_theme(lambda: self._fit_body(float(width) - 48.0))
         a11y.describe(panel, role="dialog", label=headline)
         for i, (_, fn) in enumerate(self.actions):
             widget.on_click(lambda fn=fn: self._act(fn), part=f"panel.action{i}")
+
+    def _fit_body(self, width: float) -> None:
+        """Wraps the supporting text to `width` and lets the panel grow past
+        `height` when the text needs it (the compiler sizes a Text with no
+        height to one line)."""
+        body = self.widget.part("body")
+        _, text_height = self.window.measure_text(self._text, font_family=body.get("font_family"), font_size=body.get("font_size"),
+                                                  font_weight=body.get("font_weight"), line_height=body.get("line_height"), max_width=width)
+        body.set(height=float(text_height))
+        head = self.widget.part("headline")
+        chrome = 48.0 + 16.0 * (2 if self.actions else 1) + float(head.get("layout_height") or 32.0) + (40.0 if self.actions else 0.0)
+        self.widget.part("panel").set(height=max(self._min_height, chrome + float(text_height)))
 
     def _act(self, fn: Optional[Callable[[], Any]]) -> None:
         if fn is not None:
@@ -325,6 +340,9 @@ class Snackbar(Overlay):
         widget = Widget(window, call=call, components={None: "snackbar"}, theme=theme, name=name, attach=False)
         super().__init__(window, widget)
         a11y.describe(self.node, role="status", live="polite")
+        self._text, self._room = text, float(width) - 32.0 - (80.0 if action is not None else 0.0) - (40.0 if closable else 0.0)
+        self._fit_text()
+        widget.after_theme(self._fit_text)
         self._timer = _Timer(window)
         if action is not None:
             widget.on_click(lambda: (on_action() if on_action else None, self.close()), part="action")
@@ -332,8 +350,21 @@ class Snackbar(Overlay):
             a11y.describe(widget.part("close"), label=T("Close"))
             widget.on_click(self.close, part="close")
 
+    def _fit_text(self) -> None:
+        """Wraps the message to the room beside the buttons and grows the bar
+        past 48 px for a second line (the compiler sizes a Text with no
+        height to one line)."""
+        text = self.widget.part("text")
+        _, height = self.window.measure_text(self._text, font_family=text.get("font_family"), font_size=text.get("font_size"),
+                                             font_weight=text.get("font_weight"), line_height=text.get("line_height"), max_width=self._room)
+        text.set(width=self._room, height=float(height))
+        self._bar = max(48.0, float(height) + 28.0)
+        self.node.set(height=self._bar)
+        if self.node.get("position") == "absolute":  # keep its bottom edge 24 px up
+            self.node.set(y=max(0.0, self.window.root.get("layout_height") - 24.0 - self._bar))
+
     def _fit(self, width: float, height: float) -> None:
-        self.node.set(position="absolute", x=24.0, y=max(0.0, height - 72.0))
+        self.node.set(position="absolute", x=24.0, y=max(0.0, height - 24.0 - self._bar))
 
     def _after_open(self) -> None:
         if self.duration is not None:
