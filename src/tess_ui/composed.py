@@ -1412,7 +1412,7 @@ class ComposedView(View):
             extra["flip"] = False
         direction.follow_anchor(self.window, layer, anchor)
         self.window.show_layer(layer, anchor=anchor, placement=direction.place(inst.value("placement") or "below", anchor), modal=bool(inst.value("modal")),
-                               dismissible=inst.value("dismissible") is not False, **extra)
+                               dismissible=inst.value("dismissible") is not False, **extra, **direction.edge(inst.value("placement") or "below", anchor))
         self._shown_layers[inst.id] = layer
         if inst.value("modal"):
             fade = inst.value("fade_in_ms")

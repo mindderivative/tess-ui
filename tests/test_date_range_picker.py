@@ -455,10 +455,10 @@ def body(props="", width=900, height=700, top=20):
 
 
 class Rig:
-    def __init__(self, tmp_path, props="", start="", end="", width=900, height=700, density="default", dark=False, top=20):
+    def __init__(self, tmp_path, props="", start="", end="", width=900, height=700, density="default", dark=False, top=20, **app_options):
         (tmp_path / "Views").mkdir(parents=True, exist_ok=True)
         (tmp_path / "Views" / "Main_View.tdl").write_text(HEADER + body(props, width, height, top))
-        self.app = App(root=tmp_path, width=width, height=height, density=density, dark=dark)
+        self.app = App(root=tmp_path, width=width, height=height, density=density, dark=dark, **app_options)
         self.app.bind(VM)
         self.view = self.app.open_view("Main")
         self.vm = self.app.bindings.viewmodel_for("main")

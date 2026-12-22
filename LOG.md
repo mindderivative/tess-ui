@@ -4847,6 +4847,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Not built: automatic batching of writes made in one handler (a change of what a write returns after), and removing the extra 0.15 us of each notification that starts.
 - Tests: `tests/test_reactive.py` (a chain of 1000, a deep chain in a `batch`, the depth-first order, a write in a subscriber done when it returns, a failing subscriber leaving the flags clean).
 
+## 2026-12-22 Layout direction: the popup edge and the caret (feat/ui-2-rtl-popup-caret)
+
+- Built: `direction.edge(placement, anchor)` gives `show_layer` `align="end"` for a `below` or `above` placement against an anchor that runs right to left (the engine's `align` default `start` is the physical left); used by `overlays.Layer.open` and the view `Overlay` (`composed._show_layer`). Found by `tests/test_direction_popup.py` on the dev engine: the calendar of a field that fills its row sat at x 20 with the field's right edge at 680 (before the change). A second test reads `caret_rect` in a Hebrew field: Home is right of End and the arrow toward the left moves it left, so the caret needs nothing from the toolkit.
+- Not built: tooltips and the style-anchored overlay (`placement` on a node) still use the engine's `start` alignment; the selection of an RTL field; text that mixes directions; the macOS traffic-light room and the dock handles. The new test file runs in the non-gating dev-engine job (added to `.forgejo/workflows/ci.yml`).
+
 ## 2026-12-22 Tooltips wired by difference (fix/perf-wire-diff)
 
 - Built: `ComposedView._tip_wired` (node id -> `((instance, node, shown text), undos)`) replaces `_tip_undos`; `_wire_tooltips` keeps a tooltip whose instance is the same object, whose node `==` the one wired and whose shown text is the same, undoes and wires again one that differs, wires a new one and undoes one that is gone. The accessibility `description` is still set on every pass, as before.
