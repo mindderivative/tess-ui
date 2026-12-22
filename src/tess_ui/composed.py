@@ -311,7 +311,8 @@ class ComposedView(View):
         self._tips: dict[str, tuple[Any, Callable[[], None]]] = {}  # tooltips showing: the node id -> its layer and the Escape listener's undo
         #: Who listens to the tooltips opening and closing (`on_tooltip_before_change`, `on_tooltip_change`; the behavior standard's events)
         self.tooltips = behavior.Gate()
-        self._tip_undos: list[Callable[[], None]] = []
+        #: The tooltips wired: the node id -> what its listeners were made for `(the instance, its node, the text it shows)` and their undos. A pass wires again only the ones that differ.
+        self._tip_wired: dict[str, tuple[tuple[Any, Any, str], list[Callable[[], None]]]] = {}
         self._cascaded: dict[str, tuple[Any, Any]] = {}  # the content of a disabled form row: node id -> its `focusable` and `disabled` before the row disabled it
         self._link_hot: dict[str, set[str]] = {}  # a Link's reasons to be underlined now: 'pointer', 'focus'
         self._link_undos: list[Callable[[], None]] = []
@@ -1056,9 +1057,7 @@ class ComposedView(View):
         """A node's `tooltip:` shows in a layer next to it when the pointer rests on it for `delay` (500 ms) or at once when keyboard focus lands on
         it, and goes when the pointer leaves, it is pressed, focus leaves, or Escape is pressed. The text also goes to the node as its accessibility
         `description` where it has none."""
-        for undo in self._tip_undos:
-            undo()
-        self._tip_undos = []
+        wired: dict[str, tuple[tuple[Any, Any, str], list[Callable[[], None]]]] = {}
         live: set[str] = set()
         tipped = list(self.handle.composition.walk()) + [_SpecTip(node_id, spec["tooltip"]) for node_id, spec in self._built.specs.items()
                                                          if isinstance(spec.get("tooltip"), dict)]
@@ -1067,8 +1066,18 @@ class ComposedView(View):
                 continue
             live.add(inst.id)
             node = self._built.outer[inst.id]
-            if "description" not in inst.a11y and self._tip_shown_text(inst):
-                a11y_module.apply_extras(node, {"description": self._tip_shown_text(inst)})
+            shown = self._tip_shown_text(inst)
+            if "description" not in inst.a11y and shown:
+                a11y_module.apply_extras(node, {"description": shown})
+            kept = self._tip_wired.get(inst.id)
+            if kept is not None and kept[0][0] is inst and kept[0][1] == node and kept[0][2] == shown:  # the same instance on the same node showing the same text: its listeners are right as they are
+                wired[inst.id] = kept
+                continue
+            if kept is not None:
+                for undo in kept[1]:
+                    undo()
+            undos: list[Callable[[], None]] = []
+            wired[inst.id] = ((inst, node, shown), undos)
 
             def start(event: Any = None, inst: Instance = inst) -> None:
                 if not self._tip_shown_text(inst):  # blank: nothing to wait for (the text may be an expression that is blank now and not later: it is asked again at the next hover)
@@ -1106,7 +1115,12 @@ class ComposedView(View):
 
             for event_name, fn in (("pointer_enter", start), ("pointer_leave", leave), ("pointer_down", pressed), ("focus", now), ("unfocus", blurred),
                                    ("long_press", held)):
-                self._tip_undos.append(self._listen(node, event_name, fn))
+                undos.append(self._listen(node, event_name, fn))
+        for gone_id, (_, gone_undos) in self._tip_wired.items():  # a tooltip that is no more: its listeners go (the ones changed above went already)
+            if gone_id not in wired:
+                for undo in gone_undos:
+                    undo()
+        self._tip_wired = wired
         for gone in set(self._tips) - live:
             self._hide_tip(gone)
 
@@ -2283,7 +2297,7 @@ class ComposedView(View):
         chart_controls.close(self)
         for inst_id in list(self._tips):
             self._hide_tip(inst_id)
-        for undo in (*self._tip_undos, *self._link_undos, *self._field_undos):
+        for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *self._link_undos, *self._field_undos):
             undo()
         for inst_id in list(self._shown_layers):
             self._hide_layer(inst_id)
