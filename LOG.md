@@ -4890,3 +4890,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - `docs/guide/overlays.md` said dialog and snackbar text is one line; `docs/components/snackbars.md` said a long message goes onto a second line. Decided from the code, headless (60 words): the shipped `Snackbar` view wraps (`tests/test_snackbar.py` already pins 68 px), but the `tess_ui.overlays` classes did not: `Dialog`'s body laid out 2065 px wide in a 312 px panel, and `Snackbar`'s text stayed 20 px high in a 48 px bar. So the overlays guide was right about the code and the code was wrong.
 - Fix, the smallest: both measure the text with `window.measure_text` at the width they give it (the `Popover` way), the dialog panel grows past `height`, the snackbar bar grows past 48 px and is placed by its bottom edge (24 px up, the old `height - 72` for one line). Tests in `tests/test_overlays.py`; the "Not yet covered" line of the guide is gone.
 - Not changed: the snackbar's room for its text assumes the 80 px action and 40 px close button of its own style; a dialog taller than the window is not scrolled (the shipped `Dialog` view scrolls).
+
+## 2026-12-22 Submenus in the Python Menu (feat/ui-17-menu-submenus, UI-17)
+
+- Built: `overlays.Menu` items take a list as the second part of a tuple (or `menu_item(submenu=[...])`) and open a `Menu` of their own at the row's `end` (`direction.place`), with the keys of the TDL `Menu` (`test_menu_nested_keys.py`): Right via `direction.step_key`, Enter and Space, Left, Escape (the layer's own dismiss), Home, End and type-ahead (`TypeAhead`), a press and `pointer_enter` (no hover delay, as in the view), a leaf closes every level through the root, `expanded` set on the row, the submenu's role `menu` labelled by its row. `Menu.submenus` maps a row to its `Menu`.
+- Lesson: the engine presses the focused row after a `key_down` handler, so opening a submenu and moving the focus in that handler made Enter choose the submenu's first row; Enter and Space open it with `window.after(0, ...)` (Right has no activation).
+- Checked: the local engine has no right-to-left support, so the `rtl` test is skipped here (UNVERIFIED locally; CI shows whether its engine runs it).
+- Not built: a disabled row, a delay on hover, a `Menu` object given as a submenu.
+

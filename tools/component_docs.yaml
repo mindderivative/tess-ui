@@ -1249,7 +1249,8 @@ components:
     python: |
       from tess_ui.widgets import menu
 
-      actions = menu(app.window, [("Cut", viewmodel.cut), ("Copy", viewmodel.copy)], width=200)
+      # a list in place of the function is a submenu, opened as in the view (see Submenus of a menu in the overlays guide)
+      actions = menu(app.window, [("Cut", viewmodel.cut), ("Share", [("Mail", viewmodel.mail), ("Link", viewmodel.link)])], width=200)
       actions.open(save.node)
     see: [guide/overlays.md, guide/effects.md]
 
