@@ -1,6 +1,6 @@
 """The rows of a Tree Table and a Grid View are remembered between edits (`treetable.rows_of`, `gridview.rows_of`): only the lists an edit touched are made again. The remembering must change nothing a person or a host
 can see, so each is compared with the plain version it replaces (written out here) over seeded random runs of edits; and the work of one edit is counted (no clock): how many lists of nodes are flattened, and
-whether the tiles are cut into pairs again. Nodes are replaced, not changed in place, as for `datatable._keys_of`."""
+whether the tiles are cut into pairs again. Nodes and lists changed in place are compared too: they must show as they are, a replaced one only makes the work cheaper."""
 
 import random
 
@@ -95,7 +95,7 @@ class Forest:
 
 
 def random_edit(forest, rng, opened):
-    kind = rng.choice(["open", "close", "update", "update", "insert", "remove", "sort", "load", "append_in_place"])
+    kind = rng.choice(["open", "close", "update", "update", "insert", "remove", "sort", "load", "append_in_place", "mutate_in_place", "children_in_place", "swap_in_place"])
     paths = forest.paths()
     values = forest.all_values()
     if kind == "open" and values:
@@ -120,6 +120,24 @@ def random_edit(forest, rng, opened):
             forest.edit_at(rng.choice(lazy), lambda level, i: level.__setitem__(i, {**level[i], "loading": False, "children": [forest.make(2), forest.make(2)]}))
     elif kind == "append_in_place":  # the list the host holds changed in place and given back as it is: the nodes of the list asked for are looked at again (a list deeper down is not: see `rows_of`)
         forest.nodes.append(forest.make(2))
+    elif kind == "mutate_in_place" and paths:  # a node of any depth changed in place
+        node = _node_at(forest.nodes, rng.choice(paths))
+        node["name"] = f"Mutated {rng.random()}"
+        if rng.random() < 0.3:
+            node["icon"] = "star"
+            node["icons"] = {"name": "x"}
+    elif kind == "children_in_place" and paths:  # the children of a node of any depth changed in place (so the node becomes, or stops being, a branch)
+        node = _node_at(forest.nodes, rng.choice(paths))
+        node.setdefault("children", [])
+        if node["children"] and rng.random() < 0.5:
+            node["children"].pop()
+        else:
+            node["children"].append(forest.make(2))
+    elif kind == "swap_in_place" and paths:  # a node of any depth put in place of another in its own list
+        path = rng.choice(paths)
+        level = forest.nodes if len(path) == 1 else (_node_at(forest.nodes, path[:-1]).get("children") or [])
+        if path[-1] < len(level):
+            level[path[-1]] = forest.make(2)
 
 
 def _node_at(nodes, path):
@@ -141,6 +159,32 @@ def test_the_remembered_rows_are_the_rows_the_plain_flatten_gives(seed):
         random_edit(forest, rng, opened)
         got = treetable.rows_of(forest.nodes, list(opened), column)
         assert got == old_tree_rows(forest.nodes, list(opened), column), (seed, step)
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_a_copy_of_the_top_list_shows_what_was_changed_in_place_deeper_down(seed):
+    rng = random.Random(100 + seed)
+    forest = Forest(rng)
+    opened = forest.all_values()[: rng.randint(2, 12)]
+    column = rng.choice(["name", ""])
+    for step in range(120):
+        random_edit(forest, rng, opened)
+        top = list(forest.nodes)
+        assert treetable.rows_of(top, list(opened), column) == old_tree_rows(top, list(opened), column), (seed, step)
+
+
+def test_a_node_changed_in_place_below_the_top_list_shows_as_it_is():
+    deep = {"value": "d", "name": "Before", "children": []}
+    tree = [{"value": "a", "name": "A", "children": [{"value": "b", "name": "B", "children": [deep]}]}, {"value": "z", "name": "Z"}]
+    opened = ["a", "b"]
+    assert [r["name"] for r in treetable.rows_of(tree, opened, "name")] == ["A", "B", "Before", "Z"]
+    deep["name"] = "After"
+    assert [r["name"] for r in treetable.rows_of(list(tree), opened, "name")] == ["A", "B", "After", "Z"]
+    deep["children"].append({"value": "e", "name": "E"})  # it became a branch
+    rows = treetable.rows_of(list(tree), opened, "name")
+    assert rows[2]["tree"]["branch"] and rows == old_tree_rows(list(tree), opened, "name")
+    tree[0]["children"][0]["children"][0] = {"value": "d", "name": "Put"}  # a node put in place of another, deeper down
+    assert [r["name"] for r in treetable.rows_of(list(tree), opened, "name")] == ["A", "B", "Put", "Z"]
 
 
 def test_the_random_forests_do_have_open_branches_to_reuse():
@@ -168,6 +212,17 @@ def test_the_remembered_tiles_in_rows_are_the_rows_the_plain_cut_gives(seed):
         count = rng.randint(0, 7)
         assert gridview.rows_of(items, count) == old_grid_rows(items, count), (seed, step)
     assert gridview.rows_of(None, 3) == [] and gridview.rows_of("text", 3) == []
+
+
+def test_a_tile_replaced_in_place_shows_as_it_is_at_the_same_and_at_another_width():
+    items = [{"id": i} for i in range(10)]
+    assert gridview.rows_of(items, 3)[1][0] == (3, {"id": 3})
+    items[3] = {"id": "new"}
+    assert gridview.rows_of(items, 3) == old_grid_rows(items, 3)
+    assert gridview.rows_of(items, 3)[1][0] == (3, {"id": "new"})
+    items[4] = {"id": "newer"}
+    assert gridview.rows_of(items, 4) == old_grid_rows(items, 4)
+    assert gridview.rows_of(items, 3) == old_grid_rows(items, 3)
 
 
 # -- the work of one edit ---------------------------------------------------------------------------------------------------------

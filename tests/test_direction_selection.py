@@ -98,7 +98,6 @@ def test_a_double_click_selects_the_word_under_the_pointer_and_a_drag_follows_th
     assert a == 0 and 8 <= b <= 9  # from the right edge of the text to its middle: the first word and perhaps the space
 
 
-@pytest.mark.xfail(strict=True, reason="the engine lays the text of a right-to-left text input out from the left edge of the node, not from its start edge (the right)")
 def test_the_text_of_a_field_starts_at_its_right_edge(tmp_path):
     view, field = opened(tmp_path)
     width = box(field)[2]

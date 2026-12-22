@@ -203,10 +203,8 @@ A text field whose text is Hebrew or Arabic (so `rtl`, from the first strong cha
 Shift+Left extends the selection toward the left, which is later in the text, and Shift+Right toward the right; at the end, Shift+Right goes back; Ctrl+Shift+Left selects the next word (the one to the left);
 Ctrl+A selects it all; a double click selects the word under the pointer and a drag selects from where it began to where it is. `tests/test_direction_selection.py` (dev engine) keeps these.
 
-One thing is wrong, and it is the engine's: the text of a right-to-left text input is laid out from the **left** edge of the node, not from its start edge, the right. In a 300 dp wide field a Hebrew text 61 dp wide
-fills x 0 to 61 (the caret at the start is at x 61), so it sits at the left, away from the label and the leading icon, which follow the direction. `text_align` is not a property of a text input, so the toolkit cannot
-move it. The engine needs the text of a `text_input` that runs right to left to be placed from the right edge (its start edge) when it is shorter than the node, as it is from the left in `ltr`; the test
-`test_the_text_of_a_field_starts_at_its_right_edge` is marked as an expected failure and will say when it passes. Text that mixes directions in one field has not been tried.
+The text of a right-to-left text input is laid out from its start edge, the right: in a 300 dp wide field a Hebrew text fills the node from its right edge, next to the label and the leading icon, which follow
+the direction, as it does from the left in `ltr`. `test_the_text_of_a_field_starts_at_its_right_edge` keeps this on the dev engine. Text that mixes directions in one field is under "Mixed-direction text".
 
 ## Mixed-direction text
 
@@ -216,14 +214,12 @@ right of the word, drawn mirrored; a full stop at the end of the text is at the 
 user types"). The isolates U+2068 and U+2069 are understood and take no room, so a translated message may wrap an interpolated value in them; the toolkit does not add them, since the order is the same without.
 `tests/test_direction_mixed.py` (dev engine) keeps this. An ellipsis on a one line label keeps the start of the text at the right and cuts the end at the left. Nothing here is for the toolkit to do.
 
-Two things are the engine's and are written down as expected failures in the same file:
+A label with no strong letter (a number, a date, `123`) takes the layout's start edge, so in a right-to-left layout it is at the right of its node, and a Hebrew text with a number between words (`שלום 123 עולם`)
+starts at the left edge of its field, not outside it; `test_a_label_with_no_strong_letter_is_aligned_to_the_layouts_start_edge` and `test_a_text_with_a_number_between_hebrew_words_starts_inside_the_field` keep both on the dev engine.
 
-- **A label with no strong letter** (a number, a date, `123`) is aligned to the **left** of its node in a right-to-left layout. More generally a `Text` node is aligned by the start edge of its **own text**
-  (Hebrew at the right, Latin at the left, in `ltr` and `rtl` alike), not of the layout, so a column of fixed width labels in a Hebrew UI is ragged when a label is Latin or a number. A `Text` whose width is
-  `auto` sits where its row puts it, so the toolkit's own views are not affected. The engine needs a base direction for a text node (`inherit` the node's direction by default, `auto` for the first strong
-  letter), and a text with no strong letter must take the node's direction.
-- **A Hebrew text with a number between words** (`שלום 123 עולם`) in a field is laid out 4 dp left of the node's left edge (its first run is at x -4), as if it were scrolled; the same text without the
-  number starts at 0.
+One thing stays as it was, by design: a `Text` node is aligned by the start edge of its **own text** (Hebrew at the right, Latin at the left, in `ltr` and `rtl` alike), not of the layout, so a column of fixed
+width labels in a Hebrew UI is ragged when a label is Latin. A `Text` whose width is `auto` sits where its row puts it, so the toolkit's own views are not affected. The engine can now align a text by the node's
+direction (or by `ltr` or `rtl`) instead; the toolkit does not set it yet, so a label keeps this behavior.
 
 Not checked: whether the engine draws a mirrored glyph for `(` in a right-to-left run (the rectangles do not say), the shaping of Arabic joins, and a table cell or list row, which are `Text` nodes.
 

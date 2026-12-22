@@ -33,8 +33,8 @@ engine has no `treegrid` role yet; `grid` with these row properties is the close
 
 **Large trees.** The body is a virtual list (more than 100 rows that show, unless `Virtual` says otherwise): with 10000 nodes all open, 17 rows are built on a 300 dp table. Opening or closing a branch costs the rows that show,
 not the nodes. The rows of each list of siblings are kept while the list, the open state of the branches in it and the tree column are the same, so opening or closing one branch, or replacing one node, makes only the
-lists down to it again and reuses the rest. For that, replace nodes and do not change them in place: copy the node and the lists that hold it down from the top (`[*nodes[:i], {**nodes[i], "size": "2 KB"}, *nodes[i + 1:]]` at
-each level). A list changed in place and given back as it is shows its new nodes when it is the top list; a node or a list deeper down changed in place shows when the list above it is replaced.
+lists down to it again and reuses the rest. Changing a node or a list in place shows at once, as it did: the table checks the lists that show against a copy it keeps of them, so what you change is never missed. Replacing is only quicker, as the lists that did not
+change are not checked and made again: copy the node and the lists that hold it down from the top (`[*nodes[:i], {**nodes[i], "size": "2 KB"}, *nodes[i + 1:]]` at each level).
 
 **Translation.** None: the table has no text of its own beyond the `DataTable`'s.
 
