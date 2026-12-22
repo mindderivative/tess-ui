@@ -22,6 +22,8 @@ python -c "import tess_ui; print('Tesserae is ready')"
 Tesserae was for a short time also published on PyPI as `tess-ui`, with the same package in it. If you installed that, run `pip uninstall tess-ui`, then `pip install tesserae-ui`:
 the two hold the same `tesserae` package, so they must not be installed together.
 
+On the machine with the home server, the latest builds install from the local Forgejo instead: see [Install from the local Forgejo](install-local.md).
+
 ## Requirements
 
 - **Python 3.14 or newer.** Tesserae's files are TDL, read with `tess_dl`, which needs 3.14.
