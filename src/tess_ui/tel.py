@@ -383,7 +383,7 @@ ACTION_FUNCTIONS = frozenset({"action_enabled", "action_label", "action_checked"
 
 
 #: The functions whose value follows state that is not a name in the scope: an action's signals, and the locale (`T`, and the functions that write words or names of the calendar).
-SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T", "format_date", "chart_label", "chart_description", "sparkline_label", "sparkline_description", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden"}
+SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T", "format_date", "chart_label", "chart_description", "sparkline_label", "sparkline_description", "bar_label", "bar_description", "gauge_label", "gauge_description", "chart_table_columns", "chart_table_rows", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden"}
 #: What to look for in the text before it is parsed: `T` is one letter, so its call is looked for with its parenthesis.
 _SIGNAL_MARKS = (*sorted(SIGNAL_FUNCTIONS - {"T"}), "T(")
 
@@ -461,6 +461,62 @@ def _sparkline_description(values: Any, label: Any, description: Any, unit: Any)
     return chart_controls.description_of("sparkline", values, label, description, unit)
 
 
+def _bar_label(series: Any, label: Any, unit: Any) -> str:
+    """The accessible name of a bar chart: its `label`, else a sentence about its data."""
+    from tess_ui import chart_controls
+
+    return chart_controls.label_of("bar", series, label, unit)
+
+
+def _bar_description(series: Any, label: Any, description: Any, unit: Any) -> Optional[str]:
+    """The accessible description of a bar chart: its `description`, else a sentence about its data when a `label` is the name, else nothing."""
+    from tess_ui import chart_controls
+
+    return chart_controls.description_of("bar", series, label, description, unit)
+
+
+def _gauge_label(value: Any, label: Any, unit: Any) -> str:
+    """The accessible name of a gauge: its `label`, else a sentence about its value."""
+    from tess_ui import chart_controls
+
+    return chart_controls.label_of("gauge", value, label, unit)
+
+
+def _gauge_description(value: Any, label: Any, description: Any, unit: Any) -> Optional[str]:
+    """The accessible description of a gauge: its `description`, else a sentence about its value when a `label` is the name, else nothing."""
+    from tess_ui import chart_controls
+
+    return chart_controls.description_of("gauge", value, label, description, unit)
+
+
+def _gauge_text(value: Any, unit: Any = None) -> str:
+    """The text of a gauge's value for a screen reader: the number and the `unit`."""
+    from tess_ui import chart_controls
+
+    return chart_controls.gauge_text(value, unit)
+
+
+def _chart_table_columns(kind: str, series: Any, labels: Any = None, unit: Any = None) -> list[dict[str, Any]]:
+    """The columns of the data table under a chart (`kind` is `line` or `bar`): the x or category, then one for each series."""
+    from tess_ui import chart_controls
+
+    return chart_controls.table_columns(kind, series, labels, unit)
+
+
+def _chart_table_rows(kind: str, series: Any, labels: Any = None, unit: Any = None) -> list[dict[str, Any]]:
+    """The rows of the data table under a chart: one for each x or category."""
+    from tess_ui import chart_controls
+
+    return chart_controls.table_rows(kind, series, labels, unit)
+
+
+def _chart_table_height(kind: str, series: Any, labels: Any = None, density: Any = None) -> float:
+    """The height in pixels of the data table under a chart."""
+    from tess_ui import chart_controls
+
+    return chart_controls.table_height(kind, series, labels, density)
+
+
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "T": i18n.T,
     "direction": _direction,
@@ -505,6 +561,14 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "chart_description": _chart_description,
     "sparkline_label": _sparkline_label,
     "sparkline_description": _sparkline_description,
+    "bar_label": _bar_label,
+    "bar_description": _bar_description,
+    "gauge_label": _gauge_label,
+    "gauge_description": _gauge_description,
+    "gauge_text": _gauge_text,
+    "chart_table_columns": _chart_table_columns,
+    "chart_table_rows": _chart_table_rows,
+    "chart_table_height": _chart_table_height,
     "action_enabled": _action_enabled,
     "action_label": _action_label,
     "action_checked": _action_checked,

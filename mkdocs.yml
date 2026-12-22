@@ -298,6 +298,7 @@ nav:
               - Viewport: stylesheets/viewports/viewport.md
           - Charts:
               - LineChart: stylesheets/charts/line-chart.md
+              - BarChart: stylesheets/charts/bar-chart.md
           - Command palette:
               - CommandPalette: stylesheets/command-palette/command-palette.md
           - Code editor:

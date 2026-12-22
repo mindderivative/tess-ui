@@ -46,6 +46,8 @@ PARAMS: dict[str, str] = {
     "Chip": "Label: Tag",
     "LineChart": "Series: <| [{'name': 'CPU', 'values': [12, 40, 30]}, {'name': 'Memory', 'values': [20, 25, 31]}] |>",
     "Sparkline": "Values: <| [3, 5, 4, 9] |>",
+    "BarChart": "Series: <| [{'name': 'Sales', 'values': [4, 7, 5]}, {'name': 'Costs', 'values': [3, 4, 6]}] |>, Categories: <| ['Q1', 'Q2', 'Q3'] |>",
+    "Gauge": "Value: 42, Label: Load, Unit: percent",
     "ChoicePicker": "Label: Edge, Value: a, Options: <| [{'value': 'a', 'label': 'One'}, {'value': 'b', 'label': 'Two'}] |>",
     "ColourPicker": "Label: Color, Value: '#336699'",
     "ColourPickerPanel": "Label: Color, Value: '#336699'",

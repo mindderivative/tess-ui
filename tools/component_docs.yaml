@@ -3169,12 +3169,12 @@ components:
   - slug: charts
     title: Charts
     group: Beyond MD3
-    views: [LineChart, Sparkline]
+    views: [LineChart, BarChart, Gauge, Sparkline]
     md3: |
-      Material Design 3 has no data visualization component; its guidance for charts is a set of principles (clear axes, text alternatives, color that is never the only cue). `LineChart` and `Sparkline` follow them. A line chart compares one or more
-      series over an axis, with the area under the lines when the amount matters; a sparkline is a line the size of a word, for a row of a table or a card, where the shape of the trend matters and the values do not.
+      Material Design 3 has no data visualization component; its guidance for charts is a set of principles (clear axes, text alternatives, color that is never the only cue). `LineChart`, `BarChart`, `Gauge` and `Sparkline` follow them. A line chart compares one or more
+      series over an axis, with the area under the lines when the amount matters; a bar chart compares amounts across categories, side by side or stacked; a gauge shows one reading against a range; a sparkline is a line the size of a word, for a row of a table or a card, where the shape of the trend matters and the values do not.
     built: |
-      Both are views Tesserae ships (`LineChart_View.tdl`, `LineChart_Stylesheet.tdl`, `Sparkline_View.tdl`; the drawing, the pointer and the keys are in `tess_ui/chart_controls.py`) over the geometry of `tess_ui.charts` (see the Charts guide). The view
+      All four are views Tesserae ships (`LineChart_View.tdl`, `LineChart_Stylesheet.tdl`, `BarChart_View.tdl`, `BarChart_Stylesheet.tdl`, `Gauge_View.tdl`, `Sparkline_View.tdl`; the drawing, the pointer and the keys are in `tess_ui/chart_controls.py`) over the geometry of `tess_ui.charts` (see the Charts guide). The view
       is a box with a `plot` node that measures itself; after each build and whenever the data, an option or the size changes, the chart reads the size and then draws, in one frame, `path` nodes for the grid, the axes, the lines, the areas and the markers,
       `text` nodes for the tick labels and `box` nodes for the crosshair and its dots. The legend is a wrapping row of swatches and names under the plot; the title is a `Text` above it.
 
@@ -3191,7 +3191,21 @@ components:
       politely (`CPU: 42 at 12:00`). `On_Select` is called with `event.series`, `event.index`, `event.name`, `event.value` and `event.x` for a click and for Enter on the focused chart. The plot is physical: in a right-to-left layout the axis still runs left to right and Left is always toward the start;
       the title and the legend follow the layout direction.
 
-      Not built: bars, a gauge and the data table alternative (later), zoom and pan (put the chart in a `Viewport`), a second y axis, a log scale, streaming helpers beyond the point cap, and a tooltip with a color key.
+      `BarChart` draws `Series` (`{name, values}` and an optional `color`, one value for each of the `Categories`; a gap has no bar) as bars on the same value axis: `Mode` GROUPED puts the series of a category side by side and STACKED piles them (positive values up from zero,
+      negative ones down), `Orientation` VERTICAL stands them on the category axis and HORIZONTAL lays them along it with the first category at the top. The value axis includes zero and is rounded out to ticks unless `Least` and `Most` fix a side; `Gap` is the empty share of a category's band;
+      `Values` writes each bar's value (outside a grouped bar, inside a stacked one that is big enough). Each bar has a thin `outline` and the legend lists the series in drawing order, so color is never the only cue. The first time the chart shows the bars grow from the baseline over 500 ms
+      (`Animate`; at once under reduced motion). Hover puts a ring round the bar nearest the pointer and opens a tooltip with the category and the bar's value; with the chart focused the arrows walk the bars (Left and Right along the categories of a vertical chart, Up and Down along those
+      of a horizontal one, the other pair between the series of a category; Home and End go to the first and last category; the keys are physical in a right-to-left layout too), Escape hides the ring and the bar is announced politely (`Sales: 40 at Q1`). `On_Select` gets `event.series`,
+      `event.index` (the category's place), `event.name`, `event.value` and `event.category`.
+
+      `Gauge` shows `Value` on a three-quarter dial from `Least` to `Most`: a stroked arc whose length is the value, the value and `Unit` written in the middle, `Label` under them and the two ends of the range under the arc. `Zones` is a list of `{upto, color}`; the arc takes the color of the zone
+      the value is in (the first whose `upto` is at or above it) and the track shows the zones faintly. The arc moves from its last value to each new one over 400 ms, drawn in from nothing the first time (`Animate`; at once under reduced motion). It is not interactive: for a screen reader it is a
+      progress bar (the engine has no meter role) with the value, `Least`, `Most` and the value as text, named by `Label` or a sentence made of the value.
+
+      `Show_Table: true` on a `LineChart` or a `BarChart` adds the same data as a `DataTable` under the plot, the accessible alternative to the picture: the x (or the category) and one column of numbers for each series, a row for each x, an empty cell for a gap; it shows up to 6 rows
+      and scrolls. The chart's default height grows by the table's; with a `Height` of its own the table takes its share of it.
+
+      Not built: pie and donut charts, scatter, zoom and pan (put the chart in a `Viewport`), a second value axis, a log scale, streaming helpers beyond the point cap, and a tooltip with a color key.
     usage_view: |
       Container {
         Name: load
@@ -3207,6 +3221,18 @@ components:
             On_Select: "inspect(event.series, event.index)"
             Style { Height: 220 }
           }
+          BarChart {
+            Name: sales
+            Title: Sales by quarter
+            Unit: thousand
+            Series: <| [{'name': 'North', 'values': [12, 18, 9, 22]}, {'name': 'South', 'values': [8, 11, 15, 10]}] |>
+            Categories: <| ['Q1', 'Q2', 'Q3', 'Q4'] |>
+            Mode: STACKED
+            Values: true
+            Show_Table: true
+            On_Select: "inspect(event.series, event.index)"
+          }
+          Gauge { Name: load, Value: 72, Unit: percent, Label: CPU, Zones: <| [{'upto': 60, 'color': 'primary'}, {'upto': 85, 'color': 'tertiary'}, {'upto': 100, 'color': 'error'}] |> }
           Container {
             Name: trend
             Style { Flex_Direction: horizontal, Gap: 8, Align_Content: left }

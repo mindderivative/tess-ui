@@ -185,6 +185,7 @@ def test_gauge_angles_and_arcs():
     assert g.needle[:2] == (0, 0) and g.needle[2] == pytest.approx(45 * math.sin(math.radians(67.5)))
     assert g.track == "M-35.36 35.36A50 50 0 1 1 35.36 35.36L28.28 28.28A40 40 0 1 0 -28.28 28.28Z"
     assert g.fill.startswith("M-35.36 35.36A50 50 0 1 1 ")
+    assert g.arc == "M-31.82 31.82A45 45 0 1 1 31.82 31.82"  # the open arc along the middle of the thickness, over the whole sweep
     low = ChartGeometry.gauge_arc(-5, 0, 100, -135, 135, 50, 10)
     assert (low.fraction, low.angle, low.fill) == (0, -135, "")
     assert ChartGeometry.gauge_arc(500, 0, 100, -135, 135, 50, 10).angle == 135
