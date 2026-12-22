@@ -268,3 +268,76 @@ def test_tesserae_exports_its_own_reactivity():
     for name in ("Signal", "Computed", "Effect", "ViewModel", "batch", "untrack"):
         assert getattr(tess_ui, name) is getattr(tess_ui.reactive, name)
         assert getattr(tess_ui, name).__module__ == "tess_ui.reactive"  # not tess_re's (0.3.5 has none)
+
+
+# -- a notification is not a call deeper in the stack -----------------------
+
+
+def test_a_chain_of_a_thousand_computeds_does_not_run_out_of_stack(rx):
+    source = rx.Signal(0)
+    last, seen = source, []
+    for _ in range(1000):
+        last = rx.Computed(lambda previous=last: previous.get() + 1)
+    rx.Effect(lambda: seen.append(last.get()))
+    source.set(5)
+    source.set(7)
+    assert seen == [1000, 1005, 1007]
+    assert last.get() == 1007
+
+
+def test_a_deep_chain_in_a_batch_and_written_twice_runs_its_effect_once(rx):
+    source, seen = rx.Signal(0), []
+    last = source
+    for _ in range(1500):
+        last = rx.Computed(lambda previous=last: previous.get() + 1)
+    rx.Effect(lambda: seen.append(last.get()))
+    rx.batch(lambda: (source.set(1), source.set(2)))
+    assert seen == [1500, 1502]
+
+
+def test_a_changed_computed_tells_its_subscribers_before_the_next_subscriber_of_what_it_read(rx):
+    # depth first, as when the notification was a call: what `a` set off (a_below, which read it first) before the effect on `a` and before `b`
+    source, order = rx.Signal(0), []
+    a = rx.Computed(lambda: source.get() + 1)
+    a_below = rx.Computed(lambda: a.get() + 1)
+    b = rx.Computed(lambda: source.get() + 10)
+    rx.Effect(lambda: order.append(("a", a.get())))
+    rx.Effect(lambda: order.append(("a_below", a_below.get())))
+    rx.Effect(lambda: order.append(("b", b.get())))
+    order.clear()
+    source.set(1)
+    assert order == [("a_below", 3), ("a", 2), ("b", 11)]
+
+
+def test_a_write_in_a_subscriber_is_done_when_it_returns(rx):
+    source, other, seen = rx.Signal(0), rx.Signal(0), []
+    doubled = rx.Computed(lambda: other.get() * 2)
+
+    def on_source():
+        other.set(source.get())
+        seen.append(doubled.get())  # the write's own subscribers have run: this is the new value
+
+    rx.Effect(lambda: (source.get(), rx.untrack(on_source)))
+    seen.clear()
+    source.set(4)
+    assert seen == [8]
+
+
+def test_a_failing_subscriber_down_a_chain_leaves_every_signal_writable(rx):
+    source = rx.Signal(0)
+    first = rx.Computed(lambda: source.get() + 1)
+    second = rx.Computed(lambda: first.get() + 1)
+    state = {"fail": False}
+
+    def watcher():
+        value = second.get()
+        if state["fail"]:
+            raise KeyError(value)
+
+    rx.Effect(watcher)
+    state["fail"] = True
+    with pytest.raises(KeyError):
+        source.set(1)
+    state["fail"] = False
+    source.set(2)  # no "written again while notifying": the flags were put back
+    assert second.get() == 4 and first._notifying is False and source._notifying is False

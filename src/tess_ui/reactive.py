@@ -46,6 +46,8 @@ _wave = 0
 #: `Effect(..., deferred=True)`s that were told to run during a wave: each runs once, when the outermost wave is done.
 _deferred: list["Effect"] = []
 _draining = False
+#: The frames of the notification being run, innermost last (`None` when none is): `[object, iterator of its subscribers, those it has run]`.
+_frames_open: Optional[list[list[Any]]] = None
 
 
 def _settle() -> None:
@@ -82,6 +84,15 @@ def _schedule_notify(signal_like: Any) -> None:
         _pending_notifications.append(signal_like)
     else:
         signal_like._notify()
+
+
+def _chain_notify(computed: Any) -> None:
+    """What a `Computed` that changed tells its subscribers: part of the notification running (`_notify`'s own stack), else `_schedule_notify`'s."""
+    if _frames_open is not None and _batch_depth == 0:
+        if computed._subscribers or computed._notifying:  # nobody to tell (a `Computed` just made): nothing to open, and no frame left open for the rest of the subscriber to meet
+            computed._notify(None, True)
+    else:
+        _schedule_notify(computed)
 
 
 def batch(fn: Callable[[], Any]) -> Any:
@@ -146,12 +157,19 @@ class _Notifiable:
         except ValueError:
             pass
 
-    def _notify(self, already_invoked: set[Any] | None = None) -> None:
+    def _notify(self, already_invoked: set[Any] | None = None, chained: bool = False) -> None:
         """Runs every subscriber once. `already_invoked` is shared across
         one `batch()` flush. Iterates a snapshot, since a subscriber
         (a `Computed` re-tracking) can unsubscribe and resubscribe while
         this runs. Raises if this object is written again while it's
-        still notifying, rather than recursing without end."""
+        still notifying, rather than recursing without end.
+
+        What a subscriber sets off in turn is not a call deeper in the Python stack. A `Computed` that changed
+        (`chained`) only opens its frame, on the stack of the notification that is running, and that notification
+        runs it once the subscriber that told it has returned: the same order as a call, depth first, but a chain
+        of any length costs no stack. A write made by some other code in a subscriber (`Signal.set`) is a notification of its own and
+        is done when `set` returns."""
+        global _wave, _frames_open
         if self._notifying:
             raise RuntimeError(
                 f"{type(self).__name__} {self!r} was written to again while still notifying "
@@ -162,20 +180,51 @@ class _Notifiable:
                 "tess_ui.untrack(...); otherwise restructure the code so this Signal's own "
                 "subscribers don't write back to it."
             )
-        global _wave
+        if not chained and not self._subscribers:
+            _settle()  # nobody to tell: what is left of a notification is running the deferred effects
+            return
         self._notifying = True
         _wave += 1
+        frame = [self, iter(list(self._subscribers)), already_invoked if already_invoked is not None else set()]
+        if chained:
+            _frames_open.append(frame)  # the running notification takes it from here
+            return
+        outer, _frames_open = _frames_open, [frame]
+        stack = _frames_open
         try:
-            invoked = already_invoked if already_invoked is not None else set()
-            for callback in list(self._subscribers):
-                if callback in invoked:
-                    continue
-                invoked.add(callback)
-                callback()
+            while stack:
+                top = stack[-1]
+                invoked = top[2]
+                for callback in top[1]:
+                    if callback in invoked:
+                        continue
+                    invoked.add(callback)
+                    callback()
+                    if stack[-1] is not top:  # the subscriber changed a `Computed`: its subscribers come first
+                        break
+                else:
+                    done = stack.pop()
+                    if stack:  # the common close, inline: a chain of Computeds closes one frame for each
+                        done[0]._notifying = False
+                        _wave -= 1
+                    else:
+                        _close(done, stack, outer)
+        except BaseException:
+            while stack:  # as the calls returning one by one would: the innermost first, each settling
+                _close(stack.pop(), stack, outer)
+            raise
         finally:
-            self._notifying = False
-            _wave -= 1
-            _settle()  # also when a subscriber raised: the deferred effects (the window) still show what did change
+            _frames_open = outer
+
+
+def _close(frame: list[Any], stack: list[list[Any]], outer: Optional[list[list[Any]]]) -> None:
+    """A notification that is done: its object can be written again, and the deferred effects run when it was the outermost."""
+    global _wave, _frames_open
+    frame[0]._notifying = False
+    _wave -= 1
+    if not stack:
+        _frames_open = outer  # before the effects run: one of them can write a signal, a notification of its own
+    _settle()
 
 
 class Signal(_Notifiable):
@@ -253,7 +302,7 @@ class Computed(_Notifiable):
             dependency._subscribe(self._recompute)
         if new_value != self._value:
             self._value = new_value
-            _schedule_notify(self)
+            _chain_notify(self)
 
 
 class Effect:
