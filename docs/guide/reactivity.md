@@ -43,11 +43,17 @@ batch(apply_discount)  # total recomputes once, not twice
 - **`batch(fn)`** -- runs `fn`, collapsing every `Signal` write inside
   it into one notification pass at the end, instead of one pass per
   write. Use it when a single logical action touches several `Signal`s
-  at once.
+  at once. It matters most when many `Signal`s feed one wide `Computed` (or an `Effect`): written one at a time, each write recomputes the `Computed`
+  (1000 writes into a `Computed` that sums 1000 `Signal`s take about 170 ms), and inside a `batch` it recomputes once (about 0.4 ms). Write them in a
+  `batch` whenever a loop or a handler changes more than one.
 - **`untrack(fn)`** -- runs `fn` without recording any read-dependency,
   even inside a `Computed`/`Effect`/binding evaluation currently
   tracking reads. Use it to read a `Signal`'s current value without
   making the enclosing `Computed`/`Effect` depend on it.
+
+A change travels down a chain of `Computed`s without using the Python stack for each link, so a chain a thousand deep, or ten thousand, works; the order is the
+same as ever (depth first: what a changed `Computed` sets off runs before the next subscriber of the thing it read). A write made inside a subscriber is a
+notification of its own and is done when `set` returns.
 
 `Computed`/`Effect` duck-type against `Signal`'s own subscribe shape,
 so a `<| |>` expression in a `*_View.tdl` can point straight at a
