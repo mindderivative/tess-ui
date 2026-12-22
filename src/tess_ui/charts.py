@@ -566,6 +566,15 @@ def _number(v: float) -> str:
 _KINDS = {"line": "Line chart", "area": "Area chart", "bar": "Bar chart", "sparkline": "Sparkline", "gauge": "Gauge"}
 
 
+def _finite_numbers(raw: Sequence[Any]) -> list[float]:
+    """The values of `raw` that are not gaps and are finite, as floats. A list of plain floats and whole numbers is checked with one `sum` instead of a test for each value."""
+    if set(map(type, raw)) <= {float, int}:
+        values = list(map(float, raw))
+        if math.isfinite(sum(values)):
+            return values
+    return [float(v) for v in raw if not _is_gap(v) and math.isfinite(v)]
+
+
 def describe(kind: str, series: Sequence[Mapping[str, Any]], unit: str = "", limit: int = 3) -> str:
     """A sentence or two a screen reader can say for a chart: `Line chart, 3 series. CPU rises from 12 to 80 percent.` `kind` is `line`, `area`, `bar`, `sparkline` or
     `gauge`; each entry of `series` is `{"name": ..., "values": [...]}` (gaps are ignored); `unit` is the word after the last value (`percent`). The first `limit` series
@@ -577,7 +586,7 @@ def describe(kind: str, series: Sequence[Mapping[str, Any]], unit: str = "", lim
     parts = [translate("{kind}, {n} series.", "{kind}, {n} series.", count, params={"kind": head_name})]
     for entry in list(series)[:max(0, limit)]:
         name = str(entry.get("name", ""))
-        values = [float(v) for v in entry.get("values", ()) if not _is_gap(v) and math.isfinite(v)]
+        values = _finite_numbers(entry.get("values", ()))
         if not values:
             parts.append(translate("{name} has no data.", params={"name": name}))
             continue
