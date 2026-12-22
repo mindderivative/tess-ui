@@ -39,13 +39,27 @@ def test_a_pair_that_fills_the_row_opens_its_popup_at_its_start_edge_in_rtl(tmp_
 HEBREW = "שלום עולם"
 
 
+def _walk(node):
+    yield node
+    for child in node.children():
+        yield from _walk(child)
+
+
+def _is_input(node):
+    try:
+        node.caret_rect()
+    except ValueError:
+        return False
+    return True
+
+
 def test_the_caret_of_a_hebrew_field_starts_at_the_right_and_arrow_left_moves_it_left(tmp_path):
     """The caret of a right-to-left field: at the start of the text it is at the right edge of the text, at its end at the left, Home and End are the logical ones, and the arrow
     toward the left moves it toward the end of the text. Written to show what the engine gives (the numbers are in the message of a failure)."""
     from tests._mirror import open_widget
 
     view = open_widget(tmp_path, f"TextInput {{ Name: x, Text: '{HEBREW}', Typography_Role: body_large, Style {{ Width: 300, Background: surface }} }}", "rtl")
-    field = view._built.outer["root.x"]
+    field = next(n for n in _walk(view._built.outer["root.x"]) if _is_input(n))
     field.focus()
     seen = {}
     for name in ("home", "end"):
