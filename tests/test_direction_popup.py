@@ -34,3 +34,33 @@ def test_a_pair_that_fills_the_row_opens_its_popup_at_its_start_edge_in_rtl(tmp_
     window = float(r.view.window.root.get("layout_width"))
     assert x + w <= window + 0.5 and x >= -0.5, e
     assert abs(e["pair_right"] - e["popup_right"]) <= 1.0, e
+
+
+HEBREW = "שלום עולם"
+
+
+def test_the_caret_of_a_hebrew_field_starts_at_the_right_and_arrow_left_moves_it_left(tmp_path):
+    """The caret of a right-to-left field: at the start of the text it is at the right edge of the text, at its end at the left, Home and End are the logical ones, and the arrow
+    toward the left moves it toward the end of the text. Written to show what the engine gives (the numbers are in the message of a failure)."""
+    from tests._mirror import open_widget
+
+    view = open_widget(tmp_path, f"TextInput {{ Name: x, Text: '{HEBREW}', Style {{ Width: 300 }} }}", "rtl")
+    field = view._built.outer["root.x"]
+    field.focus()
+    seen = {}
+    for name in ("home", "end"):
+        view.window.simulate("key_down", key=name)
+        for _ in range(4):
+            view.window.advance(16)
+        seen[name] = field.caret_rect()
+    box = tuple(float(field.get(k)) for k in ("layout_x", "layout_width"))
+    assert seen["home"][0] > seen["end"][0], (seen, box)
+    view.window.simulate("key_down", key="arrow_right")
+    for _ in range(4):
+        view.window.advance(16)
+    after_right = field.caret_rect()
+    view.window.simulate("key_down", key="arrow_left")
+    for _ in range(4):
+        view.window.advance(16)
+    after_left = field.caret_rect()
+    assert after_left[0] < after_right[0], (seen, after_right, after_left, box)
