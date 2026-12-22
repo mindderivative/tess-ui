@@ -189,6 +189,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`Stepper`](../components/stepper.md) | Where the user is in an ordered sequence of steps (a setup flow, a wizard): a marker and a label for each step, connectors between them, a state for… |
 | [`StepperStep`](../components/stepper.md) | One step of a Stepper: a marker (the number, an icon, a check, an alert glyph or a dash) and, unless the form shows markers only, a label with an opt… |
 | [`Svg`](../components/svg.md) | A vector picture. |
+| [`SwipeActions`](../components/swipe-actions.md) | A row that shows actions behind it when it is flicked (swiped) sideways, as list rows do on a phone. |
 | [`Switch`](../components/switches.md) | A toggle. |
 | [`Tabs`](../components/tabs.md) | The Material 3 tab bar: a row of tabs over a divider, an indicator under the selected one that slides to the next. |
 | [`Text`](../components/text.md) | A run of text. |

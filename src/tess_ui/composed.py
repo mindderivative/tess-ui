@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridview, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -133,6 +133,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda *args: datatable.act(view, scope, path, *args)
         if path in gridview.ACTIONS:
             return lambda *args: gridview.act(view, scope, path, *args)
+        if path in swipeactions.ACTIONS:
+            return lambda *args: swipeactions.act(view, scope, path, *args)
         if path == "scroll_to_index":
             return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
         if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_selection"):
@@ -212,7 +214,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
     resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_selection", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
-                     "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
+                     "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
 
@@ -510,6 +512,7 @@ class ComposedView(View):
             untrack(self._wire_date_pickers)
             untrack(lambda: datatable.wire(self))
             untrack(lambda: gridview.wire(self))
+            untrack(lambda: swipeactions.wire(self))
             untrack(lambda: tabs.wire(self))
             untrack(lambda: skeleton.wire(self))
             untrack(lambda: accordion.wire(self))
