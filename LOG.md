@@ -4798,3 +4798,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Decisions: the state is `Signal`s and `Computed`s (the design note's `Subscribers` does not exist in the toolkit), so a validator that reads another field is checked again by tracking, which is how `matches` works. Async checks use a `Scheduler` (`later`, `work`) so a test steps time by hand; the default is a daemon timer and thread that hand each callback to `post` (the app's `thread_handle().call_soon`). A version number per field drops a stale answer. `submit` flushes a waiting debounce, starts a check never run for the current value, and waits for the pending ones; `reset` drops waiting submits and does not check the restored value.
 - Not built: a blur handler on text fields (the text field has none, so `touch()` is called by the app; `submit` touches all), `FormSummary` and focus by name (`first_invalid()` returns the name), the configuration application's move to it.
 - Tests: `tests/test_forms.py` (pure Python, fake scheduler, German catalog).
+
+## 2026-12-22 Forms follow-ups (UI-21b)
+
+- Built: `Form.summary` (the showing errors as `{name, label, message}`; `Field(label=...)`), `Form.focus_first_invalid(view)` and `ComposedView.focus_name(name)` (a non-raising focus by name for Python, which also reaches into a composed control such as a text field).
+- Decision: no shipped `FormSummary` component. A component's `focus(name)` handler resolves names in its own view, so it cannot reach the caller's fields; the guide shows the `For` over `form.summary` written beside the fields, which can. This is the design note's own fallback.
+- Tests: `tests/test_forms.py` (summary, `focus_first_invalid` with a fake view), `tests/test_composed.py` (`focus_name`).

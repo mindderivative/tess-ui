@@ -1577,6 +1577,22 @@ class ComposedView(View):
                 return
         raise ValueError(f"focus({name!r}): no node by that name in this view")
 
+    def focus_name(self, name: str, scope: Any = None) -> bool:
+        """Gives the focus to the node called `name` (or, when that is a composed control such as a text field, to the first thing in it that takes it) in the view `scope` was written in,
+        else the whole composition. For Python callers (`Form.focus_first_invalid`); the `focus(name)` handler is the same but raises. Whether the focus moved: False when no node has
+        that name, it is not built, or nothing in it can take the focus."""
+        origin = scope.nearest_instance() if scope is not None else None
+        root = (origin.view_root or self.handle.composition.root) if origin is not None else self.handle.composition.root
+        for inst in root.walk():
+            if inst.name != name:
+                continue
+            node = self._focus_node(inst)
+            if node is not None and node.get("focusable") and not node.get("disabled"):
+                node.focus()
+                return True
+            return self._focus_into(inst)
+        return False
+
     def _sync_disabled(self) -> None:
         """What `View` does, then the content of every disabled `FormRow` too: a row's slot holds the caller's controls, which its own `Disabled` cannot reach, so the row's content takes no focus
         and its handlers do not run while the row is disabled (the row itself fades the whole of it). The node's own flags are put back when the row is enabled again."""

@@ -17,7 +17,7 @@ class Signup(ViewModel):
         ], post=app.thread_handle().call_soon)
 
     def save(self):
-        self.form.submit(self.send, on_invalid=lambda errors: self.focus_name.set(self.form.first_invalid()))
+        self.form.submit(self.send, on_invalid=lambda errors: self.form.focus_first_invalid(self.view))
 ```
 
 ```text
@@ -77,4 +77,26 @@ Field("user", validators=[min_length(3), async_validator(lambda name: "Taken" if
 
 `Form(..., scheduler=...)` takes any object with `later(ms, fn) -> cancel` and `work(fn, done)`. A test passes one that moves time and runs the checks by hand, as `tests/test_forms.py` does.
 
-Not built: a blur handler on the text fields (until there is one, call `touch()` from whatever tells the ViewModel the field was left; `submit()` touches all), a `FormSummary` view and focusing a field by name (use `first_invalid()` with your own focus call); adoption in the configuration application (separate).
+## An error summary and the focus
+
+A long form lists its errors at the top, each one a way to the field. `form.summary` is the list of the errors that are showing, in field order, as `{name, label, message}` (`label` is the `label` the `Field` was given, else its name). Write the list in your own view, beside the fields, so a handler can reach them:
+
+```text
+If <| form.error_count > 0 |> {
+  Container {
+    Children {
+      For e, item In <| form.summary |> Key <| item.name |> {
+        Link { Text: <| item.label + ': ' + item.message |>, Handlers { On_Click { focus(item.name) } } }
+      }
+    }
+  }
+}
+```
+
+`focus(name)` in a handler moves the focus to the node of that `Name`, and the node must carry the field's name (`TextField { Name: email }`). From Python, `ComposedView.focus_name(name)` does the same and says whether the focus moved, and `form.focus_first_invalid(view)` moves it to the first field with a problem:
+
+```python
+self.form.submit(self.send, on_invalid=lambda errors: self.form.focus_first_invalid(self.view))
+```
+
+Not built: a shipped `FormSummary` component (a component's handler can only reach the nodes of its own view, so the list above is written where the fields are), a blur handler on the text fields (until there is one, call `touch()` from whatever tells the ViewModel the field was left; `submit()` touches all), and adoption in the configuration application (separate).
