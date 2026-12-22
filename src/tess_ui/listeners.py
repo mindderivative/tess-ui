@@ -9,9 +9,15 @@ hear the event.
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, Callable
 
 __all__ = ["Listeners", "handled", "listen_window"]
+
+
+#: What `inspect.signature` is asked for the dispatcher below: `node.on` asks it once for each listener, 27 listeners a table row, and the answer is always this one. The
+#: dispatcher carries it as `__signature__`, so that `inspect` returns it without walking the function.
+_ONE_ARGUMENT = inspect.Signature([inspect.Parameter("event_obj", inspect.Parameter.POSITIONAL_OR_KEYWORD)])
 
 
 class Listeners:
@@ -27,7 +33,9 @@ class Listeners:
         slot = self._slots.get(key)
         if slot is None:
             slot = self._slots[key] = []
-            node.on(event, lambda event_obj: [cb(event_obj) for cb in list(slot)])
+            dispatch: Callable[[Any], Any] = lambda event_obj: [cb(event_obj) for cb in list(slot)]
+            dispatch.__signature__ = _ONE_ARGUMENT  # type: ignore[attr-defined]
+            node.on(event, dispatch)
         slot.append(fn)
 
         def undo() -> None:

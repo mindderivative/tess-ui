@@ -9009,16 +9009,7 @@
             "description": "The keys of the chosen rows. Two-way. A key no row has now stays in it."
           },
           "virtual": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "string",
-                "pattern": "<\\|"
-              }
-            ],
-            "description": "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way."
+            "description": "Build only the rows in view and 10 more past each edge; rows are one line tall either way. `true` or `false`, or left out: a table of more than 100 rows is virtual and a shorter one builds every row."
           },
           "empty_text": {
             "anyOf": [
@@ -9191,9 +9182,8 @@
             "default": []
           },
           "virtual": {
-            "type": "boolean",
-            "doc": "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way.",
-            "default": false
+            "type": "any",
+            "doc": "Build only the rows in view and 10 more past each edge; rows are one line tall either way. `true` or `false`, or left out: a table of more than 100 rows is virtual and a shorter one builds every row."
           },
           "empty_text": {
             "type": "string",
