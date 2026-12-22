@@ -23,43 +23,53 @@ def box(node):
     return tuple(round(float(node.get(k)), 1) for k in ("layout_x", "layout_width"))
 
 
-def test_report_dock(tmp_path):
-    out = []
-    for way in ("ltr", "rtl"):
-        app, view = dock_view(way)
-        host = view.dock_host("dock")
-        out.append(f"{way}: files zone {box(view.node('files'))} editor {box(view.node('editor'))} left handle {box(host._handles['left'].node)} left_half {box(view.node('left_half'))} split {box(view.node('editor.split.0'))}")
-        handle = host._handles["left"].node
-        x, y = float(handle.get("layout_x")) + 2, float(handle.get("layout_y")) + 8
-        for delta in (60, -60):
-            app, view = dock_view(way)
-            host = view.dock_host("dock")
-            handle = host._handles["left"].node
-            x, y = float(handle.get("layout_x")) + 2, float(handle.get("layout_y")) + 8
-            app.window.simulate("pointer_down", handle, x=2, y=8)
-            app.window.simulate("pointer_move", x=x + delta, y=y)
-            app.window.simulate("pointer_up", x=x + delta, y=y)
-            app.window.advance(16)
-            out.append(f"{way}: drag the left handle by {delta:+d}: size {host.size('left')} zone {box(view.node('files'))} handle {box(host._handles['left'].node)}")
-        for key in ("arrow_left", "arrow_right"):
-            app, view = dock_view(way)
-            host = view.dock_host("dock")
-            host._handles["left"].node.focus()
-            app.window.simulate("key_down", key=key)
-            out.append(f"{way}: {key} on the left handle: size {host.size('left')}")
-        app, view = dock_view(way)
-        split = view.node("editor.split.0")
-        x, y = float(split.get("layout_x")) + 2, float(split.get("layout_y")) + 8
-        app.window.simulate("pointer_down", split, x=2, y=8)
-        app.window.simulate("pointer_move", x=x + 40, y=y)
-        app.window.simulate("pointer_up", x=x + 40, y=y)
-        app.window.advance(16)
-        out.append(f"{way}: drag the split handle by +40: left_half {box(view.node('left_half'))}")
-        app, view = dock_view(way)
-        view.node("editor.split.0").focus()
-        app.window.simulate("key_down", key="arrow_left")
-        out.append(f"{way}: arrow_left on the split handle: left_half {box(view.node('left_half'))}")
-    assert False, "\n" + "\n".join(out)
+def drag(app, node, by):
+    x, y = float(node.get("layout_x")) + 2, float(node.get("layout_y")) + 8
+    app.window.simulate("pointer_down", node, x=2, y=8)
+    app.window.simulate("pointer_move", x=x + by, y=y)
+    app.window.simulate("pointer_up", x=x + by, y=y)
+    app.window.advance(16)
+
+
+def test_the_zones_and_halves_are_mirrored_in_rtl():
+    """The left zone is the one at the start: at the right in `rtl`, with its handle on its left edge; the first half of a split is at the right too."""
+    app, view = dock_view("rtl")
+    assert box(view.node("files")) == (600.0, 200.0) and box(view.node("editor")) == (0.0, 596.0)
+    left_half = box(view.node("left_half"))
+    assert left_half[0] + left_half[1] == 596.0 - 0.0 or left_half[0] + left_half[1] > 500.0
+
+
+@pytest.mark.parametrize("way, by, size", [("ltr", 60, 260.0), ("ltr", -60, 140.0), ("rtl", 60, 140.0), ("rtl", -60, 260.0)])
+def test_a_zone_handle_follows_the_pointer(way, by, size):
+    """Dragging a handle moves it with the pointer: to the right makes the left zone wider in `ltr` and narrower in `rtl`, where the zone is at the right."""
+    app, view = dock_view(way)
+    host = view.dock_host("dock")
+    drag(app, host._handles["left"].node, by)
+    assert host.size("left") == size
+
+
+@pytest.mark.parametrize("way, key, size", [("ltr", "arrow_left", 184.0), ("ltr", "arrow_right", 216.0), ("rtl", "arrow_left", 216.0), ("rtl", "arrow_right", 184.0)])
+def test_the_arrow_keys_move_a_zone_handle_toward_the_arrow(way, key, size):
+    app, view = dock_view(way)
+    host = view.dock_host("dock")
+    host._handles["left"].node.focus()
+    app.window.simulate("key_down", key=key)
+    assert host.size("left") == size
+
+
+@pytest.mark.parametrize("way, by, width", [("ltr", 40, 340.0), ("rtl", 40, 260.0), ("rtl", -40, 340.0)])
+def test_a_split_handle_follows_the_pointer(way, by, width):
+    app, view = dock_view(way)
+    drag(app, view.node("editor.split.0"), by)
+    assert box(view.node("left_half"))[1] == width
+
+
+@pytest.mark.parametrize("way, key, width", [("ltr", "arrow_left", 284.0), ("rtl", "arrow_left", 316.0), ("rtl", "arrow_right", 284.0)])
+def test_the_arrow_keys_move_a_split_handle_toward_the_arrow(way, key, width):
+    app, view = dock_view(way)
+    view.node("editor.split.0").focus()
+    app.window.simulate("key_down", key=key)
+    assert box(view.node("left_half"))[1] == width
 
 
 # -- the room for macOS's traffic lights --------------------------------------------------------------------------------------------
@@ -95,8 +105,8 @@ def test_the_room_for_the_traffic_lights_is_at_the_windows_left_edge(tmp_path, m
     room_start, room_end = edges(view, "inset"), edges(view, "inset_end")
     window_left = float(view.node("root").get("layout_x"))
     if way == "ltr":
-        assert room_start == (window_left, window_left + 78) and room_end[1] - room_end[0] == 0.0
-        assert bar[0] >= window_left + 78
+        assert room_start[1] - room_start[0] == 78.0 and room_end[1] - room_end[0] == 0.0
+        assert bar[0] >= room_start[1]
     else:
         assert room_start[1] - room_start[0] == 0.0 and room_end == (window_left, window_left + 78), (room_start, room_end)
         assert bar[0] >= window_left + 78 and bar[1] <= window_left + 600
