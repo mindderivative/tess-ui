@@ -62,3 +62,48 @@ def test_report(tmp_path):
         view, field = opened(tmp_path / name, text)
         out.append(f"{name}: dir {field.get('resolved_direction')} {list(zip(parts, runs(field, text, *parts)))} caret_start {field.caret_rect()[0]:.1f}")
     assert False, "\n" + "\n".join(out)
+
+
+LONG = "שלום עולם זהו טקסט ארוך מאוד שלא ייכנס ברוחב הזה"
+
+
+def ink(rows, width, y0, y1, x0=0, x1=None):
+    """(first, last) column with ink between rows y0 and y1, and the bytes of the columns x0..x1 of those rows."""
+    x1 = width if x1 is None else x1
+    cols = []
+    for x in range(x0, x1):
+        cols.append(b"".join(rows[y * width * 4 + x * 4: y * width * 4 + x * 4 + 4] for y in range(y0, y1)))
+    marks = [x0 + i for i, c in enumerate(cols) if len(set(c[i:i + 4] for i in range(0, len(c), 4))) > 1]
+    return (marks[0], marks[-1]) if marks else None, b"".join(cols)
+
+
+def test_report_labels(tmp_path):
+    """A Text node: where a short Hebrew label sits in a wide node, and which end an ellipsis cuts."""
+    out = []
+    body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 100 }, Children {\n"
+            f"  Text {{ Name: wide, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 600, Height: 30 }} }}\n"
+            f"  Text {{ Name: cut, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 150, Height: 30 }} }}\n"
+            "  Text { Name: short, Text: 'שלום', Typography_Role: body_large, Style { Width: 300, Height: 30 } }\n"
+            "} }")
+    try:
+        for way in ("ltr", "rtl"):
+            view = open_widget(tmp_path / way, body, way, width=600, height=100)
+            data, width, height = view.window.snapshot()
+            boxes = {n: tuple(round(float(view._built.outer[f"root.col.{n}"].get(k)), 1) for k in ("layout_x", "layout_y", "layout_width", "layout_height")) for n in ("wide", "cut", "short")}
+            res = {}
+            for n, (x, y, w, h) in boxes.items():
+                res[n] = ink(data, width, int(y), int(y + h), int(x), int(x + w))
+            out.append(f"{way}: boxes {boxes}")
+            out.append(f"{way}: ink short {res['short'][0]} wide {res['wide'][0]} cut {res['cut'][0]}")
+            lx, ly, lw, lh = boxes["cut"]
+            wx, wy, ww, wh = boxes["wide"]
+            if way == "rtl":
+                a = ink(data, width, int(ly), int(ly + lh), int(lx + lw - 40), int(lx + lw))[1]
+                b = ink(data, width, int(wy), int(wy + wh), int(wx + ww - 40), int(wx + ww))[1]
+            else:
+                a = ink(data, width, int(ly), int(ly + lh), int(lx), int(lx + 40))[1]
+                b = ink(data, width, int(wy), int(wy + wh), int(wx), int(wx + 40))[1]
+            out.append(f"{way}: the 40 columns at the start edge of the cut label equal the wide one's: {a == b}")
+    except RuntimeError as error:
+        pytest.skip(f"the engine cannot render offscreen here: {error}")
+    assert False, "\n" + "\n".join(out)
