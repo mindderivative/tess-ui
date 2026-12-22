@@ -12,8 +12,11 @@ This module holds what the toolkit needs around that:
 - `MIRROR_IN_RTL` and `mirrors(name)`: the icons painted flipped in `rtl`, by name.
 - `is_rtl(node)` and `step_key(key, node)`: whether a node is laid out right to left, and the key a horizontal arrow means there (`arrow_left` and `arrow_right` swap in `rtl`; every other key is as it was).
   Every key handler that moves along a row asks `step_key`, so the arrows follow the way the row runs.
-- `place(placement, anchor)` and `follow_anchor(window, layer, anchor)`: a node or a layer placed against an anchor. The engine's `start`, `end`, `top_start`, ... are its left and right sides whatever the direction,
+- `place(placement, anchor)` and `follow_anchor(window, layer, anchor)`: a node or a layer placed against an anchor. The engine's placements `start`, `end`, `top_start`, ... are its left and right sides whatever the direction,
   so `place` hands it the other side where the anchor runs right to left, and `follow_anchor` gives a layer (which is not in its anchor's subtree) the anchor's direction.
+  The engine's `align` of a layer and `anchor_align` of a node are logical (`start` is the anchor's start edge, its right edge in `rtl`), so the toolkit leaves them at their default and a popup, a tooltip or a node
+  placed `below` or `above` lines up with the anchor's start edge.
+- `text_direction_supported()`: whether the engine has `text_direction`, the way a `Text` paragraph runs (`Text_Direction` on a `Text`).
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ import re
 import unicodedata
 from typing import Any, Mapping
 
-__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "edge", "edge_shift", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "swipe_side", "text_direction"]
+__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "swipe_side", "text_direction", "text_direction_supported"]
 
 #: The values of the `Direction` style key: `inherit` takes the parent's; `auto` (a text field's own text only) takes the direction of the first strong character typed.
 STYLE_VALUES = ("ltr", "rtl", "inherit", "auto")
@@ -43,6 +46,18 @@ PHYSICAL_SIDE = {"padding_start": ("padding", "left"), "padding_end": ("padding"
                  "inset_start": ("inset", "left"), "inset_end": ("inset", "right")}
 
 _SPLIT = re.compile(r"[_\-.@]")
+
+
+@functools.cache
+def text_direction_supported() -> bool:
+    """Whether the engine in use has the node property `text_direction` (`auto`, `node`, `ltr`, `rtl`: which way a `text` node's paragraph runs, tre #495): asked once, of a node of a window of the engine's own."""
+    from tess_re import Window
+
+    try:
+        Window(width=8, height=8).root.set(text_direction="auto")
+    except ValueError:
+        return False
+    return True
 
 
 @functools.cache
@@ -159,30 +174,6 @@ def place(placement: str, anchor: Any) -> str:
     the engine's other side, so a submenu, a tooltip or a badge sits at the start or the end of what it belongs to, the way the anchor reads. `below`, `above` and `center` and every placement in
     `ltr` (and on an engine with no right-to-left support) come back as they are."""
     return _FLIPPED.get(placement, placement) if placement in _FLIPPED and is_rtl(anchor) else placement
-
-
-def edge(placement: str, anchor: Any) -> dict[str, str]:
-    """The extra `show_layer` argument that lines a layer shown `below` or `above` `anchor` up with the anchor's start edge: `{"align": "end"}` where `anchor` runs right to left, else nothing.
-    The engine's `align` of `start` (its default) is the left edge whichever way the layer runs, so without this a popup under a field opens at the field's left edge in `rtl`, which is its end."""
-    return {"align": "end"} if placement in ("below", "above") and is_rtl(anchor) else {}
-
-
-def edge_shift(placement: str, anchor: Any, node: Any) -> float:
-    """How far to move a node placed `below` or `above` `anchor` by its style (`Style { Anchor: ... }`), which has no `align`, to line it up with the anchor's start edge: in `rtl` the anchor's width minus
-    its own (the width it laid out at, else the width its style gave), else 0. The shift is in the anchor's coordinates, as an `offset` is."""
-    if not edge(placement, anchor):
-        return 0.0
-    def width(one: Any) -> float:
-        for key in ("layout_width", "width"):  # what it laid out at, else the number its style gave (a node is not laid out yet when the view is first synced)
-            try:
-                value = one.get(key)
-            except (AttributeError, ValueError):
-                return 0.0
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-                return float(value)
-        return 0.0
-
-    return width(anchor) - width(node)
 
 
 def follow_anchor(window: Any, layer: Any, anchor: Any) -> None:

@@ -33721,6 +33721,23 @@
             ],
             "description": "Extra space between letters, in pixels (tracking)."
           },
+          "text_direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "node",
+                  "ltr",
+                  "rtl"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Which way the text's paragraph runs, and so which edge `text_align: start` means. `auto` (the default) is the first strong letter of the text, else the node's direction; `node` is the node's own direction whatever the text, so a number with a unit sits at the right in a right-to-left node; `ltr` and `rtl` fix it. An engine without it ignores it."
+          },
           "selectable": {
             "anyOf": [
               {
@@ -33794,6 +33811,7 @@
             "text_align",
             "max_lines",
             "letter_spacing",
+            "text_direction",
             "selectable",
             "runs",
             "heading"

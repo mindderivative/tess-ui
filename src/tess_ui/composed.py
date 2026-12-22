@@ -360,7 +360,6 @@ class ComposedView(View):
         self._menu_key_undos: list[Callable[[], None]] = []
         self._dismissed_open: set[str] = set()  # overlays closed by the user whose `open` is not a Signal: not reopened until `open` goes false
         self._anchor_hidden: set[str] = set()  # the anchored nodes hidden because their anchor is not there or not shown (the node's own `visible:` is not this)
-        self._anchor_checked: dict[str, bool] = {}  # a style-anchored node in a right-to-left subtree whose width was looked at again after the first layout
         self._anchored: dict[str, tuple] = {}  # a node placed against another by its style: its id -> (the anchor's id, placement, offset) as last set; or ('gone',) while hidden
         self._range_focused: set[str] = set()  # each `DateRangePicker` whose popup has taken the keyboard focus for the calendar since it opened
         self._timer_code: dict[str, Any] = {}
@@ -1268,7 +1267,7 @@ class ComposedView(View):
         anchor = self._built.outer[inst.id]
         direction.follow_anchor(self.window, layer, anchor)
         self.window.show_layer(layer, anchor=anchor, placement=direction.place(self._tip_value(inst, "placement", "below"), anchor), modal=False,
-                               dismissible=False, **direction.edge(self._tip_value(inst, "placement", "below"), anchor))
+                               dismissible=False)
 
         def dismiss(event: Any, inst_id: str = inst.id) -> None:
             if event.key in ("escape", "enter", "space"):  # Escape, and activating the trigger from the keyboard (WCAG 1.4.13 dismissible; ADR-0004)
@@ -1417,11 +1416,6 @@ class ComposedView(View):
                     self._anchored[inst.id] = ("gone",)
                     self._anchor_hidden.add(inst.id)
                 continue
-            shift = direction.edge_shift(placement, target, node)
-            if shift == 0.0 and placement in ("below", "above") and direction.supported() and not self._anchor_checked.get(inst.id):
-                self._anchor_checked[inst.id] = True  # neither the widths nor the direction are known until the first layout: look once more after it
-                self.timers.after(16, self._wire_anchors, name=f"anchor_shift:{inst.id}")
-            offset = (offset[0] + shift, offset[1])
             placement = direction.place(placement, target)
             key = (id(target), placement, offset)
             if before != key:
@@ -1485,7 +1479,7 @@ class ComposedView(View):
             extra["flip"] = False
         direction.follow_anchor(self.window, layer, anchor)
         self.window.show_layer(layer, anchor=anchor, placement=direction.place(inst.value("placement") or "below", anchor), modal=bool(inst.value("modal")),
-                               dismissible=inst.value("dismissible") is not False, **extra, **direction.edge(inst.value("placement") or "below", anchor))
+                               dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
         if inst.value("modal"):
             fade = inst.value("fade_in_ms")

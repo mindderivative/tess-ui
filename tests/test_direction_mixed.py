@@ -158,3 +158,14 @@ def test_an_ellipsis_cuts_the_end_of_a_hebrew_label_and_keeps_its_start_at_the_r
         x, y, w, h = (int(float(view._built.outer[f"root.col.{n}"].get(k))) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
         columns[n] = ink(data, width, y, y + h, x + w - 40, x + w)[1]
     assert columns["wide"] == columns["cut"]
+
+
+@pytest.mark.parametrize("given", [None, "auto", "node", "ltr", "rtl"])
+def test_text_direction_of_a_text_is_the_engines(tmp_path, given):
+    """`Text_Direction` on a `Text` is the engine's `text_direction`: `auto` (the default, what a `Text` always did) reads the first strong letter of the text, `node` follows the layout (a number with a unit
+    sits at the right in `rtl`), `ltr` and `rtl` fix it."""
+    line = "" if given is None else f"Text_Direction: {given}, "
+    view = open_widget(tmp_path, f"Text {{ Name: x, Text: 'Hello', {line}Typography_Role: body_large, Style {{ Width: 300, Height: 30, Foreground: on_surface }} }}", "rtl")
+    assert view._built.outer["root.x"].get("text_direction") in ((given or "auto"), None)
+    if given in ("node", "ltr", "rtl"):
+        assert view._built.outer["root.x"].get("text_direction") == given

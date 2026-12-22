@@ -597,6 +597,7 @@ def _required_foreground(ctx: _Context, node: dict[str, Any], style: dict[str, A
 
 #: What `text.text_align` can be: `tess_re`'s own values, where the text
 #: sits in its node's width.
+_TEXT_DIRECTIONS = ("auto", "node", "ltr", "rtl")
 _TEXT_ALIGNS = ("start", "center", "end")
 #: `text.wrap`: `word` breaks a line that is too long for its node; `none` never does.
 _TEXT_WRAPS = ("word", "none")
@@ -667,6 +668,11 @@ def _text_style(ctx: _Context, node: dict[str, Any], kind: str) -> dict[str, Any
         if isinstance(spacing, bool) or not isinstance(spacing, (int, float)):
             raise SpecBuildError(f'widget {_q(node["id"])}: text.letter_spacing is a number of pixels, got {spacing!r}')
         props["letter_spacing"] = float(spacing)
+    way = text.get("text_direction", "auto")
+    if way not in _TEXT_DIRECTIONS:
+        raise SpecBuildError(f'widget {_q(node["id"])}: text.text_direction must be one of {", ".join(_TEXT_DIRECTIONS)}, got {way!r}')
+    if way != "auto" and direction.text_direction_supported():  # `auto` is what the engine does with none; an engine without the property keeps it so
+        props["text_direction"] = way
     lines = text.get("max_lines")
     if lines is not None:
         if isinstance(lines, bool) or not isinstance(lines, int) or lines < 1:

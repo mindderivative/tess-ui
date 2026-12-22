@@ -15,7 +15,7 @@ def edges(r):
     return {"pair": pair, "popup": (x, y, w, h), "pair_right": pair[0] + pair[2], "popup_right": x + w}
 
 
-@pytest.mark.parametrize("way", ["ltr", pytest.param("rtl", marks=pytest.mark.xfail(strict=True, reason="on the dev engine (0.6.18.dev11) the engine's `align` is logical, so the toolkit's `align: end` for an rtl anchor lands at the anchor's LEFT edge: the popup is x 20 to 636 under a pair at 20 to 880 (its right edge should be 880); the toolkit follows the engine in a separate change"))])
+@pytest.mark.parametrize("way", ["ltr", "rtl"])
 def test_the_popup_is_aligned_with_the_start_edge_of_the_pair(tmp_path, way):
     r = Rig(tmp_path / way, direction=way)
     r.click(BUTTON)
@@ -25,7 +25,6 @@ def test_the_popup_is_aligned_with_the_start_edge_of_the_pair(tmp_path, way):
     assert abs(start_pair - start_popup) <= 1.0, e
 
 
-@pytest.mark.xfail(strict=True, reason="on the dev engine (0.6.18.dev11) the engine's `align` is logical, so the toolkit's `align: end` for an rtl anchor lands at the anchor's LEFT edge: the popup is x 20 to 636 under a pair at 20 to 680 (its right edge should be 680); the toolkit follows the engine in a separate change")
 def test_a_pair_that_fills_the_row_opens_its_popup_at_its_start_edge_in_rtl(tmp_path):
     r = Rig(tmp_path, props="Style { Width: 100% }", direction="rtl", width=700)
     r.click(BUTTON)

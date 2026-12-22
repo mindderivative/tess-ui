@@ -65,7 +65,12 @@ _TEXT = {
     "max_lines": P("int", doc="The most lines shown, from 1; a longer text is cut (with `overflow: ellipsis`, an ellipsis ends the last line)."),
     "letter_spacing": P("float", default=0.0, doc="Extra space between letters, in pixels (tracking)."),
 }
-declare("Text", {**_TEXT, "selectable": P("bool", doc="The text can be selected and copied."),
+declare("Text", {**_TEXT,
+                 "text_direction": P("enum", choices=("auto", "node", "ltr", "rtl"), default="auto",
+                                     doc="Which way the text's paragraph runs, and so which edge `text_align: start` means. `auto` (the default) is the first strong letter of the text, else the node's direction; "
+                                         "`node` is the node's own direction whatever the text, so a number with a unit sits at the right in a right-to-left node; `ltr` and `rtl` fix it. "
+                                         "An engine without it ignores it."),
+                 "selectable": P("bool", doc="The text can be selected and copied."),
                  "runs": P("list", doc="Pieces of one text in different styles, instead of `text`: each a string, or `{text, color, weight, italic, underline, strikethrough, font_size, font_family, link}`. "
                                        "A piece with a `link` is the theme's `primary` and underlined, and `on_link` runs with `event.href` when it is pressed."),
                  "heading": P("int", choices=(1, 2, 3, 4, 5, 6), doc="Makes it a heading of this level for a screen reader.")},

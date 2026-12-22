@@ -38,6 +38,7 @@ A run of text.
 | `Text_Align` | `start` or `center` or `end` | `start` |  |
 | `Max_Lines` | `int` |  | The most lines shown, from 1; a longer text is cut (with `Overflow: ellipsis`, an ellipsis ends the last line). |
 | `Letter_Spacing` | `float` |  | Extra space between letters, in pixels (tracking). |
+| `Text_Direction` | `auto` or `node` or `ltr` or `rtl` | `auto` | Which way the text's paragraph runs, and so which edge `Text_Align: start` means. `auto` (the default) is the first strong letter of the text, else the node's direction; `node` is the node's own direction whatever the text, so a number with a unit sits at the right in a right-to-left node; `ltr` and `rtl` fix it. An engine without it ignores it. |
 | `Selectable` | `bool` |  | The text can be selected and copied. |
 | `Runs` | `list` |  | Pieces of one text in different styles, instead of `Text`: each a string, or `{Text, Color, weight, italic, Underline, strikethrough, Font_Size, Font_Family, link}`. A piece with a `link` is the theme's `primary` and underlined, and `On_Link` runs with `event.href` when it is pressed. |
 | `Heading` | `1` or `2` or `3` or `4` or `5` or `6` |  | Makes it a heading of this level for a screen reader. |
