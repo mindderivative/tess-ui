@@ -227,11 +227,24 @@ Two things are the engine's and are written down as expected failures in the sam
 
 Not checked: whether the engine draws a mirrored glyph for `(` in a right-to-left run (the rectangles do not say), the shaping of Arabic joins, and a table cell or list row, which are `Text` nodes.
 
+## Window chrome
+
+**The dock.** A dock's zones are mirrored with the layout: the `left` zone is the one at the start, at the right in `rtl`, with its resize handle on its left edge, and the first half of a split is at the right.
+A resize handle follows the pointer (drag it to the right and the zone at its right gets narrower) and the arrow keys move it toward the arrow, as in `ltr`; Home and End are the smallest and largest size.
+`tests/test_direction_chrome.py` (dev engine) keeps this.
+
+**The room for macOS's traffic lights.** The OS keeps the lights at the window's left whichever way the layout runs (*unverified on a Mac: see below*), so a title bar leaves their room (`app.titlebar_inset`) at its
+start in `ltr` (`<id>.inset`) and at its end in `rtl` (`<id>.inset_end`, which is out of the layout when it has no room to make), and the title and the content keep out of that corner only. Tested headless
+with the inset the engine reports simulated (`titlebar_inset` event).
+
+> **Unverified:** that macOS puts the traffic lights at the left of a window whose app runs right to left, that the engine's `titlebar_inset` is then the left corner, and how the transparent title bar looks.
+> The headless test sets the inset by hand; it cannot tell. On a Mac, with the system or the app in Hebrew or Arabic: open an app with a borderless `TitleBar`, and check that the lights are at the left,
+> the title is at the right with the window's icon beside it, and nothing sits under the lights. If the lights are at the right in that setting, the engine's inset needs a side (`left` or `right`) and `inset`
+> and `inset_end` should follow it.
+
 ## Not built yet
 
 - **Other bidirectional issues.** Not reviewed: glyph mirroring of brackets (the order of the runs was, see "Mixed-direction text").
 - **Where the text of a right-to-left field sits.** See "Selection in a field": the engine starts it at the node's left edge.
-- **The room for macOS's own buttons.** A title bar reserves the width of the traffic lights (`app.titlebar_inset`) before its icon; macOS keeps them at the left, but in `rtl` that room is at the right.
-- **The dock handles** have not been reviewed.
 - **Locale strings.** Month and weekday names are still English; this page is about layout only.
 - **The scrollbar's side.** The engine puts the vertical scrollbar at the left edge in `rtl`; it has no query for the thumb's rectangle, so no test here reads it.

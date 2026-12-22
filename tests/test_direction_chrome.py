@@ -35,8 +35,7 @@ def test_the_zones_and_halves_are_mirrored_in_rtl():
     """The left zone is the one at the start: at the right in `rtl`, with its handle on its left edge; the first half of a split is at the right too."""
     app, view = dock_view("rtl")
     assert box(view.node("files")) == (600.0, 200.0) and box(view.node("editor")) == (0.0, 596.0)
-    left_half = box(view.node("left_half"))
-    assert left_half[0] + left_half[1] == 596.0 - 0.0 or left_half[0] + left_half[1] > 500.0
+    assert box(view.node("left_half")) == (296.0, 300.0)  # the first half, against the right edge of the editor (0 to 596)
 
 
 @pytest.mark.parametrize("way, by, size", [("ltr", 60, 260.0), ("ltr", -60, 140.0), ("rtl", 60, 140.0), ("rtl", -60, 260.0)])
