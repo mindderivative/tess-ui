@@ -189,13 +189,19 @@ The test found these, now fixed: a segmented button's dividers, a badge over an 
 ## Popups and the caret
 
 A popup shown `below` or `above` a node (a menu, a picker, a date range picker's calendar, any `Overlay` with an `Anchor`) lines up with the anchor's **start** edge: in `rtl` its right edge is the anchor's right edge,
-and it grows toward the left. The engine's `align` is `start` by default and that is the left edge whichever way the layer runs, so the toolkit asks for `align: end` where the anchor runs right to left
-(`direction.edge`); a layer that is still too wide for the window is shifted by the engine as before. The caret of a right-to-left text field is the engine's: it starts at the right edge of the text, Home
+and it grows toward the left. The engine's `align` of a layer is logical (`start` is the default, and it is the right edge of an anchor that runs right to left), so the toolkit passes nothing and the engine does it;
+a layer that is still too wide for the window is shifted by the engine as before. The caret of a right-to-left text field is the engine's: it starts at the right edge of the text, Home
 and End are the first and last character of the text and the arrow toward the left moves it toward the end; a test on the dev engine keeps this (`tests/test_direction_popup.py`). *(Engine.)*
 
-A tooltip is a popup and lines up the same way. A node placed against another by its style (`Style { Anchor: ... Placement: below }` or `above`) has no `align` in the engine, so the toolkit moves it by the
-difference of the two widths (an `offset` of the anchor's width minus its own, added to the one you give) where the anchor runs right to left, so its right edge is the anchor's. The widths are read when the view
-is synced and once more 16 ms later, after the first layout; a node or an anchor that changes width afterwards is not moved again until the view syncs. *(Needs an `align` for a style anchor in the engine to be exact.)* The tests are in `tests/test_direction_tooltip.py`.
+A tooltip is a popup and lines up the same way. A node placed against another by its style (`Style { Anchor: ... Placement: below }` or `above`) is lined up by the engine's `anchor_align` (`start` by default, also
+logical): its right edge is the anchor's right edge where the anchor runs right to left, with no shift from the toolkit and no second look after the first layout, so it stays right when a width changes. The tests are in `tests/test_direction_tooltip.py`.
+
+**`Placement: below` in `rtl` follows the logical `align`.** An overlay shown `below` or `above` an anchor that runs right to left used to be lined up by the toolkit with the physical left edge made into the start
+edge (it asked for `align: end`, or shifted the node by the difference of the widths); it now follows the engine's logical `align`, so it is at the anchor's start edge (the right one) with nothing asked for. The result
+is the same for a view that did not say anything about `align`; a view that placed an overlay by hand against that old shift (an `Offset` added to make up for it) moves by that much.
+
+**A number label follows the node.** A `Text` takes `Text_Direction` (`auto`, the default, `node`, `ltr` or `rtl`) for the way its paragraph runs. `auto` is what a `Text` always did, the first strong letter of its text;
+`node` follows the node's `Direction`, so `12 kg` sits at the right of its node in `rtl`; `ltr` and `rtl` fix it. A `Text` that says nothing is as it was.
 
 ## Selection in a field
 
