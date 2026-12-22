@@ -80,10 +80,10 @@ def ink(rows, width, y0, y1, x0=0, x1=None):
 def test_report_labels(tmp_path):
     """A Text node: where a short Hebrew label sits in a wide node, and which end an ellipsis cuts."""
     out = []
-    body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 100 }, Children {\n"
-            f"  Text {{ Name: wide, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 600, Height: 30 }} }}\n"
-            f"  Text {{ Name: cut, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 150, Height: 30 }} }}\n"
-            "  Text { Name: short, Text: 'שלום', Typography_Role: body_large, Style { Width: 300, Height: 30 } }\n"
+    body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 100, Background: surface }, Children {\n"
+            f"  Text {{ Name: wide, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 600, Height: 30, Foreground: on_surface }} }}\n"
+            f"  Text {{ Name: cut, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 150, Height: 30, Foreground: on_surface }} }}\n"
+            "  Text { Name: short, Text: 'שלום', Typography_Role: body_large, Style { Width: 300, Height: 30, Foreground: on_surface } }\n"
             "} }")
     try:
         for way in ("ltr", "rtl"):
