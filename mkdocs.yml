@@ -69,6 +69,7 @@ nav:
       - Translation: guide/translation.md
       - Gradients & Effects: guide/effects.md
       - Rich Text & Links: guide/rich-text.md
+      - Rich Text Documents: guide/rich-text-model.md
       - Touch, Gestures & Files: guide/gestures.md
       - Window Options & the OS: guide/window-options.md
       - The View Language: guide/view-language.md
