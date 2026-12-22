@@ -312,6 +312,7 @@ class ComposedView(View):
         #: Who listens to the tooltips opening and closing (`on_tooltip_before_change`, `on_tooltip_change`; the behavior standard's events)
         self.tooltips = behavior.Gate()
         #: The tooltips wired: the node id -> what its listeners were made for `(the instance, its node, the text it shows)` and their undos. A pass wires again only the ones that differ.
+        self._inst_wired: dict[str, tuple[tuple[Any, ...], list[Callable[[], None]]]] = {}
         self._tip_wired: dict[str, tuple[tuple[Any, Any, str], list[Callable[[], None]]]] = {}
         self._cascaded: dict[str, tuple[Any, Any]] = {}  # the content of a disabled form row: node id -> its `focusable` and `disabled` before the row disabled it
         self._link_hot: dict[str, set[str]] = {}  # a Link's reasons to be underlined now: 'pointer', 'focus'
@@ -517,88 +518,118 @@ class ComposedView(View):
         self._handler_undos = []
         self._typing_wired = set()
         self._gutters_wired = set()
-        for inst in self.handle.composition.walk():
-            if inst.id not in self._built.nodes:
-                continue
-            node = self._built.outer[inst.id] if inst.widget == "Link" else self._built.nodes[inst.id]
-            control = self._built.controls.get(inst.id)
-            self._enforce_input(inst, node)
-            self._wire_typing(inst, node)
-            self._wire_syntax(inst, node)
-            self._wire_wrap(inst, node)
-            self._wire_gutter(inst, node)
-            # the bound Signal is written before a handler runs, so a handler reads what the user just did
-            for prop, (name, scope) in inst.models.items():
-                if inst.widget in ("ScrollView", "VirtualList") and prop in _SCROLL_OUTPUTS:
-                    continue  # `_wire_scroll`'s
-                if inst.widget == "Container" and prop in _MEASURED:
-                    continue  # `_wire_measures`'s
-                if inst.widget == "Dock" and prop == "closed":  # a closable panel's close button: the names of the panels that are shut
-                    host = self._docks.get(inst.id)
-                    if host is not None:
-                        self._handler_undos.append(host.on_closed(
-                            lambda ids, scope=scope, name=name: scope.assign(name, [i.rsplit(".", 1)[-1] for i in ids])))
+        old = self._inst_wired
+        wired: dict[str, tuple[tuple[Any, ...], list[Callable[[], None]]]] = {}
+        try:
+            for inst in self.handle.composition.walk():
+                if inst.id not in self._built.nodes:
                     continue
-                state = getattr(control, prop, None) if control is not None else None
-                if state is not None and prop == "mode" and hasattr(control, "on_mode"):  # the dial moving itself on to the minutes
-                    self._handler_undos.append(control.on_mode(
-                        lambda mode, scope=scope, name=name: scope.assign(name, mode)))
-                elif state is not None and hasattr(control, "on_input"):  # a bound slider value follows the drag, not only its end
-                    self._handler_undos.append(control.on_input(
-                        lambda value, scope=scope, name=name, state=state: scope.assign(name, state.get())))
-                    self._handler_undos.append(control.on_change(
-                        lambda value, scope=scope, name=name, state=state: scope.assign(name, state.get())))
-                elif state is not None and hasattr(control, "on_change"):
-                    self._handler_undos.append(control.on_change(
-                        lambda value, scope=scope, name=name, state=state: scope.assign(name, state.get())))
-                else:
-                    self._handler_undos.append(self._listen(
-                        node, "change", lambda ev, scope=scope, name=name, node=node, prop=prop, id=inst.id: self._write_typed(scope, name, node, prop, id)))
-            for event in inst.handlers:
-                if event == "on_context":  # the context menu is asked for: a right-click, or the Menu key or Shift+F10 while the node has the focus
-                    def context(event_obj: Any, inst: Instance = inst) -> None:
-                        if inst.id not in self._disabled_on:
-                            inst.fire("on_context", event_obj)
-
-                    def context_key(event_obj: Any, context: Callable[[Any], None] = context) -> None:
-                        if event_obj.key == "context_menu" or (event_obj.key == "f10" and getattr(event_obj, "shift", False)):
-                            context(event_obj)
-
-                    self._handler_undos.append(self._listen(node, "secondary_click", handled(context)))
-                    self._handler_undos.append(self._listen(node, "key_down", context_key))
+                node = self._built.outer[inst.id] if inst.widget == "Link" else self._built.nodes[inst.id]
+                control = self._built.controls.get(inst.id)
+                helpers = len(self._handler_undos)
+                self._enforce_input(inst, node)
+                self._wire_typing(inst, node)
+                self._wire_syntax(inst, node)
+                self._wire_wrap(inst, node)
+                self._wire_gutter(inst, node)
+                helped = inst.widget == "TextInput" or len(self._handler_undos) > helpers  # these listen on the node too and are to come before the ones below (the input is put right before any listener writes it back)
+                key = self._listeners_key(inst, node, control)
+                kept = old.pop(inst.id, None)
+                if kept is not None and kept[0] == key and not helped:  # the same instance on the same node with the same bindings: its listeners are right as they are
+                    wired[inst.id] = kept
                     continue
-                tre_event = _EVENTS.get(event) or _KEY_EVENTS.get(event)
-                if tre_event is None:
-                    continue
-
-                def call(event_obj: Any, inst: Instance = inst, event: str = event) -> Any:
-                    if inst.id in self._disabled_on:  # a disabled node's handlers do not run
-                        return
-                    if event == "on_submit" and not _is_submit(event_obj):
-                        return
-                    if event in _WORLD_EVENTS and viewport.is_viewport(inst):  # a Viewport's pointer events: the pan gesture is its own, the rest carry the world point
-                        if viewport.consumes(self, inst, event, event_obj):
-                            return
-                        event_obj = viewport.world_event(self, inst, event_obj)
-                    self._firing.append(inst)  # what `capture()`, `release()` and `cursor()` act on
-                    try:
-                        with behavior.caused_by(behavior.reason_of(event, event_obj), inst.id):  # a write the handler makes to a gated state is this cause's
-                            inst.fire(event, _KeyEvent(event_obj) if event in ("on_key", "on_submit") else event_obj)
-                    finally:
-                        self._firing.pop()
-
-                if tre_event == "input_value":  # a slider's value changing while it is dragged, as against `on_change`, once it is let go
-                    if control is None or not hasattr(control, "on_input"):
-                        raise ValueError(f"{inst.id}: on_input is for a Slider, which says it while it is dragged")
-                    self._handler_undos.append(control.on_input(lambda value, call=call: call(None)))
-                elif tre_event == "change" and control is not None and hasattr(control, "on_change"):
-                    self._handler_undos.append(control.on_change(lambda value, call=call: call(None)))
-                elif tre_event == "click":
-                    self._handler_undos.append(self._listen(node, tre_event, handled(call)))
-                else:
-                    self._handler_undos.append(self._listen(node, tre_event, call))
+                if kept is not None:
+                    for undo in kept[1]:
+                        undo()
+                wired[inst.id] = (key, self._wire_listeners(inst, node, control))
+        finally:
+            for _, gone in old.values():  # an instance that is no more, or that the pass stopped short of: its listeners go
+                for undo in gone:
+                    undo()
+            self._inst_wired = wired
         self._prune_typing()
         self._prune_gutters()
+
+    def _wire_listeners(self, inst: Instance, node: Any, control: Any) -> list[Callable[[], None]]:
+        """The listeners of one instance's `models` (the bound Signal written when the user acts) and `handlers`; what takes them off again."""
+        undos: list[Callable[[], None]] = []
+        # the bound Signal is written before a handler runs, so a handler reads what the user just did
+        for prop, (name, scope) in inst.models.items():
+            if inst.widget in ("ScrollView", "VirtualList") and prop in _SCROLL_OUTPUTS:
+                continue  # `_wire_scroll`'s
+            if inst.widget == "Container" and prop in _MEASURED:
+                continue  # `_wire_measures`'s
+            if inst.widget == "Dock" and prop == "closed":  # a closable panel's close button: the names of the panels that are shut
+                host = self._docks.get(inst.id)
+                if host is not None:
+                    undos.append(host.on_closed(
+                        lambda ids, scope=scope, name=name: scope.assign(name, [i.rsplit(".", 1)[-1] for i in ids])))
+                continue
+            state = getattr(control, prop, None) if control is not None else None
+            if state is not None and prop == "mode" and hasattr(control, "on_mode"):  # the dial moving itself on to the minutes
+                undos.append(control.on_mode(
+                    lambda mode, scope=scope, name=name: scope.assign(name, mode)))
+            elif state is not None and hasattr(control, "on_input"):  # a bound slider value follows the drag, not only its end
+                undos.append(control.on_input(
+                    lambda value, scope=scope, name=name, state=state: scope.assign(name, state.get())))
+                undos.append(control.on_change(
+                    lambda value, scope=scope, name=name, state=state: scope.assign(name, state.get())))
+            elif state is not None and hasattr(control, "on_change"):
+                undos.append(control.on_change(
+                    lambda value, scope=scope, name=name, state=state: scope.assign(name, state.get())))
+            else:
+                undos.append(self._listen(
+                    node, "change", lambda ev, scope=scope, name=name, node=node, prop=prop, id=inst.id: self._write_typed(scope, name, node, prop, id)))
+        for event in inst.handlers:
+            if event == "on_context":  # the context menu is asked for: a right-click, or the Menu key or Shift+F10 while the node has the focus
+                def context(event_obj: Any, inst: Instance = inst) -> None:
+                    if inst.id not in self._disabled_on:
+                        inst.fire("on_context", event_obj)
+
+                def context_key(event_obj: Any, context: Callable[[Any], None] = context) -> None:
+                    if event_obj.key == "context_menu" or (event_obj.key == "f10" and getattr(event_obj, "shift", False)):
+                        context(event_obj)
+
+                undos.append(self._listen(node, "secondary_click", handled(context)))
+                undos.append(self._listen(node, "key_down", context_key))
+                continue
+            tre_event = _EVENTS.get(event) or _KEY_EVENTS.get(event)
+            if tre_event is None:
+                continue
+
+            def call(event_obj: Any, inst: Instance = inst, event: str = event) -> Any:
+                if inst.id in self._disabled_on:  # a disabled node's handlers do not run
+                    return
+                if event == "on_submit" and not _is_submit(event_obj):
+                    return
+                if event in _WORLD_EVENTS and viewport.is_viewport(inst):  # a Viewport's pointer events: the pan gesture is its own, the rest carry the world point
+                    if viewport.consumes(self, inst, event, event_obj):
+                        return
+                    event_obj = viewport.world_event(self, inst, event_obj)
+                self._firing.append(inst)  # what `capture()`, `release()` and `cursor()` act on
+                try:
+                    with behavior.caused_by(behavior.reason_of(event, event_obj), inst.id):  # a write the handler makes to a gated state is this cause's
+                        inst.fire(event, _KeyEvent(event_obj) if event in ("on_key", "on_submit") else event_obj)
+                finally:
+                    self._firing.pop()
+
+            if tre_event == "input_value":  # a slider's value changing while it is dragged, as against `on_change`, once it is let go
+                if control is None or not hasattr(control, "on_input"):
+                    raise ValueError(f"{inst.id}: on_input is for a Slider, which says it while it is dragged")
+                undos.append(control.on_input(lambda value, call=call: call(None)))
+            elif tre_event == "change" and control is not None and hasattr(control, "on_change"):
+                undos.append(control.on_change(lambda value, call=call: call(None)))
+            elif tre_event == "click":
+                undos.append(self._listen(node, tre_event, handled(call)))
+            else:
+                undos.append(self._listen(node, tre_event, call))
+        return undos
+
+    def _listeners_key(self, inst: Instance, node: Any, control: Any) -> tuple[Any, ...]:
+        """What `_wire_listeners` reads: its listeners are right while this is the same."""
+        models = tuple((prop, name, scope, getattr(control, prop, None) if control is not None else None, self._docks.get(inst.id) if inst.widget == "Dock" else None)
+                       for prop, (name, scope) in inst.models.items())
+        return (inst, node, control, models, tuple(inst.handlers))
 
     def _fit_scroll(self, inst: Instance) -> None:
         """A ScrollView with a `max_height` (a `max_width` when horizontal) and no size of its own is as long as its content, up to that limit: the
@@ -2303,7 +2334,7 @@ class ComposedView(View):
         chart_controls.close(self)
         for inst_id in list(self._tips):
             self._hide_tip(inst_id)
-        for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *self._link_undos, *self._field_undos):
+        for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *(u for _, undos in self._inst_wired.values() for u in undos), *self._link_undos, *self._field_undos):
             undo()
         for inst_id in list(self._shown_layers):
             self._hide_layer(inst_id)
