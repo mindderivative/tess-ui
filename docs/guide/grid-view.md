@@ -26,7 +26,7 @@ collection (`pos_in_set` of `set_size`). The grid names the current tile (`activ
 `grid` is the closest. The rows are the view's layout, so a screen reader hears them as rows of the grid.
 
 **Large collections.** The body is a virtual list of rows (more than 100 tiles is virtual unless `Virtual` says otherwise), 3 rows past each edge: a grid of 10000 tiles three to a row builds 18 tiles. The cut into rows is
-remembered while the list and the width are the same.
+remembered while the list and the width are the same; a change of width that leaves the tiles in a row as they were does nothing, and a new list is cut once, however many rows the view asks for. Replace the list, do not change it in place.
 
 **Translation.** None beyond "Items" (the default name), "No items" and "4 selected", which the `DataTable` has.
 

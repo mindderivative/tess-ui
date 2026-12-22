@@ -48,15 +48,19 @@ def caption_of(item: Any) -> str:
     return datatable.cell_text(item, "caption")
 
 
+_PAIRS: list[Any] = [None, []]
 _ROWS: list[Any] = [None, 0, []]
 
 
 def rows_of(items: Any, count: Any) -> list[list[tuple[int, Any]]]:
-    """The items in rows of `count`: each row a list of `(place, item)`. Remembered while the list and the count are the same, as the view asks once for each use."""
+    """The items in rows of `count`: each row a list of `(place, item)`. The `(place, item)` pairs are remembered while the list is the same one, and the rows while the count is too, as the view asks once for each use:
+    a change of width that leaves the tiles in a row as they were does nothing, and one that changes them cuts the pairs again, not the items."""
     count = max(1, int(count or 1))
     if _ROWS[0] is not items or _ROWS[1] != count:
-        listed = list(items) if isinstance(items, Iterable) and not isinstance(items, (str, bytes)) else []
-        _ROWS[:] = [items, count, [[(i, listed[i]) for i in range(start, min(start + count, len(listed)))] for start in range(0, len(listed), count)]]
+        if _PAIRS[0] is not items or (hasattr(items, "__len__") and len(_PAIRS[1]) != len(items)):
+            _PAIRS[:] = [items, list(enumerate(items)) if isinstance(items, Iterable) and not isinstance(items, (str, bytes)) else []]
+        pairs = _PAIRS[1]
+        _ROWS[:] = [items, count, [pairs[start:start + count] for start in range(0, len(pairs), count)]]
     return _ROWS[2]
 
 

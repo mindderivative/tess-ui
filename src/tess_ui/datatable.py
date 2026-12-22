@@ -98,7 +98,7 @@ def total_width(cols: list[dict[str, Any]]) -> float:
 
 def row_key_of(row: Any, index: int, field: Any = "id") -> Any:
     """The key of `row`: its `field` (`Row_Key`), else its place in the list (a key must be text or a number: anything else is taken as its text)."""
-    key = row.get(field) if isinstance(row, Mapping) and field else None
+    key = row.get(field) if (type(row) is dict or isinstance(row, Mapping)) and field else None  # a plain dict first: the check against the ABC costs more than the lookup
     if key is None:
         return index
     return key if isinstance(key, (str, int, float, bool)) else str(key)
