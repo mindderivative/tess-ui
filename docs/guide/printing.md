@@ -1,0 +1,84 @@
+# Printing & PDF Export
+
+An app can turn what a window draws into a PDF, and send it to the desktop's print dialog. This page is the contract: what can be printed, how pages are laid out and cut, how the PDF is made
+and what it cannot do. The code is `tess_ui.printing`, and `App.print_window` is the short way.
+
+```python
+from tess_ui.printing import PageSetup, export_window
+
+setup = PageSetup("A4", margin=36, footer="{title}  -  {page} / {pages}")
+export_window(app.window, "report.pdf", setup, nodes=[view.node("root.page1"), view.node("root.page2")], title="Report")
+
+app.print_window(setup, title="Report", on_done=lambda: say("Sent to the printer"), on_error=lambda why: say("Could not print"))
+```
+
+## What can be printed
+
+- **What a window draws.** `export_window(window, path, setup)` makes a PDF of the whole window as it is when it is called, `nodes=[...]` of one picture for each node (the part of the window where
+  the node is), each starting a new page. An app that prints a document lays its pages out as nodes (one per page, or one tall node) and passes them.
+- **A picture you have.** `export_pdf([Raster(rgba, width, height), ...], path, setup)` takes pictures as straight-alpha RGBA bytes, the form `Window.snapshot` gives.
+- **A table.** A data table is cut into pages by `paginate_rows(row_heights, available_height, header=...)`, which says which rows go on which page, never splits a row and can leave room for a header
+  that repeats. It is plain arithmetic: you draw each page's rows (as a node each) and print them as pages. A row taller than a page has a page of its own and is marked `clipped`.
+
+What is drawn is only what is in the window's tree: content a `ScrollView` has not drawn, or a list that builds only the rows in view, is not in the picture. To print all of a long document, give
+each page its own node, or scroll and print in parts. The engine's own picture of a window taller than the window shows nothing below the window (the root does not grow), so a document is not
+printed by asking for a taller picture.
+
+## The page
+
+`PageSetup(size, orientation, margin, header, footer, font_size, fit)`:
+
+| Part | Meaning |
+| --- | --- |
+| `size` | `"A3"`, `"A4"`, `"A5"`, `"Letter"` or `"Legal"`, or `(width, height)` in points (1/72 inch), portrait. |
+| `orientation` | `"portrait"` or `"landscape"`: landscape turns the paper. |
+| `margin` | One number, or `(top, right, bottom, left)`, in points (36 is half an inch). |
+| `header`, `footer` | Text in a band above and below the body of every page, with `{page}`, `{pages}` and `{title}` filled in. Empty prints no band. A band is twice the `font_size` high and is taken from the body. |
+| `fit` | `"width"` (the default) scales a picture to the width of the body and lets it run on to the next pages; `"page"` scales it down to fit one page. |
+
+A setup is checked when it is made: an unknown size, orientation or field in a header, a margin that leaves no room, is a `PrintError` that says which.
+
+**Pagination.** A picture is scaled so its width fills the body, then cut into as many pages as its height needs (`slices`). A cut is made at the page's end unless you give `breaks` (rows where a cut is
+welcome, such as the top of a table row): then the page ends at the last of them it reaches. Every picture starts a new page. The `{pages}` of a footer counts all the pages of the file.
+
+The page layout and the cuts are plain functions of numbers (`PageSetup.body`, `slices`, `paginate_rows`): they need no window and no printer, and they are what the tests of this page check.
+
+## How the PDF is made
+
+The engine gives a picture of a window (`Window.snapshot` returns RGBA bytes, drawn offscreen with no display, but with a GPU), not drawing commands. So **each page of the PDF is a picture**:
+
+- The text in it cannot be selected or searched, and **a screen reader does not read it**. If the same content matters to a reader of the page, offer it another way (a text or CSV export).
+- It is as sharp as the `dpi` it was made at (150 by default; `scale` is how many picture pixels a window pixel gets, 2 by default). A page that would be larger than the GPU can draw, or no GPU,
+  is a `PrintError` that carries the engine's words, not a blank page.
+- A vector PDF (selectable text, sharp at any size) needs the engine to give drawing commands or to export a PDF itself, which it does not yet: that is the one thing this feature waits for.
+- The header and footer are drawn with a font that has Latin letters only; pass `font="/path/to/font.ttf"` for other scripts (a font that cannot be read is a `PrintError`).
+
+## The desktop's print dialog
+
+`print_pdf(portal, path, title, setup=...)` and `App.print_window(...)` use the print portal (`org.freedesktop.portal.Print`), through `App.portal` (the same one the file dialogs use):
+
+1. `Portal.prepare_print(title, page_setup=...)` opens the desktop's own dialog: the person chooses the printer and the settings. `setup` only seeds its page setup (the paper and margins in millimeters,
+   and the orientation). It answers with a `PrintSetup` (a `token` and what was chosen).
+2. `Portal.print_file(path, title, token=...)` hands the PDF to the desktop (it passes the file's descriptor), and the job is made.
+
+`on_done()` says the job was handed over, not that it printed; `on_cancel()` that the person closed the dialog; `on_error(reason)` that there is no portal (`"unavailable"`) or that the picture or the call
+failed (`"failed"`, with the reason in the log). `print_window` makes its PDF in a temporary folder and removes it when the dialog has answered. Like the file dialogs, the portal needs
+`tesserae-ui[desktop]` and a desktop that has a print portal backend; the dialog has no parent window.
+
+## Errors
+
+Everything the app can get wrong is a `PrintError` (a `ValueError`) with a message that says what and how to put it right: a bad `PageSetup`, no pictures, a picture whose bytes are not
+`width x height x 4`, a `dpi` under 36 or one that makes a page too large, a node with no size or outside the window, a window that cannot draw, a path that cannot be written.
+
+## Words and accessibility
+
+- The words the toolkit supplies are translated: the print dialog's default title is `T("Print")`. The header and footer are the app's own text: translate them where you build the `PageSetup`.
+- Printing is started by something the person does (a button or a menu item with a name and a shortcut): give it a label. Announce the result yourself with `on_done`, `on_cancel` and `on_error`
+  (a snackbar, or a status line a screen reader reads): the print dialog is the desktop's and tells nothing to the app.
+- The PDF is not accessible (see above): say so where the person chooses to export, and offer a text form of the same content when it matters.
+
+## Not checked
+
+UNVERIFIED, because it needs a real printer, a PDF viewer and a desktop: that the dialog opens and a job reaches the printer, that the page size and margins are honored, that a print portal backend is
+there on a given desktop (the KDE backend's `PreparePrint` in particular), the look of the page on paper, a font for non-Latin header text, and a picture of a very large window. Not built: a vector
+PDF, tagged (accessible) PDF, a `print` host command for handlers and a print preview.

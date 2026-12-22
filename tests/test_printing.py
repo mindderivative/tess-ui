@@ -1,0 +1,398 @@
+"""Printing and PDF export (`tess_ui.printing`, `Portal.prepare_print` and `Portal.print_file`): the page layout and pagination as plain code, the PDF written from synthetic pictures, the
+print portal against a fake bus, and (when the machine can draw) a picture of a real window. Nothing here prints, and every file is in `tmp_path`; no clock is read."""
+
+import os
+import re
+
+import pytest
+
+import tess_ui.printing as printing
+from tess_ui import App, ViewModel
+from tess_ui.portal import Portal, PrintSetup
+from tess_ui.printing import (MM, PAGE_SIZES, PageSetup, PrintError, Raster, RowPage, Slice, export_pdf, export_window, fill, paginate_rows, print_pdf, print_window,
+                              render_pages, slices, snapshot_raster, write_pdf)
+from test_portal import FakePortalBus
+
+
+def raster(width, height, color=(255, 0, 0, 255)):
+    return Raster(bytes(color) * (width * height), width, height)
+
+
+def pdf_pages(path):
+    """The number of pages and the first page's size in points, read from the file's own text."""
+    text = path.read_bytes().decode("latin-1")
+    assert text.startswith("%PDF-")
+    count = len(re.findall(r"/Type\s*/Page\b", text))
+    box = re.search(r"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", text)
+    return count, (float(box.group(1)), float(box.group(2)))
+
+
+# -- the page setup ----------------------------------------------------------------------------------------------------------------------------
+
+
+def test_the_default_setup_is_a_4_with_half_inch_margins_and_a_body_inside_them():
+    setup = PageSetup()
+    assert setup.page_size == PAGE_SIZES["A4"] and setup.margins == (36.0, 36.0, 36.0, 36.0)
+    body = setup.body
+    assert (body.x, body.y) == (36.0, 36.0)
+    assert body.width == pytest.approx(PAGE_SIZES["A4"][0] - 72) and body.height == pytest.approx(PAGE_SIZES["A4"][1] - 72)
+
+
+def test_landscape_turns_the_paper_and_margins_may_differ_on_each_side():
+    setup = PageSetup("Letter", "landscape", margin=(10, 20, 30, 40))
+    assert setup.page_size == (792.0, 612.0) and setup.margins == (10.0, 20.0, 30.0, 40.0)
+    assert (setup.body.x, setup.body.y) == (40.0, 10.0)
+    assert setup.body.width == 792 - 60 and setup.body.height == 612 - 40
+
+
+def test_a_header_and_a_footer_take_a_band_each_from_the_body():
+    plain = PageSetup(margin=0)
+    both = PageSetup(margin=0, header="h", footer="f", font_size=10)
+    assert both.header_band.height == 20 and both.footer_band.height == 20
+    assert both.body.y == 20 and both.body.height == pytest.approx(plain.body.height - 40)
+    assert both.footer_band.y == pytest.approx(plain.page_size[1] - 20)
+    assert PageSetup(margin=0, footer="f", font_size=10).body.y == 0
+
+
+def test_a_size_in_points_is_taken_as_it_is_and_the_portal_gets_millimeters():
+    setup = PageSetup((300, 400), "landscape", margin=72)
+    assert setup.page_size == (400.0, 300.0)
+    seed = setup.portal_page_setup()
+    assert seed["Width"] == round(300 * MM, 2) and seed["Height"] == round(400 * MM, 2) and seed["Orientation"] == "landscape" and seed["MarginTop"] == round(72 * MM, 2)
+
+
+@pytest.mark.parametrize("make, message", [
+    (lambda: PageSetup("A9"), "A9"),
+    (lambda: PageSetup((100, 100, 100)), "width, height"),
+    (lambda: PageSetup((0, 100)), "paper side"),
+    (lambda: PageSetup(orientation="diagonal"), "portrait or landscape"),
+    (lambda: PageSetup(fit="stretch"), "width or page"),
+    (lambda: PageSetup(margin=-1), "margin"),
+    (lambda: PageSetup(margin=(1, 2, 3)), "top, right, bottom, left"),
+    (lambda: PageSetup(font_size=0), "font size"),
+    (lambda: PageSetup(footer="{who}"), "{page}"),
+    (lambda: PageSetup(header="{"), "header or footer"),
+    (lambda: PageSetup("A5", margin=300), "no room"),
+])
+def test_a_mistake_in_a_setup_is_an_error_that_names_it(make, message):
+    with pytest.raises(PrintError, match=re.escape(message)):
+        make()
+
+
+def test_header_and_footer_fields_are_filled_in():
+    assert fill("{title}: {page}/{pages}", page=2, pages=5, title="Report") == "Report: 2/5"
+    assert fill("no fields", page=1, pages=1, title="") == "no fields"
+
+
+# -- where the pages break ---------------------------------------------------------------------------------------------------------------------
+
+
+def test_a_picture_that_fits_one_page_is_one_slice_and_a_tall_one_runs_on():
+    setup = PageSetup(margin=0)  # the body is 595.28 x 841.89 points: a picture 595 wide is at about scale 1
+    assert slices(595, 800, setup) == [Slice(0, 800)]
+    assert slices(595, 2000, setup) == [Slice(0, 841), Slice(841, 1682), Slice(1682, 2000)]
+
+
+def test_a_narrower_picture_is_scaled_up_to_the_width_so_it_takes_fewer_rows_a_page():
+    setup = PageSetup(margin=0)
+    assert slices(297, 600, setup) == [Slice(0, 420), Slice(420, 600)]
+
+
+def test_fit_to_page_is_one_slice_however_tall():
+    assert slices(100, 5000, PageSetup(margin=0, fit="page")) == [Slice(0, 5000)]
+
+
+def test_a_cut_goes_to_the_last_welcome_row_the_page_reaches():
+    setup = PageSetup(margin=0)
+    assert slices(595, 2000, setup, breaks=[300, 800, 900, 1500, 1700]) == [Slice(0, 800), Slice(800, 1500), Slice(1500, 2000)]
+    assert slices(595, 2000, setup, breaks=[0, 2000, 5000]) == slices(595, 2000, setup), "a break outside the picture is ignored"
+
+
+def test_an_empty_picture_is_an_error():
+    with pytest.raises(PrintError, match="has a size"):
+        slices(0, 10, PageSetup())
+
+
+def test_rows_fill_a_page_and_are_never_split():
+    assert paginate_rows([30] * 7, 100) == [RowPage(0, 3), RowPage(3, 6), RowPage(6, 7)]
+    assert paginate_rows([], 100) == []
+    assert paginate_rows([100], 100) == [RowPage(0, 1)]
+
+
+def test_a_repeated_header_takes_room_on_every_page():
+    assert paginate_rows([30] * 4, 100, header=40) == [RowPage(0, 2), RowPage(2, 4)]
+
+
+def test_a_row_taller_than_a_page_has_a_page_of_its_own_and_is_marked_clipped():
+    assert paginate_rows([30, 500, 30], 100) == [RowPage(0, 1), RowPage(1, 2, True), RowPage(2, 3)]
+    assert paginate_rows([500], 100) == [RowPage(0, 1, True)]
+
+
+def test_pagination_errors_say_what_is_wrong():
+    with pytest.raises(PrintError, match="no room"):
+        paginate_rows([10], 50, header=60)
+    with pytest.raises(PrintError, match="row height"):
+        paginate_rows([10, -1], 100)
+    with pytest.raises(PrintError, match="room on a page"):
+        paginate_rows([10], 0)
+
+
+# -- the pages and the PDF ---------------------------------------------------------------------------------------------------------------------
+
+
+def test_a_short_picture_is_one_a4_page(tmp_path):
+    path = export_pdf([raster(200, 100)], tmp_path / "one.pdf", PageSetup(margin=36), title="One")
+    count, size = pdf_pages(path)
+    assert count == 1 and size == pytest.approx((595.0, 842.0), abs=1.5)
+
+
+def test_a_tall_picture_runs_over_pages_and_each_picture_starts_a_page(tmp_path):
+    setup = PageSetup(margin=0)
+    assert pdf_pages(export_pdf([raster(100, 1000)], tmp_path / "tall.pdf", setup))[0] > 1
+    assert pdf_pages(export_pdf([raster(100, 50), raster(100, 50), raster(100, 50)], tmp_path / "three.pdf", setup))[0] == 3
+
+
+def test_landscape_pages_are_wider_than_tall(tmp_path):
+    count, (width, height) = pdf_pages(export_pdf([raster(100, 50)], tmp_path / "wide.pdf", PageSetup("A4", "landscape")))
+    assert count == 1 and width > height
+
+
+def test_the_pages_are_white_with_the_picture_in_the_body_and_the_footer_drawn():
+    setup = PageSetup(margin=36, footer="Page {page} of {pages}")
+    (page,) = render_pages([raster(100, 100, (255, 0, 0, 255))], setup, dpi=72)
+    assert page.size == (round(PAGE_SIZES["A4"][0]), round(PAGE_SIZES["A4"][1])) and page.mode == "RGB"
+    assert page.getpixel((2, 2)) == (255, 255, 255), "the margin is paper"
+    assert page.getpixel((100, 100)) == (255, 0, 0), "the picture is in the body"
+    footer = setup.footer_band
+    row = round(footer.y + footer.height / 2)
+    assert any(page.getpixel((x, row)) != (255, 255, 255) for x in range(36, 200)), "the footer text is drawn"
+
+
+def test_a_transparent_picture_prints_on_paper_white():
+    (page,) = render_pages([raster(50, 50, (0, 0, 0, 0))], PageSetup(margin=0), dpi=72)
+    assert page.getpixel((10, 10)) == (255, 255, 255)
+
+
+def test_the_footer_takes_room_so_a_tall_picture_needs_more_pages():
+    pictures = [raster(595, 1650)]
+    assert len(render_pages(pictures, PageSetup(margin=0), dpi=72)) == 2
+    assert len(render_pages(pictures, PageSetup(margin=0, footer="{page}/{pages}"), dpi=72)) == 3
+
+
+@pytest.mark.parametrize("call, message", [
+    (lambda tmp: render_pages([]), "nothing to print"),
+    (lambda tmp: render_pages([Raster(b"\0\0", 1, 1)]), "RGBA"),
+    (lambda tmp: render_pages([raster(2, 2)], dpi=10), "dpi"),
+    (lambda tmp: render_pages([raster(2, 2)], dpi=100000), "too large"),
+    (lambda tmp: render_pages([raster(2, 2)], PageSetup(footer="x"), font="/no/such/font.ttf"), "cannot be read"),
+    (lambda tmp: write_pdf(tmp / "x.pdf", []), "no pages"),
+    (lambda tmp: export_pdf([raster(2, 2)], tmp / "no" / "such" / "x.pdf"), "cannot be written"),
+])
+def test_errors_of_the_pictures_and_the_file_say_what_is_wrong(tmp_path, call, message):
+    with pytest.raises(PrintError, match=message):
+        call(tmp_path)
+
+
+# -- the engine's picture ----------------------------------------------------------------------------------------------------------------------
+
+
+VIEW = """---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {
+  Name: main
+  Style { Flex_Direction: vertical, Width: 200, Height: 120, Background: "#FFFFFF" }
+  Children {
+    Container { Name: red, Style { Width: 200, Height: 40, Background: "#FF0000" } }
+    Container { Name: blue, Style { Width: 100, Height: 40, Background: "#0000FF" } }
+  }
+}
+"""
+
+
+class VM(ViewModel):
+    views = "main"
+
+
+@pytest.fixture
+def shown(tmp_path):
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Main_View.tdl").write_text(VIEW)
+    app = App(root=tmp_path, width=200, height=120, dark=False)
+    app.bind(VM)
+    view = app.open_view("Main")
+    app.show("main")
+    for _ in range(3):
+        view.window.advance(16)
+    try:
+        snapshot_raster(view.window, scale=1.0)
+    except PrintError as exc:
+        pytest.skip(f"this machine cannot draw a snapshot: {exc}")
+    return app, view
+
+
+def test_a_window_snapshot_is_a_raster_of_its_size_and_a_node_is_cut_out_of_it(shown):
+    _, view = shown
+    whole = snapshot_raster(view.window, scale=1.0)
+    assert (whole.width, whole.height) == (200, 120) and len(whole.rgba) == 200 * 120 * 4
+    blue = snapshot_raster(view.window, view.node("root.blue"), scale=1.0)
+    assert (blue.width, blue.height) == (100, 40) and tuple(blue.rgba[:4]) == (0, 0, 255, 255)
+    twice = snapshot_raster(view.window, view.node("root.red"), scale=2.0)
+    assert (twice.width, twice.height) == (400, 80) and tuple(twice.rgba[:3]) == (255, 0, 0)
+
+
+def test_a_window_is_exported_with_a_page_for_each_node(shown, tmp_path):
+    _, view = shown
+    path = export_window(view.window, tmp_path / "w.pdf", PageSetup(), nodes=[view.node("root.red"), view.node("root.blue")], title="Two")
+    assert pdf_pages(path)[0] == 2
+    assert pdf_pages(export_window(view.window, tmp_path / "all.pdf"))[0] == 1
+
+
+def test_a_node_outside_the_window_is_an_error(shown):
+    class Nowhere:
+        def get(self, key):
+            return {"layout_x": 500.0, "layout_y": 0.0, "layout_width": 10.0, "layout_height": 10.0}[key]
+
+    _, view = shown
+    with pytest.raises(PrintError, match="outside the window"):
+        snapshot_raster(view.window, Nowhere(), scale=1.0)
+
+
+def test_a_window_that_cannot_draw_is_a_print_error_with_the_engine_s_words():
+    class NoGpu:
+        def snapshot(self, **_):
+            raise RuntimeError("no GPU adapter")
+
+    with pytest.raises(PrintError, match="no GPU adapter"):
+        snapshot_raster(NoGpu())
+
+
+# -- the print portal --------------------------------------------------------------------------------------------------------------------------
+
+
+def portal_with():
+    bus = FakePortalBus()
+    bus.interfaces.add("org.freedesktop.portal.Print")
+    return bus, Portal(bus)
+
+
+def respond_to(bus, member, results=None, code=0):
+    token = bus.named(member)[-1][5][-1]["handle_token"][1]
+    bus.respond(f"/org/freedesktop/portal/desktop/request/1_42/{token}", code, results or {})
+
+
+def test_prepare_print_asks_the_dialog_and_answers_with_the_token_and_the_choices():
+    bus, portal = portal_with()
+    got = []
+    portal.prepare_print("Report", page_setup=PageSetup("A4", "landscape").portal_page_setup(), on_result=got.append)
+    (_, _, interface, member, signature, args) = bus.named("PreparePrint")[0]
+    assert (interface, member, signature) == ("org.freedesktop.portal.Print", "PreparePrint", "ssa{sv}a{sv}a{sv}")
+    parent, title, settings, page_setup, options = args
+    assert (parent, title, settings) == ("", "Report", {})
+    assert page_setup["Orientation"] == ("s", "landscape") and page_setup["Width"] == ("d", round(PAGE_SIZES["A4"][0] * MM, 2))
+    assert set(options) == {"handle_token"}
+    respond_to(bus, "PreparePrint", {"token": ("u", 77), "settings": ("a{sv}", {"n-copies": ("s", "2")}), "page-setup": ("a{sv}", {"Orientation": ("s", "portrait")})})
+    assert got == [PrintSetup(77, {"n-copies": "2"}, {"Orientation": "portrait"})]
+
+
+def test_prepare_print_without_a_seed_sends_an_empty_page_setup():
+    bus, portal = portal_with()
+    portal.prepare_print("x")
+    assert bus.named("PreparePrint")[0][5][3] == {}
+
+
+def test_print_file_passes_the_open_file_and_the_token_and_closes_it_after_the_call(tmp_path):
+    bus, portal = portal_with()
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    done = []
+    portal.print_file(pdf, "Report", token=77, on_result=done.append)
+    (_, _, interface, member, signature, args) = bus.named("Print")[0]
+    assert (interface, member, signature) == ("org.freedesktop.portal.Print", "Print", "ssha{sv}")
+    parent, title, fd, options = args
+    assert (parent, title) == ("", "Report") and isinstance(fd, int)
+    assert options["token"] == ("u", 77) and options["modal"] == ("b", True)
+    with pytest.raises(OSError):
+        os.fstat(fd)  # the descriptor is closed once the call has been made
+    respond_to(bus, "Print")
+    assert len(done) == 1
+
+
+def test_print_file_with_no_token_leaves_the_dialog_to_the_desktop(tmp_path):
+    bus, portal = portal_with()
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    portal.print_file(pdf, "x", modal=False)
+    options = bus.named("Print")[0][5][3]
+    assert "token" not in options and options["modal"] == ("b", False)
+
+
+def test_print_pdf_prepares_then_prints_with_the_token_and_reports_done(tmp_path):
+    bus, portal = portal_with()
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    events = []
+    print_pdf(portal, pdf, "Report", setup=PageSetup(), on_done=lambda: events.append("done"), on_cancel=lambda: events.append("cancel"), on_error=events.append)
+    assert not bus.named("Print"), "Print waits for the dialog"
+    respond_to(bus, "PreparePrint", {"token": ("u", 5), "settings": ("a{sv}", {}), "page-setup": ("a{sv}", {})})
+    assert bus.named("Print")[0][5][3]["token"] == ("u", 5) and events == []
+    respond_to(bus, "Print")
+    assert events == ["done"]
+
+
+def test_print_pdf_reports_a_cancelled_dialog_and_never_prints(tmp_path):
+    bus, portal = portal_with()
+    events = []
+    print_pdf(portal, tmp_path / "a.pdf", "x", on_done=lambda: events.append("done"), on_cancel=lambda: events.append("cancel"))
+    respond_to(bus, "PreparePrint", code=1)
+    assert events == ["cancel"] and not bus.named("Print")
+
+
+def test_print_pdf_reports_a_missing_portal(tmp_path):
+    bus, portal = portal_with()
+    bus.down = True
+    events = []
+    print_pdf(portal, tmp_path / "a.pdf", "x", on_error=events.append)
+    assert events == ["unavailable"]
+
+
+def test_print_pdf_reports_a_failed_call_and_the_default_title_is_the_translated_word(tmp_path):
+    bus, portal = portal_with()
+    events = []
+    print_pdf(portal, tmp_path / "a.pdf", on_error=events.append)
+    assert bus.named("PreparePrint")[0][5][1] == "Print"
+    respond_to(bus, "PreparePrint", code=2)
+    assert events == ["failed"]
+
+
+def test_print_window_asks_the_dialog_for_a_pdf_it_made_and_clears_up_when_it_is_closed(shown):
+    app, _ = shown
+    bus, portal = portal_with()
+    app._portal = portal
+    events = []
+    folders = []
+    original = printing.tempfile.mkdtemp
+    printing.tempfile.mkdtemp = lambda **kw: folders.append(original(**kw)) or folders[-1]
+    try:
+        print_window(app, PageSetup(), title="Window", on_done=lambda: events.append("done"), on_cancel=lambda: events.append("cancel"), on_error=events.append)
+    finally:
+        printing.tempfile.mkdtemp = original
+    assert bus.named("PreparePrint")[0][5][1] == "Window" and os.path.isfile(os.path.join(folders[0], "print.pdf"))
+    respond_to(bus, "PreparePrint", code=1)
+    assert events == ["cancel"] and not os.path.exists(folders[0])
+
+
+def test_print_window_with_a_picture_that_cannot_be_made_reports_failed_and_asks_nothing(shown, monkeypatch):
+    app, _ = shown
+    bus, portal = portal_with()
+    app._portal = portal
+
+    def refuse(*_args, **_kwargs):
+        raise PrintError("no GPU")
+
+    monkeypatch.setattr(printing, "snapshot_raster", refuse)
+    events = []
+    assert print_window(app, on_error=events.append) is None
+    assert events == ["failed"] and not bus.calls

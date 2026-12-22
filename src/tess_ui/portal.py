@@ -46,7 +46,7 @@ from tess_ui.notify import ServiceUnavailable
 if TYPE_CHECKING:
     from tess_ui.app import App
 
-__all__ = ["DialogHandle", "Dialogs", "Filter", "Portal", "PortalConnection", "PortalRequest", "Result", "path_to_uri", "sandboxed", "uri_to_path"]
+__all__ = ["DialogHandle", "Dialogs", "Filter", "Portal", "PortalConnection", "PortalRequest", "PrintSetup", "Result", "path_to_uri", "sandboxed", "uri_to_path"]
 
 DESTINATION = "org.freedesktop.portal.Desktop"
 OBJECT_PATH = "/org/freedesktop/portal/desktop"
@@ -178,6 +178,28 @@ def sandboxed(environ: Mapping[str, str] | None = None, exists: Callable[[str], 
     outside the sandbox. `environ` and `exists` are for a test."""
     env = os.environ if environ is None else environ
     return exists("/.flatpak-info") or bool(env.get("FLATPAK_ID")) or bool(env.get("SNAP") and env.get("SNAP_NAME"))
+
+
+@dataclass(frozen=True)
+class PrintSetup:
+    """What the desktop's print dialog answered (`Portal.prepare_print`): the `token` that `Portal.print_file` takes to print without asking again, and the `settings` and `page_setup`
+    the person chose, as the portal names them (strings, `Width` and `Height` in millimeters). Both are plain dictionaries of what the portal sent; an app that does not look at them
+    only passes the token on."""
+
+    token: int
+    settings: Mapping[str, Any]
+    page_setup: Mapping[str, Any]
+
+
+def _print_setup(results: Mapping[str, Any]) -> PrintSetup:
+    def entries(key: str) -> dict[str, Any]:
+        return {str(name): (value[1] if isinstance(value, tuple) and len(value) == 2 else value) for name, value in (_variant(results, key) if key in results else {}).items()}
+
+    return PrintSetup(int(_variant(results, "token")), entries("settings"), entries("page-setup"))
+
+
+def _printed(results: Mapping[str, Any]) -> Result:
+    return Result()
 
 
 def _variant(results: Mapping[str, Any], key: str) -> Any:
@@ -362,6 +384,24 @@ class Portal:
         options: dict[str, Any] = {"interactive": ("b", True)} if interactive else {}
         return self._begin(_uri_result, "Screenshot", "Screenshot", ("",), options, on_result, on_cancel, on_error)
 
+    def prepare_print(self, title: str = "", *, page_setup: Mapping[str, Any] | None = None, on_result: Callable[[PrintSetup], Any] | None = None,
+                      on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Opens the desktop's print dialog (`Print.PreparePrint`): the printer, the settings and the page setup are the person's to choose. `on_result(PrintSetup)` gets the answer,
+        whose `token` `print_file` takes. `page_setup` seeds the dialog (see `tess_ui.printing.PageSetup.portal_page_setup`; `Width` and `Height` in millimeters, `Orientation` a string)."""
+        seed = {name: (_signature_of(value), value) for name, value in (page_setup or {}).items()}
+        return self._begin(_print_setup, "Print", "PreparePrint", ("", title, {}, seed), {}, on_result, on_cancel, on_error, signature="ssa{sv}a{sv}a{sv}")
+
+    def print_file(self, path: str | os.PathLike[str], title: str = "", *, token: int | None = None, modal: bool = True, on_result: Callable[[Result], Any] | None = None,
+                   on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Sends the file `path` (a PDF, a PostScript or a plain text file) to the print job the desktop makes (`Print.Print`, which takes the file's descriptor). With the `token` of a
+        `prepare_print` the dialog is not shown again; without one the desktop asks. `on_result` says the job was handed over (not that it printed). The file is opened for the call and
+        closed after it, so the caller may remove it once `on_result`, `on_cancel` or `on_error` has been called."""
+        options: dict[str, Any] = {"modal": ("b", bool(modal))}
+        if token is not None:
+            options["token"] = ("u", int(token))
+        full = os.path.abspath(path)
+        return self._begin(_printed, "Print", "Print", ("", title, _FD), options, on_result, on_cancel, on_error, fd_path=full)
+
     def available(self, name: str) -> bool:
         """Whether the portal `name` (`"FileChooser"`, `"OpenURI"`, `"Screenshot"`, or a whole interface name) answers on the bus: its `version` is read once and the answer is kept,
         so the call blocks only the first time. False when there is no bus, no portal frontend or the interface is not offered; never raises."""
@@ -406,12 +446,14 @@ class Portal:
         return options
 
     def _begin(self, parse: Callable[[Mapping[str, Any]], Any], interface: str, member: str, lead: tuple[Any, ...], options: dict[str, Any],
-               on_result: Callable[[Any], Any] | None, on_cancel: Callable[[], Any] | None, on_error: Callable[[str], Any] | None, *, fd_path: str | None = None) -> PortalRequest:
+               on_result: Callable[[Any], Any] | None, on_cancel: Callable[[], Any] | None, on_error: Callable[[str], Any] | None, *, fd_path: str | None = None,
+               signature: str | None = None) -> PortalRequest:
         request = PortalRequest(self, parse, on_result, on_cancel, on_error)
-        self._submit(lambda: self._send(request, INTERFACE_PREFIX + interface, member, lead, options, fd_path))
+        self._submit(lambda: self._send(request, INTERFACE_PREFIX + interface, member, lead, options, fd_path, signature))
         return request
 
-    def _send(self, request: PortalRequest, interface: str, member: str, lead: tuple[Any, ...], options: dict[str, Any], fd_path: str | None) -> None:
+    def _send(self, request: PortalRequest, interface: str, member: str, lead: tuple[Any, ...], options: dict[str, Any], fd_path: str | None,
+              signature: str | None = None) -> None:
         if request._cancelled:
             return
         connection = self.connection
@@ -426,7 +468,8 @@ class Portal:
                 request._release()
                 return
             args = (*lead, {**options, "handle_token": ("s", token)})
-            signature = "s" * (len(lead) - (fd_path is not None)) + ("h" if fd_path is not None else "") + "a{sv}"
+            if signature is None:
+                signature = "s" * (len(lead) - (fd_path is not None)) + ("h" if fd_path is not None else "") + "a{sv}"
             if fd_path is not None:
                 fd = _open_fd(fd_path)
                 args = tuple(fd if each is _FD else each for each in args)
@@ -481,6 +524,11 @@ class Portal:
 
 #: Stands for the file descriptor in the arguments of a call until it is opened.
 _FD = object()
+
+
+def _signature_of(value: Any) -> str:
+    """The D-Bus type of a page-setup value: text is `s`, a number `d` (the portal's sizes and margins are millimeters as doubles)."""
+    return "s" if isinstance(value, str) else "d"
 
 
 def _open_fd(path: str) -> int:

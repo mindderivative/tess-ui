@@ -4950,3 +4950,12 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Measured: 10000 tiles at three a row build 18 tiles; the view builds in about 60 ms with the window.
 - Tests: `tests/test_gridview.py` (columns, tile width, rows, `move`, wrapping, keys, a11y, selection, enter and space, rtl, 10000 items); in the dev-engine job's list in `ci.yml` for the rtl test.
 - Not built: tile template, mixed tile sizes, grouping, drag reorder. UNVERIFIED: look and feel and wheel or touch scroll on a real window, a screen reader.
+
+## 2026-12-22 Printing and PDF export, step 1 (feat/ui-19-printing, gap-list UI-19)
+
+- Built: `tess_ui.printing` (`PageSetup`, `slices`, `paginate_rows`, `render_pages`, `write_pdf`, `export_pdf`, `snapshot_raster`, `export_window`, `print_pdf`, `print_window`), `Portal.prepare_print` and `Portal.print_file` (with a `signature` override in `Portal._begin`, as PreparePrint has typed arguments before its options), `App.print_window`, `docs/guide/printing.md`.
+- Found (installed engine API, read from the type stubs and run offscreen): `Window.snapshot(width, height, scale, time)` returns `(rgba, w, h)` and works here with no display; it is raster only, so the PDF is raster (Pillow writes it). A snapshot taller than the window shows nothing below the window (the root does not grow), so a long document is printed as one node for each page; a node's picture is the window's cut to the node's `layout_x/y/width/height` (window coordinates). The engine need for a vector PDF is a paint-to-PDF export target or drawing commands; a page beyond the GPU's texture size is a `RuntimeError`, reported as a `PrintError`.
+- Decisions: Pillow's built-in font for header and footer (Latin only; `font=` for others); no host command or expression function (so no bindings page change); `print_window` removes its temporary folder when the dialog answers.
+- UNVERIFIED: a real printer, a real print portal backend (KDE's `PreparePrint` in particular), the page size on paper, non-Latin header text, a very large window.
+- Tests: `tests/test_printing.py` (setup, pagination, PDF pages and their size, footer, errors, the engine picture when the machine can draw one, the portal calls against the fake bus, and `print_window`'s cleanup); added to the dev-engine list of `ci.yml`.
+
