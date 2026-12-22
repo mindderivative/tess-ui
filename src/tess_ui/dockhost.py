@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y, tokens
+from tess_ui import a11y, direction, tokens
 from tess_ui.docking import HALF, Dock
 from tess_ui.follow import initial_theme
 from tess_ui.i18n import N_, T, translate
@@ -81,6 +81,10 @@ class _Handle:
                           ("focus", self._focus_in), ("unfocus", self._focus_out)):
             host._events.listen(node, event, fn)
 
+    def _grows(self) -> float:
+        """`grows`, turned round for a handle that resizes sideways in a right-to-left layout, where the zones are mirrored: moving the handle to the right then makes the zone it is at the left of smaller."""
+        return -self.grows if self.axis == "x" and direction.is_rtl(self.node) else self.grows
+
     def _at(self, event: Any) -> Optional[float]:
         return event.window_x if self.axis == "x" else event.window_y
 
@@ -99,7 +103,7 @@ class _Handle:
         if self._drag is None or at is None:
             return
         start, size = self._drag
-        self.set(size + self.grows * (at - start))
+        self.set(size + self._grows() * (at - start))
 
     def _up(self, event: Any) -> None:
         if self._drag is not None:
@@ -115,7 +119,7 @@ class _Handle:
         size = self.get()
         low, high = self.bounds()
         grow, shrink = ("arrow_right", "arrow_left") if self.axis == "x" else ("arrow_down", "arrow_up")
-        if self.grows < 0:
+        if self._grows() < 0:
             grow, shrink = shrink, grow
         moves = {grow: size + STEP, shrink: size - STEP, "home": low, "end": high}
         if event.key in moves:
