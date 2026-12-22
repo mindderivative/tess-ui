@@ -129,6 +129,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`FormRow`](../components/form-rows.md) | A form row (a Tesserae pattern; Material 3 has none): one setting of a settings or configuration form. |
 | [`Gauge`](../components/charts.md) | A gauge (a Tesserae component, not Material 3): one value on a three-quarter dial between `Least` and `Most`, drawn as an arc with the value written… |
 | [`GraphNode`](../components/node-graph.md) | A node of a NodeGraph. |
+| [`GridView`](../components/grid-view.md) | A collection of tiles that wraps to the width it has (the WAI-ARIA grid pattern in two directions; Material 3 has no grid view): files as icons, pict… |
 | `Icon` | A glyph from the built-in set, or from SVG path data. |
 | [`IconBrowser`](../components/icon-pickers.md) | The icon picker's mind: it draws nothing. |
 | [`IconButton`](../components/icon-buttons.md) | The Material 3 icon button: standard, filled, tonal or outlined, in five sizes and three widths, round or square, with a toggle form that swaps its i… |

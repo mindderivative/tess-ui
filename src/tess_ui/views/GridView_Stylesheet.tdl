@@ -1,0 +1,15 @@
+---
+TDL: 0.2
+Name: GridView
+Tesserae: "0.6"
+---
+# The look of GridView: a tile is `surface_container` with a 12 dp corner (a chosen one `secondary_container`, `surface_container_highest` while the grid has not the focus), a 24 dp `on_surface_variant` icon over its label, and the tile with
+# the keyboard focus has a 2 dp `secondary` ring inside it and a 10 percent layer.
+Styles {
+  Rule { Widget: GridView, Part: tile, Style { Corner_Radius: 12, Clip_Children: true, Padding: <| {'left': 8, 'right': 8, 'top': 8, 'bottom': 8} |> } }
+  Rule { Widget: GridView, Part: tile_icon, Style { Width: 48, Height: 48, Foreground: on_surface_variant } }
+  Rule { Widget: GridView, Part: label, Style { Foreground: on_surface } }
+  Rule { Widget: GridView, Part: caption, Style { Foreground: on_surface_variant } }
+  Rule { Widget: GridView, Part: ring, Style { Corner_Radius: 12, Border_Width: 2, Border_Color: secondary, Background: 'on_surface@10%' } }
+  Rule { Widget: GridView, Part: empty_text, Style { Foreground: on_surface_variant } }
+}

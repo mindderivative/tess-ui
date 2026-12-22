@@ -98,6 +98,7 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Stepper**: [`Stepper`](stepper/stepper.md), [`StepperStep`](stepper/stepper-step.md)
 - **Data table**: [`DataTable`](data-table/data-table.md)
 - **Tree table**: [`TreeTable`](tree-table/tree-table.md)
+- **Grid view**: [`GridView`](grid-view/grid-view.md)
 - **Skeleton**: [`Skeleton`](skeleton/skeleton.md)
 - **Peeks**: [`Peek`](peeks/peek.md)
 - **Viewports**: [`Viewport`](viewports/viewport.md)
