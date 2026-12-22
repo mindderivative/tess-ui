@@ -4974,3 +4974,10 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Before and after: 6-character doc, Backspace at the end of the bold run: doc `a b d`, input `a bc d`, body `a bc d`, caret 6 and a `ValueError` before; all three `a b d`, caret 3 after. 99500 and 99997 characters with marks: desynced before, in step for three typed characters after.
 - Tests: `tests/test_rich_editor.py` (already in the dev-engine list of `ci.yml`).
 
+## 2026-12-22 Anchor wiring skip (fix/perf-wire-anchors-skip, perf pass 2 (b))
+
+- Found (perf pass 2): `_wire_anchors` called `effective_style()` on all 1126 built instances of a 100-row DataTable at every sync: 2.9 ms of a 15 to 17 ms edit.
+- Decided: `Instance.anchor_possible()` = an inline `anchor`/`placement`/`offset` field (inline keys are only added, never removed) or `_rules_anchor`, set in `_install_rules` from the rules that could match (`_could_match`: widget, part, name and classes; selectors and state ignored, so it is a superset). The first plan (a flag from the widget's candidate rules alone) marked every Rect as possible when one rule names a Rect, so the name and classes are tested too; `_install_rules` runs again after a call gives the name and classes. A node already in `_anchored` is never skipped.
+- Before and after (100-row DataTable, one row edit, min of the runs, three rounds): `_wire_anchors` 2.85 / 2.81 / 3.05 ms to 0.60 / 0.64 / 0.51; `effective_style` calls inside the update 1234 to 108; the whole step (update plus frame) 17.5 / 15.6 / 16.7 ms to 15.7 / 15.1 / 14.4.
+- Tests: `tests/test_anchor_skip.py` (old versus new over 6 random edit runs of anchors by style, rule, call name, a target that goes; the count of styles worked out in an edit; a style change that starts an anchor and one that ends it; a rule and a call name). Mutation check: leaving the rules out of the flag fails 8 of 9. Added to the dev-engine list of `ci.yml`; it also runs in the main job.
+

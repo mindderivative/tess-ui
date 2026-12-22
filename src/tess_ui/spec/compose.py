@@ -48,6 +48,24 @@ RESERVED = frozenset({"hovered", "focused", "pressed", "event", "app", "True", "
 ACTION_WIDGETS = frozenset({"MenuItem", "IconButton", "Button"})
 
 
+#: The style fields that make a node anchored (`anchor`) or are only meaningful with one (`placement`, `offset`).
+ANCHOR_FIELDS = ("anchor", "placement", "offset")
+
+
+def _could_match(rule: Rule, inst: "Instance") -> bool:
+    """Whether `rule` could apply to `inst` at some time: the parts of `Rule.matches` that cannot change while the node is there (the widget and part of an identity, the name and the classes), not the selectors
+    and the state, which the node's values and interaction decide. The last `_install_rules` of a node follows its last name and classes (a call gives them, then installs again)."""
+    for ident in inst.identities:
+        if rule.widget is not None and (rule.widget != ident.widget or rule.part != ident.part):
+            continue
+        if rule.name is not None and rule.name != inst.name:
+            continue
+        if rule.classes and not rule.classes <= set(inst.classes):
+            continue
+        return True
+    return False
+
+
 class _StateValues(dict):
     """A frame that also answers `hovered`, `focused` and `pressed` with the interaction state of one instance, made when first read."""
 
@@ -292,6 +310,7 @@ class Instance:
         self.identities: list[Identity] = []
         self._istates: dict[str, Signal] = {}
         self._rules: Optional[Computed] = None
+        self._rules_anchor = False  # whether a stylesheet rule that could match this node gives `anchor`, `placement` or `offset` (set where the rules are installed)
         self._release_rules: list[Callable[[], None]] = []
         self._parent: Optional["Instance"] = None
         #: its density (the node's own `Density`, its rules', then its parent's): what the name `density` is in an expression written for it
@@ -347,6 +366,11 @@ class Instance:
     def parent(self, parent: Optional["Instance"]) -> None:
         self._parent = parent
         self.density_node.attach(parent.density_node if parent is not None else None)
+
+    def anchor_possible(self) -> bool:
+        """Whether this node's style can say `anchor`, `placement` or `offset`: an inline field of that name, or a rule that could match it and gives one. When it cannot, `effective_style()` has none of them
+        and the node needs no anchor wiring. The inline names are only ever added (when the node is made, and by the call that makes it), and the rules are worked out again each time its identities change."""
+        return self._rules_anchor or any(field in self.style for field in ANCHOR_FIELDS)
 
     def style_value(self, name: str) -> Any:
         """The inline value of a style field (what the node or the call gave)."""
@@ -1186,10 +1210,12 @@ class Composer:
             inst._release_rules = []
             inst._rules = None
             inst.density_node.ruled_source.set(None)
+        inst._rules_anchor = False
         if not self.rules:
             return
         widgets = {ident.widget for ident in inst.identities}
         layers = [(sheet, sheet.candidates(widgets)) for sheet in self.rules]
+        inst._rules_anchor = any(field in rule.style for _, candidates in layers for rule in candidates if _could_match(rule, inst) for field in ANCHOR_FIELDS)
         if not any(candidates for _, candidates in layers):
             return
 
