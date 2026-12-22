@@ -3,7 +3,6 @@ right edge is the anchor's right edge in `rtl`, their left edge the anchor's in 
 
 import pytest
 
-from tess_ui import direction
 from tess_ui import App, Signal, ViewModel
 from tests._engine import needs_direction
 
@@ -54,7 +53,5 @@ def test_a_node_anchored_by_its_style_lines_up_with_the_start_edge_of_its_anchor
             "    Container { Name: pop, Style { Anchor: target, Placement: below, Width: 140, Height: 30, Background: secondary } }\n")
     view = opened(tmp_path / way, body, way)
     anchor = box(view.node("root.target"))
-    pop = view.node("root.pop")
-    left, right = box(pop)
-    seen = f"offset {pop.get('offset')} shift {direction.edge_shift('below', view.node('root.target'), pop)} widths {pop.get('layout_width')} {view.node('root.target').get('layout_width')} row {view._row_of('root.pop') is pop}"
-    assert abs((right - anchor[1]) if way == "rtl" else (left - anchor[0])) <= 1.0, (way, anchor, (left, right), seen)
+    left, right = box(view.node("root.pop"))
+    assert abs((right - anchor[1]) if way == "rtl" else (left - anchor[0])) <= 1.0, (way, anchor, (left, right))
