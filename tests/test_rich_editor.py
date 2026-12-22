@@ -237,3 +237,16 @@ def test_without_a_document_the_field_is_plain_and_the_buttons_are_disabled(tmp_
     rig.key("b", ctrl=True)
     rig.type("q")
     assert "q" in rig.field.get("text")
+
+
+def test_an_edit_that_changes_the_format_at_the_caret_keeps_the_input_and_the_document_together(tmp_path):
+    """Deleting the last marked character changes the field's description ("Bold" to none) inside the same edit that the bound `Text` is written for: the view synced with the old text still bound, put it back in the input
+    and sent the caret to the end, and the doc and the input parted (found with a 100000-character document, but the size is not the cause)."""
+    rig = Rig(tmp_path, RichDoc("a bc d", [(2, 4, Marks(bold=True))]))
+    rig.select(4, 4)
+    assert rig.vm.body.get() == "a bc d"
+    rig.key("backspace")
+    assert (rig.doc.text, rig.field.get("text"), rig.vm.body.get()) == ("a b d", "a b d", "a b d")
+    assert tuple(rig.field.get("selection")) == (3, 3)
+    rig.type("x")
+    assert (rig.doc.text, rig.field.get("text"), rig.vm.body.get()) == ("a bx d", "a bx d", "a bx d")

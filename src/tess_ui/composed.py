@@ -2403,8 +2403,15 @@ class ComposedView(View):
         binding = RichBinding(self.window, node, doc, scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen,
                               write_text=(lambda value: text[1].assign(text[0], value)) if text is not None else None,
                               write_state=(lambda value: state[1].assign(state[0], value)) if state is not None else None,
+                              write_typed=(lambda value, inst_id=inst.id: self._write_rich_typed(text, value, inst_id)) if text is not None else None,
                               stack=stack, read_only=read_only)  # the view's own `On_Change` handler runs after this binding's listener: the doc already holds the edit
         self._rich[inst.id] = (node, binding)
+
+    @staticmethod
+    def _write_rich_typed(text: tuple[Any, Any], value: str, source: str) -> None:
+        """The person's typing in a rich editor written to its bound `Text`, as a keyboard's change (what `_write_typed` does for any field), before the binding publishes the state."""
+        with behavior.caused_by("keyboard", source):
+            text[1].assign(text[0], value)
 
     def _prune_rich(self) -> None:
         for inst_id in [i for i in self._rich if i not in self._rich_wired]:
