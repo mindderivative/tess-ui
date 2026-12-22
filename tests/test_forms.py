@@ -386,3 +386,33 @@ def test_the_messages_are_translated(tmp_path, monkeypatch):
     assert form.b.problem.get() == "Mindestens 3 Zeichen eingeben"
     assert form.n.problem.get() == "Wert von 1 bis 2 eingeben"
     assert form.c.problem.get() == "Die Werte stimmen nicht überein"
+
+
+def test_summary_lists_the_errors_that_show_in_field_order_with_a_label_or_the_name():
+    form = Form([Field("email", validators=[required()], label="Email address"), Field("password", validators=[required()]), Field("note")])
+    assert form.summary.get() == []
+    form.touch_all()
+    assert form.summary.get() == [{"name": "email", "label": "Email address", "message": form.email.error.get()},
+                                  {"name": "password", "label": "password", "message": form.password.error.get()}]
+    form.email.value.set("a@b.c")
+    assert [entry["name"] for entry in form.summary.get()] == ["password"]
+
+
+def test_focus_first_invalid_asks_the_view_for_the_first_field_with_a_problem():
+    class View:
+        def __init__(self, result=True):
+            self.asked, self.result = [], result
+
+        def focus_name(self, name):
+            self.asked.append(name)
+            return self.result
+
+    form = signup()
+    view = View()
+    assert form.focus_first_invalid(view) is True and view.asked == ["email"]
+    assert form.focus_first_invalid(View(False)) is False
+    form.email.value.set("a@b.c")
+    form.password.value.set("longenough")
+    form.confirm.value.set("longenough")
+    view = View()
+    assert form.focus_first_invalid(view) is False and view.asked == []

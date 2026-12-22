@@ -218,10 +218,12 @@ class ThreadScheduler:
 class Field:
     """One value of a form with its flags, its validators and its error. Make it in `Form([...])`; see the module's text for the signals."""
 
-    def __init__(self, name: str, value: Any = "", validators: Sequence[Validator | AsyncValidator] = (), *, initial: Any = _UNSET, required: bool = False) -> None:
+    def __init__(self, name: str, value: Any = "", validators: Sequence[Validator | AsyncValidator] = (), *, initial: Any = _UNSET, required: bool = False, label: str = "") -> None:
         if not isinstance(name, str) or not name.isidentifier() or name.startswith("_"):
             raise ValueError(f"a field name is a plain identifier that does not start with an underscore, got {name!r}")
         self.name = name
+        #: what a summary of the errors calls the field; `name` when empty
+        self.label = label
         self.value: Signal = Signal(value)
         self.initial: Signal = Signal(value if initial is _UNSET else initial)
         self.touched: Signal = Signal(False)
@@ -416,6 +418,8 @@ class Form:
         self.valid: Computed = Computed(lambda: all(field.valid.get() for field in members))
         self.pending: Computed = Computed(lambda: any(field.validating.get() for field in members))
         self.error_count: Computed = Computed(lambda: sum(1 for field in members if field.error.get()))
+        #: the errors that are showing, in field order, as `{"name", "label", "message"}` (an error summary lists them, each choosing its field by `name`)
+        self.summary: Computed = Computed(lambda: [{"name": f.name, "label": f.label or f.name, "message": f.error.get()} for f in members if f.error.get()])
         self._groups: dict[str, FieldGroup] = {}
         for group in groups:
             if group.name in self._groups:
@@ -465,6 +469,12 @@ class Form:
             if field.problem.get():
                 return name
         return None
+
+    def focus_first_invalid(self, view: Any) -> bool:
+        """Moves the focus to the first field with a problem, by the name a node of `view` (a `ComposedView`) has: the field's name. Whether the focus moved; `False` when no field has a
+        problem or no node of that name could take it."""
+        name = self.first_invalid()
+        return name is not None and bool(view.focus_name(name))
 
     # -- changing --
 
