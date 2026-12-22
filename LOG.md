@@ -4804,3 +4804,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Built: `Form.summary` (the showing errors as `{name, label, message}`; `Field(label=...)`), `Form.focus_first_invalid(view)` and `ComposedView.focus_name(name)` (a non-raising focus by name for Python, which also reaches into a composed control such as a text field).
 - Decision: no shipped `FormSummary` component. A component's `focus(name)` handler resolves names in its own view, so it cannot reach the caller's fields; the guide shows the `For` over `form.summary` written beside the fields, which can. This is the design note's own fallback.
 - Tests: `tests/test_forms.py` (summary, `focus_first_invalid` with a fake view), `tests/test_composed.py` (`focus_name`).
+
+## 2026-12-22 DataTable virtual above 100 rows (fix/perf-datatable-auto-virtual)
+
+- Built: `Virtual` on `DataTable` is `any` with a null default; the `VirtualList`'s `Overscan` is 10 when the table has more than 100 rows and `Virtual` is not `false`, or when `Virtual` is `true`. `Listeners` gives the dispatcher it passes to `node.on` a `__signature__`, because the engine asks `inspect.signature` for it on every `on` (about 2 microseconds now, 9 before).
+- Measured (3 columns, MULTIPLE, open plus 10 frames / change one cell): 100 rows 368 / 33 ms to 365 / 29 ms (not virtual, as before), 300 rows 1643 / 125 ms to 104 / 4.8 ms, 1000 rows 8178 / 506 ms to 98 / 4.8 ms.
+- Decisions: `Type: bool` cannot say left out (a bool default null still reads as false in an expression), so `Virtual` is `any`; the threshold is in the view, not in Python.
+- Not built: a table of 100 rows or fewer still builds every row and `_wire_tooltips` still walks the whole view on each update (about 25 ms of a 29 ms update at 100 rows); chart and notify findings of the audit.
+- Tests: `tests/test_datatable_auto_virtual.py` (the threshold at 100 and 101, both overrides, the dispatcher's signature).

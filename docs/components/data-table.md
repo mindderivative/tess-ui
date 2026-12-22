@@ -56,7 +56,7 @@ Records as rows and fields as columns under a header row (the WAI-ARIA grid patt
 | `Sort_Direction` | `NONE` or `ASCENDING` or `DESCENDING` | `NONE` | The direction of the sort. Two-way. Two-way: give it a bare reference and the view writes it back. |
 | `Selection_Mode` | `NONE` or `SINGLE` or `MULTIPLE` | `NONE` | NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules. |
 | `Selected` | `list` | `[]` | The keys of the chosen rows. Two-way. A key no row has now stays in it. Two-way: give it a bare reference and the view writes it back. |
-| `Virtual` | `bool` | `false` | Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way. |
+| `Virtual` | `any` |  | Build only the rows in view and 10 more past each edge; rows are one line tall either way. `true` or `false`, or left out: a table of more than 100 rows is virtual and a shorter one builds every row. |
 | `Empty_Text` | `str` |  | Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language. |
 | `Loading` | `bool` | `false` | The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |
 | `Disabled` | `bool` | `false` | The table is dimmed to 38 percent and takes no focus. |
