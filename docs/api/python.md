@@ -7,6 +7,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [App](#app): The entry point: screens, one window, the loop.
 - [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
 - [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
+- [Printing and PDF export](#printing-and-pdf-export): What a window draws as pages of a PDF (a raster for each page), the page layout and pagination as plain code, and the desktop's print dialog.
 - [Rich text documents](#rich-text-documents): A text with marks (bold, italic, underline, strikethrough, color, link) on ranges of it: edits that move the marks, runs and spans for a view, JSON and Markdown.
 - [Forms](#forms): Form state for a ViewModel: fields with touched and dirty flags and errors, validators (sync and async), groups and a submit that waits for the checks.
 - [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
@@ -153,6 +154,7 @@ class App(
 - `platform` *(property)*: `"windows"`, `"macos"`, `"wayland"` or `"x11"`.
 - `portal` *(property)*: The app's `tess_ui.portal.Portal`, made on first use: the desktop portals' file chooser (`open_file`, `save_file`, `select_folder`), `open_uri`, `open_directory`, `pick_color` and `screenshot`, and `available(name)`.
 - `present_mode` *(property)*: How frames are paced: `"vsync"` (one a display refresh, the default: an animating window uses a few percent of a core) or `"low_latency"` (the newest frame at once, and a whole core while something animates).
+- `print_window(setup: Any = None, *, title: str = '', nodes: Iterable[Any] | None = None, on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any`: Prints what the main window draws (or `nodes` of it, a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is removed when the dialog has answered.
 - `profile_nodes` *(property)*: Whether each node's drawing time is measured, so `frame_stats()["profile"]` says where it went.
 - `reduced_motion` *(property)*: Whether the app is to reduce motion: the user asked the OS for it (or the app says so).
 - `reduced_motion_mode` *(property)*: `"system"` (following the OS), or the app's fixed `True` or `False`.
@@ -263,6 +265,224 @@ A stack of `Command`s with redo, grouping, coalescing and a clean point. `max_de
 - `redo() -> bool`: Does the newest undone step again and says whether there was one.
 - `run(label: str, do: Callable[[], Any], undo: Callable[[], Any], *, merge_key: str | None = None, merge_ms: float = 800) -> None`: Calls `do()` and keeps the command as the newest step (redo is cleared).
 - `undo() -> bool`: Takes back the newest step and says whether there was one.
+
+## Printing and PDF export
+
+`tess_ui.printing`: What a window draws as pages of a PDF (a raster for each page), the page layout and pagination as plain code, and the desktop's print dialog.
+
+### `Box`
+
+```python
+class Box(
+    x: ForwardRef('float'),
+    y: ForwardRef('float'),
+    width: ForwardRef('float'),
+    height: ForwardRef('float')
+)
+```
+
+A rectangle on a page, in points from its top left corner.
+
+### `PageSetup`
+
+```python
+class PageSetup(
+    size: str | tuple[float, float] = 'A4',
+    orientation: str = 'portrait',
+    margin: float | tuple[float, float, float, float] = 36.0,
+    header: str = '',
+    footer: str = '',
+    font_size: float = 9.0,
+    fit: str = 'width'
+) -> None
+```
+
+The paper and what goes on it. `size` is a name of `PAGE_SIZES` or a `(width, height)` in points, portrait; `orientation` is `"portrait"` or `"landscape"`; `margin` is one number or `(top, right, bottom, left)`, in points (36 is half an inch).
+
+- `bands` *(property)*: The height the header and the footer take together, in points.
+- `body` *(property)*: Where the content goes: the page inside its margins and the bands.
+- `footer_band` *(property)*: Where the footer text goes: a band the width of the body just above the bottom margin (no height without a footer).
+- `header_band` *(property)*: Where the header text goes: a band the width of the body at the top margin (no height without a header).
+- `margins` *(property)*: `(top, right, bottom, left)` in points.
+- `page_size` *(property)*: The paper's `(width, height)` in points, turned by the orientation.
+- `portal_page_setup() -> dict[str, Any]`: This setup as the print portal names a page setup: `Width` and `Height` of the paper (portrait) and the four margins in millimeters, and `Orientation`.
+
+### `PrintError`
+
+```python
+class PrintError
+```
+
+A print or export that cannot be done: a bad `PageSetup`, a picture that is empty, a window with no GPU. The message says what and how to put it right.
+
+### `Raster`
+
+```python
+class Raster(rgba: ForwardRef('bytes'), width: ForwardRef('int'), height: ForwardRef('int'))
+```
+
+A picture: straight-alpha RGBA8 `rgba` bytes (`width * height * 4` of them, top row first), as `Window.snapshot` returns it.
+
+### `RowPage`
+
+```python
+class RowPage(
+    first: ForwardRef('int'),
+    last: ForwardRef('int'),
+    clipped: ForwardRef('bool') = False
+)
+```
+
+The rows `first` up to `last` (not included) of a table, which fit one page; `clipped` is true for a row that is taller than a page and is cut.
+
+### `Slice`
+
+```python
+class Slice(top: ForwardRef('int'), bottom: ForwardRef('int'))
+```
+
+The rows `top` up to `bottom` (not included) of a picture, in its pixels: what one page shows.
+
+### `export_pdf`
+
+```python
+export_pdf(
+    rasters: Sequence[Raster],
+    path: str | os.PathLike[str],
+    setup: PageSetup | None = None,
+    *,
+    title: str = '',
+    dpi: int = 150,
+    font: str | None = None,
+    breaks: Sequence[Iterable[int]] | None = None
+) -> Path
+```
+
+`render_pages` and `write_pdf` in one call: the PDF of the pictures, at `path`.
+
+### `export_window`
+
+```python
+export_window(
+    window: Any,
+    path: str | os.PathLike[str],
+    setup: PageSetup | None = None,
+    *,
+    nodes: Iterable[Any] | None = None,
+    title: str = '',
+    dpi: int = 150,
+    scale: float = 2.0,
+    font: str | None = None
+) -> Path
+```
+
+Writes what `window` draws as a PDF: one picture of the whole window, or one for each of `nodes` (each starts a page, so an app lays out its pages as nodes). The window must be showing what is to print when this is called.
+
+### `paginate_rows`
+
+```python
+paginate_rows(
+    heights: Sequence[float],
+    available: float,
+    *,
+    header: float = 0.0
+) -> list[RowPage]
+```
+
+Which rows of a table go on which page: `heights` are the rows' heights, `available` the height of a page's body and `header` the height of a header row that is repeated at the top of every page (it is not one of `heights`). A row is never split: a page takes rows until the next does not fit.
+
+### `print_pdf`
+
+```python
+print_pdf(
+    portal: Portal,
+    path: str | os.PathLike[str],
+    title: str = '',
+    *,
+    setup: PageSetup | None = None,
+    on_done: Callable[[], Any] | None = None,
+    on_cancel: Callable[[], Any] | None = None,
+    on_error: Callable[[str], Any] | None = None
+) -> Any
+```
+
+Sends the PDF at `path` to the desktop's print dialog: the person chooses the printer and the settings (`setup` seeds the page setup), then the job is handed to the desktop. `on_done()` says the job was handed over (not that it printed), `on_cancel()` that the person closed the dialog, `on_error(reason)` that there is no portal (`"unavailable"`) or it failed (`"failed"`).
+
+### `print_window`
+
+```python
+print_window(
+    app: App,
+    setup: PageSetup | None = None,
+    *,
+    title: str = '',
+    nodes: Iterable[Any] | None = None,
+    dpi: int = 150,
+    scale: float = 2.0,
+    font: str | None = None,
+    on_done: Callable[[], Any] | None = None,
+    on_cancel: Callable[[], Any] | None = None,
+    on_error: Callable[[str], Any] | None = None
+) -> Any
+```
+
+Exports what the app's window draws (or `nodes` of it) to a PDF in a temporary folder and opens the desktop's print dialog for it; the folder is removed when the dialog has answered. A picture that cannot be made is reported to `on_error("failed")` (the reason is logged) and never raises here.
+
+### `render_pages`
+
+```python
+render_pages(
+    rasters: Sequence[Raster],
+    setup: PageSetup | None = None,
+    *,
+    title: str = '',
+    dpi: int = 150,
+    font: str | None = None,
+    breaks: Sequence[Iterable[int]] | None = None
+) -> list[Image.Image]
+```
+
+The pages, as RGB pictures: every picture of `rasters` starts a new page and runs on over as many as `setup.fit` needs, each page with its header and footer (the `{pages}` of them counts all). `dpi` is the pixels for an inch of paper; `font` the path of a TrueType file for the header and footer (the default has Latin letters only); `breaks` one iterable of cut rows for each picture.
+
+### `slices`
+
+```python
+slices(
+    width: int,
+    height: int,
+    setup: PageSetup,
+    *,
+    breaks: Iterable[int] = ()
+) -> list[Slice]
+```
+
+Where a picture of `width` x `height` pixels is cut into pages. With `fit="width"` each page shows as many rows as the body holds at the scale that fits the picture's width, and with `fit="page"` there is one page.
+
+### `snapshot_raster`
+
+```python
+snapshot_raster(window: Any, node: Any = None, *, scale: float = 2.0) -> Raster
+```
+
+A picture of what `window` draws (`Window.snapshot`, which needs no display but does need a GPU), or of the part of it where `node` is. `scale` multiplies logical pixels into the picture's pixels: 2 is about 150 dpi for a window of 96 dpi interface pixels.
+
+### `write_pdf`
+
+```python
+write_pdf(
+    path: str | os.PathLike[str],
+    pages: Sequence[Image.Image],
+    *,
+    title: str = '',
+    dpi: int = 150
+) -> Path
+```
+
+Writes `pages` (the pictures of `render_pages`) as a PDF at `path`, one picture to a page, and returns the path. An unwritable path is a `PrintError`.
+
+**Constants**
+
+- `PAGE_SIZES` = `dict of 5`
 
 ## Rich text documents
 
@@ -823,6 +1043,8 @@ Calls the desktop portals over a `PortalConnection` (`JeepneyConnection` by defa
 - `open_file(title: str = '', *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a file to open (`FileChooser.OpenFile`); `on_result(Result)` gets the chosen files, `on_cancel()` is called when the person closes the dialog and `on_error(reason)` (`"unavailable"` or `"failed"`) when there is no answer.
 - `open_uri(uri: str, *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the desktop to open `uri` in the program the person has for it (`OpenURI.OpenURI`); `on_result(Result)` says it was handed over (`uris` is the URI).
 - `pick_color(on_result: Callable[[str], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Lets the person pick a color anywhere on the screen (`Screenshot.PickColor`); `on_result(color)` gets it as the toolkit's color text, `"#rrggbb"`.
+- `prepare_print(title: str = '', *, page_setup: Mapping[str, Any] | None = None, on_result: Callable[[PrintSetup], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Opens the desktop's print dialog (`Print.PreparePrint`): the printer, the settings and the page setup are the person's to choose.
+- `print_file(path: str | os.PathLike[str], title: str = '', *, token: int | None = None, modal: bool = True, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Sends the file `path` (a PDF, a PostScript or a plain text file) to the print job the desktop makes (`Print.Print`, which takes the file's descriptor).
 - `save_file(title: str = '', *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, current_name: str = '', on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a file name to save under (`FileChooser.SaveFile`); the answer is as `open_file`'s, with one path.
 - `screenshot(on_result: Callable[[Result], Any], *, interactive: bool = False, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Takes a screenshot (`Screenshot.Screenshot`); `on_result(Result)` gets the picture's file (`uris` and `paths`).
 - `select_folder(title: str = '', *, multiple: bool = False, accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a folder (`FileChooser.OpenFile` with `directory`); the answer is as `open_file`'s.
@@ -855,6 +1077,18 @@ The handle of one portal call (what `Portal.open_file` and the others return). `
 
 - `cancel() -> None`: Closes the portal's dialog (`Request.Close`) and drops the answer; does nothing once the answer has been given.
 - `done` *(property)*: True once a callback has been called for it, or it was cancelled.
+
+### `PrintSetup`
+
+```python
+class PrintSetup(
+    token: int,
+    settings: Mapping[str, Any],
+    page_setup: Mapping[str, Any]
+) -> None
+```
+
+What the desktop's print dialog answered (`Portal.prepare_print`): the `token` that `Portal.print_file` takes to print without asking again, and the `settings` and `page_setup` the person chose, as the portal names them (strings, `Width` and `Height` in millimeters). Both are plain dictionaries of what the portal sent; an app that does not look at them only passes the token on.
 
 ### `Result`
 

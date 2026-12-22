@@ -1557,6 +1557,15 @@ class App:
         return self._native().run("folder", title, multiple=multiple, accept_label=accept_label, current_folder=current_folder, on_result=on_result, on_cancel=on_cancel,
                                   on_error=on_error)
 
+    def print_window(self, setup: Any = None, *, title: str = "", nodes: Iterable[Any] | None = None, on_done: Callable[[], Any] | None = None,
+                     on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any:
+        """Prints what the main window draws (or `nodes` of it, a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is
+        removed when the dialog has answered. `setup` is a `tess_ui.printing.PageSetup`. `on_done()` says the job was handed over, `on_cancel()` that the person closed the dialog, `on_error(reason)`
+        that there is no portal (`"unavailable"`) or that the picture or the call failed (`"failed"`). The pages are pictures, not text. Needs `tesserae-ui[desktop]` (`ImportError` without it)."""
+        from tess_ui import printing
+
+        return printing.print_window(self, setup, title=title, nodes=nodes, on_done=on_done, on_cancel=on_cancel, on_error=on_error, **options)
+
     def tray(self, icon: str = "", title: str = "", tooltip: str = "", menu: Iterable[MenuItem] = (), *, on_activate: Callable[[int, int], Any] | None = None,
              on_secondary: Callable[[int, int], Any] | None = None, on_scroll: Callable[[int, str], Any] | None = None, category: str = "ApplicationStatus",
              status: str = "active", icon_pixmap: tuple[int, int, bytes] | None = None) -> Tray:
