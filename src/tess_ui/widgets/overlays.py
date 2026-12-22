@@ -101,7 +101,7 @@ def menu_item(
     window: "Window",
     label: str,
     icon: str | None = None,
-    submenu: bool = False,
+    submenu: bool | list[Any] = False,
     width: float = 200.0,
     x: float | None = None,
     y: float | None = None,
@@ -114,11 +114,13 @@ def menu_item(
     """One of MD3's 48 px menu items, for
     `menu(...)`: a `label_large` label, an optional 24 px leading `icon`,
     and a trailing chevron when `submenu`. `on_click` runs when it's
-    chosen (the menu closes)."""
-    call = Call("MenuItem", props={"label": label, "icon": icon, "submenu": submenu or None},
+    chosen (the menu closes). `submenu` as a list of items (the forms
+    `menu(...)` takes) makes it open that submenu."""
+    call = Call("MenuItem", props={"label": label, "icon": icon, "submenu": True if submenu else None},
                 style={"width": width, "height": 48, "padding": {"left": 12, "right": 12, "top": 0, "bottom": 0}, **_border(border_color, border_width)})
     widget = Widget(window, call=call, components={None: "menu_item"}, parts={"icon": "lead", "submenu": "chevron"}, theme=theme, x=x, y=y, name="menu_item")
     widget._menu_action = on_click
+    widget._menu_submenu = list(submenu) if isinstance(submenu, (list, tuple)) else None  # type: ignore[attr-defined]
     return widget
 
 

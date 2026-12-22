@@ -36,6 +36,7 @@ from tess_ui import a11y, direction
 from tess_ui.i18n import T
 from tess_ui.listeners import handled, listen_window
 from tess_ui.theme import Theme
+from tess_ui.typeahead import TypeAhead
 from tess_ui.widgets._composed import Widget
 from tess_ui.widgets._views import Call
 from tess_ui import motion
@@ -232,10 +233,23 @@ class Menu(Overlay):
     """MD3's menu: a `surface_container` panel, 4 px corners, elevation 2,
     8 px top and bottom, of 48 px `label_large` items (`(label, fn)`, or a
     ready `menu_item` widget). Clicking or Enter on an item calls it and
-    closes the menu; the up and down arrows move between items; an outside
-    press or Escape closes it. `open(anchor)` shows it below `anchor`,
+    closes the menu; the up and down arrows move between items (Home and End
+    go to the first and last, typing the start of a label jumps to it); an
+    outside press or Escape closes it. `open(anchor)` shows it below `anchor`,
     `open_at(x, y)` at a point, and `attach_context(node)` opens it at the
-    pointer on a right-click. `role="menu"`, items `menuitem`."""
+    pointer on a right-click. `role="menu"`, items `menuitem`.
+
+    An item opens a submenu when its second part is a list of items instead of a
+    function (`("Share", [("Mail", send), ("Link", copy)])`), or when it is a
+    `menu_item(window, "Share", submenu=[...])`; the lists nest to any depth and
+    the chevron is drawn. The submenu opens beside the row (at its end: the right
+    in left to right, the left in right to left) when the pointer enters the row,
+    on a press, or with the arrow that points that way, Enter or Space, in which
+    case its first row has the focus. The arrow back and Escape close that submenu
+    only, and the focus goes back to its row; choosing an item closes every level."""
+
+    #: The keys that open a submenu from a row that has one besides the arrow, as the engine names them.
+    OPEN_KEYS = ("enter", "space", " ")
 
     def __init__(self, window: Any, items: list[Any], *, width: float = 200.0,
                  theme: Optional[Theme] = None) -> None:
@@ -243,7 +257,8 @@ class Menu(Overlay):
             raise ValueError("a menu needs at least one item")
         name = "menu"
         labels = [item if isinstance(item, tuple) else None for item in items]
-        children = [Call("MenuItem", f"item{i}", {"label": entry[0]}, {"width": width, "height": 48, "padding": {"left": 12, "right": 12, "top": 0, "bottom": 0}})
+        subs: list[Optional[list[Any]]] = [_submenu_of(item) for item in items]
+        children = [Call("MenuItem", f"item{i}", {"label": entry[0], **({"submenu": True} if subs[i] is not None else {})}, {"width": width, "height": 48, "padding": {"left": 12, "right": 12, "top": 0, "bottom": 0}})
                     if entry is not None else Call("Container", f"item{i}", style={"width": width})
                     for i, entry in enumerate(labels)]
         call = Call("Container", style={"width": width, "flex_direction": "vertical", "background": "surface_container", "corner_radius": "extra_small",
@@ -252,11 +267,20 @@ class Menu(Overlay):
                         components={f"item{i}": "menu_item" for i, e in enumerate(labels) if e is not None})
         super().__init__(window, widget)
         a11y.describe(self.node, role="menu")
+        self._parent: Optional[Menu] = None
+        self._row = -1  # in a submenu: the row of its parent that holds it
+        self._open_sub: Optional[int] = None  # the row whose submenu is open
+        self._focus_first = True
+        self._typeahead = TypeAhead()
         self.items = []
+        self._labels: list[str] = []
+        #: The submenus by the index of the row that opens each.
+        self.submenus: dict[int, Menu] = {}
         for i, item in enumerate(items):
             slot = widget.part(f"item{i}")
-            listen = widget.view._listen
-            if labels[i] is None:  # a ready widget (`menu_item(...)`) or node: it becomes the item
+            listen: Any = widget.view._listen
+            entry = labels[i]
+            if entry is None:  # a ready widget (`menu_item(...)`) or node: it becomes the item
                 node = getattr(item, "node", item)
                 if node.parent() is not None:
                     node.remove()
@@ -265,13 +289,34 @@ class Menu(Overlay):
                 fn = getattr(item, "_menu_action", None)
                 if hasattr(item, "view"):  # its node already has listeners in its own view's dispatcher
                     listen = item.view._listen
+                label = str(getattr(getattr(item, "call", None), "props", {}).get("label") or "")
             else:
-                fn = labels[i][1]
+                fn = entry[1] if subs[i] is None else None
+                label = str(entry[0])
             self.items.append(slot)
-            widget._undo.append(listen(slot, "click", handled(lambda e, fn=fn: self._choose(fn))))
+            self._labels.append(label)
+            below = subs[i]
+            if below is not None:
+                sub = Menu(window, below, width=width, theme=theme)
+                sub._parent, sub._row = self, i
+                a11y.describe(sub.node, role="menu", label=label)
+                sub.on_close(self._closed_hook(i))
+                self.submenus[i] = sub
+                a11y.describe(slot, expanded=False)
+                widget._undo.append(listen(slot, "click", handled(self._opener(i))))
+                widget._undo.append(listen(slot, "pointer_enter", lambda e, i=i: self._show_sub(i, focus=False)))
+            else:
+                widget._undo.append(listen(slot, "click", handled(lambda e, fn=fn: self._choose(fn))))
+                widget._undo.append(listen(slot, "pointer_enter", lambda e: self._hide_sub()))
             slot.set(focusable=True, role="menuitem", cursor="pointer", tab_index=0 if i == 0 else -1)
             widget._undo.append(listen(slot, "key_down", lambda e, i=i: self._key(e, i)))
             widget._undo.append(listen(slot, "focus", self._roving(i)))
+
+    def _opener(self, i: int) -> Callable[[Any], None]:
+        return lambda event: self._show_sub(i, focus=False)
+
+    def _closed_hook(self, i: int) -> Callable[[], None]:
+        return lambda: self._sub_closed(i)
 
     def _roving(self, current: int) -> Callable[[Any], None]:
         return lambda event: self._rove(current)
@@ -281,20 +326,79 @@ class Menu(Overlay):
         for i, item in enumerate(self.items):
             item.set(tab_index=0 if i == current else -1)
 
+    def _root(self) -> "Menu":
+        menu = self
+        while menu._parent is not None:
+            menu = menu._parent
+        return menu
+
     def _choose(self, fn: Optional[Callable[[], Any]]) -> None:
         if fn is not None:
             fn()
-        self.close()
+        self._root().close()  # every level
+
+    def set_theme(self, theme: Theme) -> None:
+        """Re-tints it, and its submenus, for `theme`, at once."""
+        super().set_theme(theme)
+        for sub in self.submenus.values():
+            sub.set_theme(theme)
+
+    def _show_sub(self, i: int, *, focus: bool) -> None:
+        """Opens the submenu of row `i` (the one that was open closes), its first row in focus when `focus`. Open already: only the focus moves."""
+        sub = self.submenus[i]
+        if self._open_sub == i and sub.is_open:
+            if focus:
+                sub.items[0].focus()
+            return
+        self._hide_sub()
+        sub._focus_first = focus
+        self._open_sub = i
+        a11y.describe(self.items[i], expanded=True)
+        sub.open(self.items[i], "end")
+
+    def _hide_sub(self) -> None:
+        """Closes the submenu that is open, if there is one."""
+        if self._open_sub is not None:
+            self.submenus[self._open_sub].close()
+
+    def _sub_closed(self, i: int) -> None:
+        if self._open_sub == i:
+            self._open_sub = None
+        a11y.describe(self.items[i], expanded=False)
+
+    def _before_close(self) -> None:
+        self._hide_sub()
 
     def _key(self, event: Any, i: int) -> None:
-        step = {"arrow_down": 1, "arrow_up": -1}.get(event.key)
+        key = str(event.key).lower()
+        plain = not any(getattr(event, n, False) for n in ("alt", "ctrl", "meta", "shift"))
+        way = direction.step_key(key, self.items[i]) if plain else key  # Left and Right swap in right-to-left
+        step = {"arrow_down": 1, "arrow_up": -1}.get(key)
         if step is not None:
             self.items[(i + step) % len(self.items)].focus()
-        elif event.key == "tab":
-            self.close()  # Tab leaves the menu, it does not cycle inside it (WCAG 2.1.2, Menu: Tab and Shift+Tab)
+        elif key == "tab":
+            self._root().close()  # Tab leaves the menu, it does not cycle inside it (WCAG 2.1.2, Menu: Tab and Shift+Tab)
+        elif key == "home":
+            self.items[0].focus()
+        elif key == "end":
+            self.items[-1].focus()
+        elif i in self.submenus and way == "arrow_right" and plain:
+            self._show_sub(i, focus=True)
+        elif i in self.submenus and key in self.OPEN_KEYS and plain:
+            # the engine presses the row that has the focus after this handler: opening later keeps that press on this row, not on the submenu's first row
+            self.window.after(0, lambda: self._show_sub(i, focus=True))
+        elif way == "arrow_left" and plain and self._parent is not None:
+            parent, row = self._parent, self._row
+            self.close()
+            parent.items[row].focus()  # the focus goes back to the row that held the submenu
+        elif len(key) == 1 and key.isprintable() and key != " " and plain:
+            found = self._typeahead.find(key, i, self._labels)
+            if found is not None:
+                self.items[found].focus()
 
     def _after_open(self) -> None:
-        self.items[0].focus()  # MD3: focus moves to the first item
+        if self._focus_first:
+            self.items[0].focus()  # MD3: focus moves to the first item
 
     def open_at(self, x: float, y: float) -> None:
         """Opens it with its top-left corner at the window point `x`, `y`."""
@@ -305,6 +409,13 @@ class Menu(Overlay):
         """Makes this `node`'s context menu: a right-click opens it at the pointer."""
         return self.widget.view._listen(node, "secondary_click",
                                         handled(lambda e: self.open_at(e.window_x or 0.0, e.window_y or 0.0)))
+
+
+def _submenu_of(item: Any) -> Optional[list[Any]]:
+    """The items of the submenu an item opens: the list that is the second part of a `(label, [...])`, or the list a `menu_item(..., submenu=[...])` was given; `None` for a plain item."""
+    if isinstance(item, tuple):
+        return list(item[1]) if len(item) > 1 and isinstance(item[1], (list, tuple)) else None
+    return getattr(item, "_menu_submenu", None)
 
 
 class Snackbar(Overlay):

@@ -203,8 +203,10 @@ the scrim is left to fade. A modal overlay keeps Tab inside it.
   `tess_ui.widgets.menu_item(...)` widgets. It opens with
   `open(anchor)`, `open_at(x, y)`, or on a right-click with
   `attach_context(node)`. Focus moves to the first item; the up and down
-  arrows move between items; a click or Enter calls the item and closes
-  the menu.
+  arrows move between items (wrapping), Home and End go to the first and last,
+  typing the start of a label jumps to the next item that starts with it; a
+  click or Enter calls the item and closes the menu. An item can open a
+  [submenu](#submenus-of-a-menu).
 - **`Snackbar(window, text, *, action=None, on_action=None, closable=False, duration=4000, width=344)`:**
   it hides itself after `duration` ms, as MD3's does (`None` keeps it
   until closed). The action button calls `on_action` and closes it. It's
@@ -262,7 +264,40 @@ From Python, `tess_ui.file_dialog.FileDialogRequest(self)` in a ViewModel makes 
 `fn` gets the chosen paths as a list. [File dialog](../components/file-dialogs.md) has everything it does: the path bar, the types, the hidden names, the root that confines it,
 the keyboard, and the file system layer a test swaps.
 
-## Not yet covered
+## Submenus of a menu
 
-- Submenus: `menu_item(submenu=True)` draws the chevron, and opening a
-  nested menu is up to you.
+A menu item opens a submenu when its second part is a list of items instead of a function, or when it is a `menu_item` given a list for `submenu`. The lists nest to any depth,
+and every item takes the same forms as the first menu's:
+
+```python
+menu = Menu(window, [
+    ("Cut", cut),
+    ("Share", [("Mail", send_mail), ("Link", copy_link),
+               ("More", [("Slack", send_slack), ("Teams", send_teams)])]),
+    menu_item(window, "Export", submenu=[("PDF", export_pdf), ("PNG", export_png)]),
+])
+menu.open(button)
+```
+
+`menu_item(submenu=True)` with no list still only draws the chevron. `menu.submenus` maps the index of a row to the `Menu` it opens (each is a `Menu` of its own, so `open`, `close`,
+`is_open` and `on_close` work on it), which is also how a test reaches one.
+
+This is the behavior of the `Menu` view (the keys follow the WAI-ARIA menu pattern), so a menu made in Python and one made in a view act alike:
+
+| What | Does |
+| --- | --- |
+| Right arrow on a row with a submenu (Left in right-to-left) | opens it beside the row, at the row's end, with its first row in focus; on a row with none it does nothing |
+| Enter or Space on such a row | the same |
+| A press on the row | opens it; the focus stays where the press put it |
+| The pointer entering the row | opens it at once (there is no hover delay, as in the view); the pointer entering a row with no submenu closes the one that was open |
+| Left arrow in a submenu (Right in right-to-left) | closes that submenu only, and the focus goes back to the row that held it; in the first menu it does nothing |
+| Escape | closes the layer that has the focus: one level; in the first menu it closes the menu |
+| Up, Down | move between the rows of the menu that has the focus, wrapping |
+| Home, End | the first and the last row of that menu |
+| A letter | the next row of that menu whose label starts with what was typed (a pause of a second starts over) |
+| Enter or a press on a row with no submenu | calls its function and closes every level |
+| Tab, an outside press | closes every level |
+
+One submenu is open at a time in a menu. A submenu opens at the end of its row (`direction.place`: the left of it in right-to-left, where the arrows swap through `direction.step_key`), is as wide as the
+menu it comes from, and is flipped or shifted by the engine to fit the window. For assistive technology a submenu's menu is named by its row's label, and the row says whether it is `expanded`.
+The labels are the program's own, so there is nothing to translate.
