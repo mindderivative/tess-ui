@@ -94,10 +94,37 @@ def _number_of(value: Any, where: str) -> Optional[float]:
     return float(value) if math.isfinite(value) else None
 
 
+def _numbers_of(raw: Any, where: str) -> list[Optional[float]]:
+    """`_number_of` for each of `raw`'s values (`where` names the series; the error names the value). A list of plain floats and whole numbers, with or without `None`, is read
+    in a few passes in C (`map`, `sum`) instead of one call for each value; a list with anything else in it (a `bool`, a text, a subclass of `float`) takes the slow way, so
+    what is accepted, what is a gap and what the error says are the same."""
+    kinds = set(map(type, raw))
+    if kinds <= _PLAIN_NUMBERS:
+        if type(None) in kinds:
+            out: list[Optional[float]] = [None if v is None else float(v) for v in raw]
+            known = [v for v in out if v is not None]
+        else:
+            out = known = list(map(float, raw))  # type: ignore[assignment]
+        if math.isfinite(sum(known)):  # a NaN, an infinity, or a sum too large to add
+            return out
+        return [v if v is not None and math.isfinite(v) else None for v in out]
+    return [_number_of(v, f"{where} value {k}") for k, v in enumerate(raw)]
+
+
+_PLAIN_NUMBERS = {float, int, type(None)}
+
+
 def _line_of(index: int, name: str, color: Optional[str], xs: list[float], values: list[Optional[float]]) -> Line:
-    order = sorted(range(len(xs)), key=xs.__getitem__) if any(b < a for a, b in zip(xs, xs[1:])) else list(range(len(xs)))
-    line = Line(index, name, color, [xs[i] for i in order], [values[i] for i in order])
-    for i in order:
+    if xs != sorted(xs):  # not in x order (a NaN cannot be here: `read_series` takes none)
+        order = sorted(range(len(xs)), key=xs.__getitem__)
+        line = Line(index, name, color, [xs[i] for i in order], [values[i] for i in order])
+    else:
+        order = None  # already in x order: no reordering to do
+        line = Line(index, name, color, list(xs), list(values))
+    if None not in values:  # no gaps: every point has a value
+        line.vx, line.vy, line.vi = list(line.xs), list(line.ys), list(order if order is not None else range(len(xs)))  # type: ignore[arg-type]
+        return line
+    for i in order if order is not None else range(len(xs)):
         if values[i] is not None:
             line.vx.append(xs[i])
             line.vy.append(values[i])  # type: ignore[arg-type]
@@ -117,7 +144,7 @@ def read_series(raw: Any, what: str = "Series") -> tuple[list[Line], str]:
         where = f"{what}[{i}]"
         if not isinstance(entry, Mapping) or not isinstance(entry.get("values"), (list, tuple)):
             raise ValueError(f"{where} is {{name, values}} (and optionally x and color), not {entry!r}")
-        values = [_number_of(v, f"{where} value {k}") for k, v in enumerate(entry["values"])]
+        values = _numbers_of(entry["values"], where)
         xs = entry.get("x")
         if xs is not None:
             if not isinstance(xs, (list, tuple)) or len(xs) != len(values):
@@ -135,7 +162,7 @@ def read_series(raw: Any, what: str = "Series") -> tuple[list[Line], str]:
         if xs is None:
             if time:
                 raise ValueError(f"{what}[{i}]: a time axis needs x on every series")
-            numbers = [float(k) for k in range(len(values))]
+            numbers = list(map(float, range(len(values))))
         elif time:
             numbers = [float(charts._day_number(x)) for x in xs]
         else:
@@ -328,7 +355,8 @@ def plan_chart(lines: Sequence[Line], axis: Axis, width: float, height: float, m
     for position, line in enumerate(lines):
         style = charts.series_style(position)
         points: list[Optional[tuple[float, float]]] = []
-        for run_x, run_y in charts.gap_runs(line.xs, line.ys):
+        # a series with no gap is one run of the points that have a value, which `read_series` already has
+        for run_x, run_y in ([(line.vx, line.vy)] if line.vx else []) if len(line.vx) == len(line.xs) else charts.gap_runs(line.xs, line.ys):
             if len(run_x) > 2 * columns + 2:
                 run_x, run_y = charts.decimate(run_x, run_y, columns)
             run_points = ChartGeometry.line_points(run_y, (sx, sy), xs=run_x)

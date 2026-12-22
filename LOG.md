@@ -4827,6 +4827,13 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Not built: a table of 100 rows or fewer still builds every row and `_wire_tooltips` still walks the whole view on each update (about 25 ms of a 29 ms update at 100 rows); chart and notify findings of the audit.
 - Tests: `tests/test_datatable_auto_virtual.py` (the threshold at 100 and 101, both overrides, the dispatcher's signature).
 
+## 2026-12-22 Chart data fast paths (fix/perf-chart-fast-path)
+
+- Built: `chart_controls._numbers_of` (one pass over a list of floats, whole numbers and `None`, with `sum` to see a NaN or an infinity; anything else, a `bool`, a text, a subclass of `float`, goes through `_number_of` one value at a time, so the errors are the same), `_line_of` copies the lists when the series is in order and has no gap, `plan_chart` takes the line's `vx` and `vy` as the only run when there is no gap (it was `gap_runs` of the same points), `charts._finite_numbers` for `describe`.
+- Measured (2 series, headless, open plus 10 frames / change the data plus a frame): 1000 points 56 / 3.8 ms to 62 / 2.9 ms (open is noise), 10000 points 64 / 17.3 ms to 50 / 7.3 ms, 100000 points 258 / 143 ms to 127 / 48 ms. A random comparison with the old code (3000 series with gaps, NaN, infinity, booleans, texts, subclasses, unsorted x) found no difference in the lines, the errors or the description.
+- Not built: caching the reading across `label_of`, `description_of` and the plan (a chart reads its series three times on a change), decimating before `read_series` (the hit tests need every point), an incremental append for a streaming chart.
+- Tests: `tests/test_chart_fast_path.py`.
+
 ## 2026-12-22 Iterative notification (fix/perf-iterative-notify)
 
 - Built: `_Notifiable._notify` runs a notification from `_frames_open`, a list of frames (`[object, iterator of a snapshot of its subscribers, the callbacks it has run]`) instead of calling itself; a `Computed` that changed opens its frame with `_notify(None, True)` (from `_chain_notify`) and the running notification takes it up after the subscriber that told it returns, so the order is the depth-first order of the calls. Any other write (`Signal.set` in a subscriber, a `batch` flush) is a notification of its own with its own list and is done when it returns. An exception closes the open frames innermost first, as the returns would (`_notifying`, `_wave`, `_settle`). A `Computed` with no subscribers opens nothing, and a `Signal` with none only settles.
