@@ -124,7 +124,7 @@ class Overlay:
         self._before_open()
         direction.follow_anchor(self.window, self.node, anchor)
         self.window.show_layer(self.node, anchor=anchor, placement=direction.place(placement, anchor), modal=self.modal,
-                               dismissible=self.dismissible, **direction.edge(placement, anchor))
+                               dismissible=self.dismissible)
         self._open = True
         if self._scrim is not None:
             self._scrim.shown()
