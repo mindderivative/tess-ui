@@ -2,6 +2,7 @@
 print portal against a fake bus, and (when the machine can draw) a picture of a real window. Nothing here prints, and every file is in `tmp_path`; no clock is read."""
 
 import os
+import sys
 import re
 
 import pytest
@@ -396,3 +397,49 @@ def test_print_window_with_a_picture_that_cannot_be_made_reports_failed_and_asks
     events = []
     assert print_window(app, on_error=events.append) is None
     assert events == ["failed"] and not bus.calls
+
+
+# -- Pillow is only needed when a picture or a PDF is made -------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def no_pillow(monkeypatch):
+    for name in ("PIL", "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont"):
+        monkeypatch.setitem(sys.modules, name, None)  # a None entry makes the import raise ImportError, as a missing package does
+
+
+@pytest.mark.parametrize("call", [
+    lambda tmp: render_pages([raster(2, 2)]),
+    lambda tmp: write_pdf(tmp / "x.pdf", [object()]),
+    lambda tmp: export_pdf([raster(2, 2)], tmp / "x.pdf"),
+])
+def test_without_pillow_a_print_call_says_which_extra_to_install(no_pillow, tmp_path, call):
+    with pytest.raises(ImportError, match=re.escape('pip install "tesserae-ui[print]"')):
+        call(tmp_path)
+
+
+def test_without_pillow_the_page_arithmetic_and_the_portal_calls_still_work(no_pillow):
+    assert PageSetup().body.width > 0 and slices(100, 100, PageSetup()) and paginate_rows([10], 100)
+    bus, portal = portal_with()
+    portal.prepare_print("x")
+    assert bus.named("PreparePrint")
+
+
+def test_print_window_without_pillow_raises_before_it_makes_a_folder(no_pillow, monkeypatch):
+    made = []
+    monkeypatch.setattr(printing.tempfile, "mkdtemp", lambda **kw: made.append(kw) or "/nonexistent")
+
+    class App:
+        pass
+
+    with pytest.raises(ImportError, match=r"tesserae-ui\[print\]"):
+        print_window(App())
+    assert made == []
+
+
+def test_the_print_extra_names_pillow_and_the_base_dependencies_are_as_they_were():
+    import tomllib
+    from pathlib import Path
+
+    project = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert [d.split(">")[0] for d in project["optional-dependencies"]["print"]] == ["Pillow"]

@@ -12,6 +12,12 @@ export_window(app.window, "report.pdf", setup, nodes=[view.node("root.page1"), v
 app.print_window(setup, title="Report", on_done=lambda: say("Sent to the printer"), on_error=lambda why: say("Could not print"))
 ```
 
+**Install.** The PDF is written with Pillow, which Tesserae already uses for icons and images. It is imported only when a picture or a PDF is made, and a machine without it gets an `ImportError`
+that says `pip install "tesserae-ui[print]"` (the extra `print` is Pillow and nothing else). The page arithmetic (`PageSetup`, `slices`, `paginate_rows`) and the print portal calls do not need it.
+
+**Read this first: the PDF is raster only.** Each page is a picture. Its text cannot be selected or searched, a screen reader does not read it, and a long document prints as one node for each page.
+A vector PDF (selectable, sharp at any size, readable) needs a paint-to-PDF export target in the engine, which does not exist yet.
+
 ## What can be printed
 
 - **What a window draws.** `export_window(window, path, setup)` makes a PDF of the whole window as it is when it is called, `nodes=[...]` of one picture for each node (the part of the window where
@@ -79,6 +85,12 @@ Everything the app can get wrong is a `PrintError` (a `ValueError`) with a messa
 
 ## Not checked
 
-UNVERIFIED, because it needs a real printer, a PDF viewer and a desktop: that the dialog opens and a job reaches the printer, that the page size and margins are honored, that a print portal backend is
-there on a given desktop (the KDE backend's `PreparePrint` in particular), the look of the page on paper, a font for non-Latin header text, and a picture of a very large window. Not built: a vector
-PDF, tagged (accessible) PDF, a `print` host command for handlers and a print preview.
+UNVERIFIED, because each needs a real printer, a PDF viewer or a desktop:
+
+- a real printer: that a job reaches it, and that the page looks right on paper;
+- a real print portal backend: that the dialog opens on a given desktop, and the KDE backend's `PreparePrint` in particular;
+- the paper page size: that the printed page is the size the setup asked for;
+- non-Latin header and footer text: the default font has Latin letters only, and `font=` with a font for the script has not been tried;
+- a very large window: a page larger than the GPU can draw is a `PrintError`, but where that limit is has not been measured.
+
+Not built: a vector PDF, tagged (accessible) PDF, a `print` host command for handlers and a print preview.

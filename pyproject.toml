@@ -42,6 +42,7 @@ Repository = "https://github.com/mindderivative/tess-ui"
 [project.optional-dependencies]
 build = ["pyinstaller>=6.10"]
 desktop = ["jeepney>=0.9,<0.10"]  # desktop integration over the session bus: notifications (tess_ui.notify), the tray icon (tess_ui.tray) and portals (tess_ui.portal), imported only when first used
+print = ["Pillow>=10.0"]  # printing and PDF export (tess_ui.printing) imports Pillow only when it is used and names this extra when it is missing; Pillow is also a base dependency today, so the extra changes nothing installed and keeps the name stable if the base dependency is ever relaxed
 notify = ["jeepney>=0.9,<0.10"]  # the same pin under its first name, kept as an alias of desktop
 dev = ["pytest>=8.0", "pytest-xdist>=3.5", "pyinstaller>=6.10", "jsonschema>=4.17", "ruff>=0.6", "mypy>=1.10", "pyyaml>=6.0", "jeepney>=0.9,<0.10"]  # pyyaml: the tests and tools read YAML (workflow files, docs data, a test's input text); the package reads none
 

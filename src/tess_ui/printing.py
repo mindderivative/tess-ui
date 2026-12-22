@@ -13,6 +13,8 @@ print_window(app, setup, title="Report", on_done=lambda: announce("Sent to the p
 
 The pages are pictures: the engine gives a picture of what a window draws (`Window.snapshot` returns RGBA bytes), not drawing commands, so the PDF holds a raster for each page. Its text
 cannot be selected or searched and is not read by a screen reader, and it is as sharp as the `dpi` it was made at (150 by default). That is said plainly in the guide.
+
+Pillow writes the PDF. It is imported only when a picture or a PDF is made (`ImportError` that names the extra, `pip install "tesserae-ui[print]"`, when it is missing).
 """
 
 from __future__ import annotations
@@ -81,6 +83,16 @@ class RowPage(NamedTuple):
     first: int
     last: int
     clipped: bool = False
+
+
+def _pillow() -> None:
+    """Checks that Pillow can be imported, which printing needs only when it is used: `ImportError` that names the extra (`pip install "tesserae-ui[print]"`) when it cannot."""
+    try:
+        import PIL.Image  # noqa: F401
+        import PIL.ImageDraw  # noqa: F401
+        import PIL.ImageFont  # noqa: F401
+    except ImportError as exc:
+        raise ImportError('printing and PDF export need Pillow, which is not installed: pip install "tesserae-ui[print]"') from exc
 
 
 def _number(value: Any, what: str, *, minimum: float = 0.0) -> float:
@@ -250,6 +262,7 @@ def paginate_rows(heights: Sequence[float], available: float, *, header: float =
 
 
 def _image(raster: Raster) -> Image.Image:
+    _pillow()
     from PIL import Image
 
     width, height = int(raster.width), int(raster.height)
@@ -259,6 +272,7 @@ def _image(raster: Raster) -> Image.Image:
 
 
 def _font(size_px: float, font: str | None) -> Any:
+    _pillow()
     from PIL import ImageFont
 
     if font is not None:
@@ -274,6 +288,7 @@ def render_pages(rasters: Sequence[Raster], setup: PageSetup | None = None, *, t
     """The pages, as RGB pictures: every picture of `rasters` starts a new page and runs on over as many as `setup.fit` needs, each page with its header and footer (the
     `{pages}` of them counts all). `dpi` is the pixels for an inch of paper; `font` the path of a TrueType file for the header and footer (the default has Latin letters only);
     `breaks` one iterable of cut rows for each picture. No pictures is a `PrintError`."""
+    _pillow()
     from PIL import Image, ImageDraw
 
     setup = setup if setup is not None else PageSetup()
@@ -314,6 +329,7 @@ def render_pages(rasters: Sequence[Raster], setup: PageSetup | None = None, *, t
 
 def write_pdf(path: str | os.PathLike[str], pages: Sequence[Image.Image], *, title: str = "", dpi: int = 150) -> Path:
     """Writes `pages` (the pictures of `render_pages`) as a PDF at `path`, one picture to a page, and returns the path. An unwritable path is a `PrintError`."""
+    _pillow()
     if not pages:
         raise PrintError("there is nothing to write: no pages were given")
     target = Path(path)
@@ -383,6 +399,7 @@ def print_window(app: App, setup: PageSetup | None = None, *, title: str = "", n
     answered. A picture that cannot be made is reported to `on_error("failed")` (the reason is logged) and never raises here. Returns the dialog's request, or `None` then."""
     from loguru import logger
 
+    _pillow()  # before the folder is made: a missing Pillow is the caller's to fix, not a failed print
     folder = tempfile.mkdtemp(prefix="tess_ui_print_")
 
     def finished(callback: Callable[..., Any] | None) -> Callable[..., Any]:
