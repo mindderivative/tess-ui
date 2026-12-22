@@ -150,3 +150,30 @@ self.spans = Signal([[6, 9, {"weight": 700}], [0, 5, {"link": "terms"}]])
 - The spans do not move with the text in every engine: after an edit the app sets the new ones (an engine that moves them has already done it, see the code editor's `Syntax_Of`). `Style_Of` says what text the spans were found from: while it is not the text of the field the spans are left alone,
   and once it is they are set.
 - An `Obscured` field has no styles. `Syntax_Spans` may be given too (the colors are under the styles).
+
+## An editor for it
+
+The [`RichEditor`](../components/rich-editor.md) view is that field with a toolbar, bound to a [`RichDoc`](rich-text-model.md): the document is the one place the formatting lives, so a program that edits
+it is followed by the field, and the person's typing and formatting are written to it.
+
+```tdl
+RichEditor {
+  Name: notes
+  Doc: <| doc |>
+  On_Change: edited
+  Style { Width: 480, Height: 240 }
+}
+```
+
+```python
+self.doc = Signal(RichDoc("Sale: now"))
+```
+
+- Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X (or the buttons above the text) flip bold, italic, underline and strikethrough over the selection. With only a caret they set the format of the text typed
+  next, and a move of the caret drops it. Text typed beside marked text goes on in its format.
+- The buttons show the format at the caret as pressed, and the field's accessible description names it. `Read_Only` leaves selecting and copying and disables the buttons.
+- From a handler, `rich_toggle('notes', 'bold')`, `rich_set_link('notes', 'https://example.org')`, `rich_set_color('notes', 'error')` and `rich_selection('notes')` act on the editor by its name.
+  A link is drawn in the primary color and underlined; what a click on it does is the app's.
+- `Undo_Stack` takes a `tess_ui.history.UndoStack`: each formatting change is one step. A step undoes only while the text is still the one it was made on.
+- The same binding works on any `TextInput` with `Rich_Doc: <| doc |>` (and `Rich_State`, the format at the caret, for your own toolbar), when the toolbar of `RichEditor` is not wanted.
+- Not checked in a real window: composing text with an input method over marked text, and the painting of marks under the colors of a syntax. Not built: a link button, a color picker, lists and headings.

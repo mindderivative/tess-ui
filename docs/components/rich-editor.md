@@ -1,0 +1,97 @@
+# Rich text editor
+
+*Beyond MD3*
+
+## In Material Design 3
+
+Material Design 3 has no rich text editor. This is a multi-line editor whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the keys Ctrl+B, Ctrl+I, Ctrl+U and
+Ctrl+Shift+X. It is a component to be hosted: the document goes in, the person's typing and formatting are written to it, and `On_Change` says the person changed it.
+
+## In Tesserae
+
+`RichEditor` is a view Tesserae ships (`RichEditor_View.tdl`, `RichEditor_Stylesheet.tdl`): a row of toggle `IconButton`s (bold, italic, underline, strikethrough, in a group with the role toolbar) over a multi-line
+`TextInput` that is bound to a `RichDoc` (`tess_ui.richtext_model`, see the guide on the rich text model). The look is the `surface` color with 8 pixel corners and 8 pixels of padding.
+
+The contract is its parameters. `Doc` is the `RichDoc`: the one place the formatting lives, so a program that changes it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's edits
+keep the marks with their words. Left out, the editor works on `Text` as plain text. `Text` is two-way and holds the plain text. `Toolbar` (true by default) shows the buttons; `Read_Only` allows selecting and copying
+but no edit or format and disables the buttons; `Label` (default `Rich text editor`) is the accessible name; `Typography_Role` and `Wrap` are as in the code editor; `Undo_Stack` (a `tess_ui.history.UndoStack`) makes
+each formatting change one step on it; `On_Change` is called after each edit the person makes, with the document already holding it.
+
+With a selection, a button or key flips the mark over the selection (off when every character already has it). With only a caret it sets the format of the text typed next, and a move of the caret drops it.
+A button shows whether the format at the caret is on, and the field's accessible description names it (for example "Bold, Italic") so a screen reader can say what a key did.
+The commands are handler actions, each taking the `Name` the component has where it is used: `rich_toggle(name, mark)` (`bold`, `italic`, `underline` or `strike`), `rich_set_link(name, href)`, `rich_set_color(name, color)`
+and `rich_selection(name)` (the selection as a pair of character offsets).
+
+A link is drawn in the primary color and underlined; opening it is the host's. The text input inside is named `editor`, so `focus('editor')` in the view that holds the component gives it the keyboard.
+
+Not built: a button for links and a color picker (the commands exist), lists, headings, images, and the marks moving with an edit on an engine that cannot do it for the field. Not checked in a real window: an input
+method's composition with marks, and the painting of marks under the colors of a syntax.
+
+## How it is built
+
+A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made of) with a `<Name>_Stylesheet.tdl` (how it looks). Use it by name: `RichEditor { ... }`. A file of the same name in your project replaces it.
+
+### `RichEditor`
+
+The rich text editor: a multi-line text field whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the keys Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X. The content is a `RichDoc` (`tess_ui.richtext_model`) given as `Doc`: the document is the one place the formatting lives, so a program that edits it (`Doc.Toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's typing and formatting are written to it. With a selection a button or key flips the mark over the selection; with only a caret it sets the format of the next typed text (a move of the caret drops it). `Text` is the plain text, kept in step with the document. Commands for the host to call from a handler: `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)` and `rich_selection(name)`, with `Name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.undo.UndoStack`) makes each formatting change one undoable step. Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `Doc` | `any` |  | The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text. |
+| `Text` | `str` |  | The plain text: the person's edits are written to it, and a text the program sets shows. Two-way: give it a bare reference and the view writes it back. |
+| `Toolbar` | `bool` | `true` | The row of formatting buttons above the text. |
+| `Read_Only` | `bool` | `false` | The text can be selected and copied but not changed or formatted; the buttons are disabled. |
+| `Label` | `str` |  | The editor's accessible name. Left out, it reads Rich text editor, in the app's language. |
+| `Typography_Role` | `str` | `body_medium` | The type role of the text. |
+| `Wrap` | `NONE` or `WORD` | `WORD` | WORD wraps a long line at the width of the editor; NONE scrolls sideways. |
+| `Undo_Stack` | `any` |  | A `tess_ui.undo.UndoStack`: each formatting change is one step on it. |
+| `On_Change` | `handler` |  | Called after the person has changed the text (the document already holds it). |
+
+Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `toolbar` (Container), `bold` (IconButton), `italic` (IconButton), `underline` (IconButton), `strike` (IconButton), `editor` (TextInput).
+
+Its look is in [`RichEditor_Stylesheet.tdl`](../stylesheets/rich-editor/rich-editor.md).
+
+## Using it
+
+```tdl
+Container {
+  Name: panel
+  Style { Flex_Direction: vertical, Gap: 8, Width: 480, Height: 240, Padding: 16 }
+  Children {
+    RichEditor {
+      Name: notes
+      Doc: <| doc |>
+      On_Change: edited
+      Style { Flex: expand_vertical, Width: 100% }
+    }
+    Button {
+      Label: "Make the first word bold"
+      Handlers { On_Click: "rich_toggle('notes', 'bold')" }
+    }
+  }
+}
+```
+
+## Changing its look
+
+To restyle it in your whole app, write rules for it in your app's stylesheet, or put `<Name>_Stylesheet.tdl` next to your views (or in `Styles/`); it is read only while the app uses the view. A rule names the widget and may narrow it by the properties it declares, a part and a state; the most specific rule wins, and a node's own `Style` beats every rule:
+
+```tdl
+# RichEditor_Stylesheet.tdl, or any stylesheet your app loads
+Styles {
+  Rule {
+    Widget: RichEditor
+    Part: editor
+    Style { Background: tertiary }
+  }
+}
+```
+
+See [Component stylesheets](../stylesheets/index.md).
+
+## See also
+
+- [Rich Text](../guide/rich-text.md)
+- [Rich Text Model](../guide/rich-text-model.md)
+- [Python API reference](../api/python.md)
+- [TDL reference](../api/tdl.md)

@@ -175,6 +175,7 @@ nav:
           - Charts: components/charts.md
           - Command palette: components/command-palette.md
           - Code editor: components/code-editor.md
+          - Rich text editor: components/rich-editor.md
           - Status bar: components/status-bar.md
           - Node graph: components/node-graph.md
           - Splitter: components/splitter.md
@@ -306,6 +307,8 @@ nav:
               - CommandPalette: stylesheets/command-palette/command-palette.md
           - Code editor:
               - CodeEditor: stylesheets/code-editor/code-editor.md
+          - Rich text editor:
+              - RichEditor: stylesheets/rich-editor/rich-editor.md
           - Status bar:
               - StatusBar: stylesheets/status-bar/status-bar.md
       - Windows and docking:

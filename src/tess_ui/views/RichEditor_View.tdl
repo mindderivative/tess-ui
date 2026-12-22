@@ -1,0 +1,88 @@
+---
+TDL: 0.2
+Name: RichEditor
+Tesserae: "0.6"
+---
+# The rich text editor: a multi-line text field whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the keys Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X.
+# The content is a `RichDoc` (`tess_ui.richtext_model`) given as `Doc`: the document is the one place the formatting lives, so a program that edits it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed
+# by the field, and the person's typing and formatting are written to it. With a selection a button or key flips the mark over the selection; with only a caret it sets the format of the next typed text
+# (a move of the caret drops it). `Text` is the plain text, kept in step with the document. Commands for the host to call from a handler: `rich_toggle(name, mark)`, `rich_set_link(name, href)`,
+# `rich_set_color(name, color)` and `rich_selection(name)`, with `name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.undo.UndoStack`) makes each formatting change one undoable step.
+# Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
+Container {
+  Params {
+    Doc { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text." }
+    Text { Type: str, Default: "", Model: true, Doc: "The plain text: the person's edits are written to it, and a text the program sets shows." }
+    Toolbar { Type: bool, Default: true, Doc: "The row of formatting buttons above the text." }
+    Read_Only { Type: bool, Default: false, Doc: "The text can be selected and copied but not changed or formatted; the buttons are disabled." }
+    Label { Type: str, Default: null, Doc: "The editor's accessible name. Left out, it reads Rich text editor, in the app's language." }
+    Typography_Role { Type: str, Default: body_medium, Doc: "The type role of the text." }
+    Wrap { Type: enum, Choices: [NONE, WORD], Default: WORD, Doc: "WORD wraps a long line at the width of the editor; NONE scrolls sideways." }
+    Undo_Stack { Type: any, Default: null, Doc: "A `tess_ui.undo.UndoStack`: each formatting change is one step on it." }
+    On_Change { Type: handler, Doc: "Called after the person has changed the text (the document already holds it)." }
+  }
+  State { Format: null }
+  Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
+  Children {
+    If <| toolbar |> {
+      Container {
+        Name: toolbar
+        A11y { Role: toolbar, Label: <| T('Formatting') |> }
+        Focus_Group: both
+        Style { Flex_Direction: horizontal, Align_Content: center, Gap: 4 }
+        Children {
+          IconButton {
+            Name: bold
+            Icon: format_bold
+            Toggle: true
+            Selected: <| (format or {}).get('bold', False) |>
+            Label: <| T('Bold') |>
+            Disabled: <| read_only |>
+            Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'bold' |>] } } }
+          }
+          IconButton {
+            Name: italic
+            Icon: format_italic
+            Toggle: true
+            Selected: <| (format or {}).get('italic', False) |>
+            Label: <| T('Italic') |>
+            Disabled: <| read_only |>
+            Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'italic' |>] } } }
+          }
+          IconButton {
+            Name: underline
+            Icon: format_underline
+            Toggle: true
+            Selected: <| (format or {}).get('underline', False) |>
+            Label: <| T('Underline') |>
+            Disabled: <| read_only |>
+            Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'underline' |>] } } }
+          }
+          IconButton {
+            Name: strike
+            Icon: format_strikethrough
+            Toggle: true
+            Selected: <| (format or {}).get('strike', False) |>
+            Label: <| T('Strikethrough') |>
+            Disabled: <| read_only |>
+            Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'strike' |>] } } }
+          }
+        }
+      }
+    }
+    TextInput {
+      Name: editor
+      Text: <| text |>
+      Multiline: true
+      Rich_Doc: <| doc |>
+      Rich_State: <| format |>
+      Undo_Stack: <| undo_stack |>
+      Wrap: <| 'word' if wrap == 'WORD' else 'none' |>
+      Read_Only: <| read_only |>
+      Typography_Role: <| typography_role |>
+      Handlers { On_Change { Call { Action: "on_change" } } }
+      A11y { Label: <| T('Rich text editor') if label is None else label |>, Description: <| (format or {}).get('description', '') |> }
+      Style { Flex: expand_vertical, Width: 100%, Min_Height: 0, Direction: ltr }
+    }
+  }
+}

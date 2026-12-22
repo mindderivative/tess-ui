@@ -166,6 +166,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`RadioButton`](../components/radio-buttons.md) | One choice of a group. |
 | [`RangeSlider`](../components/sliders.md) | Picks two values, a least and a most, between `Min` and `Max` by dragging two handles. |
 | `Rect` | A filled box that can hold children. |
+| [`RichEditor`](../components/rich-editor.md) | The rich text editor: a multi-line text field whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the… |
 | `ScrollView` | A scrolling viewport for its children. |
 | [`SearchBar`](../components/search.md) | The Material 3 search bar: a 56 pixel `surface_container_high` pill with a leading icon (a search glass, or a menu button), the text being typed, and… |
 | [`SearchView`](../components/search.md) | The Material 3 docked search view: the panel that opens under a search bar (`Anchor`, the bar's name in the calling view) and shows suggestions, hist… |
