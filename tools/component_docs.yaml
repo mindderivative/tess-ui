@@ -3457,7 +3457,7 @@ components:
       `TextInput` that is bound to a `RichDoc` (`tess_ui.richtext_model`, see the guide on the rich text model). The look is the `surface` color with 8 pixel corners and 8 pixels of padding.
 
       The contract is its parameters. `Document` is the `RichDoc`: the one place the formatting lives, so a program that changes it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's edits
-      keep the marks with their words. Left out, the editor works on `Text` as plain text. `Text` is two-way and holds the plain text. `Toolbar` (true by default) shows the buttons; `Read_Only` allows selecting and copying
+      keep the marks with their words. Left out, the field is plain text and the buttons are disabled. `Text` is two-way and holds the plain text. `Toolbar` (true by default) shows the buttons; `Read_Only` allows selecting and copying
       but no edit or format and disables the buttons; `Label` (default `Rich text editor`) is the accessible name; `Typography_Role` and `Wrap` are as in the code editor; `Undo_Stack` (a `tess_ui.history.UndoStack`) makes
       each formatting change one step on it; `On_Change` is called after each edit the person makes, with the document already holding it.
 

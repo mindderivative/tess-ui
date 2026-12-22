@@ -26665,7 +26665,7 @@
             }
           },
           "document": {
-            "description": "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text."
+            "description": "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled."
           },
           "text": {
             "anyOf": [
@@ -26799,7 +26799,7 @@
         "x-names": {
           "document": {
             "type": "any",
-            "doc": "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text."
+            "doc": "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled."
           },
           "text": {
             "type": "string",

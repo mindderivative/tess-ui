@@ -226,3 +226,14 @@ def test_formatting_is_one_step_on_the_undo_stack(tmp_path):
     stack.redo()
     rig.settle(2)
     assert rig.doc.has(0, 5, "bold")
+
+
+def test_without_a_document_the_field_is_plain_and_the_buttons_are_disabled(tmp_path):
+    rig = Rig(tmp_path)
+    rig.vm.doc.set(None)
+    rig.settle(3)
+    assert rig.view.node("root.notes.toolbar.bold").get("disabled") is True
+    rig.field.focus()
+    rig.key("b", ctrl=True)
+    rig.type("q")
+    assert "q" in rig.field.get("text")
