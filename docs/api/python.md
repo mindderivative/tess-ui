@@ -7,6 +7,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [App](#app): The entry point: screens, one window, the loop.
 - [Actions](#actions): Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them.
 - [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
+- [Forms](#forms): Form state for a ViewModel: fields with touched and dirty flags and errors, validators (sync and async), groups and a submit that waits for the checks.
 - [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
 - [Notifications](#notifications): Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
 - [Single instance](#single-instance): One running copy of an app: the lock, the socket, and the second start that hands its command line to the first.
@@ -261,6 +262,162 @@ A stack of `Command`s with redo, grouping, coalescing and a clean point. `max_de
 - `redo() -> bool`: Does the newest undone step again and says whether there was one.
 - `run(label: str, do: Callable[[], Any], undo: Callable[[], Any], *, merge_key: str | None = None, merge_ms: float = 800) -> None`: Calls `do()` and keeps the command as the newest step (redo is cleared).
 - `undo() -> bool`: Takes back the newest step and says whether there was one.
+
+## Forms
+
+`tess_ui.forms`: Form state for a ViewModel: fields with touched and dirty flags and errors, validators (sync and async), groups and a submit that waits for the checks.
+
+### `AsyncValidator`
+
+```python
+class AsyncValidator(fn: Callable[[Any], str | None], debounce_ms: int = 300) -> None
+```
+
+A check that runs off the event thread: `fn(value) -> str | None`, started once the value was left alone for `debounce_ms`. Made by `async_validator`.
+
+### `Field`
+
+```python
+class Field(
+    name: str,
+    value: Any = '',
+    validators: Sequence[Validator | AsyncValidator] = (),
+    *,
+    initial: Any = UNSET,
+    required: bool = False
+) -> None
+```
+
+One value of a form with its flags, its validators and its error. Make it in `Form([...])`; see the module's text for the signals.
+
+- `set(value: Any) -> None`: Sets the value, as typing does.
+- `touch() -> None`: Marks the field as visited (call it when the field loses the focus); its error may show from now on.
+
+### `FieldGroup`
+
+```python
+class FieldGroup(name: str, fields: Sequence[str]) -> None
+```
+
+Some fields of a form that a tab or a section shows together: `valid`, `dirty`, `pending` and `error_count` over just those. Name the fields; `Form(groups=[...])` wires it.
+
+### `Form`
+
+```python
+class Form(
+    fields: Sequence[Field],
+    groups: Sequence[FieldGroup] = (),
+    *,
+    scheduler: Scheduler | None = None,
+    post: Callable[[Callable[[], None]], None] | None = None
+) -> None
+```
+
+The state of a form: its fields, groups and the checks. See the module's text.
+
+- `commit() -> None`: After a save: the current values become the `initial` ones (the form is clean), nothing touched, no submit tried.
+- `dispose() -> None`: Stops the timers and the reactions of the fields; a check already running still ends, and its answer is dropped.
+- `errors() -> dict[str, str]`: The problem of every field that has one (shown or not), by name.
+- `field(name: str) -> Field`: The field called `name`; `KeyError` when there is none.
+- `first_invalid() -> str | None`: The name of the first field, in the order given, that has a problem; `None` when none has.
+- `group(name: str) -> FieldGroup`: The group called `name`; `KeyError` when there is none.
+- `reset() -> None`: Every value back to its `initial`, nothing touched, no submit tried, no async result kept, and no submit left waiting.
+- `submit(on_valid: Callable[[dict[str, Any]], Any], on_invalid: Callable[[dict[str, str]], Any] | None = None) -> None`: Shows every error, finishes the async checks, then calls `on_valid(values)` when the form is valid, else `on_invalid(errors)`.
+- `touch_all() -> None`: Marks every field as visited, so every error shows.
+- `values() -> dict[str, Any]`: The current value of every field, by name.
+
+### `Scheduler`
+
+```python
+class Scheduler(*args, **kwargs)
+```
+
+What a `Form` needs to wait and to work off-thread. Both callbacks must be called on the thread that owns the form.
+
+- `later(ms: int, fn: Callable[[], None]) -> Callable[[], None]`: Calls `fn()` in `ms` milliseconds; returns a function that cancels it.
+- `work(fn: Callable[[], Any], done: Callable[[Any, BaseException | None], None]) -> None`: Runs `fn()` off the thread, then calls `done(result, None)`, or `done(None, error)` when it raised.
+
+### `ThreadScheduler`
+
+```python
+class ThreadScheduler(post: Callable[[Callable[[], None]], None] | None = None) -> None
+```
+
+The default `Scheduler`: a daemon `threading.Timer` for the wait and a daemon `Thread` for the work. `post(fn)` hands each callback to the thread that owns the form (`app.thread_handle().call_soon`); without it the callback runs on the timer or worker thread.
+
+- `later(ms: int, fn: Callable[[], None]) -> Callable[[], None]`: Calls `fn()` in `ms` milliseconds (posted); returns the function that cancels the wait.
+- `work(fn: Callable[[], Any], done: Callable[[Any, BaseException | None], None]) -> None`: Runs `fn()` on a new daemon thread, then posts `done(result, None)`, or `done(None, error)` when it raised.
+
+### `async_validator`
+
+```python
+async_validator(
+    fn: Callable[[Any], str | None],
+    debounce_ms: int = 300
+) -> AsyncValidator
+```
+
+A validator whose `fn(value)` runs on a worker thread after `debounce_ms` without a change, and only when the sync validators passed. See the module's text.
+
+### `in_range`
+
+```python
+in_range(
+    low: float | None = None,
+    high: float | None = None,
+    message: str | None = None
+) -> Validator
+```
+
+Fails for a number outside `low` to `high` (either may be `None`), and for text that is not a number. A bool is not a number here.
+
+### `matches`
+
+```python
+matches(other: str, message: str | None = None) -> Validator
+```
+
+Fails when the value differs from the value of the field `other`; it is checked again when `other` changes.
+
+### `max_length`
+
+```python
+max_length(n: int, message: str | None = None) -> Validator
+```
+
+Fails for a value longer than `n`.
+
+### `min_length`
+
+```python
+min_length(n: int, message: str | None = None) -> Validator
+```
+
+Fails for a value (not empty) shorter than `n`.
+
+### `one_of`
+
+```python
+one_of(choices: Iterable[Any], message: str | None = None) -> Validator
+```
+
+Fails for a value (not empty) that is not one of `choices`.
+
+### `pattern`
+
+```python
+pattern(regex: str | re.Pattern[str], message: str | None = None) -> Validator
+```
+
+Fails for a value (not empty) that the whole of `regex` does not match.
+
+### `required`
+
+```python
+required(message: str | None = None) -> Validator
+```
+
+Fails for a blank value: `None`, text of spaces only, an empty list, tuple, set or dict. A number or a bool is never blank.
 
 ## Settings
 
