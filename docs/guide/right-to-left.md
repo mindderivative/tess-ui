@@ -208,9 +208,28 @@ fills x 0 to 61 (the caret at the start is at x 61), so it sits at the left, awa
 move it. The engine needs the text of a `text_input` that runs right to left to be placed from the right edge (its start edge) when it is shorter than the node, as it is from the left in `ltr`; the test
 `test_the_text_of_a_field_starts_at_its_right_edge` is marked as an expected failure and will say when it passes. Text that mixes directions in one field has not been tried.
 
+## Mixed-direction text
+
+A Latin word, a number, a URL or a file name inside Hebrew or Arabic text is ordered by the engine as the Unicode bidirectional algorithm says, and it is right: in a right-to-left paragraph the first word is at the
+right, a Latin run stays whole and reads left to right in its place, `12 KB` reads `12` then `KB` toward the left, brackets and a closing full stop come after the text they close (a brackets pair is `(` at the
+right of the word, drawn mirrored; a full stop at the end of the text is at the far left), and a field that starts with a Latin letter is left to right (its direction is the first strong letter, see "Text the
+user types"). The isolates U+2068 and U+2069 are understood and take no room, so a translated message may wrap an interpolated value in them; the toolkit does not add them, since the order is the same without.
+`tests/test_direction_mixed.py` (dev engine) keeps this. An ellipsis on a one line label keeps the start of the text at the right and cuts the end at the left. Nothing here is for the toolkit to do.
+
+Two things are the engine's and are written down as expected failures in the same file:
+
+- **A label with no strong letter** (a number, a date, `123`) is aligned to the **left** of its node in a right-to-left layout. More generally a `Text` node is aligned by the start edge of its **own text**
+  (Hebrew at the right, Latin at the left, in `ltr` and `rtl` alike), not of the layout, so a column of fixed width labels in a Hebrew UI is ragged when a label is Latin or a number. A `Text` whose width is
+  `auto` sits where its row puts it, so the toolkit's own views are not affected. The engine needs a base direction for a text node (`inherit` the node's direction by default, `auto` for the first strong
+  letter), and a text with no strong letter must take the node's direction.
+- **A Hebrew text with a number between words** (`שלום 123 עולם`) in a field is laid out 4 dp left of the node's left edge (its first run is at x -4), as if it were scrolled; the same text without the
+  number starts at 0.
+
+Not checked: whether the engine draws a mirrored glyph for `(` in a right-to-left run (the rectangles do not say), the shaping of Arabic joins, and a table cell or list row, which are `Text` nodes.
+
 ## Not built yet
 
-- **Other bidirectional issues.** Text that mixes directions has not been reviewed (the caret and the selection of a field that is all right to left have: see "Selection in a field").
+- **Other bidirectional issues.** Not reviewed: glyph mirroring of brackets (the order of the runs was, see "Mixed-direction text").
 - **Where the text of a right-to-left field sits.** See "Selection in a field": the engine starts it at the node's left edge.
 - **The room for macOS's own buttons.** A title bar reserves the width of the traffic lights (`app.titlebar_inset`) before its icon; macOS keeps them at the left, but in `rtl` that room is at the right.
 - **The dock handles** have not been reviewed.
