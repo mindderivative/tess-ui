@@ -1379,6 +1379,8 @@ class ComposedView(View):
         for inst in self.handle.composition.walk():
             if inst.id not in self._built.nodes:
                 continue
+            if inst.id not in self._anchored and not inst.anchor_possible():  # no inline field and no rule gives `anchor`, `placement` or `offset`: its style has none, so there is nothing to wire or to take off
+                continue
             style = inst.effective_style()
             name = style.get("anchor")
             node = self._built.outer[inst.id] if inst.widget == "Link" else self._row_of(inst.id)
