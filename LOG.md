@@ -4936,3 +4936,10 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Measured: 10000 nodes all open build 17 rows; the view builds in about 250 ms including the window.
 - Tests: `tests/test_tree_table.py` (rules, keys, lead and chevron hit, view, lazy, a11y, sort order, RTL, 10000 nodes); the file is in the dev-engine job's list in `ci.yml` (the RTL test needs it; the others also run in the main job). Locally: this file and `tests/test_data_table.py` (109 passed, 1 skipped for RTL).
 - Not built: the tile grid view (part 2), a `treegrid` role, dragging a row to another parent. UNVERIFIED: how it looks and feels on a real window (no screenshot taken), chevron press on touch.
+
+## 2026-12-22 Rich text editor guide and example (feat/ui-11-guide, gap-list UI-11, PR 4 of 4)
+
+- Built: `docs/guide/rich-text-editor.md` (document as model, formatting and the commands, showing the document again, undo, a toolbar of your own, what is not built), `examples/rich_notes/` (a ViewModel with a `RichDoc` in a `Signal`, `Computed`s of its `version` for the `Runs` copy and Markdown; the app checks Ctrl+B on a selection, a pending format at the caret, the Link button, and a program resetting the document), the example in `tests/test_examples_run.py` and the README.
+- Found: a `RichEditor` with no `Document` raised "no rich-text editor by that name" when a button was pressed; its buttons are now disabled then, and a test says so.
+- UNVERIFIED (needs a real window): an input method over marked text, painting under syntax colors, the look of the toolbar and the example's window, a real keyboard's Ctrl+B/I/U not typing a letter.
+

@@ -11,7 +11,7 @@ Tesserae: "0.6"
 # Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
 Container {
   Params {
-    Document { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text." }
+    Document { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled." }
     Text { Type: str, Default: "", Model: true, Doc: "The plain text: the person's edits are written to it, and a text the program sets shows." }
     Toolbar { Type: bool, Default: true, Doc: "The row of formatting buttons above the text." }
     Read_Only { Type: bool, Default: false, Doc: "The text can be selected and copied but not changed or formatted; the buttons are disabled." }
@@ -37,7 +37,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('bold', False) |>
             Label: <| T('Bold') |>
-            Disabled: <| read_only |>
+            Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'bold' |>] } } }
           }
           IconButton {
@@ -46,7 +46,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('italic', False) |>
             Label: <| T('Italic') |>
-            Disabled: <| read_only |>
+            Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'italic' |>] } } }
           }
           IconButton {
@@ -55,7 +55,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('underline', False) |>
             Label: <| T('Underline') |>
-            Disabled: <| read_only |>
+            Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'underline' |>] } } }
           }
           IconButton {
@@ -64,7 +64,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('strike', False) |>
             Label: <| T('Strikethrough') |>
-            Disabled: <| read_only |>
+            Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'strike' |>] } } }
           }
         }

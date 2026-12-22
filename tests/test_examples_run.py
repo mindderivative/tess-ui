@@ -11,7 +11,7 @@ import pytest
 pytest.importorskip("tess_dl")  # the examples' views are TDL files (Python 3.14)
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
-SELF_CHECKING = ["counter", "multi_screen", "todo_list", "custom_title_bar", "window_dock", "typing_effects"]
+SELF_CHECKING = ["counter", "multi_screen", "todo_list", "custom_title_bar", "window_dock", "typing_effects", "rich_notes"]
 
 
 @pytest.mark.parametrize("name", SELF_CHECKING)
@@ -25,7 +25,7 @@ def test_a_deep_link_opens_the_multi_screen_example_on_settings():
     assert result.returncode == 0, result.stderr[-1500:]
 
 
-@pytest.mark.parametrize("name", ["counter", "multi_screen", "todo_list", "custom_title_bar", "window_dock"])
+@pytest.mark.parametrize("name", ["counter", "multi_screen", "todo_list", "custom_title_bar", "window_dock", "rich_notes"])
 def test_the_example_is_in_the_current_language(name):
     folder = EXAMPLES / name
     assert not list(folder.glob("*.yaml")), "a YAML file is left in the example"

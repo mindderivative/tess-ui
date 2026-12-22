@@ -138,6 +138,7 @@ python examples/multi_screen/app.py [settings]             # two screens, shared
 python examples/todo_list/app.py                           # a list kept by `for:` and `key:` from one Signal
 python examples/custom_title_bar/app.py                    # a window whose title bar the app draws
 python examples/window_dock/app.py                         # a window with a title bar, a rail, docked panels and routed screens
+python examples/rich_notes/app.py                          # a rich text editor on one RichDoc, with its styled copy and Markdown
 python examples/typing_effects/app.py --interactive        # flash, fade-in and a gliding caret on a text field
 ```
 
