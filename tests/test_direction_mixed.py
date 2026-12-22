@@ -107,3 +107,25 @@ def test_report_labels(tmp_path):
     except RuntimeError as error:
         pytest.skip(f"the engine cannot render offscreen here: {error}")
     assert False, "\n" + "\n".join(out)
+
+
+def test_report_alignment(tmp_path):
+    """Which edge a short label sits at when its first strong letter is not the layout's direction."""
+    out = []
+    items = [("hebrew", "שלום"), ("latin", "Hello"), ("latin_then_hebrew", "Hello שלום"), ("hebrew_then_latin", "שלום Hello"), ("number", "123")]
+    body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 200, Background: surface }, Children {\n"
+            + "".join(f"  Text {{ Name: {n}, Text: '{t}', Typography_Role: body_large, Style {{ Width: 300, Height: 30, Foreground: on_surface }} }}\n" for n, t in items) + "} }")
+    try:
+        for way in ("ltr", "rtl"):
+            view = open_widget(tmp_path / way, body, way, width=600, height=200)
+            data, width, height = view.window.snapshot()
+            row = []
+            for n, _ in items:
+                node = view._built.outer[f"root.col.{n}"]
+                x, y, w, h = (int(float(node.get(k))) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
+                span = ink(data, width, y, y + h, x, x + w)[0]
+                row.append(f"{n} {None if span is None else (span[0] - x, span[1] - x)}")
+            out.append(f"{way} (box 300 wide): " + "; ".join(row))
+    except RuntimeError as error:
+        pytest.skip(f"the engine cannot render offscreen here: {error}")
+    assert False, "\n" + "\n".join(out)
