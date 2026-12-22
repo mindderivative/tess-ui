@@ -520,12 +520,14 @@ def top_app_bar(
         for i, glyph in enumerate(trailing):
             spec["children"].append(button(f"{name}.trailing{i}", glyph, "on_surface_variant"))
         if window_controls:
-            from tess_ui.spec.title_bar import _DIM, window_parts
+            from tess_ui.spec.title_bar import _DIM, end_inset, window_parts
 
             inset, controls = window_parts(name)
             spec["window_region"] = "drag"
             spec["children"].insert(0, inset)
             spec["children"].append(controls)
+            if controls is not None:
+                spec["children"].append(end_inset(name))
             title = next(c for c in spec["children"] if c.get("id") == f"{name}.title")
             title.setdefault("bindings", {})["opacity"] = _DIM
         if border is not None:
