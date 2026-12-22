@@ -1,0 +1,80 @@
+# Forms
+
+`tess_ui.forms.Form` is the state of a form: for each field its value, whether the person has visited it, whether it differs from where it started, and the error to show. It has no window of its own; a ViewModel holds one and the fields bind to its [signals](reactivity.md). The text fields already take an `Error` text and a form row lays out label, field, help and error; the form is what computes that text.
+
+```python
+from tess_ui.forms import Field, Form, matches, min_length, pattern, required
+
+class Signup(ViewModel):
+    views = "signup"
+
+    def __init__(self):
+        super().__init__()
+        self.form = Form([
+            Field("email", validators=[required(), pattern(r"[^@\s]+@[^@\s]+", T("Enter an address like name@example.com"))]),
+            Field("password", validators=[min_length(8)]),
+            Field("confirm", validators=[matches("password")]),
+        ], post=app.thread_handle().call_soon)
+
+    def save(self):
+        self.form.submit(self.send, on_invalid=lambda errors: self.focus_name.set(self.form.first_invalid()))
+```
+
+```text
+TextField {
+  Label: <| T('Email') |>
+  Text: <| form.email.value |>
+  Error: <| form.email.error |>
+}
+Button {
+  Label: <| T('Save') |>
+  Disabled: <| not form.valid |>
+  Handlers { On_Click: save }
+}
+```
+
+## What a field knows
+
+| Signal | Meaning |
+|--------|---------|
+| `value`, `initial` | The current value (a two-way binding writes it) and the one the form started with. |
+| `touched` | Set by `touch()`, `touch_all()` and `submit()`. Call `touch()` when the person leaves the field. Typing does not touch. |
+| `dirty` | `value` differs from `initial`. Typing back the starting value is clean again. |
+| `problem` | The first failing message, whatever the timing; `""` when fine. |
+| `show_error`, `error` | `error` is the problem once the field was touched or a submit was tried, else `""`. Bind `Error` to `error`. |
+| `validating`, `valid` | An async check is waiting or running; `valid` is no problem and not validating. |
+
+A form has `dirty` (bind it to the close guard, as the [undo stack](undo.md)'s `dirty` is), `valid`, `pending`, `attempted` and `error_count`, and `values()`, `errors()`, `touch_all()`, `first_invalid()`. `form.email` is `form.field("email")`.
+
+`reset()` puts every value back to `initial` and clears touched and attempted. `commit()` is for after a save: the current values become the initial ones and the form is clean.
+
+## Validators
+
+A validator is `(value, form) -> str | None`: the message (already translated) when the value is not acceptable. It is read inside a computed value, so one that reads another field (`form.field("other").value.get()`) is checked again when that field changes. The built-ins:
+
+- `required()`, which fails for `None`, text of spaces only and an empty collection (a number and a bool are never blank), and `Field(required=True)`, which puts it first.
+- `min_length(n)`, `max_length(n)`, `pattern(regex)` (the whole value must match), `in_range(low, high)` (either may be `None`; text is read as a number), `one_of(choices)` and `matches("other")`.
+
+Every built-in except `required` passes an empty value, so a field can be optional until it is filled. Each takes a `message=` that replaces the translated default. The default messages go through `T`, so they follow `app.set_locale`.
+
+## Async validators
+
+```python
+Field("user", validators=[min_length(3), async_validator(lambda name: "Taken" if db.has(name) else None, debounce_ms=300)])
+```
+
+`fn(value)` runs on a worker thread once the value was left alone for `debounce_ms`, and only when the sync validators pass; it should read nothing but its `value`. While it waits or runs, `validating` is true. Its answer is posted to the thread that owns the views (pass `post=app.thread_handle().call_soon` to `Form`), and an answer for a value that changed meanwhile is dropped. An exception becomes the error `Could not check this value`, plus a log line; it is not raised.
+
+## Submit
+
+`form.submit(on_valid, on_invalid=None)` marks the form attempted (every error shows), starts at once any async check that is still waiting or was never run for the current value, and waits for the pending ones. Then it calls `on_valid(values)`, or `on_invalid(errors)`. Use `first_invalid()` to move the focus to the first field with a problem.
+
+## Groups
+
+`Form(fields, groups=[FieldGroup("account", ["email", "password"])])` gives a section or a tab its own `valid`, `dirty`, `pending` and `error_count`, for a badge that says `2 errors`: `form.group("account").error_count`.
+
+## Tests
+
+`Form(..., scheduler=...)` takes any object with `later(ms, fn) -> cancel` and `work(fn, done)`. A test passes one that moves time and runs the checks by hand, as `tests/test_forms.py` does.
+
+Not built: a blur handler on the text fields (until there is one, call `touch()` from whatever tells the ViewModel the field was left; `submit()` touches all), a `FormSummary` view and focusing a field by name (use `first_invalid()` with your own focus call); adoption in the configuration application (separate).
