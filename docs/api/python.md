@@ -1835,7 +1835,7 @@ menu_item(
     window: 'Window',
     label: str,
     icon: str | None = None,
-    submenu: bool = False,
+    submenu: bool | list[Any] = False,
     width: float = 200.0,
     x: float | None = None,
     y: float | None = None,
@@ -2664,12 +2664,13 @@ class Menu(
 ) -> None  # extends Overlay
 ```
 
-MD3's menu: a `surface_container` panel, 4 px corners, elevation 2, 8 px top and bottom, of 48 px `label_large` items (`(label, fn)`, or a ready `menu_item` widget). Clicking or Enter on an item calls it and closes the menu; the up and down arrows move between items; an outside press or Escape closes it.
+MD3's menu: a `surface_container` panel, 4 px corners, elevation 2, 8 px top and bottom, of 48 px `label_large` items (`(label, fn)`, or a ready `menu_item` widget). Clicking or Enter on an item calls it and closes the menu; the up and down arrows move between items (Home and End go to the first and last, typing the start of a label jumps to it); an outside press or Escape closes it.
 
 Also has everything `Overlay` has.
 
 - `attach_context(node: Any) -> Callable[[], None]`: Makes this `node`'s context menu: a right-click opens it at the pointer.
 - `open_at(x: float, y: float) -> None`: Opens it with its top-left corner at the window point `x`, `y`.
+- `set_theme(theme: Theme) -> None`: Re-tints it, and its submenus, for `theme`, at once.
 
 ### `NavigationDrawer`
 
