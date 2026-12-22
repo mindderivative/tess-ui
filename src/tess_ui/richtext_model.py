@@ -1,0 +1,606 @@
+"""A rich-text document: a text and the marks (bold, italic, underline, strikethrough, a color, a link) on ranges of it, with no window of its own.
+
+`RichDoc` is the model under an editor and under a styled `Text`: the text and its marks change together (`replace` moves the marks with the text under them, `toggle` and
+`set_marks` change the marks), and the doc gives its look to the view layer as `runs()` (the `Runs` of a `Text`), `spans()` (a `Style_Spans` list, in characters) and `style_spans()`
+(what the engine takes, in UTF-8 bytes). It is stored as JSON (`to_json`, lossless) or as Markdown (`to_markdown`, which has no underline and no color).
+
+```python
+doc = RichDoc("Sale: now")
+doc.toggle(6, 9, "bold")            # "now" is bold
+doc.set_marks(0, 5, link="terms")
+doc.runs()                          # [{"text": "Sale:", "link": "terms"}, " ", {"text": "now", "weight": 700}]
+```
+
+A position is an index into the text, in characters (code points). A call that changes nothing leaves `version` alone. Errors are `ValueError`, naming the call.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, fields, replace as _replace
+from typing import Any, Callable, Iterable, Iterator
+
+from tess_ui.reactive import Signal
+
+__all__ = ["MARK_NAMES", "Marks", "RichDoc"]
+
+RGBA = tuple[int, int, int, int]
+
+#: The marks a character can have: four flags, a color (a theme role or a CSS color) and a link (the name `on_link` hands out as `event.href`).
+MARK_NAMES = ("bold", "italic", "underline", "strike", "color", "link")
+_FLAGS = ("bold", "italic", "underline", "strike")
+_TEXT_MARKS = ("color", "link")
+_PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
+
+
+@dataclass(frozen=True)
+class Marks:
+    """The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link`; both are a non-empty text or `None`."""
+
+    bold: bool = False
+    italic: bool = False
+    underline: bool = False
+    strike: bool = False
+    color: str | None = None
+    link: str | None = None
+
+    def __post_init__(self) -> None:
+        for name in _FLAGS:
+            if not isinstance(getattr(self, name), bool):
+                raise ValueError(f"Marks: {name} must be true or false, got {getattr(self, name)!r}")
+        for name in _TEXT_MARKS:
+            value = getattr(self, name)
+            if value is not None and (not isinstance(value, str) or not value):
+                raise ValueError(f"Marks: {name} must be a non-empty text or None, got {value!r}")
+
+    def __bool__(self) -> bool:
+        return any(getattr(self, f.name) for f in fields(self))
+
+    def with_(self, **changes: Any) -> Marks:
+        """These marks with `changes` made (`bold=True`, `color=None`, ...)."""
+        unknown = set(changes) - set(MARK_NAMES)
+        if unknown:
+            raise ValueError(f"Marks.with_: unknown mark(s) {sorted(unknown)}, expected {', '.join(MARK_NAMES)}")
+        return _replace(self, **changes)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Only the marks that are set: `{"bold": True, "link": "terms"}`."""
+        return {f.name: getattr(self, f.name) for f in fields(self) if getattr(self, f.name)}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Marks:
+        """The marks of `to_dict`. An unknown key or a value of the wrong type is a `ValueError` naming the key."""
+        if not isinstance(data, dict):
+            raise ValueError(f"Marks.from_dict: a mapping of marks, got {data!r}")
+        unknown = set(data) - set(MARK_NAMES)
+        if unknown:
+            raise ValueError(f"Marks.from_dict: unknown mark(s) {sorted(unknown)}, expected {', '.join(MARK_NAMES)}")
+        return cls(**data)
+
+
+_PLAIN = Marks()
+
+Run = tuple[int, Marks]  # a length and the marks of every character in it
+
+
+def _merged(runs: Iterable[Run]) -> list[Run]:
+    """`runs` with the empty ones dropped and equal neighbors joined."""
+    out: list[Run] = []
+    for length, marks in runs:
+        if length <= 0:
+            continue
+        if out and out[-1][1] == marks:
+            out[-1] = (out[-1][0] + length, marks)
+        else:
+            out.append((length, marks))
+    return out
+
+
+def _cut(runs: list[Run], start: int, end: int) -> list[Run]:
+    """The part of `runs` from `start` to `end`."""
+    out: list[Run] = []
+    at = 0
+    for length, marks in runs:
+        a, b = max(start, at), min(end, at + length)
+        if a < b:
+            out.append((b - a, marks))
+        at += length
+        if at >= end:
+            break
+    return out
+
+
+def _is_pos(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+class RichDoc:
+    """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped."""
+
+    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = ()) -> None:
+        if not isinstance(text, str):
+            raise ValueError(f"RichDoc: text is a str, got {text!r}")
+        self._text = text
+        self._count = 0
+        self.version = Signal(0)
+        given = []
+        for item in marks:
+            try:
+                start, end, mark = item
+            except (TypeError, ValueError):
+                raise ValueError(f"RichDoc: a mark is (start, end, Marks), got {item!r}") from None
+            if not isinstance(mark, Marks):
+                raise ValueError(f"RichDoc: the marks of {start}-{end} are a Marks, got {mark!r}")
+            if not (_is_pos(start) and _is_pos(end)) or not 0 <= start < end <= len(text):
+                raise ValueError(f"RichDoc: the range {start!r}-{end!r} is not inside the text (0 to {len(text)}, not empty)")
+            given.append((start, end, mark))
+        given.sort(key=lambda m: (m[0], m[1]))
+        for before, after in zip(given, given[1:]):
+            if after[0] < before[1]:
+                raise ValueError(f"RichDoc: the marks of {before[0]}-{before[1]} and {after[0]}-{after[1]} overlap")
+        runs: list[Run] = []
+        at = 0
+        for start, end, mark in given:
+            runs.append((start - at, _PLAIN))
+            runs.append((end - start, mark))
+            at = end
+        runs.append((len(text) - at, _PLAIN))
+        self._runs = _merged(runs)
+
+    # -- reading ------------------------------------------------------------------------------------------------------------
+
+    @property
+    def text(self) -> str:
+        """The text."""
+        return self._text
+
+    def __len__(self) -> int:
+        return len(self._text)
+
+    @property
+    def marks(self) -> tuple[tuple[int, int, Marks], ...]:
+        """The marked ranges, `(start, end, Marks)`, in order, with equal neighbors joined; the plain text between them is left out."""
+        return tuple((start, end, marks) for start, end, marks in self._ranges() if marks)
+
+    def _ranges(self) -> Iterator[tuple[int, int, Marks]]:
+        at = 0
+        for length, marks in self._runs:
+            yield at, at + length, marks
+            at += length
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def __repr__(self) -> str:
+        return f"RichDoc({self._text!r}, {list(self.marks)!r})"
+
+    def copy(self) -> RichDoc:
+        """A doc with the same text and marks (and a `version` of its own)."""
+        other = RichDoc(self._text)
+        other._runs = list(self._runs)
+        return other
+
+    def assign(self, other: RichDoc) -> bool:
+        """Makes this doc the same as `other`: one step of `version`, none when it already is. Returns whether anything changed."""
+        if not isinstance(other, RichDoc):
+            raise ValueError(f"RichDoc.assign: a RichDoc, got {other!r}")
+        return self._set(other._text, list(other._runs))
+
+    def _range(self, call: str, start: Any, end: Any) -> None:
+        if not (_is_pos(start) and _is_pos(end)) or not 0 <= start <= end <= len(self._text):
+            raise ValueError(f"RichDoc.{call}: the range {start!r}-{end!r} is not inside the text (0 to {len(self._text)})")
+
+    def _pos(self, call: str, pos: Any) -> None:
+        if not _is_pos(pos) or not 0 <= pos <= len(self._text):
+            raise ValueError(f"RichDoc.{call}: the position {pos!r} is not inside the text (0 to {len(self._text)})")
+
+    def _set(self, text: str, runs: list[Run]) -> bool:
+        runs = _merged(runs)
+        if text == self._text and runs == self._runs:
+            return False
+        self._text, self._runs = text, runs
+        self._count += 1
+        self.version.set(self._count)
+        return True
+
+    def marks_at(self, pos: int) -> Marks:
+        """The marks of the character before `pos` (of the first character at 0; plain in an empty doc): the format at a caret."""
+        self._pos("marks_at", pos)
+        want = max(pos - 1, 0)
+        for start, end, marks in self._ranges():
+            if start <= want < end:
+                return marks
+        return _PLAIN  # an empty doc
+
+    def marks_in(self, start: int, end: int) -> Marks:
+        """What every character of the range has in common: a flag is true when it is true everywhere, `color` and `link` are kept when they are the same everywhere (else `None`).
+        An empty range is `marks_at(start)`."""
+        self._range("marks_in", start, end)
+        if start == end:
+            return self.marks_at(start)
+        pieces = [marks for _, marks in _cut(self._runs, start, end)]
+        first = pieces[0]
+        shared: dict[str, Any] = {name: getattr(first, name) if all(getattr(m, name) == getattr(first, name) for m in pieces) else (False if name in _FLAGS else None)
+                                  for name in MARK_NAMES}
+        return Marks(**shared)
+
+    def has(self, start: int, end: int, name: str) -> bool:
+        """Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color` or `link` set."""
+        self._range("has", start, end)
+        if name not in MARK_NAMES:
+            raise ValueError(f"RichDoc.has: unknown mark {name!r}, expected {', '.join(MARK_NAMES)}")
+        return start < end and all(getattr(m, name) for _, m in _cut(self._runs, start, end))
+
+    # -- changing marks -----------------------------------------------------------------------------------------------------
+
+    def _map(self, start: int, end: int, change: Callable[[Marks], Marks]) -> bool:
+        if start == end:
+            return False
+        runs = _cut(self._runs, 0, start) + [(n, change(m)) for n, m in _cut(self._runs, start, end)] + _cut(self._runs, end, len(self._text))
+        return self._set(self._text, runs)
+
+    def toggle(self, start: int, end: int, name: str) -> bool:
+        """Sets the flag `name` (`bold`, `italic`, `underline`, `strike`) on the range, or clears it when every character already has it. An empty range does nothing. Returns whether anything changed."""
+        self._range("toggle", start, end)
+        if name not in _FLAGS:
+            raise ValueError(f"RichDoc.toggle: {name!r} is not a flag, expected {', '.join(_FLAGS)} (`set_marks` sets a color or a link)")
+        value = not self.has(start, end, name)
+        return self._map(start, end, lambda m: m.with_(**{name: value}))
+
+    def set_marks(self, start: int, end: int, **changes: Any) -> bool:
+        """Sets marks on the range: a flag takes `True` or `False`, `color` and `link` a text, or `None` to take them off. Returns whether anything changed."""
+        self._range("set_marks", start, end)
+        unknown = set(changes) - set(MARK_NAMES)
+        if unknown:
+            raise ValueError(f"RichDoc.set_marks: unknown mark(s) {sorted(unknown)}, expected {', '.join(MARK_NAMES)}")
+        _PLAIN.with_(**changes)  # the values are checked before anything changes
+        return self._map(start, end, lambda m: m.with_(**changes))
+
+    def clear_marks(self, start: int, end: int) -> bool:
+        """Takes every mark off the range. Returns whether anything changed."""
+        self._range("clear_marks", start, end)
+        return self._map(start, end, lambda m: _PLAIN)
+
+    # -- changing text ------------------------------------------------------------------------------------------------------
+
+    def _inherited(self, start: int, end: int) -> Marks:
+        base = self.marks_at(start)
+        inside = start > 0 and end < len(self._text) and self.marks_at(start).link == self.marks_at(end + 1).link
+        return base if inside or base.link is None else base.with_(link=None)  # typing at the edge of a link does not make the text a link
+
+    def replace(self, start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool:
+        """Replaces the range with `text`. A `str` takes `marks`, or the marks of the character before `start` (a link only when the character before and the character after the range are in the same link).
+        A `RichDoc` brings its own marks. The marks of the text that stays stay with it. Returns whether anything changed."""
+        self._range("replace", start, end)
+        if isinstance(text, RichDoc):
+            if marks is not None:
+                raise ValueError("RichDoc.replace: a RichDoc has its own marks, `marks` must be None")
+            inserted, runs = text._text, list(text._runs)
+        elif isinstance(text, str):
+            if marks is not None and not isinstance(marks, Marks):
+                raise ValueError(f"RichDoc.replace: marks is a Marks or None, got {marks!r}")
+            inserted = text
+            runs = [(len(text), marks if marks is not None else self._inherited(start, end))]
+        else:
+            raise ValueError(f"RichDoc.replace: text is a str or a RichDoc, got {text!r}")
+        return self._set(self._text[:start] + inserted + self._text[end:], _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text)))
+
+    def edit_from(self, new_text: str, *, caret: int | None = None, marks: Marks | None = None) -> tuple[int, int, int]:
+        """Makes the doc's text `new_text`, for a field that reports only its new text: the edit is what lies between the common start and the common end of the two texts.
+        `caret` (the position after the edit, in `new_text`) settles an edit that could be two ("aaa" to "aa"). Returns `(start, removed, inserted)`; `(0, 0, 0)` when the text is the same."""
+        if not isinstance(new_text, str):
+            raise ValueError(f"RichDoc.edit_from: new_text is a str, got {new_text!r}")
+        old = self._text
+        if new_text == old:
+            return 0, 0, 0
+        if caret is not None and (not _is_pos(caret) or not 0 <= caret <= len(new_text)):
+            raise ValueError(f"RichDoc.edit_from: the caret {caret!r} is not inside the new text (0 to {len(new_text)})")
+        low = min(len(old), len(new_text))
+        prefix = 0
+        while prefix < low and old[prefix] == new_text[prefix]:
+            prefix += 1
+        tail = None if caret is None else len(new_text) - caret
+        if tail is not None and tail <= len(old) and new_text[len(new_text) - tail:] == old[len(old) - tail:]:
+            suffix = tail
+        else:
+            suffix = 0
+            while suffix < low - prefix and old[len(old) - 1 - suffix] == new_text[len(new_text) - 1 - suffix]:
+                suffix += 1
+        start = min(prefix, len(old) - suffix, len(new_text) - suffix)
+        removed = len(old) - suffix - start
+        inserted = len(new_text) - suffix - start
+        self.replace(start, start + removed, new_text[start:start + inserted], marks)
+        return start, removed, inserted
+
+    def slice(self, start: int, end: int) -> RichDoc:
+        """A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`)."""
+        self._range("slice", start, end)
+        other = RichDoc(self._text[start:end])
+        other._runs = _cut(self._runs, start, end)
+        return other
+
+    # -- output -------------------------------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _style(marks: Marks, weight: float = 700) -> dict[str, Any]:
+        style: dict[str, Any] = {}
+        if marks.bold:
+            style["weight"] = weight
+        for name, key in (("italic", "italic"), ("underline", "underline"), ("strike", "strikethrough")):
+            if getattr(marks, name):
+                style[key] = True
+        if marks.color is not None:
+            style["color"] = marks.color
+        if marks.link is not None:
+            style["link"] = marks.link
+        return style
+
+    def runs(self) -> list[str | dict[str, Any]]:
+        """The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`,
+        `strikethrough`, `color` and `link`. An empty doc gives `[]` (`Runs` refuses an empty list: show `Text: ""`)."""
+        return [{"text": self._text[start:end], **self._style(marks)} if marks else self._text[start:end] for start, end, marks in self._ranges()]
+
+    def spans(self) -> list[list[Any]]:
+        """`[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`)."""
+        return [[start, end, self._style(marks)] for start, end, marks in self._ranges() if marks]
+
+    def style_spans(self, color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]:
+        """The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping. `color` turns a mark's color (a role or a CSS color)
+        into an `(r, g, b, a)` tuple and is needed when a mark has a color. A link takes `link_color` and an underline when `link_color` is given (the engine styles no link), as `Runs` does."""
+        out: list[tuple[int, int, dict[str, Any]]] = []
+        byte = 0
+        for start, end, marks in self._ranges():
+            size = len(self._text[start:end].encode("utf-8"))
+            if marks and size:
+                style = self._style(marks, 700.0)
+                if marks.link is not None and link_color is not None:
+                    style.update(color=link_color, underline=True)
+                if marks.color is not None:
+                    if color is None:
+                        raise ValueError(f"RichDoc.style_spans: the range {start}-{end} has the color {marks.color!r}: pass `color`, a function from a color to an (r, g, b, a) tuple")
+                    style["color"] = color(marks.color)
+                out.append((byte, byte + size, style))
+            byte += size
+        return out
+
+    # -- JSON ---------------------------------------------------------------------------------------------------------------
+
+    def to_dict(self) -> dict[str, Any]:
+        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds."""
+        return {"version": 1, "text": self._text, "marks": [[start, end, marks.to_dict()] for start, end, marks in self.marks]}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> RichDoc:
+        """The doc of `to_dict`. Anything else (an unknown key, another version, a wrong type, a range outside the text) is a `ValueError` that names where."""
+        if not isinstance(data, dict):
+            raise ValueError(f"RichDoc.from_dict: a mapping, got {data!r}")
+        unknown = set(data) - {"version", "text", "marks"}
+        if unknown:
+            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks")
+        if data.get("version") != 1 or isinstance(data.get("version"), bool):
+            raise ValueError(f"RichDoc.from_dict: version is 1, got {data.get('version')!r}")
+        text = data.get("text")
+        if not isinstance(text, str):
+            raise ValueError(f"RichDoc.from_dict: text is a str, got {text!r}")
+        listed = data.get("marks", [])
+        if not isinstance(listed, list):
+            raise ValueError(f"RichDoc.from_dict: marks is a list, got {listed!r}")
+        found = []
+        for index, item in enumerate(listed):
+            where = f"marks[{index}]"
+            if not isinstance(item, (list, tuple)) or len(item) != 3:
+                raise ValueError(f"RichDoc.from_dict: {where} is [start, end, marks], got {item!r}")
+            for place in (0, 1):
+                if not _is_pos(item[place]):
+                    raise ValueError(f"RichDoc.from_dict: {where}[{place}] is a whole number, got {item[place]!r}")
+            try:
+                found.append((item[0], item[1], Marks.from_dict(item[2])))
+            except ValueError as error:
+                raise ValueError(f"RichDoc.from_dict: {where}[2]: {error}") from None
+        try:
+            return cls(text, found)
+        except ValueError as error:
+            raise ValueError(f"RichDoc.from_dict: {error}") from None
+
+    def to_json(self, indent: int | None = None) -> str:
+        """`to_dict` as JSON text (non-ASCII kept as it is)."""
+        return json.dumps(self.to_dict(), ensure_ascii=False, indent=indent)
+
+    @classmethod
+    def from_json(cls, text: str) -> RichDoc:
+        """The doc of `to_json`; bad JSON is a `ValueError` too."""
+        try:
+            data = json.loads(text)
+        except (TypeError, ValueError) as error:
+            raise ValueError(f"RichDoc.from_json: not JSON: {error}") from None
+        return cls.from_dict(data)
+
+    # -- Markdown -----------------------------------------------------------------------------------------------------------
+
+    def to_markdown(self) -> str:
+        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`. Underline and color have no Markdown and are left out. Markers sit against words (a space at the edge of
+        a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash; a space in an href is written `%20`."""
+        out: list[str] = []
+        stack: list[_Kind] = []
+        for text, kinds in _md_pieces(self._text, list(self._ranges())):
+            keep = 0
+            while keep < len(stack) and stack[keep] in kinds:
+                keep += 1
+            closed = stack[keep:]
+            out.extend(_md_close(kind) for kind in reversed(closed))
+            del stack[keep:]
+            reopen = [kind for kind in closed if kind in kinds]
+            if text.isspace():  # a marker never opens before a space: the space stays outside it and the next word opens it again
+                kinds = kinds - set(reopen)
+                reopen = []
+            fresh = sorted(kinds - set(stack) - set(reopen), key=_md_rank)
+            for kind in reopen + fresh:
+                out.append(_md_open(kind))
+                stack.append(kind)
+            out.append(_md_escape(text))
+        out.extend(_md_close(kind) for kind in reversed(stack))
+        return "".join(out)
+
+    @classmethod
+    def from_markdown(cls, text: str) -> RichDoc:
+        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)` and backslash escapes. A marker that has no partner is text; `_` inside a word is text;
+        everything else (headings, lists, code, images) stays as it is, as text."""
+        if not isinstance(text, str):
+            raise ValueError(f"RichDoc.from_markdown: text is a str, got {text!r}")
+        return _parse_markdown(text)
+
+
+# -- Markdown writing ---------------------------------------------------------------------------------------------------------
+
+_Kind = tuple[str, "str | None"]  # ("bold", None), ("link", href)
+_MD_MARKERS = {"bold": "**", "italic": "*", "strike": "~~"}
+_MD_ORDER = ("link", "bold", "italic", "strike")
+_MD_ESCAPED = frozenset("\\*_~[]()`<>")
+
+
+def _md_rank(kind: _Kind) -> int:
+    return _MD_ORDER.index(kind[0])
+
+
+def _md_open(kind: _Kind) -> str:
+    return "[" if kind[0] == "link" else _MD_MARKERS[kind[0]]
+
+
+def _md_close(kind: _Kind) -> str:
+    if kind[0] != "link":
+        return _MD_MARKERS[kind[0]]
+    href = (kind[1] or "").replace(" ", "%20").replace("\n", "%0A").replace("\r", "%0D").replace("\t", "%09")
+    return "](" + "".join("\\" + c if c in "\\()" else c for c in href) + ")"
+
+
+def _md_escape(text: str) -> str:
+    return "".join("\\" + c if c in _MD_ESCAPED else c for c in text)
+
+
+def _md_kinds(marks: Marks) -> frozenset[_Kind]:
+    kinds: set[_Kind] = {(name, None) for name in ("bold", "italic", "strike") if getattr(marks, name)}
+    if marks.link is not None:
+        kinds.add(("link", marks.link))
+    return frozenset(kinds)
+
+
+def _md_pieces(text: str, ranges: list[tuple[int, int, Marks]]) -> list[tuple[str, frozenset[_Kind]]]:
+    """The text in words and spaces, each with the marks Markdown can say. A space at the edge of a run takes only what the run shares with its neighbor, a line break takes none."""
+    kinds = [_md_kinds(marks) for _, _, marks in ranges]
+    out: list[tuple[str, frozenset[_Kind]]] = []
+    for index, (start, end, _) in enumerate(ranges):
+        tokens = re.findall(r"\s+|\S+", text[start:end])
+        for place, token in enumerate(tokens):
+            have = kinds[index]
+            if token[0].isspace():
+                if "\n" in token or "\r" in token:
+                    have = frozenset()
+                else:
+                    if place == 0:
+                        have = have & (kinds[index - 1] if index else frozenset())
+                    if place == len(tokens) - 1:
+                        have = have & (kinds[index + 1] if index + 1 < len(kinds) else frozenset())
+            out.append((token, have))
+    return out
+
+
+# -- Markdown reading ---------------------------------------------------------------------------------------------------------
+
+_DELIMS = ("**", "~~", "*", "_")
+_DELIM_MARK = {"**": "bold", "~~": "strike", "*": "italic", "_": "italic"}
+
+
+def _parse_markdown(source: str) -> RichDoc:
+    n = len(source)
+    # items: ["lit", c] | ["delim", marker, can_open, can_close] | ["lb"] | ["link", href, raw]
+    items: list[list[Any]] = []
+    i = 0
+    while i < n:
+        c = source[i]
+        if c == "\\" and i + 1 < n and source[i + 1] in _PUNCT:
+            items.append(["lit", source[i + 1]])
+            i += 2
+            continue
+        marker = next((m for m in _DELIMS if source.startswith(m, i)), None)
+        if marker is not None:
+            before = source[i - 1] if i else " "
+            after = source[i + len(marker)] if i + len(marker) < n else " "
+            can_open = not after.isspace()
+            can_close = not before.isspace()
+            if marker == "_":
+                can_open = can_open and not before.isalnum()
+                can_close = can_close and not after.isalnum()
+            items.append(["delim", marker, can_open, can_close])
+            i += len(marker)
+            continue
+        if c == "[":
+            items.append(["lb"])
+            i += 1
+            continue
+        if c == "]" and source.startswith("(", i + 1):
+            j, href, ok = i + 2, [], False
+            while j < n:
+                d = source[j]
+                if d == "\\" and j + 1 < n and source[j + 1] in _PUNCT:
+                    href.append(source[j + 1])
+                    j += 2
+                elif d == ")":
+                    ok = True
+                    break
+                elif d.isspace():
+                    break
+                else:
+                    href.append(d)
+                    j += 1
+            if ok and href:
+                items.append(["link", "".join(href), source[i:j + 1]])
+                i = j + 1
+                continue
+        items.append(["lit", c])
+        i += 1
+    # a closer takes the nearest opener of its own marker; pairs may cross, they are only ranges
+    pair: dict[int, int] = {}
+    open_marks: list[int] = []
+    open_links: list[int] = []
+    for index, item in enumerate(items):
+        if item[0] == "delim":
+            found = next((o for o in reversed(open_marks) if items[o][1] == item[1] and o != index - 1), None) if item[3] else None
+            if found is not None:
+                open_marks.remove(found)
+                pair[found] = index
+                pair[index] = found
+            elif item[2]:
+                open_marks.append(index)
+        elif item[0] == "lb":
+            open_links.append(index)
+        elif item[0] == "link" and open_links:
+            opener = open_links.pop()
+            pair[opener] = index
+            pair[index] = opener
+    out: list[str] = []
+    where: list[int] = []  # item index -> its position in the text made
+    size = 0
+    for index, item in enumerate(items):
+        where.append(size)
+        shown = ""
+        if item[0] == "lit":
+            shown = item[1]
+        elif index not in pair:  # a marker with no partner is text
+            shown = item[1] if item[0] == "delim" else "[" if item[0] == "lb" else item[2]
+        out.append(shown)
+        size += len(shown)
+    doc = RichDoc("".join(out))
+    for index, item in enumerate(items):
+        if index not in pair or pair[index] < index:
+            continue
+        start, end = where[index], where[pair[index]]
+        if item[0] == "delim":
+            doc.set_marks(start, end, **{_DELIM_MARK[item[1]]: True})
+        else:
+            doc.set_marks(start, end, link=items[pair[index]][1])
+    doc._count = 0
+    doc.version.set(0)
+    return doc

@@ -32,6 +32,7 @@ SECTIONS = (
     ("tess_ui.app", "App", "The entry point: screens, one window, the loop.", ("App",)),
     ("tess_ui.actions", "Actions", "Named actions with a label, shortcut, enabled and checked state, and the key listener that runs them."),
     ("tess_ui.history", "Undo and redo", "An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions."),
+    ("tess_ui.richtext_model", "Rich text documents", "A text with marks (bold, italic, underline, strikethrough, color, link) on ranges of it: edits that move the marks, runs and spans for a view, JSON and Markdown."),
     ("tess_ui.forms", "Forms", "Form state for a ViewModel: fields with touched and dirty flags and errors, validators (sync and async), groups and a submit that waits for the checks."),
     ("tess_ui.settings", "Settings", "An app's preferences: typed values with defaults and change signals, kept in one TOML file."),
     ("tess_ui.notify", "Notifications", "Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection."),
