@@ -196,7 +196,9 @@ the scrim is left to fade. A modal overlay keeps Tab inside it.
 
 - **`Dialog(window, headline, text, *, width=312, height=200, actions=[(label, fn)])`:**
   MD3's basic dialog, with text-button actions on the right. An action
-  calls its `fn` and closes the dialog.
+  calls its `fn` and closes the dialog. The supporting text wraps to the
+  panel's width, and the panel grows taller than `height` when the text needs
+  it (`height` is the least it takes).
 - **`Menu(window, items, *, width=200)`:** `items` are `(label, fn)` pairs or
   `tess_ui.widgets.menu_item(...)` widgets. It opens with
   `open(anchor)`, `open_at(x, y)`, or on a right-click with
@@ -206,7 +208,9 @@ the scrim is left to fade. A modal overlay keeps Tab inside it.
 - **`Snackbar(window, text, *, action=None, on_action=None, closable=False, duration=4000, width=344)`:**
   it hides itself after `duration` ms, as MD3's does (`None` keeps it
   until closed). The action button calls `on_action` and closes it. It's
-  announced politely.
+  announced politely. A message longer than fits beside the buttons wraps,
+  and the bar grows taller than 48 px, keeping its bottom edge 24 px above
+  the window's.
 - **`Tooltip(window, text)`:** `attach(anchor)` shows it 500 ms after the
   anchor is hovered, or at once when the anchor gets keyboard focus, and
   hides it when the pointer or focus leaves. It gives the anchor its text
@@ -260,7 +264,5 @@ the keyboard, and the file system layer a test swaps.
 
 ## Not yet covered
 
-- Dialog and snackbar text is one line. Long supporting text doesn't
-  wrap yet.
 - Submenus: `menu_item(submenu=True)` draws the chevron, and opening a
   nested menu is up to you.
