@@ -56,12 +56,44 @@ CASES = {
 }
 
 
-def test_report(tmp_path):
-    out = []
-    for name, (text, parts) in CASES.items():
-        view, field = opened(tmp_path / name, text)
-        out.append(f"{name}: dir {field.get('resolved_direction')} {list(zip(parts, runs(field, text, *parts)))} caret_start {field.caret_rect()[0]:.1f}")
-    assert False, "\n" + "\n".join(out)
+ORDER = {  # case -> the parts whose left edges must fall in this order (the first is the largest x in a right-to-left run of text), and the direction the field takes from its first strong letter
+    "latin_word": (("שלום", "Hello", "עולם"), "rtl"),
+    "number": (("שלום", "123", "עולם"), "rtl"),
+    "brackets": (("שלום", "(", "Hello", ")", "עולם"), "rtl"),
+    "trailing_period": (("שלום", "Hello", "."), "rtl"),
+    "url": (("שלום", "https://a.b/c", "עולם"), "rtl"),
+    "file_name": (("שלום", "report-2026.pdf", "עולם"), "rtl"),
+    "unit": (("שלום", "12", "KB", "עולם"), "rtl"),
+    "comma_after_latin": (("Hello", ",", "שלום"), "ltr"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(ORDER))
+def test_runs_of_each_direction_are_in_the_order_of_the_bidirectional_algorithm(tmp_path, name):
+    """The engine orders mixed runs as UAX 9 does: in a right-to-left paragraph the first word is at the right and a Latin word, a number, a URL or a file name stays whole and left to right in its place;
+    the closing punctuation at the end of the text is at the far left; a field that starts with a Latin letter is left to right."""
+    parts, way = ORDER[name]
+    text = CASES[name][0]
+    view, field = opened(tmp_path, text)
+    assert field.get("resolved_direction") == way
+    lefts = [left for left, _ in runs(field, text, *parts)]
+    assert lefts == sorted(lefts, reverse=way == "rtl"), (name, dict(zip(parts, lefts)))
+
+
+def test_an_isolate_around_a_latin_run_changes_nothing_visible(tmp_path):
+    """The engine understands the isolates U+2068 and U+2069 (they take no room), so a message that wraps an interpolated value in them looks the same."""
+    a_text, parts = CASES["isolate"]
+    b_text, _ = CASES["no_isolate"]
+    _, a = opened(tmp_path / "a", a_text)
+    _, b = opened(tmp_path / "b", b_text)
+    assert runs(a, a_text, *parts) == runs(b, b_text, *parts)
+
+
+@pytest.mark.xfail(strict=True, reason="the engine lays this text out 4 dp left of the node's left edge (the first part is at x -4), as if it were scrolled")
+def test_a_text_with_a_number_between_hebrew_words_starts_inside_the_field(tmp_path):
+    text, parts = CASES["number"]
+    _, field = opened(tmp_path, text)
+    assert min(left for left, _ in runs(field, text, *parts)) >= 0.0
 
 
 LONG = "שלום עולם זהו טקסט ארוך מאוד שלא ייכנס ברוחב הזה"
@@ -77,55 +109,54 @@ def ink(rows, width, y0, y1, x0=0, x1=None):
     return (marks[0], marks[-1]) if marks else None, b"".join(cols)
 
 
-def test_report_labels(tmp_path):
-    """A Text node: where a short Hebrew label sits in a wide node, and which end an ellipsis cuts."""
-    out = []
+def labels(tmp_path, items, way, *, width=300, extra=""):
+    """The (first, last) ink column of each label, from the node's own left edge, read from a snapshot (skips where the engine cannot render offscreen)."""
+    body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 200, Background: surface }, Children {\n"
+            + "".join(f"  Text {{ Name: {n}, Text: '{t}', Typography_Role: body_large, {extra} Style {{ Width: {width}, Height: 30, Foreground: on_surface }} }}\n" for n, t in items) + "} }")
+    try:
+        view = open_widget(tmp_path / way, body, way, width=600, height=200)
+        data, image_width, _ = view.window.snapshot()
+    except RuntimeError as error:
+        pytest.skip(f"the engine cannot render offscreen here: {error}")
+    out = {}
+    for n, _ in items:
+        node = view._built.outer[f"root.col.{n}"]
+        x, y, w, h = (int(float(node.get(k))) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
+        span = ink(data, image_width, y, y + h, x, x + w)[0]
+        out[n] = None if span is None else (span[0] - x, span[1] - x)
+    return out
+
+
+ITEMS = [("hebrew", "שלום"), ("latin", "Hello"), ("latin_then_hebrew", "Hello שלום"), ("hebrew_then_latin", "שלום Hello")]
+
+
+@pytest.mark.parametrize("way", ["ltr", "rtl"])
+def test_a_label_is_aligned_by_its_first_strong_letter_in_either_layout(tmp_path, way):
+    """A `Text` node is aligned to the start edge of its own text, found from its first strong letter, not of the layout: Hebrew sits at the right of a 300 dp node and Latin at the left, in `ltr` and in `rtl`."""
+    got = labels(tmp_path, ITEMS, way)
+    assert got["hebrew"][1] >= 290 and got["hebrew_then_latin"][1] >= 290, got
+    assert got["latin"][0] <= 5 and got["latin_then_hebrew"][0] <= 5, got
+
+
+@pytest.mark.xfail(strict=True, reason="the engine aligns a text with no strong letter (a number, a date) to the left in a right-to-left layout; it should take the layout's start edge, the right")
+def test_a_label_with_no_strong_letter_is_aligned_to_the_layouts_start_edge(tmp_path):
+    got = labels(tmp_path, [("number", "123")], "rtl")
+    assert got["number"][1] >= 290, got
+
+
+def test_an_ellipsis_cuts_the_end_of_a_hebrew_label_and_keeps_its_start_at_the_right(tmp_path):
+    """A one line label that is too long keeps the start of its text at the right edge and drops the end, which is at the left, as it does in `ltr`: the 40 columns at the start edge are those of the whole text."""
     body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 100, Background: surface }, Children {\n"
             f"  Text {{ Name: wide, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 600, Height: 30, Foreground: on_surface }} }}\n"
             f"  Text {{ Name: cut, Text: '{LONG}', Typography_Role: body_large, Max_Lines: 1, Overflow: ellipsis, Style {{ Width: 150, Height: 30, Foreground: on_surface }} }}\n"
-            "  Text { Name: short, Text: 'שלום', Typography_Role: body_large, Style { Width: 300, Height: 30, Foreground: on_surface } }\n"
             "} }")
     try:
-        for way in ("ltr", "rtl"):
-            view = open_widget(tmp_path / way, body, way, width=600, height=100)
-            data, width, height = view.window.snapshot()
-            boxes = {n: tuple(round(float(view._built.outer[f"root.col.{n}"].get(k)), 1) for k in ("layout_x", "layout_y", "layout_width", "layout_height")) for n in ("wide", "cut", "short")}
-            res = {}
-            for n, (x, y, w, h) in boxes.items():
-                res[n] = ink(data, width, int(y), int(y + h), int(x), int(x + w))
-            out.append(f"{way}: boxes {boxes}")
-            out.append(f"{way}: ink short {res['short'][0]} wide {res['wide'][0]} cut {res['cut'][0]}")
-            lx, ly, lw, lh = boxes["cut"]
-            wx, wy, ww, wh = boxes["wide"]
-            if way == "rtl":
-                a = ink(data, width, int(ly), int(ly + lh), int(lx + lw - 40), int(lx + lw))[1]
-                b = ink(data, width, int(wy), int(wy + wh), int(wx + ww - 40), int(wx + ww))[1]
-            else:
-                a = ink(data, width, int(ly), int(ly + lh), int(lx), int(lx + 40))[1]
-                b = ink(data, width, int(wy), int(wy + wh), int(wx), int(wx + 40))[1]
-            out.append(f"{way}: the 40 columns at the start edge of the cut label equal the wide one's: {a == b}")
+        view = open_widget(tmp_path, body, "rtl", width=600, height=100)
+        data, width, _ = view.window.snapshot()
     except RuntimeError as error:
         pytest.skip(f"the engine cannot render offscreen here: {error}")
-    assert False, "\n" + "\n".join(out)
-
-
-def test_report_alignment(tmp_path):
-    """Which edge a short label sits at when its first strong letter is not the layout's direction."""
-    out = []
-    items = [("hebrew", "שלום"), ("latin", "Hello"), ("latin_then_hebrew", "Hello שלום"), ("hebrew_then_latin", "שלום Hello"), ("number", "123")]
-    body = ("Container { Name: col, Style { Flex_Direction: vertical, Width: 100%, Height: 200, Background: surface }, Children {\n"
-            + "".join(f"  Text {{ Name: {n}, Text: '{t}', Typography_Role: body_large, Style {{ Width: 300, Height: 30, Foreground: on_surface }} }}\n" for n, t in items) + "} }")
-    try:
-        for way in ("ltr", "rtl"):
-            view = open_widget(tmp_path / way, body, way, width=600, height=200)
-            data, width, height = view.window.snapshot()
-            row = []
-            for n, _ in items:
-                node = view._built.outer[f"root.col.{n}"]
-                x, y, w, h = (int(float(node.get(k))) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
-                span = ink(data, width, y, y + h, x, x + w)[0]
-                row.append(f"{n} {None if span is None else (span[0] - x, span[1] - x)}")
-            out.append(f"{way} (box 300 wide): " + "; ".join(row))
-    except RuntimeError as error:
-        pytest.skip(f"the engine cannot render offscreen here: {error}")
-    assert False, "\n" + "\n".join(out)
+    columns = {}
+    for n in ("wide", "cut"):
+        x, y, w, h = (int(float(view._built.outer[f"root.col.{n}"].get(k))) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
+        columns[n] = ink(data, width, y, y + h, x + w - 40, x + w)[1]
+    assert columns["wide"] == columns["cut"]
