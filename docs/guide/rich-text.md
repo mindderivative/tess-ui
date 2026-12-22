@@ -145,9 +145,8 @@ self.spans = Signal([[6, 9, {"weight": 700}], [0, 5, {"link": "terms"}]])
   the text is moved to its start or end, and an empty span is left out. A mistake (a span that is not `[start, end, style]`, an unknown key, a `weight` outside 1 to 1000, a flag that is not
   true or false) is an error that names the field and the span (`TextInput 'root.note': style_spans[1]: unknown style key(s) ['bold']`). Keys are read without regard to case.
 - A `link` draws the span as a link, the theme's `primary` and underlined unless the style has its own `color` or `underline`. The engine's spans of a text input cannot hold the link's
-  name (tried on engine 0.6.17), so the field does not give it back: an app that wants a click on it keeps its own list of links. `font_size` and `font_family` are not accepted in a field's
+  name, so the field does not give it back: an app that wants a click on it keeps its own list of links. `font_size` and `font_family` are not accepted in a field's
   spans yet.
-- The spans do not move when the text is edited by the person: the engine moves the ones it has on engines that do that (UNVERIFIED which release: the 0.6.17 pinned one does not,
-  see the code editor's `Syntax_Of`), and the app sets the new ones. `Style_Of` says what text the spans were found from: while it is not the text of the field the spans are left alone,
+- The spans do not move with the text in every engine: after an edit the app sets the new ones (an engine that moves them has already done it, see the code editor's `Syntax_Of`). `Style_Of` says what text the spans were found from: while it is not the text of the field the spans are left alone,
   and once it is they are set.
 - An `Obscured` field has no styles. `Syntax_Spans` may be given too (the colors are under the styles).
