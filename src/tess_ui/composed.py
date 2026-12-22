@@ -333,6 +333,7 @@ class ComposedView(View):
         self._menu_key_undos: list[Callable[[], None]] = []
         self._dismissed_open: set[str] = set()  # overlays closed by the user whose `open` is not a Signal: not reopened until `open` goes false
         self._anchor_hidden: set[str] = set()  # the anchored nodes hidden because their anchor is not there or not shown (the node's own `visible:` is not this)
+        self._anchor_checked: dict[str, bool] = {}  # a style-anchored node in a right-to-left subtree whose width was looked at again after the first layout
         self._anchored: dict[str, tuple] = {}  # a node placed against another by its style: its id -> (the anchor's id, placement, offset) as last set; or ('gone',) while hidden
         self._range_focused: set[str] = set()  # each `DateRangePicker` whose popup has taken the keyboard focus for the calendar since it opened
         self._timer_code: dict[str, Any] = {}
@@ -1349,7 +1350,11 @@ class ComposedView(View):
                     self._anchored[inst.id] = ("gone",)
                     self._anchor_hidden.add(inst.id)
                 continue
-            offset = (offset[0] + direction.edge_shift(placement, target, node), offset[1])
+            shift = direction.edge_shift(placement, target, node)
+            if shift == 0.0 and direction.edge(placement, target) and not self._anchor_checked.get(inst.id):
+                self._anchor_checked[inst.id] = True  # the widths are not known until the first layout: look once more after it
+                self.timers.after(16, self._wire_anchors, name=f"anchor_shift:{inst.id}")
+            offset = (offset[0] + shift, offset[1])
             placement = direction.place(placement, target)
             key = (id(target), placement, offset)
             if before != key:
