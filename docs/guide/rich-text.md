@@ -153,6 +153,8 @@ self.spans = Signal([[6, 9, {"weight": 700}], [0, 5, {"link": "terms"}]])
 
 ## An editor for it
 
+The [Rich Text Editor](rich-text-editor.md) chapter has the whole story and an example app; this is the short form.
+
 The [`RichEditor`](../components/rich-editor.md) view is that field with a toolbar, bound to a [`RichDoc`](rich-text-model.md): the document is the one place the formatting lives, so a program that edits
 it is followed by the field, and the person's typing and formatting are written to it.
 

@@ -1,0 +1,30 @@
+---
+TDL: 0.2
+Name: Notes
+Tesserae: "0.6"
+---
+# A rich text editor with a styled copy of what is written. The `RichEditor` edits the `RichDoc` `doc`; the `Text` under it shows `preview`, the same document as `Runs`, and the last line is its Markdown.
+# The two buttons use the editor's commands by its name: `rich_set_link` and `rich_set_color` act on the selection.
+Container {
+  Name: Notes
+  Style { Flex_Direction: vertical, Width: 420, Height: 400, Gap: 8, Padding: 16, Background: surface }
+  Children {
+    RichEditor {
+      Name: editor
+      Document: <| doc |>
+      On_Change: edited
+      Style { Width: 388, Height: 160 }
+    }
+    Container {
+      Name: actions
+      Style { Flex_Direction: horizontal, Gap: 8, Width: 388 }
+      Children {
+        Button { Name: link_button, Label: "Link", Variant: tonal, Handlers { On_Click: "rich_set_link('editor', 'https://example.org')" } }
+        Button { Name: red_button, Label: "Red", Variant: tonal, Handlers { On_Click: "rich_set_color('editor', 'error')" } }
+        Button { Name: reset_button, Label: "Reset", Variant: text, Handlers { On_Click: reset } }
+      }
+    }
+    Text { Name: preview, Runs: <| preview |>, Typography_Role: body_large, Style { Width: 388, Foreground: on_surface } }
+    Text { Name: markdown, Text: <| markdown |>, Typography_Role: body_small, Style { Width: 388, Foreground: on_surface_variant } }
+  }
+}
