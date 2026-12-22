@@ -33,9 +33,9 @@ def test_an_undecorated_apps_top_bar_is_the_title_bar():
     assert bar.node.get("window_region") == "drag"
     ids = [c["id"] for c in bar.spec["children"]]
     assert ids == ["top_app_bar.inset", "top_app_bar.leading", "top_app_bar.title", "top_app_bar.trailing0",
-                   "top_app_bar.buttons"]  # the window buttons after the trailing icons
+                   "top_app_bar.buttons", "top_app_bar.inset_end"]  # the window buttons after the trailing icons, then the room for the traffic lights in a right-to-left layout
     assert node("top_app_bar.buttons").get("layout_x") >= node("top_app_bar.trailing0").get("layout_x") + 48
-    assert [n["id"] for n in bar.spec["children"][-1]["children"]] == [
+    assert [n["id"] for n in bar.spec["children"][-2]["children"]] == [
         "top_app_bar.minimize", "top_app_bar.maximize", "top_app_bar.close"]
 
 

@@ -60,3 +60,43 @@ def test_report_dock(tmp_path):
         app.window.simulate("key_down", key="arrow_left")
         out.append(f"{way}: arrow_left on the split handle: left_half {box(view.node('left_half'))}")
     assert False, "\n" + "\n".join(out)
+
+
+# -- the room for macOS's traffic lights --------------------------------------------------------------------------------------------
+
+def mac_bar(tmp_path, way, monkeypatch):
+    from tess_ui import ViewModel
+    from tests.test_title_bar_macos import HOME, MacWindow
+
+    (tmp_path / "Views").mkdir(exist_ok=True)
+    (tmp_path / "Views" / "Home_View.tdl").write_text(HOME, encoding="utf-8")
+    app = App(root=tmp_path, width=600, height=400, theme_seed=SEED, borderless=True, direction=way)
+    app.bind(ViewModel, views=["home"])
+    view = app.open_view("Home")
+    app.show("home")
+    app.window.advance(16)
+    monkeypatch.setattr(app, "_window", MacWindow(app._window))
+    app.window.simulate("titlebar_inset", height=28, width=78)  # the traffic lights, as macOS reports them
+    app.window.advance(16)
+    return app, view
+
+
+def edges(view, name):
+    node = view.node(f"root.bar.{name}")
+    x = float(node.get("layout_x"))
+    return round(x, 1), round(x + float(node.get("layout_width")), 1)
+
+
+@pytest.mark.parametrize("way", ["ltr", "rtl"])
+def test_the_room_for_the_traffic_lights_is_at_the_windows_left_edge(tmp_path, monkeypatch, way):
+    """The lights stay at the left of the window whichever way the layout runs (`ltr`: the bar's start, `rtl`: its end), so the title and the content keep out of that corner only."""
+    app, view = mac_bar(tmp_path, way, monkeypatch)
+    bar = edges(view, "title")  # a handle on where the bar's own parts are
+    room_start, room_end = edges(view, "inset"), edges(view, "inset_end")
+    window_left = float(view.node("root").get("layout_x"))
+    if way == "ltr":
+        assert room_start == (window_left, window_left + 78) and room_end[1] - room_end[0] == 0.0
+        assert bar[0] >= window_left + 78
+    else:
+        assert room_start[1] - room_start[0] == 0.0 and room_end == (window_left, window_left + 78), (room_start, room_end)
+        assert bar[0] >= window_left + 78 and bar[1] <= window_left + 600

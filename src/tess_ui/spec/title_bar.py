@@ -13,7 +13,7 @@ Its height is 40 px unless its `style:` gives another, which every part
 follows. It's expanded, before the view is built, into ordinary nodes -- so a
 theme, a stylesheet, reconcile and hot reload treat it as they treat any:
 
-- `<id>.inset`: on macOS, room for the traffic lights (`app.titlebar_inset`);
+- `<id>.inset`: on macOS, room for the traffic lights (`app.titlebar_inset`), at the start of the bar, and `<id>.inset_end`, the same room at its end in a right-to-left layout (the lights stay at the window's left);
 - the bar, `<id>`: a `Container` that's the window's drag region
   (`window_region: drag`) -- a press on it, or on its title or icon,
   moves the window, and a double-click maximizes it;
@@ -44,7 +44,7 @@ from typing import Any
 from tess_ui import tokens
 from tess_ui.i18n import N_, translate
 
-__all__ = ["BUTTONS", "STYLES", "SURFACE_BUTTONS", "TitleBarError", "expand_title_bars", "window_parts"]
+__all__ = ["BUTTONS", "STYLES", "SURFACE_BUTTONS", "TitleBarError", "end_inset", "expand_title_bars", "window_parts"]
 
 #: The window buttons a title bar can have, in the order they're laid out.
 BUTTONS = ("minimize", "maximize", "close")
@@ -157,6 +157,8 @@ def _title_bar(node: dict[str, Any]) -> dict[str, Any]:
                   "children": list(node.get("children") or [])})
     if controls is not None:
         parts.append(controls)
+        if not surface:
+            parts.append(end_inset(bar_id))
     given = node.get("style") or {}
     # the padding is on the side the bar starts at (the left, and the right in right-to-left); a `padding` of the bar's own style replaces it
     spacing = {} if "padding" in given else {"padding": {"left": 0, "right": 0, "top": 0, "bottom": 0}, "padding_start": _start_padding(), "padding_end": 0}
@@ -190,13 +192,22 @@ def window_parts(bar_id: str, buttons: Any = BUTTONS) -> tuple[dict[str, Any], d
     needs a ViewModel on the app's window."""
     inset = {"id": f"{bar_id}.inset", "kind": "Container", "classes": ["title_bar_inset"],
              "style": {"width": 0, "height": "100%"},
-             "bindings": {"width": "{{ app.titlebar_inset.get()[1] }}"}}
+             "bindings": {"width": "{{ (app.direction.get() != 'rtl') and app.titlebar_inset.get()[1] or 0 }}"}}
     if not buttons:
         return inset, None
     return inset, {"id": f"{bar_id}.buttons", "kind": "Container", "classes": ["title_bar_buttons"],
                    "style": {"height": "100%"},
                    "bindings": {"opacity": _DIM, "visible": "{{ not app.native_controls.get() }}"},
                    "children": [_button(bar_id, name) for name in BUTTONS if name in buttons]}
+
+
+def end_inset(bar_id: str) -> dict[str, Any]:
+    """`<id>.inset_end`: the room for macOS's traffic lights at the END of a bar, which is where the left edge is in a right-to-left layout. The OS keeps the lights at the window's left whichever way the
+    layout runs, so the room is at the start of the bar in `ltr` (`<id>.inset`, width `app.titlebar_inset`) and at the end in `rtl` (this one, 0 in `ltr`). A bar puts it last."""
+    return {"id": f"{bar_id}.inset_end", "kind": "Container", "classes": ["title_bar_inset"],
+            "style": {"width": 0, "height": "100%"},
+            "bindings": {"width": "{{ (app.direction.get() == 'rtl') and app.titlebar_inset.get()[1] or 0 }}",
+                         "visible": "{{ app.direction.get() == 'rtl' and app.titlebar_inset.get()[1] > 0 }}"}}  # out of the layout, gap and all, unless there is room to make
 
 
 def _glyph(button_id: str, name: str, **extra: Any) -> dict[str, Any]:
