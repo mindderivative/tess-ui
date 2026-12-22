@@ -412,3 +412,38 @@ def test_a_python_tooltip_with_no_text_never_opens_AC_TIP_24(text):
     t.open(anchor)
     assert not t.is_open
     undo()
+
+
+# -- Long text wraps -------------------------------------------------------------
+
+LONG = "word " * 60
+
+
+def test_a_dialogs_long_text_wraps_to_the_panel_and_the_panel_grows():
+    window, _ = _window()
+    d = Dialog(window, "Head", LONG, actions=[("OK", None)])
+    d.open()
+    _frames(window, 600)
+    panel, body = d.widget.part("panel"), d.widget.part("body")
+    assert panel.get("layout_width") == 312.0 and body.get("layout_width") == 312.0 - 48.0
+    assert body.get("layout_height") >= 3 * 20.0  # several lines, not the one a short text has
+    assert panel.get("layout_height") > 200.0  # grown past the default height to hold them
+
+
+def test_a_dialogs_short_text_keeps_the_default_height():
+    window, _ = _window()
+    d = Dialog(window, "Head", "Short.", actions=[("OK", None)])
+    d.open()
+    _frames(window, 600)
+    assert d.widget.part("panel").get("layout_height") == 200.0
+
+
+def test_a_snackbars_long_text_wraps_beside_its_buttons_and_the_bar_grows_up_from_its_bottom_edge():
+    window, _ = _window()
+    s = Snackbar(window, LONG, action="Undo", closable=True, duration=None)
+    s.open()
+    _frames(window, 600)
+    text = s.widget.part("text")
+    assert text.get("layout_width") == 344.0 - 32.0 - 80.0 - 40.0
+    assert text.get("layout_height") >= 3 * 20.0 and s.node.get("layout_height") == text.get("layout_height") + 28.0
+    assert s.node.get("layout_y") + s.node.get("layout_height") == 600 - 24.0
