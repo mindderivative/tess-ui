@@ -3445,6 +3445,50 @@ components:
       }
     see: [guide/view-language.md]
 
+  - slug: rich-editor
+    title: Rich text editor
+    group: Beyond MD3
+    views: [RichEditor]
+    md3: |
+      Material Design 3 has no rich text editor. This is a multi-line editor whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the keys Ctrl+B, Ctrl+I, Ctrl+U and
+      Ctrl+Shift+X. It is a component to be hosted: the document goes in, the person's typing and formatting are written to it, and `On_Change` says the person changed it.
+    built: |
+      `RichEditor` is a view Tesserae ships (`RichEditor_View.tdl`, `RichEditor_Stylesheet.tdl`): a row of toggle `IconButton`s (bold, italic, underline, strikethrough, in a group with the role toolbar) over a multi-line
+      `TextInput` that is bound to a `RichDoc` (`tess_ui.richtext_model`, see the guide on the rich text model). The look is the `surface` color with 8 pixel corners and 8 pixels of padding.
+
+      The contract is its parameters. `Document` is the `RichDoc`: the one place the formatting lives, so a program that changes it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's edits
+      keep the marks with their words. Left out, the editor works on `Text` as plain text. `Text` is two-way and holds the plain text. `Toolbar` (true by default) shows the buttons; `Read_Only` allows selecting and copying
+      but no edit or format and disables the buttons; `Label` (default `Rich text editor`) is the accessible name; `Typography_Role` and `Wrap` are as in the code editor; `Undo_Stack` (a `tess_ui.history.UndoStack`) makes
+      each formatting change one step on it; `On_Change` is called after each edit the person makes, with the document already holding it.
+
+      With a selection, a button or key flips the mark over the selection (off when every character already has it). With only a caret it sets the format of the text typed next, and a move of the caret drops it.
+      A button shows whether the format at the caret is on, and the field's accessible description names it (for example "Bold, Italic") so a screen reader can say what a key did.
+      The commands are handler actions, each taking the `Name` the component has where it is used: `rich_toggle(name, mark)` (`bold`, `italic`, `underline` or `strike`), `rich_set_link(name, href)`, `rich_set_color(name, color)`
+      and `rich_selection(name)` (the selection as a pair of character offsets).
+
+      A link is drawn in the primary color and underlined; opening it is the host's. The text input inside is named `editor`, so `focus('editor')` in the view that holds the component gives it the keyboard.
+
+      Not built: a button for links and a color picker (the commands exist), lists, headings, images, and the marks moving with an edit on an engine that cannot do it for the field. Not checked in a real window: an input
+      method's composition with marks, and the painting of marks under the colors of a syntax.
+    usage_view: |
+      Container {
+        Name: panel
+        Style { Flex_Direction: vertical, Gap: 8, Width: 480, Height: 240, Padding: 16 }
+        Children {
+          RichEditor {
+            Name: notes
+            Document: <| doc |>
+            On_Change: edited
+            Style { Flex: expand_vertical, Width: 100% }
+          }
+          Button {
+            Label: "Make the first word bold"
+            Handlers { On_Click: "rich_toggle('notes', 'bold')" }
+          }
+        }
+      }
+    see: [guide/rich-text.md, guide/rich-text-model.md]
+
   - slug: status-bar
     title: Status bar
     group: Beyond MD3

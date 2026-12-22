@@ -27,7 +27,7 @@ bell bell-outline bookmark bookmark-outline calendar calendar-month camera cart 
 chevron-double-right chevron-down chevron-left chevron-right chevron-up circle circle-outline clipboard clock clock-outline close close-circle cloud
 cog cog-outline content-copy content-cut content-paste content-save delete delete-outline dock-window dots-horizontal dots-vertical download drag
 drag-vertical email email-outline eye eye-off file file-document filter filter-variant flag folder folder-open format-align-center format-align-left
-format-align-right format-bold format-italic format-list-bulleted format-list-numbered format-underline fullscreen fullscreen-exit gesture-tap heart
+format-align-right format-bold format-italic format-list-bulleted format-list-numbered format-strikethrough format-underline fullscreen fullscreen-exit gesture-tap heart
 heart-outline help-circle help-circle-outline history home home-outline image information information-outline lightbulb link link-variant lock lock-open
 login logout magnify map-marker menu menu-down menu-left menu-right menu-up microphone minus music-note open-in-new palette pause pencil phone pin
 play plus plus-circle redo refresh repeat rewind send share share-variant shuffle skip-next skip-previous star star-outline stop swap-horizontal
