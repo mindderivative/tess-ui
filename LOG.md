@@ -4959,3 +4959,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - UNVERIFIED: a real printer, a real print portal backend (KDE's `PreparePrint` in particular), the page size on paper, non-Latin header text, a very large window.
 - Tests: `tests/test_printing.py` (setup, pagination, PDF pages and their size, footer, errors, the engine picture when the machine can draw one, the portal calls against the fake bus, and `print_window`'s cleanup); added to the dev-engine list of `ci.yml`.
 
+## 2026-12-22 on_swipe (feat/ui-18-on-swipe, gap-list UI-18, step 1)
+
+- Decided: no new gesture model. `on_swipe` is one line in `view._EVENTS` and `spec/nodes.EVENTS`; the engine already derives `swipe` from touches. The toolkit adds `event.toward` (`start`/`end` by the reading direction) for TDL handlers (`_SwipeEvent` in `composed.py`) and `direction.swipe_side` for Python.
+- Found: `simulate` has no `swipe` event, but a flick of touches with the window's clock between the moves makes the engine fire it (a drag with no clock has no speed and no swipe). The engine event has `direction`, the lift point and `velocity_x/y`, not the distance or the start: those come from `on_pan`. A node with only `on_swipe` leaves a scroll view scrolling; an `on_pan` takes the pan (both still hear the swipe).
+- Tests: `tests/test_swipe.py` (four directions and velocity signs, thresholds, after the pan, not a tap or long press, bubbling, toward, rtl, a TDL view, scroll interaction); in the dev-engine job's list in `ci.yml` for the rtl test.
+- Not built: `SwipeActions` (step 2), `on_rotate`. UNVERIFIED: a real touch screen (thresholds, feel), whether the pan claim can be per axis, whether a flick ends in a click.
