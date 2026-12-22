@@ -4928,3 +4928,4 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Tests: `tests/test_rich_editor.py` (the offscreen engine, frames only: the document followed, typing, pending format, keys, buttons and their pressed state, no toolbar, read only, the commands and their error, link look, undo stack).
 
 - Lesson (CI, PR 579): a view parameter named `Doc` made the docs generator capitalize every backticked `doc` in other generated pages (`token-buttons.md` went out of date, so the docs audit and the tests failed). The parameter is `Document`. Run `tools/docs_audit.py` after adding a parameter, and look at which pages it names as out of date.
+- Lesson (CI, PR 579): a new shipped view and stylesheet change the counts asserted in `tests/test_tdl_front.py` (views) and `tests/test_tdl_stylesheets.py` (stylesheets); `tools/tests_for.py` did not list them. After adding a shipped view, run the tests that match `*tdl*`, `*shipped*` and `*stylesheet*` too.

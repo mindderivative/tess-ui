@@ -58,8 +58,8 @@ def text_at(lines, where, length):
 # -- (a) the shipped stylesheets ---------------------------------------------------------------------------------------------
 
 
-def test_the_68_shipped_stylesheets_load_with_position_maps_and_go_through_rule_sheet():
-    assert len(SHIPPED) == 68
+def test_the_69_shipped_stylesheets_load_with_position_maps_and_go_through_rule_sheet():
+    assert len(SHIPPED) == 69
     rules = 0
     for path in SHIPPED:
         text = path.read_text(encoding="utf-8")
