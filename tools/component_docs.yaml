@@ -3081,6 +3081,28 @@ components:
       }
     see: [guide/grid-view.md, components/data-table.md]
 
+  - slug: swipe-actions
+    title: Swipe actions
+    group: Beyond MD3
+    views: [SwipeActions]
+    md3: |
+      Material Design 3 shows swipe actions on a list item as a gesture with no component of its own, and says they must also be available another way. The model is the flick (`on_swipe`) plus a button for each action.
+    built: |
+      `SwipeActions` is a view Tesserae ships (`SwipeActions_View.tdl`, `SwipeActions_Stylesheet.tdl`; the rules are in `tess_ui/swipeactions.py`). Put a row inside it and give it `Start_Actions` and `End_Actions`, lists of
+      `{key, label}` with optionally `icon`, `destructive` and `disabled`. A flick toward the start edge slides the row and shows the end actions, a flick toward the end edge shows the start actions, a flick back closes
+      (mirrored in right to left); it uses `on_swipe`, so it takes no pan and a list holding it still scrolls. A flick that lifts in the last quarter of the row is a full swipe and does the first action of that side
+      (`Full_Swipe`). `On_Action` gets `{key, side, action}`. The row closes on Escape, a press outside it, the scroll of its list and another row opening; `Open` (`start`, `end`, empty) is two-way. Each action is a button in the
+      accessibility tree and focusing it shows its side, so the keyboard and a screen reader reach every action without a swipe. The full spec is in the guide page.
+
+      Not built: dragging the row with the finger, a context menu made from the actions, swipe to dismiss.
+    usage_view: |
+      SwipeActions {
+        End_Actions: <| actions |>
+        On_Action: "act(event)"
+        Children { ListItem { Headline: Inbox message } }
+      }
+    see: [guide/swipe-actions.md, guide/gestures.md]
+
   - slug: skeleton
     title: Skeleton
     group: Beyond MD3

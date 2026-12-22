@@ -82,6 +82,7 @@ nav:
       - Lists: guide/lists.md
       - Tree Tables: guide/tree-table.md
       - Grid Views: guide/grid-view.md
+      - Swipe Actions: guide/swipe-actions.md
       - Widgets in Python: guide/widget-catalog.md
       - Interaction & Accessibility: guide/interaction.md
       - Actions & Shortcuts: guide/actions.md
@@ -175,6 +176,7 @@ nav:
           - Data table: components/data-table.md
           - Tree table: components/tree-table.md
           - Grid view: components/grid-view.md
+          - Swipe actions: components/swipe-actions.md
           - Skeleton: components/skeleton.md
           - Peeks: components/peeks.md
           - Viewports: components/viewports.md
@@ -304,6 +306,8 @@ nav:
               - TreeTable: stylesheets/tree-table/tree-table.md
           - Grid view:
               - GridView: stylesheets/grid-view/grid-view.md
+          - Swipe actions:
+              - SwipeActions: stylesheets/swipe-actions/swipe-actions.md
           - Skeleton:
               - Skeleton: stylesheets/skeleton/skeleton.md
           - Peeks:

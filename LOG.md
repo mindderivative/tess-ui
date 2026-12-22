@@ -4989,3 +4989,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Tests: `tests/test_rows_cache.py` (the plain versions written out and compared over 12 seeded tree runs and 8 tile runs with open, close, update, insert, remove, sort, lazy load and an in-place append to the top list; the lists flattened and the pairs made counted for an edit; the built rows of a view with the plain functions put back, 3 seeds, mutation-checked); in the dev-engine list of `ci.yml`, and in the main job.
 - Not done: the keys of 100000 rows (`datatable._keys_of`) are still made for every new flat list (about 25 ms); an incremental cut for a one-tile update.
 
+## 2026-12-22 Swipe actions (feat/ui-18-swipe-actions, gap-list UI-18, step 2)
+
+- Decided: no gesture model. `SwipeActions` listens to `on_swipe` only (the row never claims the pan, so a list holding it scrolls). The slide is `Translate_X` with a transition (reduced motion is the transition's own), driven by `swipe_shift(open, ...)`, so setting the two-way `open` from code slides it. Which side is which comes from `event.toward`, and the rtl sign from the row's own node (`wire` writes `rtl` after each build; a node's `Direction` is not seen by expressions). A full swipe is read from the lift point (last quarter) because the engine gives no distance.
+- A11y route: the actions are real buttons always in the tree and the Tab order; focusing one shows its side; Escape closes. Closing on a press outside and on the scroll of a holding list use `view._listen` on the window root and on `ScrollView`/`VirtualList` ancestors (as tooltips do), kept in `view._swipe_hooks`.
+- Not built: dragging the row with a finger (would take the pan), a context menu from the actions. UNVERIFIED: a real touch screen, the feel, a screen reader.
+- Tests: `tests/test_swipe_actions.py`, in the dev-engine job's list (rtl test).
