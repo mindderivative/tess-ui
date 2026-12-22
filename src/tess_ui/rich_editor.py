@@ -32,11 +32,12 @@ def _names() -> dict[str, str]:
 
 class RichBinding:
     """One input's doc. `scheme` gives the theme's colors (a function, asked each time); `listen` is `Listeners.listen`; `write_text(text)` and `write_state(dict)` put the text and the state in the names the view bound
-    (either may be `None`); `on_change()` is called after the person's edit has reached the doc; `stack` is an optional `UndoStack` the format commands go through."""
+    (either may be `None`); `write_typed(text)` is `write_text` for the person's own typing (it may be `None`); `on_change()` is called after the person's edit has reached the doc; `stack` is an optional `UndoStack` the format commands go through."""
 
     def __init__(self, window: Any, node: Any, doc: RichDoc, *, scheme: Callable[[], Any], listen: Callable[[Any, str, Callable[[Any], None]], Callable[[], None]],
                  write_text: Callable[[str], None] | None = None, write_state: Callable[[dict[str, Any]], None] | None = None,
-                 on_change: Callable[[], None] | None = None, stack: Any = None, read_only: bool = False) -> None:
+                 on_change: Callable[[], None] | None = None, stack: Any = None, read_only: bool = False,
+                 write_typed: Callable[[str], None] | None = None) -> None:
         self.window = window
         self.node = node
         self.doc = doc
@@ -46,6 +47,7 @@ class RichBinding:
         self._scheme = scheme
         self._write_text = write_text
         self._write_state = write_state
+        self._write_typed = write_typed
         self._on_change = on_change
         self._pending: Marks | None = None  # the format the next typed text takes, set by a command with no selection
         self._composing = False
@@ -124,6 +126,10 @@ class RichBinding:
         finally:
             self._own = False
         self._pending = None
+        if self._write_typed is not None:
+            # The view's own listener writes the typed text to the bound `Text` after this one. `_publish` below can sync the view (the state it writes is read by it), and a sync that finds
+            # the bound text still the old one puts the old text back in the input: the doc and the input part, and the caret goes to the end. Write it first.
+            self._write_typed(text)
         self._apply()
         self._publish()
         if self._on_change is not None:
