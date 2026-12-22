@@ -93,6 +93,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Stepper](stepper.md) | `Stepper`, `StepperStep` |
 | [Data table](data-table.md) | `DataTable` |
 | [Tree table](tree-table.md) | `TreeTable` |
+| [Grid view](grid-view.md) | `GridView` |
 | [Skeleton](skeleton.md) | `Skeleton` |
 | [Peeks](peeks.md) | `Peek` |
 | [Viewports](viewports.md) | `Viewport` |
