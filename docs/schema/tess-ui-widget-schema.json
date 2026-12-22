@@ -10470,7 +10470,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The range band: across the cell, or the left or right half of it."
+            "description": "The range band: across the cell, or the half of it toward the earlier days (`left`) or the later days (`right`): the sides of a row that runs from the left in `ltr` and from the right in `rtl`."
           },
           "cap_left": {
             "anyOf": [
@@ -10482,7 +10482,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The band's left end is rounded."
+            "description": "The band's end on the side the row starts from (the left in `ltr`, the right in `rtl`) is rounded."
           },
           "cap_right": {
             "anyOf": [
@@ -10494,7 +10494,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The band's right end is rounded."
+            "description": "The band's end on the side the row ends at (the right in `ltr`, the left in `rtl`) is rounded."
           },
           "bar": {
             "anyOf": [
@@ -10623,17 +10623,17 @@
           },
           "band": {
             "type": "string",
-            "doc": "The range band: across the cell, or the left or right half of it.",
+            "doc": "The range band: across the cell, or the half of it toward the earlier days (`left`) or the later days (`right`): the sides of a row that runs from the left in `ltr` and from the right in `rtl`.",
             "default": ""
           },
           "cap_left": {
             "type": "boolean",
-            "doc": "The band's left end is rounded.",
+            "doc": "The band's end on the side the row starts from (the left in `ltr`, the right in `rtl`) is rounded.",
             "default": false
           },
           "cap_right": {
             "type": "boolean",
-            "doc": "The band's right end is rounded.",
+            "doc": "The band's end on the side the row ends at (the right in `ltr`, the left in `rtl`) is rounded.",
             "default": false
           },
           "bar": {
