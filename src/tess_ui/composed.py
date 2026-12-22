@@ -1202,7 +1202,7 @@ class ComposedView(View):
         anchor = self._built.outer[inst.id]
         direction.follow_anchor(self.window, layer, anchor)
         self.window.show_layer(layer, anchor=anchor, placement=direction.place(self._tip_value(inst, "placement", "below"), anchor), modal=False,
-                               dismissible=False)
+                               dismissible=False, **direction.edge(self._tip_value(inst, "placement", "below"), anchor))
 
         def dismiss(event: Any, inst_id: str = inst.id) -> None:
             if event.key in ("escape", "enter", "space"):  # Escape, and activating the trigger from the keyboard (WCAG 1.4.13 dismissible; ADR-0004)
