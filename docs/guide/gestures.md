@@ -27,6 +27,7 @@ Container {
 | `on_tap` | a quick touch and lift | `count` (2 for a double tap) |
 | `on_long_press` | a finger held in place | |
 | `on_pan` | a finger dragged | `phase` (`began`, `changed`, `ended`, `cancelled`), `delta_x`, `delta_y`, `total_x`, `total_y`; on `ended` also `velocity_x`, `velocity_y` |
+| `on_swipe` | a quick flick that ends a pan | `direction` (`left`, `right`, `up`, `down`), `toward` (in a TDL view: `start`, `end`, `up`, `down`), `x`, `y`, `window_x`, `window_y` (where the finger lifted), `velocity_x`, `velocity_y` |
 | `on_pinch` | two fingers, or a trackpad pinch | `phase`, `scale` (the whole pinch so far), `scale_delta` (the step to apply) |
 | `on_touch_start`, `on_touch_move`, `on_touch_end`, `on_touch_cancel` | each finger | `pointer_id` |
 | `on_file_hover`, `on_file_hover_cancel`, `on_file_drop` | files dragged over, away from, or dropped on it | `paths`, and `path` for the first (not on `on_file_hover_cancel`) |
@@ -37,6 +38,32 @@ Every event except `on_file_hover_cancel` and `on_link` also has `x` and `y` (fr
 The first finger is also the pointer: a tap is a click, so an app written for the mouse works under a finger. When
 that finger starts to pan, the press is cancelled and the pan scrolls the scroll view under it, unless a node on the
 way has an `on_pan`, which takes the pan instead. Gestures bubble to ancestors, like clicks.
+
+## Swipes
+
+`on_swipe` is the engine's `swipe` gesture: a finger that moved at least 40 px and, when it lifted, was going faster than 600 px/s. It is heard after the pan it ends (`on_pan` `ended` comes first), never together with a tap or a
+long press, and once for each flick. The event has `direction`, the way the finger went on the screen (`left`, `right`, `up` or `down`: the axis it moved most along), `x`, `y`, `window_x`, `window_y` (where it lifted) and
+`velocity_x` and `velocity_y` in px/s (the sign is the way: right and down are positive).
+
+```text
+Container {
+  Handlers { On_Swipe { Call { Action: "swiped", Args: [<| event |>] } } }
+}
+```
+
+- **Which views.** Any node with a handler, as `on_tap` and `on_pan`: a `Container`, a row of a list, a `Card`. The event bubbles to ancestors. A disabled node's handlers do not run.
+- **Distance and the start.** The engine does not give them. A flick's distance is `total_x` or `total_y` of the `on_pan` that came just before (the `ended` phase), and its start is the first `began` event's `x` and `y`. There is no
+  second gesture model: a view that wants more than the direction and the speed listens to `on_pan` as well.
+- **Thresholds.** 40 px and 600 px/s are the window's `gesture_swipe_px` and `gesture_swipe_speed`; a slower or shorter drag is a pan only. They are the engine's settings, not the node's.
+- **Right to left.** `direction` is physical, as the screen is. In a TDL view `event.toward` is `start` for a swipe toward the start edge (left in left to right, right in right to left) and `end` for the other; `up` and `down` do not
+  change. A row that reveals its actions at the end edge reads `toward == 'start'`. From Python, `direction.swipe_side(event.direction, event.target)`.
+- **Scrolling.** A node with only `on_swipe` does not take the pan: a scroll view under it scrolls as a finger drags and the swipe is heard as well. A node with an `on_pan` takes the pan from the scroll view (the swipe is still
+  heard); whether that claim can be for one axis only is UNVERIFIED.
+- **Press.** A flick is not a tap or a long press (`on_tap` and `on_long_press` are not called for it). The first finger is also the pointer; whether a flick ends in a click on the node is UNVERIFIED.
+- **Not by swipe alone.** A swipe is a shortcut and never the only way: whatever it does (delete, archive, reveal actions) must also be done by a keyboard or assistive technology route, a context menu entry (`On_Context`) or
+  a button, since a gesture of this kind cannot be made by everyone (WCAG 2.5.1).
+- **Testing.** The engine's `simulate` has no `swipe` event; a swipe is derived from touches and the window's clock: `touch_start`, a `touch_move` or two with `window.advance(16)` between them, and `touch_end`.
+  A drag with no clock between its moves has no speed and is not a swipe. A real touch screen is UNVERIFIED: the thresholds and how a finger's flick reads on the glass were checked only with simulated touches.
 
 ## Files
 

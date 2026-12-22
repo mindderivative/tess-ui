@@ -4944,3 +4944,10 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Measured: 10000 tiles at three a row build 18 tiles; the view builds in about 60 ms with the window.
 - Tests: `tests/test_gridview.py` (columns, tile width, rows, `move`, wrapping, keys, a11y, selection, enter and space, rtl, 10000 items); in the dev-engine job's list in `ci.yml` for the rtl test.
 - Not built: tile template, mixed tile sizes, grouping, drag reorder. UNVERIFIED: look and feel and wheel or touch scroll on a real window, a screen reader.
+
+## 2026-12-22 on_swipe (feat/ui-18-on-swipe, gap-list UI-18, step 1)
+
+- Decided: no new gesture model. `on_swipe` is one line in `view._EVENTS` and `spec/nodes.EVENTS`; the engine already derives `swipe` from touches. The toolkit adds `event.toward` (`start`/`end` by the reading direction) for TDL handlers (`_SwipeEvent` in `composed.py`) and `direction.swipe_side` for Python.
+- Found: `simulate` has no `swipe` event, but a flick of touches with the window's clock between the moves makes the engine fire it (a drag with no clock has no speed and no swipe). The engine event has `direction`, the lift point and `velocity_x/y`, not the distance or the start: those come from `on_pan`. A node with only `on_swipe` leaves a scroll view scrolling; an `on_pan` takes the pan (both still hear the swipe).
+- Tests: `tests/test_swipe.py` (four directions and velocity signs, thresholds, after the pan, not a tap or long press, bubbling, toward, rtl, a TDL view, scroll interaction); in the dev-engine job's list in `ci.yml` for the rtl test.
+- Not built: `SwipeActions` (step 2), `on_rotate`. UNVERIFIED: a real touch screen (thresholds, feel), whether the pan claim can be per axis, whether a flick ends in a click.

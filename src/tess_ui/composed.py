@@ -261,6 +261,23 @@ class _KeyEvent:
         return direction.step_key(str(self._event.key), getattr(self._event, "target", None))
 
 
+class _SwipeEvent:
+    """A swipe as a view's handler reads it: the engine's event (`direction`, `x`, `y`, `window_x`, `window_y`, `velocity_x`, `velocity_y`), and `toward`, the direction as a side of the reading direction
+    (`direction.swipe_side`: `start`, `end`, `up` or `down`; `start` is left in left to right and right in right to left)."""
+
+    __slots__ = ("_event",)
+
+    def __init__(self, event: Any) -> None:
+        self._event = event
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._event, name)
+
+    @property
+    def toward(self) -> str:
+        return direction.swipe_side(str(self._event.direction), getattr(self._event, "target", None))
+
+
 class _SpecTip:
     """The tooltip of a node the language did not write (a title bar's buttons), in the shape `_wire_tooltips` reads."""
 
@@ -623,7 +640,7 @@ class ComposedView(View):
                 self._firing.append(inst)  # what `capture()`, `release()` and `cursor()` act on
                 try:
                     with behavior.caused_by(behavior.reason_of(event, event_obj), inst.id):  # a write the handler makes to a gated state is this cause's
-                        inst.fire(event, _KeyEvent(event_obj) if event in ("on_key", "on_submit") else event_obj)
+                        inst.fire(event, _KeyEvent(event_obj) if event in ("on_key", "on_submit") else _SwipeEvent(event_obj) if event == "on_swipe" else event_obj)
                 finally:
                     self._firing.pop()
 

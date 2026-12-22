@@ -24,7 +24,7 @@ import re
 import unicodedata
 from typing import Any, Mapping
 
-__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "edge", "edge_shift", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "text_direction"]
+__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "edge", "edge_shift", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "swipe_side", "text_direction"]
 
 #: The values of the `Direction` style key: `inherit` takes the parent's; `auto` (a text field's own text only) takes the direction of the first strong character typed.
 STYLE_VALUES = ("ltr", "rtl", "inherit", "auto")
@@ -136,6 +136,14 @@ def step_key(key: str, node: Any) -> str:
     """The key a handler should act on: `key`, with `arrow_left` and `arrow_right` swapped when `node` (the node that heard it, or the event's `target`) is in a right-to-left subtree.
     Up, Down, Home, End and the rest come back as they are. Use it where a horizontal arrow means "the next" or "the previous" along a row; a key that means a physical side stays as it is."""
     return _SWAPPED.get(key, key) if key in _SWAPPED and is_rtl(node) else key
+
+
+def swipe_side(way: str, node: Any) -> str:
+    """A swipe's `direction` (`left`, `right`, `up` or `down`: where the finger went on the screen) as a side of the reading direction: `start` for a swipe toward the start edge (left in left to right, right in `rtl`) and `end`
+    for one toward the end edge; `up` and `down` are as they were. Use it where a swipe means "toward the start", as a row that reveals its actions at the end edge does."""
+    if way not in ("left", "right"):
+        return way
+    return "start" if (way == "left") != is_rtl(node) else "end"
 
 
 #: What each placement that names a horizontal side is on the other side (the engine's `start` and `end` are its left and right).

@@ -389,6 +389,7 @@ Handlers {
 | `On_Long_Press` | an action name or a block of steps | Runs on the `long_press` event. |
 | `On_Pan` | an action name or a block of steps | Runs on the `pan` event. |
 | `On_Pinch` | an action name or a block of steps | Runs on the `pinch` event. |
+| `On_Swipe` | an action name or a block of steps | Runs on the `swipe` event. |
 | `On_Touch_Start` | an action name or a block of steps | Runs on the `touch_start` event. |
 | `On_Touch_Move` | an action name or a block of steps | Runs on the `touch_move` event. |
 | `On_Touch_End` | an action name or a block of steps | Runs on the `touch_end` event. |
