@@ -28,7 +28,7 @@ def field_of(view):
 
 
 def opened(tmp_path, text=HEBREW, way="rtl"):
-    view = open_widget(tmp_path, f"TextInput {{ Name: x, Text: '{text}', Typography_Role: body_large, Style {{ Width: 300, Background: surface }} }}", way)
+    view = open_widget(tmp_path, f"TextInput {{ Name: x, Text: '{text}', Typography_Role: body_large, Style {{ Width: 300, Height: 40, Background: surface }} }}", way)
     field = field_of(view)
     field.focus()
     settle(view)
@@ -52,6 +52,7 @@ def rects(field, a, b):
 def test_report(tmp_path):
     out = []
     view, field = opened(tmp_path)
+    out.append(f"field resolved_direction {field.get('resolved_direction')} text_align {field.get('text_align') if True else ''} box {tuple(float(field.get(k)) for k in ('layout_x', 'layout_width', 'layout_height'))}")
     out.append(f"caret at start {field.caret_rect()} selection {field.get('selection')}")
     out.append(f"rect of the first word {rects(field, 0, 8)} second word {rects(field, 9, 17)}")
     key(view, "home")
