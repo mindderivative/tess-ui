@@ -12,7 +12,7 @@ Ctrl+Shift+X. It is a component to be hosted: the document goes in, the person's
 `RichEditor` is a view Tesserae ships (`RichEditor_View.tdl`, `RichEditor_Stylesheet.tdl`): a row of toggle `IconButton`s (bold, italic, underline, strikethrough, in a group with the role toolbar) over a multi-line
 `TextInput` that is bound to a `RichDoc` (`tess_ui.richtext_model`, see the guide on the rich text model). The look is the `surface` color with 8 pixel corners and 8 pixels of padding.
 
-The contract is its parameters. `Doc` is the `RichDoc`: the one place the formatting lives, so a program that changes it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's edits
+The contract is its parameters. `Document` is the `RichDoc`: the one place the formatting lives, so a program that changes it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's edits
 keep the marks with their words. Left out, the editor works on `Text` as plain text. `Text` is two-way and holds the plain text. `Toolbar` (true by default) shows the buttons; `Read_Only` allows selecting and copying
 but no edit or format and disables the buttons; `Label` (default `Rich text editor`) is the accessible name; `Typography_Role` and `Wrap` are as in the code editor; `Undo_Stack` (a `tess_ui.history.UndoStack`) makes
 each formatting change one step on it; `On_Change` is called after each edit the person makes, with the document already holding it.
@@ -33,18 +33,18 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `RichEditor`
 
-The rich text editor: a multi-line text field whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the keys Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X. The content is a `RichDoc` (`tess_ui.richtext_model`) given as `Doc`: the document is the one place the formatting lives, so a program that edits it (`Doc.Toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's typing and formatting are written to it. With a selection a button or key flips the mark over the selection; with only a caret it sets the format of the next typed text (a move of the caret drops it). `Text` is the plain text, kept in step with the document. Commands for the host to call from a handler: `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)` and `rich_selection(name)`, with `Name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.undo.UndoStack`) makes each formatting change one undoable step. Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
+The rich text editor: a multi-line text field whose runs can be bold, italic, underlined or struck through, with a toolbar of toggle buttons and the keys Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X. The content is a `RichDoc` (`tess_ui.richtext_model`) given as `Document`: the document is the one place the formatting lives, so a program that edits it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed by the field, and the person's typing and formatting are written to it. With a selection a button or key flips the mark over the selection; with only a caret it sets the format of the next typed text (a move of the caret drops it). `Text` is the plain text, kept in step with the document. Commands for the host to call from a handler: `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)` and `rich_selection(name)`, with `Name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.history.UndoStack`) makes each formatting change one undoable step. Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Doc` | `any` |  | The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text. |
+| `Document` | `any` |  | The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text. |
 | `Text` | `str` |  | The plain text: the person's edits are written to it, and a text the program sets shows. Two-way: give it a bare reference and the view writes it back. |
 | `Toolbar` | `bool` | `true` | The row of formatting buttons above the text. |
 | `Read_Only` | `bool` | `false` | The text can be selected and copied but not changed or formatted; the buttons are disabled. |
 | `Label` | `str` |  | The editor's accessible name. Left out, it reads Rich text editor, in the app's language. |
 | `Typography_Role` | `str` | `body_medium` | The type role of the text. |
 | `Wrap` | `NONE` or `WORD` | `WORD` | WORD wraps a long line at the width of the editor; NONE scrolls sideways. |
-| `Undo_Stack` | `any` |  | A `tess_ui.undo.UndoStack`: each formatting change is one step on it. |
+| `Undo_Stack` | `any` |  | A `tess_ui.history.UndoStack`: each formatting change is one step on it. |
 | `On_Change` | `handler` |  | Called after the person has changed the text (the document already holds it). |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `toolbar` (Container), `bold` (IconButton), `italic` (IconButton), `underline` (IconButton), `strike` (IconButton), `editor` (TextInput).
@@ -60,7 +60,7 @@ Container {
   Children {
     RichEditor {
       Name: notes
-      Doc: <| doc |>
+      Document: <| doc |>
       On_Change: edited
       Style { Flex: expand_vertical, Width: 100% }
     }

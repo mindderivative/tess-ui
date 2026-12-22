@@ -159,7 +159,7 @@ it is followed by the field, and the person's typing and formatting are written 
 ```tdl
 RichEditor {
   Name: notes
-  Doc: <| doc |>
+  Document: <| doc |>
   On_Change: edited
   Style { Width: 480, Height: 240 }
 }

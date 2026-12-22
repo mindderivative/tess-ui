@@ -26125,7 +26125,7 @@
               "$ref": "#"
             }
           },
-          "doc": {
+          "document": {
             "description": "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text."
           },
           "text": {
@@ -26204,7 +26204,7 @@
             "description": "WORD wraps a long line at the width of the editor; NONE scrolls sideways."
           },
           "undo_stack": {
-            "description": "A `tess_ui.undo.UndoStack`: each formatting change is one step on it."
+            "description": "A `tess_ui.history.UndoStack`: each formatting change is one step on it."
           },
           "on_change": {
             "anyOf": [
@@ -26246,7 +26246,7 @@
             "expects",
             "tesserae",
             "children",
-            "doc",
+            "document",
             "text",
             "toolbar",
             "read_only",
@@ -26258,7 +26258,7 @@
           ]
         },
         "x-names": {
-          "doc": {
+          "document": {
             "type": "any",
             "doc": "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text."
           },
@@ -26293,7 +26293,7 @@
           },
           "undo_stack": {
             "type": "any",
-            "doc": "A `tess_ui.undo.UndoStack`: each formatting change is one step on it."
+            "doc": "A `tess_ui.history.UndoStack`: each formatting change is one step on it."
           },
           "on_change": {
             "type": "any",

@@ -4927,3 +4927,4 @@ A docs page for the workstation with the home server: the read-only token and `~
 - UNVERIFIED (needs a real window): composing with an input method over marked text, whether the engine consumes Ctrl+B/I/U without also inserting text on a real keyboard, painting under syntax colors, spans moving with edits on an engine older than the dev one, the look of the toolbar.
 - Tests: `tests/test_rich_editor.py` (the offscreen engine, frames only: the document followed, typing, pending format, keys, buttons and their pressed state, no toolbar, read only, the commands and their error, link look, undo stack).
 
+- Lesson (CI, PR 579): a view parameter named `Doc` made the docs generator capitalize every backticked `doc` in other generated pages (`token-buttons.md` went out of date, so the docs audit and the tests failed). The parameter is `Document`. Run `tools/docs_audit.py` after adding a parameter, and look at which pages it names as out of date.

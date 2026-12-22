@@ -19,7 +19,7 @@ BODY = """Container {
   Children {
     RichEditor {
       Name: notes
-      Doc: <| doc |>
+      Document: <| doc |>
       Text: <| body |>
       Read_Only: <| read_only |>
       Toolbar: <| bar |>
