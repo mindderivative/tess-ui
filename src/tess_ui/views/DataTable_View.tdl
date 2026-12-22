@@ -23,7 +23,7 @@ Container {
     Sort_Direction { Type: enum, Choices: [NONE, ASCENDING, DESCENDING], Default: NONE, Model: true, Doc: "The direction of the sort. Two-way." }
     Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules." }
     Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen rows. Two-way. A key no row has now stays in it." }
-    Virtual { Type: bool, Default: false, Doc: "Build only the rows in view and 10 more past each edge, for thousands of rows; rows are one line tall either way." }
+    Virtual { Type: bool, Default: null, Doc: "Build only the rows in view and 10 more past each edge; rows are one line tall either way. Left out, a table of more than 100 rows is virtual and a shorter one builds every row; `true` or `false` decides." }
     Empty_Text { Type: str, Default: null, Doc: "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language." }
     Loading { Type: bool, Default: false, Doc: "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
     Disabled { Type: bool, Default: false, Doc: "The table is dimmed to 38 percent and takes no focus." }
@@ -228,7 +228,7 @@ Container {
                 VirtualList {
                   Name: body
                   Item_Height: <| density_token(density or 'default', 'row_height') |>
-                  Overscan: <| 10 if virtual else len(rows) |>
+                  Overscan: <| 10 if (len(rows) > 100 if virtual == None else virtual) else len(rows) |>
                   Scroll_Offset: <| scroll_y |>
                   A11y { Focusable: false }
                   Style { Flex_Direction: vertical, Width: 100%, Height: 100% }
