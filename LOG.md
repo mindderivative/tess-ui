@@ -4804,3 +4804,10 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Built: `Form.summary` (the showing errors as `{name, label, message}`; `Field(label=...)`), `Form.focus_first_invalid(view)` and `ComposedView.focus_name(name)` (a non-raising focus by name for Python, which also reaches into a composed control such as a text field).
 - Decision: no shipped `FormSummary` component. A component's `focus(name)` handler resolves names in its own view, so it cannot reach the caller's fields; the guide shows the `For` over `form.summary` written beside the fields, which can. This is the design note's own fallback.
 - Tests: `tests/test_forms.py` (summary, `focus_first_invalid` with a fake view), `tests/test_composed.py` (`focus_name`).
+
+## 2026-12-22 Reconcile of wide containers (fix/perf-reconcile-child-index)
+
+- Built: `View._reconcile_node` reads the parent's `children()` once and again only after it destroyed, built or inserted a child; `_child_index` (a read of every child per child, so quadratic) is gone.
+- Measured (one row of a `For` in a `ScrollView` changed, headless): 100 rows 2.5 to 1.6 ms, 500 rows 32 to 8.2 ms, 1000 rows 110 to 20 ms, 2000 rows 432 to 53 ms. What is left is linear (the whole list is patched).
+- Not built: the rest of the linear cost (a full rebuild of every row still reads the child list per row), the DataTable default `Virtual: false`, the chart series fast path (the audit's other findings).
+- Tests: `tests/test_reconcile_wide.py` (250 rows against 1000: under 10 times the time, quadratic is 16; the order of keyed rows after a move, a removal and an insert).
