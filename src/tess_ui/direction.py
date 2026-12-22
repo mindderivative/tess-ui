@@ -24,7 +24,7 @@ import re
 import unicodedata
 from typing import Any, Mapping
 
-__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "text_direction"]
+__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "edge", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "text_direction"]
 
 #: The values of the `Direction` style key: `inherit` takes the parent's; `auto` (a text field's own text only) takes the direction of the first strong character typed.
 STYLE_VALUES = ("ltr", "rtl", "inherit", "auto")
@@ -151,6 +151,12 @@ def place(placement: str, anchor: Any) -> str:
     the engine's other side, so a submenu, a tooltip or a badge sits at the start or the end of what it belongs to, the way the anchor reads. `below`, `above` and `center` and every placement in
     `ltr` (and on an engine with no right-to-left support) come back as they are."""
     return _FLIPPED.get(placement, placement) if placement in _FLIPPED and is_rtl(anchor) else placement
+
+
+def edge(placement: str, anchor: Any) -> dict[str, str]:
+    """The extra `show_layer` argument that lines a layer shown `below` or `above` `anchor` up with the anchor's start edge: `{"align": "end"}` where `anchor` runs right to left, else nothing.
+    The engine's `align` of `start` (its default) is the left edge whichever way the layer runs, so without this a popup under a field opens at the field's left edge in `rtl`, which is its end."""
+    return {"align": "end"} if placement in ("below", "above") and is_rtl(anchor) else {}
 
 
 def follow_anchor(window: Any, layer: Any, anchor: Any) -> None:
