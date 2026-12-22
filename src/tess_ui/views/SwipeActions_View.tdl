@@ -1,0 +1,149 @@
+---
+TDL: 0.2
+Name: SwipeActions
+Tesserae: "0.6"
+---
+# A row that shows actions behind it when it is flicked (swiped) sideways, as list rows do on a phone. The row is what you put inside it (any content, in the default slot); `start_actions` and `end_actions` are lists of {key, label} and
+# optionally {icon, destructive, disabled}, shown at the start and the end edge. A flick toward the start edge slides the row and shows the END actions, a flick toward the end edge shows the START actions (right to left
+# swaps them: it follows the reading direction), and a flick back closes. It uses the engine's flick (`on_swipe`) and takes no pan, so a list that holds the row still scrolls under a finger. A flick that lifts in the last quarter of the row
+# is a full swipe (`full_swipe`): it does the first action of that side. A press on an action calls `on_action` with `{key, side, action}` and closes the row. The row also closes on Escape, on a press outside it, when a list
+# that holds it scrolls, and when another row opens (one open at a time). `open` is `start`, `end` or none (two-way). Each action is a real button in the accessibility tree, in the order of the Tab key, and
+# giving one the focus shows its side, so the keyboard and a screen reader reach every action without a swipe; give a row that has actions another way to them too (a context menu entry). The look is in SwipeActions_Stylesheet.tdl.
+Container {
+  Params {
+    Start_Actions { Type: list, Default: [], Doc: "The actions at the start edge: each {key, label} and optionally {icon, destructive, disabled}. Shown by a flick toward the end edge." }
+    End_Actions { Type: list, Default: [], Doc: "The actions at the end edge, in the same shape. Shown by a flick toward the start edge." }
+    Action_Width { Type: int, Default: 80, Doc: "The width of each action in dp." }
+    Full_Swipe { Type: bool, Default: true, Doc: "Whether a flick that lifts in the last quarter of the row does the first action of the side it shows." }
+    Open { Type: str, Default: "", Model: true, Doc: "Which side is shown: start, end or empty (closed). Two-way: set it to show or close the actions from code." }
+    Disabled { Type: bool, Default: false, Doc: "The row does not respond to a flick and its actions are not pressable." }
+    On_Action { Type: handler, Doc: "Called when an action is done (a press, Enter or Space on it, or a full swipe), with `{key, side, action}` as `event`: `On_Action: \"act(event)\"`." }
+  }
+  State {
+    Rtl: false
+    View_W: 0
+  }
+  Interaction: false
+  Measured_Width: <| view_w |>
+  A11y { Role: none, Focusable: false }
+  Handlers {
+    On_Swipe { Call { Action: swipe_swipe, Args: [<| event |>] } }
+    On_Key { Call { Action: swipe_key, Args: [<| event.key |>] } }
+  }
+  Style { Flex_Direction: vertical, Width: 100%, Clip_Children: true }
+  Children {
+    If <| len(start_actions) > 0 |> {
+      Container {
+        Name: start_strip
+        A11y { Role: none }
+        Style { Position: absolute, Inset_Start: 0, Top: 0, Height: 100%, Width: <| swipe_total(start_actions, action_width) |>, Flex_Direction: horizontal }
+        Children {
+          For a In <| start_actions |> Key <| a['key'] |> {
+            Container {
+              Name: start_action
+              Interaction: true
+              Disabled: <| a.get('disabled', False) |>
+              A11y { Role: button, Label: <| swipe_label(a) |>, Focusable: true }
+              Handlers {
+                On_Click { Call { Action: swipe_press, Args: [<| 'start' |>, <| a['key'] |>] } }
+                On_Focus_Enter { Call { Action: swipe_focus, Args: [<| 'start' |>] } }
+              }
+              Style {
+                Flex_Direction: vertical
+                Align_Content: center
+                Gap: 4
+                Width: <| action_width |>
+                Height: 100%
+                Background: <| 'error' if a.get('destructive', False) else 'secondary_container' |>
+              }
+              Children {
+                If <| a.get('icon', '') != '' |> {
+                  Icon {
+                    Name: start_icon
+                    Icon: <| a.get('icon', '') |>
+                    A11y { Hidden: true }
+                    Style { Foreground: <| 'on_error' if a.get('destructive', False) else 'on_secondary_container' |> }
+                  }
+                }
+                Text {
+                  Name: start_label
+                  Text: <| swipe_label(a) |>
+                  Typography_Role: label_medium
+                  Max_Lines: 1
+                  Overflow: ellipsis
+                  Wrap: none
+                  A11y { Hidden: true }
+                  Style { Foreground: <| 'on_error' if a.get('destructive', False) else 'on_secondary_container' |>, Max_Width: <| action_width - 8 |> }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    If <| len(end_actions) > 0 |> {
+      Container {
+        Name: end_strip
+        A11y { Role: none }
+        Style { Position: absolute, Inset_End: 0, Top: 0, Height: 100%, Width: <| swipe_total(end_actions, action_width) |>, Flex_Direction: horizontal }
+        Children {
+          For a In <| end_actions |> Key <| a['key'] |> {
+            Container {
+              Name: end_action
+              Interaction: true
+              Disabled: <| a.get('disabled', False) |>
+              A11y { Role: button, Label: <| swipe_label(a) |>, Focusable: true }
+              Handlers {
+                On_Click { Call { Action: swipe_press, Args: [<| 'end' |>, <| a['key'] |>] } }
+                On_Focus_Enter { Call { Action: swipe_focus, Args: [<| 'end' |>] } }
+              }
+              Style {
+                Flex_Direction: vertical
+                Align_Content: center
+                Gap: 4
+                Width: <| action_width |>
+                Height: 100%
+                Background: <| 'error' if a.get('destructive', False) else 'secondary_container' |>
+              }
+              Children {
+                If <| a.get('icon', '') != '' |> {
+                  Icon {
+                    Name: end_icon
+                    Icon: <| a.get('icon', '') |>
+                    A11y { Hidden: true }
+                    Style { Foreground: <| 'on_error' if a.get('destructive', False) else 'on_secondary_container' |> }
+                  }
+                }
+                Text {
+                  Name: end_label
+                  Text: <| swipe_label(a) |>
+                  Typography_Role: label_medium
+                  Max_Lines: 1
+                  Overflow: ellipsis
+                  Wrap: none
+                  A11y { Hidden: true }
+                  Style { Foreground: <| 'on_error' if a.get('destructive', False) else 'on_secondary_container' |>, Max_Width: <| action_width - 8 |> }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    Container {
+      Name: front
+      A11y { Role: none, Focusable: false }
+      Handlers { On_Click { Call { Action: swipe_close } } }
+      Style {
+        Flex_Direction: vertical
+        Width: 100%
+        Background: surface
+        Translate_X: <| swipe_shift(open, swipe_total(start_actions, action_width), swipe_total(end_actions, action_width), rtl) |>
+        Transition { Translate_X: 200 }
+      }
+      Children {
+        Slot { }
+      }
+    }
+  }
+}
