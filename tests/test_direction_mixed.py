@@ -89,7 +89,6 @@ def test_an_isolate_around_a_latin_run_changes_nothing_visible(tmp_path):
     assert runs(a, a_text, *parts) == runs(b, b_text, *parts)
 
 
-@pytest.mark.xfail(strict=True, reason="the engine lays this text out 4 dp left of the node's left edge (the first part is at x -4), as if it were scrolled")
 def test_a_text_with_a_number_between_hebrew_words_starts_inside_the_field(tmp_path):
     text, parts = CASES["number"]
     _, field = opened(tmp_path, text)
@@ -138,7 +137,6 @@ def test_a_label_is_aligned_by_its_first_strong_letter_in_either_layout(tmp_path
     assert got["latin"][0] <= 5 and got["latin_then_hebrew"][0] <= 5, got
 
 
-@pytest.mark.xfail(strict=True, reason="the engine aligns a text with no strong letter (a number, a date) to the left in a right-to-left layout; it should take the layout's start edge, the right")
 def test_a_label_with_no_strong_letter_is_aligned_to_the_layouts_start_edge(tmp_path):
     got = labels(tmp_path, [("number", "123")], "rtl")
     assert got["number"][1] >= 290, got
