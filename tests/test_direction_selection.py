@@ -72,23 +72,34 @@ def test_report(tmp_path):
     key(view, "home")
     key(view, "arrow_left", ctrl=True)
     out.append(f"home then ctrl+left: {field.get('selection')}")
-    # a double click on the first word (at the right) and the second (at the left)
-    for name, (a, b) in (("first", (0, 8)), ("second", (9, 17))):
-        key(view, "home")
-        r = rects(field, a, b)[0]
-        x, y = r[0] + r[2] / 2, r[1] + r[3] / 2
-        for _ in range(2):
-            view.window.simulate("pointer_down", node=field, x=x, y=y)
-            view.window.simulate("pointer_up", node=field, x=x, y=y)
-        settle(view, 2)
-        out.append(f"double click on the {name} word at x={x:g}: {field.get('selection')}")
-    # a drag from the right edge of the text to the middle
-    full = rects(field, 0, 17)[0]
-    key(view, "home")
-    start_x, mid_x, y = full[0] + full[2] - 2, full[0] + full[2] / 2, full[1] + full[3] / 2
-    view.window.simulate("pointer_down", node=field, x=start_x, y=y)
-    view.window.simulate("pointer_move", node=field, x=mid_x, y=y)
-    view.window.simulate("pointer_up", node=field, x=mid_x, y=y)
+    box = lambda n: tuple(round(float(n.get(k)), 1) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
+    chain, n = [], field
+    while n is not None:
+        chain.append(box(n))
+        n = n.parent()
+    out.append(f"field box and its parents' boxes: {chain}")
+    r = rects(field, 0, 8)[0]
+    x, y = r[0] + r[2] / 2, r[1] + r[3] / 2
+    key(view, "end")
+    view.window.simulate("click", node=field, x=x, y=y)
     settle(view, 2)
-    out.append(f"drag from x={start_x:g} to x={mid_x:g}: {field.get('selection')} rects {rects(field, *sorted(field.get('selection')))}")
+    out.append(f"single click (event click, local x={x:g}) on the first word: {field.get('selection')} caret {field.caret_rect()}")
+    key(view, "end")
+    ox, oy = box(field)[0], box(field)[1]
+    view.window.simulate("pointer_down", x=ox + x, y=oy + y)
+    view.window.simulate("pointer_up", x=ox + x, y=oy + y)
+    settle(view, 2)
+    out.append(f"pointer down and up in window space ({ox + x:g}, {oy + y:g}): {field.get('selection')}")
+    view.window.simulate("pointer_down", x=ox + x, y=oy + y)
+    view.window.simulate("pointer_up", x=ox + x, y=oy + y)
+    settle(view, 2)
+    out.append(f"and again at once (a double click): {field.get('selection')}")
+    key(view, "home")
+    full = rects(field, 0, 17)[0]
+    sx, mx, wy = ox + full[0] + full[2] - 2, ox + full[0] + full[2] / 2, oy + full[1] + full[3] / 2
+    view.window.simulate("pointer_down", x=sx, y=wy)
+    view.window.simulate("pointer_move", x=mx, y=wy)
+    view.window.simulate("pointer_up", x=mx, y=wy)
+    settle(view, 2)
+    out.append(f"drag in window space from {sx:g} to {mx:g}: {field.get('selection')} rects {rects(field, *sorted(field.get('selection')))}")
     assert False, "\n" + "\n".join(out)
