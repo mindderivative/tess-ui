@@ -11,6 +11,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Notifications](#notifications): Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
 - [Single instance](#single-instance): One running copy of an app: the lock, the socket, and the second start that hands its command line to the first.
 - [Tray icon](#tray-icon): A tray icon (StatusNotifierItem) with a tooltip, a menu and click callbacks: `App.tray`, the handle and the menu entries.
+- [Portals](#portals): Desktop portals: the file chooser, open a URI or folder, pick a color, screenshot, and the file dialog calls that use the portal or the toolkit's own dialog.
 - [Inspector](#inspector): A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage.
 - [Reactivity](#reactivity): Signals, computed values, effects and the ViewModel base class.
 - [Views](#views): A built view: a spec of nodes, reconciled and wired.
@@ -98,7 +99,8 @@ class App(
     ripple: str = 'nodes',
     focus_ring: str = 'solid',
     single_instance: str | None = None,
-    runtime_dir: str | Path | None = None
+    runtime_dir: str | Path | None = None,
+    native_dialogs: bool | str = 'auto'
 ) -> None
 ```
 
@@ -109,6 +111,8 @@ class App(
 - `blur_behind` *(property)*: Whether the compositor blurs what is behind a see-through window (Wayland with KDE, macOS; ignored elsewhere).
 - `borderless` *(property)*: Whether the OS window has no title bar and borders of its own: the app draws its own, with a `TitleBar` (on macOS the title bar stays, transparent, with the traffic lights).
 - `check() -> list[str]`: Problems between the views opened with `open_view` and their ViewModels (names, actions and `expects:`), and ViewModels that serve a view none of them has.
+- `choose_file(title: str = '', *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | Path | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle`: Asks for a file to open with the dialog `native_dialogs` picks (the desktop portal's, or the in-framework `FileDialog`, opened over the window) and calls `on_result(Result)` with the chosen files as `paths` and `uris`, `on_cancel()` when the person closes it, and `on_error(reason)` (`"unavailable"` or `"failed"`) when the portal gives no answer; the in-framework dialog is what `"auto"` falls back to when there is no portal.
+- `choose_folder(title: str = '', *, multiple: bool = False, accept_label: str = '', current_folder: str | Path | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle`: Asks for a folder, as `choose_file` does.
 - `click_through` *(property)*: Whether the whole window ignores the pointer, so clicks reach what is behind it.
 - `close() -> None`: Closes the window as the user's close would: `close_requested` fires first, so an app's "save changes?" check still runs and can cancel it.
 - `close_window(name: str) -> None`: Closes the window `name` as the user's close would.
@@ -131,6 +135,7 @@ class App(
 - `min_height` *(property)*: The shortest the user can resize the window to (0 for no limit).
 - `min_width` *(property)*: The narrowest the user can resize the window to (0 for no limit).
 - `minimize() -> None`: Minimizes the window (before `run()`, it opens minimized).
+- `native_dialogs` *(property)*: Which file dialog `choose_file`, `save_file_dialog` and `choose_folder` open: `"auto"` (the portal's inside a Flatpak or a Snap, the in-framework `FileDialog` elsewhere), `True` (always the portal's) or `False` (always the in-framework one).
 - `navigate(name: str, **params: Any) -> Window`: Shows the screen registered under `name` as a step in the history : `back()` returns from it.
 - `navigate_to(route: str) -> Window`: Navigates to the screen the first matching route names, with the params it reads from `route` (a deep link, say `"notes/42"`).
 - `navigate_with(name: str, *, transition: str, origin: Any = None, params: dict[str, Any] | None = None) -> Window`: `navigate(name, **params)` with this `transition` instead of the app's.
@@ -144,6 +149,7 @@ class App(
 - `open_view(view: str | Path, name: str | None = None) -> Any`: Opens a view written with `widget:` nodes against the ViewModel that serves its name, and registers it under `name` (default: its root `name:`, else its file's name) for `show(name)`.
 - `open_window(view: str | Path, name: str | None = None, *, parent: Any = None, modal: bool = False, center: bool = True) -> Any`: Opens `view` (a path or a name in the project, as `open_view` takes) in a new OS window and returns its `AppWindow`.
 - `platform` *(property)*: `"windows"`, `"macos"`, `"wayland"` or `"x11"`.
+- `portal` *(property)*: The app's `tess_ui.portal.Portal`, made on first use: the desktop portals' file chooser (`open_file`, `save_file`, `select_folder`), `open_uri`, `open_directory`, `pick_color` and `screenshot`, and `available(name)`.
 - `present_mode` *(property)*: How frames are paced: `"vsync"` (one a display refresh, the default: an animating window uses a few percent of a core) or `"low_latency"` (the newest frame at once, and a whole core while something animates).
 - `profile_nodes` *(property)*: Whether each node's drawing time is measured, so `frame_stats()["profile"]` says where it went.
 - `reduced_motion` *(property)*: Whether the app is to reduce motion: the user asked the OS for it (or the app says so).
@@ -155,6 +161,7 @@ class App(
 - `restore() -> None`: Restores the window from maximized or minimized.
 - `route(pattern: str, name: str) -> None`: Adds a route: a pattern like `"notes/{id}"` for the screen registered (now or later) under `name`.
 - `run(max_frames: int | None = None, *, hot_reload: bool | None = None, keepalive: bool | float = False, inspector: bool | None = None) -> None`: The one blocking call -- opens the real `Window` and runs `tess_re`'s own real render loop, showing the screen `show()` made current and any nodes added to `app.window.root` by calls.
+- `save_file_dialog(title: str = '', *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | Path | None = None, current_name: str = '', on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle`: Asks for a file name to save under, as `choose_file` does; `current_name` is the name it starts with.
 - `scale_factor` *(property)*: The display's scale (2.0 on a 2x screen); 1.0 until the window opens.
 - `screen(name: str) -> tuple[Any, Any]`: The `(view, viewmodel)` registered under `name` -- by `register`, `load` or an embedded view; `viewmodel` is `None` for a view with none.
 - `set_dark(dark: bool | str) -> None`: `True`/`False` fixes the app dark or light, re-theming every screen in place; `"system"` goes back to following the OS from its next switch.
@@ -349,7 +356,7 @@ Also has everything `Connection` has.
 ### `JeepneyConnection`
 
 ```python
-class JeepneyConnection(bus: str = 'SESSION') -> None
+class JeepneyConnection(bus: str = 'SESSION', *, fds: bool = False) -> None
 ```
 
 The real `Connection`: the session bus through `jeepney`, imported here, so `ImportError` (naming the extra) is raised when it is missing.
@@ -360,8 +367,11 @@ The real `Connection`: the session bus through `jeepney`, imported here, so `Imp
 - `export(path: str, interface: str, introspection: str, handler: Handler) -> None`: Serves the object at `path`; see `ExportingConnection.export`.
 - `own_name(name: str) -> bool`: Takes `name` (never queued: False when somebody else owns it).
 - `release_name(name: str) -> None`: Gives `name` back.
+- `request_call(destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]`: Like `call`, but on the serving connection, which `watch` listens on: a service that answers a call later with a signal sent to the caller alone (a desktop portal's `Response`) sends it to this connection.
 - `subscribe(signal_name: str, callback: Callable[..., None]) -> None`: Calls `callback(*arguments)` for each `signal_name` signal of the service, on the reading thread (opened here, by the first call).
 - `unexport(path: str) -> None`: Stops serving `path`.
+- `unique_name() -> str`: The bus's name for the serving connection (`:1.42`), opening it first: the sender of what `request_call` sends and the one the answers go to.
+- `watch(path: str, member: str, callback: Callable[..., None]) -> Callable[[], None]`: Calls `callback(*arguments)` for each signal `member` that reaches the serving connection from the object at `path`, on the reading thread.
 
 ### `Notification`
 
@@ -410,7 +420,7 @@ Raised by a `Connection` when there is no session bus or no notification service
 
 **Constants**
 
-- `MISSING_EXTRA` = `"desktop notifications need the optional extra: pip install 'tesserae-ui[desktop]'"`
+- `MISSING_EXTRA` = `str of 117`
 
 ## Single instance
 
@@ -539,6 +549,135 @@ The tray icon of an app (`App.tray` makes it; `connection` is for a test's fake 
 **Constants**
 
 - `MenuItem` = `Union`
+
+## Portals
+
+`tess_ui.portal`: Desktop portals: the file chooser, open a URI or folder, pick a color, screenshot, and the file dialog calls that use the portal or the toolkit's own dialog.
+
+### `DialogHandle`
+
+```python
+class DialogHandle() -> None
+```
+
+The handle of `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`. `native` is true while the portal's dialog is the one in use, false for the in-framework one; `done` is true once a callback has been called or the dialog was cancelled.
+
+- `cancel() -> None`: Closes the dialog, whichever it is, and drops its answer.
+
+### `Dialogs`
+
+```python
+class Dialogs(app: App) -> None
+```
+
+Chooses between the portal and the in-framework dialog for an app, as `App.native_dialogs` says; `App.choose_file` and its two siblings are this.
+
+- `native() -> bool | None`: `True` for the portal (forced), `False` for the in-framework dialog, `None` for the portal when it can be used and the in-framework dialog when it cannot (the sandbox says so, and `jeepney` is there, and the portal answers).
+- `run(kind: str, title: str, *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, current_name: str = '', on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle`: Opens the dialog for `kind` (`"open"`, `"save"` or `"folder"`) that `App.native_dialogs` picks and returns its `DialogHandle`; the arguments are those of `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`.
+
+### `Filter`
+
+```python
+class Filter(name: str, patterns: Iterable[str]) -> None
+```
+
+A file type for a chooser: a `name` the person sees and the `patterns` it matches, each a glob (`"*.png"`) or a MIME type (`"image/png"`, `"image/*"`).
+
+- `encoded() -> tuple[str, list[tuple[int, str]]]`: The filter as the portal takes it, `(name, [(0, glob) | (1, mime type), ...])`: the value of the D-Bus type `(sa(us))`.
+- `globs() -> list[str]`: The patterns as globs only: a MIME type becomes the extensions Python knows for it.
+
+### `Portal`
+
+```python
+class Portal(
+    connection: PortalConnection | None = None,
+    *,
+    post: Callable[[Callable[[], None]], None] | None = None,
+    background: bool = False
+) -> None
+```
+
+Calls the desktop portals over a `PortalConnection` (`JeepneyConnection` by default) and hands the answers to callbacks; see the module's note. `App.portal` is one made for the app, with `post` the event loop's `call_soon` and `background` on.
+
+- `available(name: str) -> bool`: Whether the portal `name` (`"FileChooser"`, `"OpenURI"`, `"Screenshot"`, or a whole interface name) answers on the bus: its `version` is read once and the answer is kept, so the call blocks only the first time.
+- `close() -> None`: Stops the worker thread and closes the connection (when it has a `close`).
+- `open_directory(path: str | os.PathLike[str], *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the desktop to show `path` in the file manager (`OpenURI.OpenDirectory`, which takes the file descriptor of the item to show); `on_result` says it was handed over (`paths` and `uris` hold it).
+- `open_file(title: str = '', *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a file to open (`FileChooser.OpenFile`); `on_result(Result)` gets the chosen files, `on_cancel()` is called when the person closes the dialog and `on_error(reason)` (`"unavailable"` or `"failed"`) when there is no answer.
+- `open_uri(uri: str, *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the desktop to open `uri` in the program the person has for it (`OpenURI.OpenURI`); `on_result(Result)` says it was handed over (`uris` is the URI).
+- `pick_color(on_result: Callable[[str], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Lets the person pick a color anywhere on the screen (`Screenshot.PickColor`); `on_result(color)` gets it as the toolkit's color text, `"#rrggbb"`.
+- `save_file(title: str = '', *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, current_name: str = '', on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a file name to save under (`FileChooser.SaveFile`); the answer is as `open_file`'s, with one path.
+- `screenshot(on_result: Callable[[Result], Any], *, interactive: bool = False, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Takes a screenshot (`Screenshot.Screenshot`); `on_result(Result)` gets the picture's file (`uris` and `paths`).
+- `select_folder(title: str = '', *, multiple: bool = False, accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a folder (`FileChooser.OpenFile` with `directory`); the answer is as `open_file`'s.
+
+### `PortalConnection`
+
+```python
+class PortalConnection(*args, **kwargs)
+```
+
+What a `Portal` needs of a bus: its own name, a blocking method call and a signal watch on the connection that receives the answers.
+
+- `request_call(destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]`: Calls a method and returns the reply's body.
+- `unique_name() -> str`: The bus's name for this connection.
+- `watch(path: str, member: str, callback: Callable[..., None]) -> Callable[[], None]`: Has `callback(*arguments)` called for each signal `member` from `path`; returns the function that stops it.
+
+### `PortalRequest`
+
+```python
+class PortalRequest(
+    portal: Portal,
+    parse: Callable[[Mapping[str, Any]], Any],
+    on_result: Callable[[Any], Any] | None,
+    on_cancel: Callable[[], Any] | None,
+    on_error: Callable[[str], Any] | None
+) -> None
+```
+
+The handle of one portal call (what `Portal.open_file` and the others return). `path` is its `Request` object path (`None` until it is made), `done` is true once an answer has been given to a callback or the call was cancelled.
+
+- `cancel() -> None`: Closes the portal's dialog (`Request.Close`) and drops the answer; does nothing once the answer has been given.
+- `done` *(property)*: True once a callback has been called for it, or it was cancelled.
+
+### `Result`
+
+```python
+class Result(
+    paths: tuple[str, ...] = (),
+    uris: tuple[str, ...] = (),
+    filter: str | None = None,
+    cancelled: bool = False,
+    error: str | None = None
+) -> None
+```
+
+What a chooser answered: the chosen `paths` and `uris` (the same files, as paths and as `file://` URIs; a URI that is not a file has a URI and no path), the `filter` (the name of the file type the person had selected; `None` when the dialog does not say, which the in-framework one never does), and, for completeness, `cancelled` and `error` (an `on_result` never gets a result that has either: a cancel goes to `on_cancel` and an error to `on_error`).
+
+### `path_to_uri`
+
+```python
+path_to_uri(path: str | os.PathLike[str]) -> str
+```
+
+The `file://` URI of an absolute `path` (anything that needs it is percent-escaped).
+
+### `sandboxed`
+
+```python
+sandboxed(
+    environ: Mapping[str, str] | None = None,
+    exists: Callable[[str], bool] = exists
+) -> bool
+```
+
+Whether the process runs in a Flatpak (`/.flatpak-info` exists, or `FLATPAK_ID` is set) or a Snap (`SNAP` and `SNAP_NAME` are set): where a portal is the only way to a file outside the sandbox. `environ` and `exists` are for a test.
+
+### `uri_to_path`
+
+```python
+uri_to_path(uri: str) -> str
+```
+
+The path of a `file://` URI (`file:///tmp/a%20b.txt` is `/tmp/a b.txt`; percent-escapes are decoded as UTF-8, bytes that are not stay as the file system would hold them). Raises `ValueError` for any other scheme, and for a host other than empty or `localhost`.
 
 ## Inspector
 

@@ -1,0 +1,29 @@
+---
+TDL: 0.2
+Name: tess_ui_file_dialog_host
+Tesserae: "0.6"
+---
+# The in-framework file dialog that `App.choose_file`, `App.save_file_dialog` and `App.choose_folder` open when they do not use a desktop portal: one `FileDialog` driven by
+# a `FileDialogRequest` (`tess_ui.portal.Dialogs`). The view is never shown as a screen; the dialog is an overlay, so it opens over whatever the window shows.
+Container {
+  Name: tess_ui_file_dialog_host
+  Children {
+    FileDialog {
+      Name: dialog
+      Open: <| file_open |>
+      Mode: <| file_mode |>
+      Start: <| file_start |>
+      Root: <| file_root |>
+      Filters: <| file_filters |>
+      Filter: <| file_filter |>
+      Filename: <| file_filename |>
+      Multiple: <| file_multiple |>
+      Headline: <| file_headline |>
+      Accept_Label: <| file_accept_label |>
+      Show_Hidden: <| file_show_hidden |>
+      Value: <| file_value |>
+      On_Accept: file_accepted
+      On_Cancel: file_cancelled
+    }
+  }
+}

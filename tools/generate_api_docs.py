@@ -36,6 +36,7 @@ SECTIONS = (
     ("tess_ui.notify", "Notifications", "Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection."),
     ("tess_ui.single_instance", "Single instance", "One running copy of an app: the lock, the socket, and the second start that hands its command line to the first."),
     ("tess_ui.tray", "Tray icon", "A tray icon (StatusNotifierItem) with a tooltip, a menu and click callbacks: `App.tray`, the handle and the menu entries."),
+    ("tess_ui.portal", "Portals", "Desktop portals: the file chooser, open a URI or folder, pick a color, screenshot, and the file dialog calls that use the portal or the toolkit's own dialog."),
     ("tess_ui.inspector", "Inspector", "A read-only view of a running app's node tree: view ids, widgets, source lines, pick and damage."),
     ("tess_ui.reactive", "Reactivity", "Signals, computed values, effects and the ViewModel base class."),
     ("tess_ui.view", "Views", "A built view: a spec of nodes, reconciled and wired."),

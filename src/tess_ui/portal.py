@@ -1,0 +1,630 @@
+"""Desktop portals: the file chooser, opening a URI or a folder, picking a color and taking a screenshot through the `org.freedesktop.portal.*` services,
+and `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`, which use the portal or the in-framework file dialog and answer the same way.
+
+```python
+app.portal.open_file("Open a picture", filters=[Filter("Images", ["*.png", "image/png"])], multiple=True,
+                     on_result=lambda result: load(result.paths), on_cancel=lambda: print("never mind"),
+                     on_error=lambda reason: print(reason))           # reason: "unavailable" or "failed"
+
+app.choose_file("Open a picture", filters=[Filter("Images", ["*.png"])], on_result=lambda result: load(result.paths))   # the same call, either dialog
+```
+
+It needs the optional extra `pip install 'tesserae-ui[desktop]'` (`jeepney`, pure Python), imported only when `App.portal` is first used. Without it `app.portal` raises
+`ImportError` that names the extra, and `app.choose_file(...)` and its two siblings do too when `app.native_dialogs` is `True`; with `"auto"` (the default) they use the
+in-framework dialog instead, without a word. With the extra but with no session bus or no portal, a call reports `on_error("unavailable")` and never raises.
+
+Every call is asynchronous. The blocking D-Bus calls run on one worker thread, in order; the portal answers later with a `Response` signal on the call's `Request` object, and
+the answer reaches `on_result`, `on_cancel` or `on_error` on the event-loop thread, where views may be used. A call returns a handle: `.cancel()` closes the portal's dialog
+(`Request.Close`) and drops the answer. The client subscribes to the `Response` signal of the Request path it predicts (from its own bus name and a `handle_token` that is unique
+per call) before it makes the call, so an answer that comes at once is not missed.
+
+The portal takes the window it belongs to as a `parent_window` string (`x11:<xid>` or `wayland:<handle>`); the engine exposes neither, so every dialog is unparented. Paths the
+portal returns inside a Flatpak (`/run/user/.../doc/...`, the Documents portal) are ordinary files and are used as they are; no host path is mapped back.
+
+The `Portal` talks to a small `PortalConnection` (`unique_name`, `request_call`, `watch`), so a test gives it a fake one and never touches a real bus. `JeepneyConnection` (from
+`tess_ui.notify`) is the real one.
+"""
+
+from __future__ import annotations
+
+import itertools
+import mimetypes
+import os
+import queue
+import threading
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Protocol
+from urllib.parse import quote, unquote_to_bytes, urlsplit
+
+from loguru import logger
+
+from tess_ui import colour
+from tess_ui.notify import ServiceUnavailable
+
+if TYPE_CHECKING:
+    from tess_ui.app import App
+
+__all__ = ["DialogHandle", "Dialogs", "Filter", "Portal", "PortalConnection", "PortalRequest", "Result", "path_to_uri", "sandboxed", "uri_to_path"]
+
+DESTINATION = "org.freedesktop.portal.Desktop"
+OBJECT_PATH = "/org/freedesktop/portal/desktop"
+INTERFACE_PREFIX = "org.freedesktop.portal."
+REQUEST_INTERFACE = INTERFACE_PREFIX + "Request"
+REQUEST_PREFIX = OBJECT_PATH + "/request"
+PROPERTIES = "org.freedesktop.DBus.Properties"
+
+#: What `on_error` is told: there is no bus or no portal (`"unavailable"`), or the portal refused or failed (`"failed"`).
+ERRORS = ("unavailable", "failed")
+
+
+class PortalConnection(Protocol):
+    """What a `Portal` needs of a bus: its own name, a blocking method call and a signal watch on the connection that receives the answers.
+
+    `request_call` returns the reply's body as a tuple, with jeepney's conventions for arguments (`signature` is a D-Bus signature, a variant is a `(signature, value)` pair as in
+    `{"multiple": ("b", True)}`, a file descriptor, signature `h`, is an `int`); it raises `ServiceUnavailable` when there is no bus, no service or no such method. `watch(path,
+    member, callback)` calls `callback(*arguments)` for each signal `member` of the object at `path` that reaches this connection, on any thread, and returns the function that
+    stops it. `unique_name()` is the name the bus gave this connection (`:1.42`).
+    """
+
+    def unique_name(self) -> str:
+        """The bus's name for this connection."""
+        ...
+
+    def request_call(self, destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]:
+        """Calls a method and returns the reply's body."""
+        ...
+
+    def watch(self, path: str, member: str, callback: Callable[..., None]) -> Callable[[], None]:
+        """Has `callback(*arguments)` called for each signal `member` from `path`; returns the function that stops it."""
+        ...
+
+
+# -- values ---------------------------------------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Filter:
+    """A file type for a chooser: a `name` the person sees and the `patterns` it matches, each a glob (`"*.png"`) or a MIME type (`"image/png"`, `"image/*"`).
+
+    A pattern with a `/` in it is a MIME type, any other is a glob. The portal gets both kinds (`a(sa(us))`); the in-framework dialog matches globs only, so a MIME type is
+    turned into the extensions Python knows for it (`image/png` into `*.png`) and a filter that has none left is left out there.
+    """
+
+    name: str
+    patterns: tuple[str, ...]
+
+    def __init__(self, name: str, patterns: Iterable[str]) -> None:
+        if isinstance(patterns, str):
+            patterns = (patterns,)
+        patterns = tuple(str(pattern) for pattern in patterns)
+        if not name or not patterns or not all(patterns):
+            raise ValueError("a Filter needs a name and at least one pattern (a glob such as '*.png' or a MIME type such as 'image/png')")
+        object.__setattr__(self, "name", str(name))
+        object.__setattr__(self, "patterns", patterns)
+
+    def encoded(self) -> tuple[str, list[tuple[int, str]]]:
+        """The filter as the portal takes it, `(name, [(0, glob) | (1, mime type), ...])`: the value of the D-Bus type `(sa(us))`."""
+        return self.name, [(1 if "/" in pattern else 0, pattern) for pattern in self.patterns]
+
+    def globs(self) -> list[str]:
+        """The patterns as globs only: a MIME type becomes the extensions Python knows for it."""
+        found: list[str] = []
+        for pattern in self.patterns:
+            for glob in _mime_globs(pattern) if "/" in pattern else [pattern]:
+                if glob not in found:
+                    found.append(glob)
+        return found
+
+
+def _mime_globs(mime: str) -> list[str]:
+    if not mimetypes.inited:
+        mimetypes.init()
+    if mime.endswith("/*"):
+        extensions = [ext for ext, kind in mimetypes.types_map.items() if kind.startswith(mime[:-1])]
+    else:
+        extensions = mimetypes.guess_all_extensions(mime, strict=False)
+    return [f"*{ext}" for ext in extensions]
+
+
+def _filters(filters: Iterable[Filter | tuple[str, Iterable[str]]]) -> tuple[Filter, ...]:
+    return tuple(each if isinstance(each, Filter) else Filter(*each) for each in filters)
+
+
+@dataclass(frozen=True)
+class Result:
+    """What a chooser answered: the chosen `paths` and `uris` (the same files, as paths and as `file://` URIs; a URI that is not a file has a URI and no path), the `filter`
+    (the name of the file type the person had selected; `None` when the dialog does not say, which the in-framework one never does), and, for completeness, `cancelled` and
+    `error` (an `on_result` never gets a result that has either: a cancel goes to `on_cancel` and an error to `on_error`)."""
+
+    paths: tuple[str, ...] = ()
+    uris: tuple[str, ...] = ()
+    filter: str | None = None
+    cancelled: bool = False
+    error: str | None = None
+
+
+def uri_to_path(uri: str) -> str:
+    """The path of a `file://` URI (`file:///tmp/a%20b.txt` is `/tmp/a b.txt`; percent-escapes are decoded as UTF-8, bytes that are not stay as the file system would
+    hold them). Raises `ValueError` for any other scheme, and for a host other than empty or `localhost`."""
+    parts = urlsplit(uri)
+    if parts.scheme.lower() != "file":
+        raise ValueError(f"{uri!r} is not a file:// URI")
+    if parts.netloc not in ("", "localhost"):
+        raise ValueError(f"{uri!r} names the host {parts.netloc!r}, not this machine")
+    if not parts.path:
+        raise ValueError(f"{uri!r} has no path")
+    return os.fsdecode(unquote_to_bytes(parts.path))
+
+
+def path_to_uri(path: str | os.PathLike[str]) -> str:
+    """The `file://` URI of an absolute `path` (anything that needs it is percent-escaped)."""
+    return "file://" + quote(os.fsencode(os.path.abspath(path)), safe="/")
+
+
+def _paths(uris: Iterable[str]) -> tuple[str, ...]:
+    paths = []
+    for uri in uris:
+        try:
+            paths.append(uri_to_path(uri))
+        except ValueError:
+            logger.debug("a portal gave {!r}, which is not a file: it has no path", uri)
+    return tuple(paths)
+
+
+def sandboxed(environ: Mapping[str, str] | None = None, exists: Callable[[str], bool] = os.path.exists) -> bool:
+    """Whether the process runs in a Flatpak (`/.flatpak-info` exists, or `FLATPAK_ID` is set) or a Snap (`SNAP` and `SNAP_NAME` are set): where a portal is the only way to a file
+    outside the sandbox. `environ` and `exists` are for a test."""
+    env = os.environ if environ is None else environ
+    return exists("/.flatpak-info") or bool(env.get("FLATPAK_ID")) or bool(env.get("SNAP") and env.get("SNAP_NAME"))
+
+
+def _variant(results: Mapping[str, Any], key: str) -> Any:
+    """The value of the entry `key` of a Response's `a{sv}`, which jeepney gives as `(signature, value)`; `KeyError` when it is not there."""
+    return results[key][1]
+
+
+def _chooser_result(results: Mapping[str, Any]) -> Result:
+    uris = tuple(str(uri) for uri in _variant(results, "uris"))
+    selected = None
+    if "current_filter" in results:
+        selected = str(_variant(results, "current_filter")[0]) or None
+    return Result(_paths(uris), uris, selected)
+
+
+def _uri_result(results: Mapping[str, Any]) -> Result:
+    uris = (str(_variant(results, "uri")),)
+    return Result(_paths(uris), uris)
+
+
+def _color_result(results: Mapping[str, Any]) -> str:
+    red, green, blue = (float(channel) for channel in _variant(results, "color"))
+    return colour.format_hex(round(red * 255), round(green * 255), round(blue * 255))
+
+
+# -- one call and its answer -----------------------------------------------------------------------------------------------------------------------
+
+
+class PortalRequest:
+    """The handle of one portal call (what `Portal.open_file` and the others return). `path` is its `Request` object path (`None` until it is made), `done` is true once an answer
+    has been given to a callback or the call was cancelled. `cancel()` closes the portal's dialog and drops the answer: no callback is called after it."""
+
+    def __init__(self, portal: Portal, parse: Callable[[Mapping[str, Any]], Any], on_result: Callable[[Any], Any] | None, on_cancel: Callable[[], Any] | None,
+                 on_error: Callable[[str], Any] | None) -> None:
+        self._portal = portal
+        self._parse = parse
+        self._on_result, self._on_cancel, self._on_error = on_result, on_cancel, on_error
+        self._lock = threading.Lock()
+        self._answered = False  # the portal answered, or the call failed: no other answer is taken
+        self._cancelled = False
+        self._delivered = False
+        self._unwatch: list[Callable[[], None]] = []
+        self.path: str | None = None
+
+    @property
+    def done(self) -> bool:
+        """True once a callback has been called for it, or it was cancelled."""
+        return self._delivered or self._cancelled
+
+    def cancel(self) -> None:
+        """Closes the portal's dialog (`Request.Close`) and drops the answer; does nothing once the answer has been given."""
+        with self._lock:
+            if self._cancelled or self._delivered:
+                return
+            self._cancelled = True
+            open_dialog = not self._answered
+        if open_dialog:
+            self._portal._submit(lambda: self._portal._close(self))
+        self._release()
+
+    # the reading thread
+
+    def _response(self, code: int, results: Mapping[str, Any]) -> None:
+        """The portal's `Response(u, a{sv})`: 0 is the answer, 1 the person cancelling, anything else a failure."""
+        with self._lock:
+            if self._answered:
+                return
+            self._answered = True
+        self._release()
+        if int(code) == 1:
+            self._deliver_later(self._on_cancel, ())
+        elif int(code) != 0:
+            self._deliver_later(self._on_error, ("failed",))
+        else:
+            try:
+                parsed = self._parse(results)
+            except Exception as exc:  # an answer the client cannot read is a failure, not a crash of the reading thread
+                logger.warning("a portal answered with something unreadable: {!r}", exc)
+                self._deliver_later(self._on_error, ("failed",))
+            else:
+                self._deliver_later(self._on_result, (parsed,))
+
+    def _fail(self, reason: str) -> None:
+        with self._lock:
+            if self._answered:
+                return
+            self._answered = True
+        self._release()
+        self._deliver_later(self._on_error, (reason,))
+
+    def _release(self) -> None:
+        while self._unwatch:
+            self._unwatch.pop()()
+
+    def _deliver_later(self, callback: Callable[..., Any] | None, args: tuple[Any, ...]) -> None:
+        self._portal._deliver(lambda: self._deliver(callback, args))
+
+    # the event-loop thread
+
+    def _deliver(self, callback: Callable[..., Any] | None, args: tuple[Any, ...]) -> None:
+        with self._lock:
+            if self._cancelled:
+                return
+            self._delivered = True
+        if callback is not None:
+            callback(*args)
+
+
+class Portal:
+    """Calls the desktop portals over a `PortalConnection` (`JeepneyConnection` by default) and hands the answers to callbacks; see the module's note. `App.portal` is one made for the
+    app, with `post` the event loop's `call_soon` and `background` on.
+
+    `post(fn)` runs `fn` on the thread that owns the app's views (default: the thread that gets the signal); `background=True` makes the calls from one worker thread, in order.
+    """
+
+    def __init__(self, connection: PortalConnection | None = None, *, post: Callable[[Callable[[], None]], None] | None = None, background: bool = False) -> None:
+        if connection is None:
+            from tess_ui.notify import JeepneyConnection
+
+            connection = JeepneyConnection(fds=True)
+        self.connection: PortalConnection = connection
+        self._post = post
+        self._background = background
+        self._lock = threading.Lock()
+        self._tokens = itertools.count(1)
+        self._available: dict[str, bool] = {}
+        self._jobs: queue.SimpleQueue[Callable[[], None] | None] | None = None
+        self._said = False
+
+    # -- what the app asks for -----------------------------------------------------------------------------------------------------------------
+
+    def open_file(self, title: str = "", *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
+                  current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any],
+                  on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Asks the portal for a file to open (`FileChooser.OpenFile`); `on_result(Result)` gets the chosen files, `on_cancel()` is called when the person closes the dialog and
+        `on_error(reason)` (`"unavailable"` or `"failed"`) when there is no answer."""
+        options = self._chooser_options(filters, accept_label, current_folder)
+        if multiple:
+            options["multiple"] = ("b", True)
+        return self._begin(_chooser_result, "FileChooser", "OpenFile", ("", str(title)), options, on_result, on_cancel, on_error)
+
+    def save_file(self, title: str = "", *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
+                  current_folder: str | os.PathLike[str] | None = None, current_name: str = "", on_result: Callable[[Result], Any],
+                  on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Asks the portal for a file name to save under (`FileChooser.SaveFile`); the answer is as `open_file`'s, with one path. `current_name` is the name it starts with."""
+        options = self._chooser_options(filters, accept_label, current_folder)
+        if current_name:
+            options["current_name"] = ("s", str(current_name))
+        return self._begin(_chooser_result, "FileChooser", "SaveFile", ("", str(title)), options, on_result, on_cancel, on_error)
+
+    def select_folder(self, title: str = "", *, multiple: bool = False, accept_label: str = "", current_folder: str | os.PathLike[str] | None = None,
+                      on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Asks the portal for a folder (`FileChooser.OpenFile` with `directory`); the answer is as `open_file`'s."""
+        options = self._chooser_options((), accept_label, current_folder)
+        options["directory"] = ("b", True)
+        if multiple:
+            options["multiple"] = ("b", True)
+        return self._begin(_chooser_result, "FileChooser", "OpenFile", ("", str(title)), options, on_result, on_cancel, on_error)
+
+    def open_uri(self, uri: str, *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None,
+                 on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Asks the desktop to open `uri` in the program the person has for it (`OpenURI.OpenURI`); `on_result(Result)` says it was handed over (`uris` is the URI)."""
+        done = Result(_paths((uri,)), (str(uri),))
+        return self._begin(lambda results: done, "OpenURI", "OpenURI", ("", str(uri)), {}, on_result, on_cancel, on_error)
+
+    def open_directory(self, path: str | os.PathLike[str], *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None,
+                       on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Asks the desktop to show `path` in the file manager (`OpenURI.OpenDirectory`, which takes the file descriptor of the item to show); `on_result` says it was handed
+        over (`paths` and `uris` hold it). `on_error("failed")` when the path cannot be opened."""
+        full = os.path.abspath(path)
+        done = Result((full,), (path_to_uri(full),))
+        return self._begin(lambda results: done, "OpenURI", "OpenDirectory", ("", _FD), {}, on_result, on_cancel, on_error, fd_path=full)
+
+    def pick_color(self, on_result: Callable[[str], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Lets the person pick a color anywhere on the screen (`Screenshot.PickColor`); `on_result(color)` gets it as the toolkit's color text, `"#rrggbb"`."""
+        return self._begin(_color_result, "Screenshot", "PickColor", ("",), {}, on_result, on_cancel, on_error)
+
+    def screenshot(self, on_result: Callable[[Result], Any], *, interactive: bool = False, on_cancel: Callable[[], Any] | None = None,
+                   on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+        """Takes a screenshot (`Screenshot.Screenshot`); `on_result(Result)` gets the picture's file (`uris` and `paths`). With `interactive` the person chooses what to capture
+        (the portal may ask in any case)."""
+        options: dict[str, Any] = {"interactive": ("b", True)} if interactive else {}
+        return self._begin(_uri_result, "Screenshot", "Screenshot", ("",), options, on_result, on_cancel, on_error)
+
+    def available(self, name: str) -> bool:
+        """Whether the portal `name` (`"FileChooser"`, `"OpenURI"`, `"Screenshot"`, or a whole interface name) answers on the bus: its `version` is read once and the answer is kept,
+        so the call blocks only the first time. False when there is no bus, no portal frontend or the interface is not offered; never raises."""
+        interface = name if "." in name else INTERFACE_PREFIX + name
+        with self._lock:
+            if interface in self._available:
+                return self._available[interface]
+        try:
+            self.connection.request_call(DESTINATION, OBJECT_PATH, PROPERTIES, "Get", "ss", (interface, "version"))
+            found = True
+        except ServiceUnavailable as exc:
+            self._unavailable(exc)
+            found = False
+        except Exception as exc:  # a refused call (no such interface): the same answer
+            logger.debug("the portal {} does not answer: {!r}", interface, exc)
+            found = False
+        with self._lock:
+            self._available[interface] = found
+        return found
+
+    def close(self) -> None:
+        """Stops the worker thread and closes the connection (when it has a `close`). The dialogs the portal shows stay until the person closes them; no callback is called."""
+        if self._jobs is not None:
+            self._jobs.put(None)
+            self._jobs = None
+        closer = getattr(self.connection, "close", None)
+        if closer is not None:
+            closer()
+
+    # -- the calls (on the worker thread when `background`) ------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _chooser_options(filters: Iterable[Filter | tuple[str, Iterable[str]]], accept_label: str, current_folder: str | os.PathLike[str] | None) -> dict[str, Any]:
+        options: dict[str, Any] = {}
+        found = _filters(filters)
+        if found:
+            options["filters"] = ("a(sa(us))", [each.encoded() for each in found])
+        if accept_label:
+            options["accept_label"] = ("s", str(accept_label))
+        if current_folder is not None:
+            options["current_folder"] = ("ay", os.fsencode(os.path.abspath(current_folder)) + b"\0")  # a byte string, with its end
+        return options
+
+    def _begin(self, parse: Callable[[Mapping[str, Any]], Any], interface: str, member: str, lead: tuple[Any, ...], options: dict[str, Any],
+               on_result: Callable[[Any], Any] | None, on_cancel: Callable[[], Any] | None, on_error: Callable[[str], Any] | None, *, fd_path: str | None = None) -> PortalRequest:
+        request = PortalRequest(self, parse, on_result, on_cancel, on_error)
+        self._submit(lambda: self._send(request, INTERFACE_PREFIX + interface, member, lead, options, fd_path))
+        return request
+
+    def _send(self, request: PortalRequest, interface: str, member: str, lead: tuple[Any, ...], options: dict[str, Any], fd_path: str | None) -> None:
+        if request._cancelled:
+            return
+        connection = self.connection
+        fd = None
+        try:
+            sender = connection.unique_name().lstrip(":").replace(".", "_")
+            token = f"tess_ui_{next(self._tokens)}"
+            path = f"{REQUEST_PREFIX}/{sender}/{token}"
+            request.path = path
+            request._unwatch.append(connection.watch(path, "Response", request._response))  # before the call, so an answer at once is heard
+            if request._cancelled:
+                request._release()
+                return
+            args = (*lead, {**options, "handle_token": ("s", token)})
+            signature = "s" * (len(lead) - (fd_path is not None)) + ("h" if fd_path is not None else "") + "a{sv}"
+            if fd_path is not None:
+                fd = _open_fd(fd_path)
+                args = tuple(fd if each is _FD else each for each in args)
+            (actual,) = connection.request_call(DESTINATION, OBJECT_PATH, interface, member, signature, args)
+            if str(actual) != path:  # a portal that makes its own Request path (older ones did)
+                request.path = str(actual)
+                request._unwatch.append(connection.watch(str(actual), "Response", request._response))
+        except ServiceUnavailable as exc:
+            self._unavailable(exc)
+            request._fail("unavailable")
+        except Exception as exc:  # a portal that refuses a call must not stop the next one
+            logger.warning("a portal call {} failed: {!r}", member, exc)
+            request._fail("failed")
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def _close(self, request: PortalRequest) -> None:
+        if request.path is None:
+            return
+        try:
+            self.connection.request_call(DESTINATION, request.path, REQUEST_INTERFACE, "Close", "", ())
+        except Exception as exc:  # the dialog may have gone already
+            logger.debug("closing the portal request {} failed: {!r}", request.path, exc)
+
+    def _submit(self, job: Callable[[], None]) -> None:
+        if not self._background:
+            job()
+            return
+        if self._jobs is None:
+            self._jobs = queue.SimpleQueue()
+            threading.Thread(target=self._work, args=(self._jobs,), name="tess_ui-portal-calls", daemon=True).start()
+        self._jobs.put(job)
+
+    def _work(self, jobs: queue.SimpleQueue[Callable[[], None] | None]) -> None:
+        while (job := jobs.get()) is not None:
+            job()
+
+    def _deliver(self, fn: Callable[[], None]) -> None:
+        if self._post is None:
+            fn()
+        else:
+            self._post(fn)
+
+    def _unavailable(self, exc: Exception) -> None:
+        """Says once, at debug level, that there is no portal."""
+        with self._lock:
+            said, self._said = self._said, True
+        if not said:
+            logger.debug("desktop portals are not available: {}", exc)
+
+
+#: Stands for the file descriptor in the arguments of a call until it is opened.
+_FD = object()
+
+
+def _open_fd(path: str) -> int:
+    """An open handle on `path` for a portal call that takes one (`O_PATH` where there is one: it needs no read permission)."""
+    return os.open(path, getattr(os, "O_PATH", os.O_RDONLY) | os.O_CLOEXEC)
+
+
+# -- the dialogs an app asks for: the portal or the in-framework file dialog, one answer type -----------------------------------------------------------
+
+
+class DialogHandle:
+    """The handle of `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`. `native` is true while the portal's dialog is the one in use, false for the in-framework
+    one; `done` is true once a callback has been called or the dialog was cancelled. `cancel()` closes the dialog without calling a callback."""
+
+    def __init__(self) -> None:
+        self.native = False
+        self.done = False
+        self._cancel: Callable[[], None] | None = None
+
+    def cancel(self) -> None:
+        """Closes the dialog, whichever it is, and drops its answer."""
+        if not self.done:
+            self.done = True
+            if self._cancel is not None:
+                self._cancel()
+
+
+#: The ViewModel's name and the view file that hold the in-framework dialog for `Dialogs`: a `FileDialog` the app never shows as a screen.
+HOST_VIEW = Path(__file__).with_name("file_dialog_host.tdl")
+HOST_NAME = "tess_ui_file_dialog_host"
+
+
+class Dialogs:
+    """Chooses between the portal and the in-framework dialog for an app, as `App.native_dialogs` says; `App.choose_file` and its two siblings are this."""
+
+    def __init__(self, app: App) -> None:
+        self.app = app
+        self._host: Any = None
+        self._showing: DialogHandle | None = None
+
+    def native(self) -> bool | None:
+        """`True` for the portal (forced), `False` for the in-framework dialog, `None` for the portal when it can be used and the in-framework dialog when it cannot (the
+        sandbox says so, and `jeepney` is there, and the portal answers)."""
+        mode = self.app.native_dialogs
+        if mode == "auto":
+            return None if sandboxed() else False
+        return bool(mode)
+
+    def run(self, kind: str, title: str, *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
+            current_folder: str | os.PathLike[str] | None = None, current_name: str = "", on_result: Callable[[Result], Any],
+            on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+        """Opens the dialog for `kind` (`"open"`, `"save"` or `"folder"`) that `App.native_dialogs` picks and returns its `DialogHandle`; the arguments are those of
+        `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`."""
+        found = _filters(filters)
+        handle = DialogHandle()
+        wish = self.native()
+
+        def local() -> None:
+            handle.native = False
+            self._local(handle, kind, title, multiple, found, accept_label, current_folder, current_name, on_result, on_cancel)
+
+        if wish is False:
+            local()
+            return handle
+        try:
+            portal = self.app.portal
+        except ImportError:
+            if wish:
+                raise
+            logger.debug("native dialogs are off: jeepney is not installed")
+            local()
+            return handle
+
+        def answered(callback: Callable[..., Any] | None) -> Callable[..., Any]:
+            def call(*args: Any) -> None:
+                if not handle.done:
+                    handle.done = True
+                    if callback is not None:
+                        callback(*args)
+
+            return call
+
+        def failed(reason: str) -> None:
+            if wish is None and reason == "unavailable":  # "auto": no portal means the in-framework dialog
+                local()
+            else:
+                answered(on_error)(reason)
+
+        handle.native = True
+        if kind == "open":
+            request = portal.open_file(title, multiple=multiple, filters=found, accept_label=accept_label, current_folder=current_folder,
+                                       on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed)
+        elif kind == "save":
+            request = portal.save_file(title, filters=found, accept_label=accept_label, current_folder=current_folder, current_name=current_name,
+                                       on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed)
+        else:
+            request = portal.select_folder(title, multiple=multiple, accept_label=accept_label, current_folder=current_folder,
+                                           on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed)
+        handle._cancel = request.cancel
+        return handle
+
+    # -- the in-framework dialog -------------------------------------------------------------------------------------------------------------------
+
+    def _host_viewmodel(self) -> Any:
+        if self._host is None:
+            from tess_ui.file_dialog import FileDialogRequest
+            from tess_ui.reactive import ViewModel
+
+            class Host(ViewModel):
+                views = HOST_NAME
+
+                def __init__(self) -> None:
+                    super().__init__()
+                    self.request = FileDialogRequest(self)
+
+            host = Host()
+            self.app.bind(host)
+            self.app.open_view(HOST_VIEW, HOST_NAME)
+            self._host = host
+        return self._host
+
+    def _local(self, handle: DialogHandle, kind: str, title: str, multiple: bool, filters: tuple[Filter, ...], accept_label: str,
+               current_folder: str | os.PathLike[str] | None, current_name: str, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None) -> None:
+        request = self._host_viewmodel().request
+        if self._showing is not None and self._showing is not handle:
+            self._showing.done = True  # one dialog at a time: the new one replaces it, and its callbacks are not called
+        self._showing = handle
+        shown = []
+        for each in filters:
+            globs = each.globs()
+            if globs:
+                shown.append({"label": each.name, "patterns": globs})
+
+        def accepted(paths: list[str]) -> None:
+            if not handle.done:
+                handle.done = True
+                on_result(Result(tuple(paths), tuple(path_to_uri(path) for path in paths)))
+
+        def cancelled() -> None:
+            if not handle.done:
+                handle.done = True
+                if on_cancel is not None:
+                    on_cancel()
+
+        handle._cancel = request.close
+        request.show(mode=kind, multiple=multiple, start="" if current_folder is None else str(current_folder), filters=shown, filename=current_name, headline=title,
+                     accept_label=accept_label, on_accept=accepted, on_cancel=cancelled)

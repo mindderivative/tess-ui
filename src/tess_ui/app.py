@@ -49,6 +49,7 @@ from tess_ui.spec.watch import ComposedWatcher, FileWatcher
 if TYPE_CHECKING:
     from tess_ui.settings import Settings
     from tess_ui.notify import Notification, Notifier
+    from tess_ui.portal import DialogHandle, Dialogs, Filter, Portal, Result
     from tess_ui.tray import MenuItem, Tray
 
 #: How often `run(keepalive=True)` ticks, in seconds: about 50 times a second,
@@ -259,6 +260,10 @@ class App:
     `single_instance="org.example.MyApp"` keeps one running copy of the app: `run()` of the first start takes a lock and listens on a socket, and a second start
     hands its command line to the first (`on_activate`, `on_open`) and returns at once. `runtime_dir` is where the lock and the socket go (default
     `$XDG_RUNTIME_DIR`). Both are only read when `run()` starts. See `tess_ui.single_instance`.
+
+    `native_dialogs` says which file dialog `choose_file`, `save_file_dialog` and `choose_folder` open: `"auto"` (the default) the desktop portal's when the app runs in a Flatpak
+    or a Snap and the in-framework `FileDialog` otherwise, `True` always the portal's, `False` always the in-framework one. It can be changed later (`app.native_dialogs = False`).
+    See `tess_ui.portal`.
     """
 
     def __init__(
@@ -309,6 +314,7 @@ class App:
         focus_ring: str = "solid",
         single_instance: str | None = None,
         runtime_dir: str | Path | None = None,
+        native_dialogs: bool | str = "auto",
     ) -> None:
         #: The app's shared state (M65): any object, typically a class of
         #: `Signal`s every screen reads. A ViewModel reaches it as
@@ -517,6 +523,9 @@ class App:
         self.actions = ActionTable()
         self._settings: list[Settings] = []
         self._notifier: Notifier | None = None
+        self._portal: Portal | None = None
+        self._dialogs: Dialogs | None = None
+        self.native_dialogs = native_dialogs
         self._trays: list[Tray] = []
         #: `App(single_instance=)`: the id, where its two files go, the lock while `run()` holds it, whether this is the first instance, and the two callbacks.
         self._single_id = _single.check_id(single_instance) if single_instance is not None else None
@@ -1493,6 +1502,61 @@ class App:
         what the desktop does not show; an empty set when there is no service. It asks the service and waits for the answer (once; it is kept)."""
         return self.notifier.get_capabilities()
 
+    @property
+    def native_dialogs(self) -> bool | str:
+        """Which file dialog `choose_file`, `save_file_dialog` and `choose_folder` open: `"auto"` (the portal's inside a Flatpak or a Snap, the in-framework `FileDialog` elsewhere),
+        `True` (always the portal's) or `False` (always the in-framework one)."""
+        return self._native_dialogs
+
+    @native_dialogs.setter
+    def native_dialogs(self, mode: bool | str) -> None:
+        if mode not in (True, False, "auto"):
+            raise ValueError(f'App: native_dialogs must be True, False or "auto", got {mode!r}')
+        self._native_dialogs = mode
+
+    @property
+    def portal(self) -> Portal:
+        """The app's `tess_ui.portal.Portal`, made on first use: the desktop portals' file chooser (`open_file`, `save_file`, `select_folder`), `open_uri`, `open_directory`,
+        `pick_color` and `screenshot`, and `available(name)`. Its answers (`on_result`, `on_cancel`, `on_error`) run on the event-loop thread, so read this first on that thread.
+        Raises `ImportError` naming `tesserae-ui[desktop]` when `jeepney` is not installed."""
+        if self._portal is None:
+            from tess_ui.portal import Portal
+
+            handle = self.thread_handle()  # taken here, on the event-loop thread
+            self._portal = Portal(post=handle.call_soon, background=True)
+        return self._portal
+
+    def _native(self) -> Dialogs:
+        if self._dialogs is None:
+            from tess_ui.portal import Dialogs
+
+            self._dialogs = Dialogs(self)
+        return self._dialogs
+
+    def choose_file(self, title: str = "", *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
+                    current_folder: str | Path | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None,
+                    on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+        """Asks for a file to open with the dialog `native_dialogs` picks (the desktop portal's, or the in-framework `FileDialog`, opened over the window) and calls
+        `on_result(Result)` with the chosen files as `paths` and `uris`, `on_cancel()` when the person closes it, and `on_error(reason)` (`"unavailable"` or `"failed"`) when the
+        portal gives no answer; the in-framework dialog is what `"auto"` falls back to when there is no portal. `filters` are `Filter` objects. Returns a handle (`cancel()`,
+        `done`, `native`). One call serves both dialogs, so the app's code is written once; the portal's dialog has no parent window. Needs `tesserae-ui[desktop]` for the
+        portal (`ImportError` when `native_dialogs` is `True` without it)."""
+        return self._native().run("open", title, multiple=multiple, filters=filters, accept_label=accept_label, current_folder=current_folder, on_result=on_result,
+                                  on_cancel=on_cancel, on_error=on_error)
+
+    def save_file_dialog(self, title: str = "", *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "", current_folder: str | Path | None = None,
+                         current_name: str = "", on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None,
+                         on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+        """Asks for a file name to save under, as `choose_file` does; `current_name` is the name it starts with. The answer has one path."""
+        return self._native().run("save", title, filters=filters, accept_label=accept_label, current_folder=current_folder, current_name=current_name, on_result=on_result,
+                                  on_cancel=on_cancel, on_error=on_error)
+
+    def choose_folder(self, title: str = "", *, multiple: bool = False, accept_label: str = "", current_folder: str | Path | None = None,
+                      on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+        """Asks for a folder, as `choose_file` does."""
+        return self._native().run("folder", title, multiple=multiple, accept_label=accept_label, current_folder=current_folder, on_result=on_result, on_cancel=on_cancel,
+                                  on_error=on_error)
+
     def tray(self, icon: str = "", title: str = "", tooltip: str = "", menu: Iterable[MenuItem] = (), *, on_activate: Callable[[int, int], Any] | None = None,
              on_secondary: Callable[[int, int], Any] | None = None, on_scroll: Callable[[int, str], Any] | None = None, category: str = "ApplicationStatus",
              status: str = "active", icon_pixmap: tuple[int, int, bytes] | None = None) -> Tray:
@@ -2276,6 +2340,9 @@ class App:
             if self._notifier is not None:
                 self._notifier.close()
                 self._notifier = None
+            if self._portal is not None:
+                self._portal.close()
+                self._portal = None
             for tray in self._trays:
                 tray.close()
             self._trays.clear()

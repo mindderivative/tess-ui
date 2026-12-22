@@ -35,7 +35,7 @@ from tess_ui.reactive import Signal
 __all__ = ["Connection", "DBusError", "ExportingConnection", "JeepneyConnection", "Notification", "Notifier", "ServiceUnavailable", "MISSING_EXTRA"]
 
 #: What `ImportError` says when `jeepney` is not installed.
-MISSING_EXTRA = "desktop notifications need the optional extra: pip install 'tesserae-ui[desktop]'"
+MISSING_EXTRA = "desktop integration (notifications, tray icons, portals) needs the optional extra: pip install 'tesserae-ui[desktop]'"
 
 SERVICE = "org.freedesktop.Notifications"
 PATH = "/org/freedesktop/Notifications"
@@ -125,7 +125,7 @@ class JeepneyConnection:
     _GONE = ("org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NameHasNoOwner", "org.freedesktop.DBus.Error.NoReply",
              "org.freedesktop.DBus.Error.Disconnected", "org.freedesktop.DBus.Error.Spawn.")
 
-    def __init__(self, bus: str = "SESSION") -> None:
+    def __init__(self, bus: str = "SESSION", *, fds: bool = False) -> None:
         try:
             import jeepney
             from jeepney.io.blocking import open_dbus_connection
@@ -134,6 +134,7 @@ class JeepneyConnection:
         self._j = jeepney
         self._open = open_dbus_connection
         self._bus = bus
+        self._fds = fds  # whether the serving connection can send file descriptors (a portal call that takes one)
         self._lock = threading.Lock()
         self._calls: Any = None
         self._listener: Any = None
@@ -144,10 +145,11 @@ class JeepneyConnection:
         self._server: Any = None
         self._objects: dict[str, tuple[str, str, Handler]] = {}
         self._pending: dict[int, queue.SimpleQueue[Any]] = {}
+        self._watchers: dict[tuple[str, str], list[Callable[..., None]]] = {}
 
-    def _connect(self) -> Any:
+    def _connect(self, fds: bool = False) -> Any:
         try:
-            return self._open(self._bus)
+            return self._open(self._bus, enable_fds=True) if fds else self._open(self._bus)
         except Exception as exc:  # no bus address, no socket, a refused login: all mean there is no bus
             raise ServiceUnavailable(f"no {self._bus.lower()} bus: {exc}") from exc
 
@@ -212,7 +214,7 @@ class JeepneyConnection:
     def _serve(self) -> Any:
         with self._serve_lock:
             if self._server is None:
-                self._server = self._connect()
+                self._server = self._connect(self._fds)
                 threading.Thread(target=self._serve_loop, args=(self._server,), name="tess_ui-dbus-serve", daemon=True).start()
             return self._server
 
@@ -232,6 +234,19 @@ class JeepneyConnection:
                 box = self._pending.pop(message.header.fields.get(j.HeaderFields.reply_serial), None)
                 if box is not None:
                     box.put(message)
+            elif kind == j.MessageType.signal:
+                self._signalled(message)
+
+    def _signalled(self, message: Any) -> None:
+        j = self._j
+        fields = message.header.fields
+        with self._serve_lock:
+            callbacks = list(self._watchers.get((fields.get(j.HeaderFields.path), fields.get(j.HeaderFields.member)), ()))
+        for callback in callbacks:
+            try:
+                callback(*message.body)
+            except Exception as exc:  # a callback that fails must not stop the reading
+                logger.warning("a D-Bus signal handler failed: {!r}", exc)
 
     def _answer(self, message: Any) -> None:
         j = self._j
@@ -310,6 +325,47 @@ class JeepneyConnection:
         """Sends a signal of the object at `path`."""
         j = self._j
         self._send(j.new_signal(j.DBusAddress(path, interface=interface), member, signature or None, args))
+
+    #: D-Bus errors that mean the service has no such object or method (a portal that is too old): `request_call` reports them as `ServiceUnavailable` too.
+    _ABSENT = ("org.freedesktop.DBus.Error.UnknownMethod", "org.freedesktop.DBus.Error.UnknownInterface", "org.freedesktop.DBus.Error.UnknownObject",
+               "org.freedesktop.DBus.Error.NotSupported")
+
+    def unique_name(self) -> str:
+        """The bus's name for the serving connection (`:1.42`), opening it first: the sender of what `request_call` sends and the one the answers go to."""
+        self._serve()
+        return str(self._server.unique_name)
+
+    def request_call(self, destination: str, path: str, interface: str, member: str, signature: str, args: tuple[Any, ...]) -> tuple[Any, ...]:
+        """Like `call`, but on the serving connection, which `watch` listens on: a service that answers a call later with a signal sent to the caller alone
+        (a desktop portal's `Response`) sends it to this connection. Reports an absent object or method as `ServiceUnavailable` too. When the connection was
+        made with `fds=True`, an argument of the type `h` is a file descriptor (an `int` or an object with `fileno()`)."""
+        j = self._j
+        message = j.new_method_call(j.DBusAddress(path, bus_name=destination, interface=interface), member, signature, args)
+        reply = self._send(message, wait=True)
+        try:
+            return tuple(j.wrappers.unwrap_msg(reply))
+        except j.wrappers.DBusErrorResponse as exc:
+            if str(exc.name).startswith(self._GONE + self._ABSENT):
+                raise ServiceUnavailable(str(exc)) from exc
+            raise
+
+    def watch(self, path: str, member: str, callback: Callable[..., None]) -> Callable[[], None]:
+        """Calls `callback(*arguments)` for each signal `member` that reaches the serving connection from the object at `path`, on the reading thread.
+        Returns the function that stops it. Watch before the call that causes the signal. `ServiceUnavailable` when there is no bus."""
+        self._serve()
+        key = (path, member)
+        with self._serve_lock:
+            self._watchers.setdefault(key, []).append(callback)
+
+        def stop() -> None:
+            with self._serve_lock:
+                found = self._watchers.get(key, [])
+                if callback in found:
+                    found.remove(callback)
+                if not found:
+                    self._watchers.pop(key, None)
+
+        return stop
 
     def close(self) -> None:
         """Closes both connections; the reading thread ends within a second."""
