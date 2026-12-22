@@ -44,7 +44,7 @@ def test_the_caret_of_a_hebrew_field_starts_at_the_right_and_arrow_left_moves_it
     toward the left moves it toward the end of the text. Written to show what the engine gives (the numbers are in the message of a failure)."""
     from tests._mirror import open_widget
 
-    view = open_widget(tmp_path, f"TextInput {{ Name: x, Text: '{HEBREW}', Style {{ Width: 300 }} }}", "rtl")
+    view = open_widget(tmp_path, f"TextInput {{ Name: x, Text: '{HEBREW}', Typography_Role: body_large, Style {{ Width: 300, Background: surface }} }}", "rtl")
     field = view._built.outer["root.x"]
     field.focus()
     seen = {}
