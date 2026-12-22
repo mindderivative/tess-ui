@@ -193,6 +193,10 @@ and it grows toward the left. The engine's `align` is `start` by default and tha
 (`direction.edge`); a layer that is still too wide for the window is shifted by the engine as before. The caret of a right-to-left text field is the engine's: it starts at the right edge of the text, Home
 and End are the first and last character of the text and the arrow toward the left moves it toward the end; a test on the dev engine keeps this (`tests/test_direction_popup.py`). *(Engine.)*
 
+A tooltip is a popup and lines up the same way. A node placed against another by its style (`Style { Anchor: ... Placement: below }` or `above`) has no `align` in the engine, so the toolkit moves it by the
+difference of the two widths (an `offset` of the anchor's width minus its own, added to the one you give) where the anchor runs right to left, so its right edge is the anchor's. The widths are read when the view
+is synced and once more 16 ms later, after the first layout; a node or an anchor that changes width afterwards is not moved again until the view syncs. *(Needs an `align` for a style anchor in the engine to be exact.)* The tests are in `tests/test_direction_tooltip.py`.
+
 ## Not built yet
 
 - **Other bidirectional issues.** Text that mixes directions has not been reviewed, nor has the selection of a right-to-left field (the caret has: see "Popups and the caret").

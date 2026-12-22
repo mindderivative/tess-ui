@@ -4860,6 +4860,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Not built: the diff for anchors and instances (about 6 ms of the 14 ms that are left at 100 rows), and a cache of `effective_style`.
 - Tests: `tests/test_tooltip_wiring.py` (one edit makes six listeners, not 120; a sync that changes no tooltip makes none; an added and a removed row; a node replaced under the same id is wired again on the new node; a tooltip still shows after many syncs).
 
+## 2026-12-22 Layout direction: tooltips and style anchors (feat/ui-2-rtl-tooltip-anchor)
+
+- Built: a tooltip passes `direction.edge(...)` (`align: end`) to `show_layer` like a popup. A node placed by `Style { Anchor, Placement: below|above }` has no `align` in the engine (`layer_align` needs a shown layer; `align` is no node property), so `direction.edge_shift` gives it an `offset` of the anchor's width minus its own in `rtl` (layout width, else the style's width); the widths and the direction are not known at the first sync, so `_wire_anchors` runs once more 16 ms later (`_anchor_checked`). Tests: `tests/test_direction_tooltip.py` (dev-engine job, added to `ci.yml`); found by running them: the offset stayed 0 until the second look.
+- Decisions: the engine's `offset` is applied as given in `rtl` (not mirrored): checked by the test. Not built: a later change of width of the node or its anchor does not move it again until the next sync; an engine `align` for style anchors would remove the shift and the timer (tess-re).
+
 ## 2026-12-22 Instance listeners wired by difference (fix/perf-wire-diff2)
 
 - Built: `ComposedView._inst_wired` (instance id -> `(key, undos)`) holds the listeners that `_wire_instances` makes for an instance's `models` and `handlers` (now `_wire_listeners`); `_listeners_key` is the instance object, its node, its control, each model's prop, name, scope, control state and dock host, and the names of the handlers. A pass keeps an entry whose key is the same, undoes and wires again one that differs, wires a new one and undoes the ones left over (also when a pass raises). Dispose undoes them.
