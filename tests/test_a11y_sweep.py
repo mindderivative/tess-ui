@@ -44,6 +44,8 @@ PARAMS: dict[str, str] = {
     "Carousel": "Items: <| [{'value': 'a', 'title': 'One'}, {'value': 'b', 'title': 'Two'}] |>",
     "ChipGroup": "Chips: <| " + ITEMS + " |>",
     "Chip": "Label: Tag",
+    "LineChart": "Series: <| [{'name': 'CPU', 'values': [12, 40, 30]}, {'name': 'Memory', 'values': [20, 25, 31]}] |>",
+    "Sparkline": "Values: <| [3, 5, 4, 9] |>",
     "ChoicePicker": "Label: Edge, Value: a, Options: <| [{'value': 'a', 'label': 'One'}, {'value': 'b', 'label': 'Two'}] |>",
     "ColourPicker": "Label: Color, Value: '#336699'",
     "ColourPickerPanel": "Label: Color, Value: '#336699'",

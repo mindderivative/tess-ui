@@ -383,7 +383,7 @@ ACTION_FUNCTIONS = frozenset({"action_enabled", "action_label", "action_checked"
 
 
 #: The functions whose value follows state that is not a name in the scope: an action's signals, and the locale (`T`, and the functions that write words or names of the calendar).
-SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T", "format_date", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden"}
+SIGNAL_FUNCTIONS = ACTION_FUNCTIONS | {"T", "format_date", "chart_label", "chart_description", "sparkline_label", "sparkline_description", "stepper_rows", "stepper_form", "stepper_info", "breadcrumb_rows", "breadcrumb_hidden"}
 #: What to look for in the text before it is parsed: `T` is one letter, so its call is looked for with its parenthesis.
 _SIGNAL_MARKS = (*sorted(SIGNAL_FUNCTIONS - {"T"}), "T(")
 
@@ -433,6 +433,34 @@ def _direction() -> str:
     return str(_app_direction.get())
 
 
+def _chart_label(series: Any, label: Any, unit: Any, area: Any = False) -> str:
+    """The accessible name of a line chart: its `label`, else a sentence about its data."""
+    from tess_ui import chart_controls  # here, not at the top: `charts` imports this module
+
+    return chart_controls.label_of("area" if area else "line", series, label, unit)
+
+
+def _chart_description(series: Any, label: Any, description: Any, unit: Any, area: Any = False) -> Optional[str]:
+    """The accessible description of a line chart: its `description`, else a sentence about its data when a `label` is the name, else nothing."""
+    from tess_ui import chart_controls
+
+    return chart_controls.description_of("area" if area else "line", series, label, description, unit)
+
+
+def _sparkline_label(values: Any, label: Any, unit: Any) -> str:
+    """The accessible name of a sparkline: its `label`, else a sentence about its numbers."""
+    from tess_ui import chart_controls
+
+    return chart_controls.label_of("sparkline", values, label, unit)
+
+
+def _sparkline_description(values: Any, label: Any, description: Any, unit: Any) -> Optional[str]:
+    """The accessible description of a sparkline: its `description`, else a sentence about its numbers when a `label` is the name, else nothing."""
+    from tess_ui import chart_controls
+
+    return chart_controls.description_of("sparkline", values, label, description, unit)
+
+
 HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "T": i18n.T,
     "direction": _direction,
@@ -473,6 +501,10 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "skeleton_count": skeleton.count_of,
     "skeleton_columns": skeleton.columns,
     "skeleton_diameter": skeleton.diameter,
+    "chart_label": _chart_label,
+    "chart_description": _chart_description,
+    "sparkline_label": _sparkline_label,
+    "sparkline_description": _sparkline_description,
     "action_enabled": _action_enabled,
     "action_label": _action_label,
     "action_checked": _action_checked,

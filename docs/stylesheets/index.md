@@ -100,6 +100,7 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Skeleton**: [`Skeleton`](skeleton/skeleton.md)
 - **Peeks**: [`Peek`](peeks/peek.md)
 - **Viewports**: [`Viewport`](viewports/viewport.md)
+- **Charts**: [`LineChart`](charts/line-chart.md)
 - **Command palette**: [`CommandPalette`](command-palette/command-palette.md)
 - **Code editor**: [`CodeEditor`](code-editor/code-editor.md)
 - **Status bar**: [`StatusBar`](status-bar/status-bar.md)

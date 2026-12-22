@@ -73,6 +73,16 @@
       "signature": "breadcrumb_rows(items, width, variant, max_item_width, density, overflow_label)",
       "doc": "What the Breadcrumb view draws (`breadcrumb_rows` in an expression): one mapping per row, see `Row`."
     },
+    "chart_description": {
+      "type": "function",
+      "signature": "chart_description(series, label, description, unit, area=False)",
+      "doc": "The accessible description of a line chart: its `description`, else a sentence about its data when a `label` is the name, else nothing."
+    },
+    "chart_label": {
+      "type": "function",
+      "signature": "chart_label(series, label, unit, area=False)",
+      "doc": "The accessible name of a line chart: its `label`, else a sentence about its data."
+    },
     "chevron_hit": {
       "type": "function",
       "signature": "chevron_hit(x, level, density='')",
@@ -267,6 +277,16 @@
       "signature": "sorted(items)",
       "doc": "A new list of the items in order."
     },
+    "sparkline_description": {
+      "type": "function",
+      "signature": "sparkline_description(values, label, description, unit)",
+      "doc": "The accessible description of a sparkline: its `description`, else a sentence about its numbers when a `label` is the name, else nothing."
+    },
+    "sparkline_label": {
+      "type": "function",
+      "signature": "sparkline_label(values, label, unit)",
+      "doc": "The accessible name of a sparkline: its `label`, else a sentence about its numbers."
+    },
     "statusbar_layout": {
       "type": "function",
       "signature": "statusbar_layout(text, items, width)",
@@ -445,6 +465,7 @@
         "Image",
         "Inspector",
         "KeyChordField",
+        "LineChart",
         "LinearProgress",
         "Link",
         "ListEditor",
@@ -485,6 +506,7 @@
         "Slot",
         "Snackbar",
         "SnackbarHost",
+        "Sparkline",
         "SpinBox",
         "SpinBoxField",
         "SplitButton",
@@ -16808,6 +16830,455 @@
       "if": {
         "properties": {
           "widget": {
+            "const": "LineChart"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The lines, each {name, values} and optionally {x, color}: `values` are numbers (None or NaN is a gap), `x` one number or ISO date (2026-03-01) for each value (dates make a time axis; without `x` the place of the value is used), `color` a theme role or a color."
+          },
+          "least": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The lowest value on the y axis. Left out, it is the data's lowest (or 0 for an area) rounded down to a tick."
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The highest value on the y axis. Left out, it is the data's highest rounded up to a tick."
+          },
+          "x_labels": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Text for the places of an axis with no `x`: the first label is at place 0. As many ticks are labeled as fit."
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Fill the area between each line and zero (the axis's edge when zero is out of range) at 22 percent of the line's color."
+          },
+          "markers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Draw a marker (a circle, a square, a triangle, a diamond or a cross, by series) at each point."
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Horizontal grid lines at the y ticks."
+          },
+          "legend": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "bottom"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Where the legend (a swatch and the name of each series) goes: below the plot, or nowhere."
+          },
+          "smooth": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Round the lines with monotone curves that never overshoot the data."
+          },
+          "animate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Draw the lines in the first time the chart shows. Never under reduced motion."
+          },
+          "max_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 4
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The most points drawn for one series; a longer one is reduced to the lowest and highest point of each pixel column."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A word after each value in the tooltip, the announcement and the description (percent)."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A heading above the plot."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name. Left out, a sentence made of the data."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible description. Left out, the sentence made of the data when a Label names the chart."
+          },
+          "on_select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when a point is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (its place in values), `event.name`, `event.value` and `event.x`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "series",
+            "least",
+            "most",
+            "x_labels",
+            "area",
+            "markers",
+            "grid",
+            "legend",
+            "smooth",
+            "animate",
+            "max_points",
+            "unit",
+            "title",
+            "label",
+            "description",
+            "on_select"
+          ]
+        },
+        "x-names": {
+          "series": {
+            "type": "array",
+            "doc": "The lines, each {name, values} and optionally {x, color}: `values` are numbers (None or NaN is a gap), `x` one number or ISO date (2026-03-01) for each value (dates make a time axis; without `x` the place of the value is used), `color` a theme role or a color.",
+            "default": []
+          },
+          "least": {
+            "type": "number",
+            "doc": "The lowest value on the y axis. Left out, it is the data's lowest (or 0 for an area) rounded down to a tick."
+          },
+          "most": {
+            "type": "number",
+            "doc": "The highest value on the y axis. Left out, it is the data's highest rounded up to a tick."
+          },
+          "x_labels": {
+            "type": "array",
+            "doc": "Text for the places of an axis with no `x`: the first label is at place 0. As many ticks are labeled as fit."
+          },
+          "area": {
+            "type": "boolean",
+            "doc": "Fill the area between each line and zero (the axis's edge when zero is out of range) at 22 percent of the line's color.",
+            "default": false
+          },
+          "markers": {
+            "type": "boolean",
+            "doc": "Draw a marker (a circle, a square, a triangle, a diamond or a cross, by series) at each point.",
+            "default": false
+          },
+          "grid": {
+            "type": "boolean",
+            "doc": "Horizontal grid lines at the y ticks.",
+            "default": true
+          },
+          "legend": {
+            "type": "string",
+            "doc": "Where the legend (a swatch and the name of each series) goes: below the plot, or nowhere.",
+            "default": "bottom"
+          },
+          "smooth": {
+            "type": "boolean",
+            "doc": "Round the lines with monotone curves that never overshoot the data.",
+            "default": false
+          },
+          "animate": {
+            "type": "boolean",
+            "doc": "Draw the lines in the first time the chart shows. Never under reduced motion.",
+            "default": true
+          },
+          "max_points": {
+            "type": "number",
+            "doc": "The most points drawn for one series; a longer one is reduced to the lowest and highest point of each pixel column.",
+            "default": 2000
+          },
+          "unit": {
+            "type": "string",
+            "doc": "A word after each value in the tooltip, the announcement and the description (percent)."
+          },
+          "title": {
+            "type": "string",
+            "doc": "A heading above the plot."
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name. Left out, a sentence made of the data."
+          },
+          "description": {
+            "type": "string",
+            "doc": "The accessible description. Left out, the sentence made of the data when a Label names the chart."
+          },
+          "on_select": {
+            "type": "any",
+            "doc": "Called when a point is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (its place in values), `event.name`, `event.value` and `event.x`."
+          },
+          "w": {
+            "type": "number",
+            "doc": ""
+          },
+          "h": {
+            "type": "number",
+            "doc": ""
+          },
+          "said": {
+            "type": "string",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
             "const": "LinearProgress"
           }
         },
@@ -28099,6 +28570,361 @@
             "type": "number",
             "doc": "The space between a snackbar and the window's edge.",
             "default": 16
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "Sparkline"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "values": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The numbers drawn; None or NaN is a gap that breaks the line."
+          },
+          "least": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The value at the bottom edge. Left out, the lowest value."
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The value at the top edge. Left out, the highest value."
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A theme role or a color for the line, the area and the dot."
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Fill the area between the line and zero (the bottom edge when zero is out of range) at 22 percent of the color."
+          },
+          "smooth": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Round the line with monotone curves that never overshoot the data."
+          },
+          "animate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Draw the line in the first time it shows. Never under reduced motion."
+          },
+          "max_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 4
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The most points drawn; a longer series is reduced to the lowest and highest point of each pixel column."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A word after each value in the description (percent)."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name. Left out, a sentence made of the data."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible description. Left out, the sentence made of the data when a Label names the sparkline."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "values",
+            "least",
+            "most",
+            "color",
+            "area",
+            "smooth",
+            "animate",
+            "max_points",
+            "unit",
+            "label",
+            "description"
+          ]
+        },
+        "x-names": {
+          "values": {
+            "type": "array",
+            "doc": "The numbers drawn; None or NaN is a gap that breaks the line.",
+            "default": []
+          },
+          "least": {
+            "type": "number",
+            "doc": "The value at the bottom edge. Left out, the lowest value."
+          },
+          "most": {
+            "type": "number",
+            "doc": "The value at the top edge. Left out, the highest value."
+          },
+          "color": {
+            "type": "string",
+            "doc": "A theme role or a color for the line, the area and the dot.",
+            "default": "primary"
+          },
+          "area": {
+            "type": "boolean",
+            "doc": "Fill the area between the line and zero (the bottom edge when zero is out of range) at 22 percent of the color.",
+            "default": false
+          },
+          "smooth": {
+            "type": "boolean",
+            "doc": "Round the line with monotone curves that never overshoot the data.",
+            "default": false
+          },
+          "animate": {
+            "type": "boolean",
+            "doc": "Draw the line in the first time it shows. Never under reduced motion.",
+            "default": true
+          },
+          "max_points": {
+            "type": "number",
+            "doc": "The most points drawn; a longer series is reduced to the lowest and highest point of each pixel column.",
+            "default": 2000
+          },
+          "unit": {
+            "type": "string",
+            "doc": "A word after each value in the description (percent)."
+          },
+          "label": {
+            "type": "string",
+            "doc": "The accessible name. Left out, a sentence made of the data."
+          },
+          "description": {
+            "type": "string",
+            "doc": "The accessible description. Left out, the sentence made of the data when a Label names the sparkline."
+          },
+          "w": {
+            "type": "number",
+            "doc": ""
+          },
+          "h": {
+            "type": "number",
+            "doc": ""
           }
         }
       }

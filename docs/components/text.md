@@ -39,7 +39,7 @@ A run of text.
 | `Max_Lines` | `int` |  | The most lines shown, from 1; a longer text is cut (with `Overflow: ellipsis`, an ellipsis ends the last line). |
 | `Letter_Spacing` | `float` |  | Extra space between letters, in pixels (tracking). |
 | `Selectable` | `bool` |  | The text can be selected and copied. |
-| `Runs` | `list` |  | Pieces of one text in different styles, instead of `Text`: each a string, or `{Text, color, weight, italic, Underline, strikethrough, Font_Size, Font_Family, link}`. A piece with a `link` is the theme's `primary` and underlined, and `On_Link` runs with `event.href` when it is pressed. |
+| `Runs` | `list` |  | Pieces of one text in different styles, instead of `Text`: each a string, or `{Text, Color, weight, italic, Underline, strikethrough, Font_Size, Font_Family, link}`. A piece with a `link` is the theme's `primary` and underlined, and `On_Link` runs with `event.href` when it is pressed. |
 | `Heading` | `1` or `2` or `3` or `4` or `5` or `6` |  | Makes it a heading of this level for a screen reader. |
 
 Its `Style` also takes `Foreground`.

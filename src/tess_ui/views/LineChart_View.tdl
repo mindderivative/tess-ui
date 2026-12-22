@@ -1,0 +1,77 @@
+---
+TDL: 0.2
+Name: LineChart
+Tesserae: "0.6"
+---
+# A line chart (a Tesserae component, not Material 3): one or more series drawn as lines, optionally with the area under them and a marker at each point, over y and x axes with tick labels, a grid and a legend. `Series` is a list of
+# `{name, values}` and optionally `x` (numbers, or ISO dates for a time axis, one per value; the place of the value when left out) and `color` (a theme role or a color; the palette of the theme otherwise, and a dash and a marker shape per series so color
+# is never the only cue). A `None` or NaN value is a gap that breaks the line. The y axis is rounded out to nice ticks unless `Least` or `Most` fixes a side; `X_Labels` names the places of an axis with no `x` (`12:00`, `Mon`), a date axis ticks at days, weeks, months or
+# years. At most `Max_Points` points are drawn for a series (a long one keeps its peaks and dips for the pixel width of the plot); `Smooth` rounds the line without overshooting the data. The first time the chart shows, the lines draw themselves in (`Animate`),
+# at once under reduced motion. Hover or focus shows a crosshair and a tooltip with the nearest value of each series; while the chart has the focus Left and Right move the point (physical: the plot is not mirrored in a right-to-left layout), Home and End
+# go to the first and last point and Escape hides it, and the point is announced politely (`CPU: 42 at 12:00`). `On_Select` runs on a click, or Enter on the focused chart, with `event.series`, `event.index`, `event.name`, `event.value` and `event.x`.
+# The chart is an `img` named by `Label` (else a sentence made of the data: `Line chart, 2 series. CPU rises from 12 to 80 percent.`) and described by `Description`. The title and the legend follow the layout direction; the plot does not.
+Container {
+  Params {
+    Series { Type: list, Default: [], Doc: "The lines, each {name, values} and optionally {x, color}: `values` are numbers (None or NaN is a gap), `x` one number or ISO date (2026-03-01) for each value (dates make a time axis; without `x` the place of the value is used), `color` a theme role or a color." }
+    Least { Type: float, Default: null, Doc: "The lowest value on the y axis. Left out, it is the data's lowest (or 0 for an area) rounded down to a tick." }
+    Most { Type: float, Default: null, Doc: "The highest value on the y axis. Left out, it is the data's highest rounded up to a tick." }
+    X_Labels { Type: list, Default: null, Doc: "Text for the places of an axis with no `x`: the first label is at place 0. As many ticks are labeled as fit." }
+    Area { Type: bool, Default: false, Doc: "Fill the area between each line and zero (the axis's edge when zero is out of range) at 22 percent of the line's color." }
+    Markers { Type: bool, Default: false, Doc: "Draw a marker (a circle, a square, a triangle, a diamond or a cross, by series) at each point." }
+    Grid { Type: bool, Default: true, Doc: "Horizontal grid lines at the y ticks." }
+    Legend { Type: enum, Choices: [none, bottom], Default: bottom, Doc: "Where the legend (a swatch and the name of each series) goes: below the plot, or nowhere." }
+    Smooth { Type: bool, Default: false, Doc: "Round the lines with monotone curves that never overshoot the data." }
+    Animate { Type: bool, Default: true, Doc: "Draw the lines in the first time the chart shows. Never under reduced motion." }
+    Max_Points { Type: int, Default: 2000, Min: 4, Doc: "The most points drawn for one series; a longer one is reduced to the lowest and highest point of each pixel column." }
+    Unit { Type: str, Default: null, Doc: "A word after each value in the tooltip, the announcement and the description (percent)." }
+    Title { Type: str, Default: null, Doc: "A heading above the plot." }
+    Label { Type: str, Default: null, Doc: "The accessible name. Left out, a sentence made of the data." }
+    Description { Type: str, Default: null, Doc: "The accessible description. Left out, the sentence made of the data when a Label names the chart." }
+    On_Select { Type: handler, Doc: "Called when a point is chosen by a click or by Enter on the focused chart, with `event.series` (its place in Series), `event.index` (its place in values), `event.name`, `event.value` and `event.x`." }
+  }
+  State { W: 0, H: 0, Said: "" }
+  Interaction: true
+  A11y {
+    Role: img
+    Focusable: true
+    Label: <| chart_label(series, label, unit, area) |>
+    Description: <| chart_description(series, label, description, unit, area) |>
+  }
+  Style {
+    Flex_Direction: vertical
+    Align_Content: top_left
+    Width: 100%
+    Height: <| density_token(density or 'default', 'chart_height') |>
+    Min_Width: 0
+    Min_Height: 0
+    Gap: 4
+  }
+  Children {
+    If <| title is not None and title != '' |> {
+      Text {
+        Name: title
+        Text: <| title |>
+        Typography_Role: title_small
+        A11y { Hidden: true }
+      }
+    }
+    Container {
+      Name: plot
+      Measured_Width: <| w |>
+      Measured_Height: <| h |>
+      Style { Width: 100%, Flex: expand_vertical, Min_Width: 0, Min_Height: 0, Direction: ltr }
+    }
+    If <| legend == 'bottom' and len(series) > 0 |> {
+      Container {
+        Name: legend
+        A11y { Hidden: true }
+        Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+      }
+    }
+    Container {
+      Name: status
+      A11y { Role: status, Live: polite, Label: <| said |>, Hidden: <| said == '' |> }
+      Style { Position: absolute, Left: 0, Top: 0, Width: 1, Height: 1, Pointer_Events: none }
+    }
+  }
+}

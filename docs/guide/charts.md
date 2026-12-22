@@ -1,8 +1,79 @@
 # Charts
 
-`tess_ui.charts` is the core the charts are built on: the arithmetic of ticks, scales and shapes, with no window and no engine. **This release has the geometry layer and the
-palette only; the chart views (line, area, bar, sparkline and gauge) come next.** Everything below is a plain function of its input, so an app can already use it to draw
-its own plot with `path` and `box` nodes, and a test can check a chart's numbers without a window.
+Charts are made of two layers. `tess_ui.charts` is the core the charts are built on: the arithmetic of ticks, scales and shapes, with no window and no engine. The shipped views `LineChart` and `Sparkline` draw
+with it. Everything in the core is a plain function of its input, so an app can also use it to draw its own plot with `path` and `box` nodes, and a test can check a chart's numbers without a window.
+
+## Line charts
+
+```tdl
+---
+TDL: 0.2
+Name: load
+Tesserae: "0.6"
+---
+Container {
+  Name: load
+  Style { Flex_Direction: vertical, Gap: 12, Width: 480 }
+  Children {
+    LineChart {
+      Name: cpu
+      Title: Server load
+      Unit: percent
+      Series: <| [{'name': 'CPU', 'values': [12, 40, None, 30, 80, 55]}, {'name': 'Memory', 'values': [20, 25, 30, 35, 40, 45]}] |>
+      X_Labels: <| ['00:00', '01:00', '02:00', '03:00', '04:00', '05:00'] |>
+      Markers: true
+      On_Select: "inspect(event.series, event.index)"
+      Style { Height: 220 }
+    }
+  }
+}
+```
+
+`Series` is a list of `{name, values}` with an optional `x` and `color`; bind it to a Signal and the chart draws again, in one frame, when the list is replaced. A value of `None` or NaN is a gap and breaks the line.
+
+| Param | Meaning |
+|-------|---------|
+| `Series` | The lines. `x` is one number or ISO date (`2026-03-01`) for each value: dates make a time axis (ticks at days, weeks, months or years), numbers a number axis, and no `x` the place of the value. `color` is a theme role or a color. |
+| `Least`, `Most` | Fix the lowest or highest value of the y axis (`Min` and `Max` are reserved names in expressions). Left out, the axis is rounded out to ticks of 1, 2 or 5 times a power of ten; an area always includes zero. |
+| `X_Labels` | Text for the places of an axis with no `x` (`12:00`, `Mon`); as many as fit are shown. |
+| `Area`, `Markers`, `Smooth` | The area under each line at 22 percent of its color; a marker at each point (a circle, square, triangle, diamond or cross by series); monotone curves that never overshoot the data. |
+| `Grid`, `Legend` | Horizontal grid lines (on); the legend under the plot (`bottom`, or `none`). |
+| `Max_Points` | The most points drawn for a series (2000). A longer one is reduced, for the pixel width of the plot, to the lowest and highest point of each column, so no peak is lost. |
+| `Animate` | The lines draw themselves in the first time the chart shows. Never under the OS's reduced motion setting; new data is drawn as it is. |
+| `Unit`, `Title`, `Label`, `Description` | A word after each value; a heading; the accessible name and description. |
+| `On_Select` | Called with `event.series`, `event.index`, `event.name`, `event.value` and `event.x` when a point is clicked or Enter is pressed on the focused chart. |
+
+The lines take their colors from `palette(scheme)`, so they follow the theme, and a dash and a marker shape per series, so color is never the only cue; an explicit `color` wins. The grid is `outline_variant`, the axes `outline` and the labels
+`on_surface_variant`. Line widths, the tick text size and the padding round the plot follow the density.
+
+Hover or focus: the pointer over the plot puts a crosshair on the point nearest it and opens a tooltip with each series' value there. While the chart has the focus, Left and Right move the point, Home and End go to the first and last one, and Escape hides
+it; the point is announced politely (`CPU: 42 at 12:00`). A series that has a gap where the cursor is says nothing. The plot is physical: in a right-to-left layout the axis still runs left to right and Left is always toward the start of the axis;
+the title and the legend follow the layout direction.
+
+The chart is an `img`. Its name is `Label`, or a sentence made from the data (`Line chart, 2 series. CPU rises from 12 to 61 percent.`, in the app's language); `Description` describes it, and when a `Label` names it the sentence is the description.
+
+## Sparklines
+
+```tdl
+---
+TDL: 0.2
+Name: trend
+Tesserae: "0.6"
+---
+Container {
+  Name: trend
+  Style { Flex_Direction: horizontal, Gap: 8, Align_Content: left }
+  Children {
+    Text { Text: Requests }
+    Sparkline { Values: <| [3, 5, 4, 9, 2, 7, 6] |>, Area: true, Label: Requests per minute }
+  }
+}
+```
+
+A `Sparkline` is a line of `Values` with no axes or labels and a dot on the last value, 120 by 32 dp at the default density (a `Style` sets another size). It is scaled between the lowest and the highest value, or `Least` and `Most`; `Color` is a theme role or a color
+(`primary`), and `Area`, `Smooth`, `Animate`, `Max_Points`, `Unit`, `Label` and `Description` are as for the line chart. It is not interactive.
+
+## The geometry
 
 ```python
 from tess_ui.charts import ChartGeometry, PlotArea, nice_ticks, palette
@@ -62,6 +133,6 @@ alternating tones chosen for the scheme's `surface`. Every color is at least 3:1
 
 `series_style(index)` gives a `dash` pattern and a `marker` shape that differ from series to series, so color is never the only cue.
 
-## What comes next
+## Not built yet
 
-The views that draw this (`LineChart`, `BarChart`, `Sparkline`, `Gauge`), with hover, keys and an accessible label built by `describe`, are the next releases.
+Bars, a gauge and the data table alternative to a chart are not built; `ChartGeometry.bar_rects` and `gauge_arc` are the geometry they will use.

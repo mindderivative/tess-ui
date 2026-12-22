@@ -135,6 +135,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`Image`](../components/images.md) | A picture. |
 | [`Inspector`](../components/inspector.md) | The panel of the developer inspector (`tess_ui.inspector_panel`; the guide page The Inspector): a search field and a Refresh button, the `Pick` and `… |
 | [`KeyChordField`](../components/key-chord-fields.md) | A field for a keyboard shortcut: the chord as text in an outlined text field (`Ctrl+Shift+F1`: the modifiers Ctrl, Alt, Shift and Meta in that order,… |
+| [`LineChart`](../components/charts.md) | A line chart (a Tesserae component, not Material 3): one or more series drawn as lines, optionally with the area under them and a marker at each poin… |
 | [`LinearProgress`](../components/progress-indicators.md) | A progress bar. |
 | [`Link`](../components/links.md) | Text that can be activated. |
 | [`ListEditor`](../components/list-editors.md) | A list editor: the items of a list as rows, each with the widget of the item kind (`Item_Kind`: `Text` a text field, `number` a spin box bounded by `… |
@@ -175,6 +176,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | `Slot` | Where a caller's children go in a view (a default slot, or a named one). |
 | [`Snackbar`](../components/snackbars.md) | The Material 3 snackbar: a short message near the bottom of the window, over the content, that goes by itself. |
 | [`SnackbarHost`](../components/snackbars.md) | Several snackbars, one after another (Material 3 shows one at a time). |
+| [`Sparkline`](../components/charts.md) | A sparkline (a Tesserae component, not Material 3): a small line, or an area, of a list of numbers with no axes or labels, and a dot on the last valu… |
 | [`SpinBox`](../components/spin-boxes.md) | A number with step buttons. |
 | [`SpinBoxField`](../components/spin-boxes.md) | A spin box with a visible label above it and a line of supporting or error text under it, as a text field has them. |
 | [`SplitButton`](../components/split-buttons.md) | The Material 3 split button: a main action and, 2 pixels beside it, a menu button whose chevron turns over while its menu is open. |

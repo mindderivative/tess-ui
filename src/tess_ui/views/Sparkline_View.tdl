@@ -1,0 +1,45 @@
+---
+TDL: 0.2
+Name: Sparkline
+Tesserae: "0.6"
+---
+# A sparkline (a Tesserae component, not Material 3): a small line, or an area, of a list of numbers with no axes or labels, and a dot on the last value, to sit in a row of a table or a card. `Values` are numbers (None or NaN is a gap); the line is
+# scaled between the lowest and the highest value, or `Least` and `Most` when given. `Color` is a theme role or a color (`primary`), `Area` fills under the line and `Smooth` rounds it. The line draws itself in the first time it shows (`Animate`),
+# at once under reduced motion. It is not interactive: it is an `img` named by `Label` (else a sentence made of the data: `Sparkline, 1 series. Values rises from 12 to 80.`) and described by `Description`. The default size is 120 by 32 dp at
+# the default density (96 by 28 compact, 80 by 24 dense); a `Style` on the call sets another. The line, the area and the dot are drawn by the sparkline from `Color`; there is no stylesheet.
+Container {
+  Params {
+    Values { Type: list, Default: [], Doc: "The numbers drawn; None or NaN is a gap that breaks the line." }
+    Least { Type: float, Default: null, Doc: "The value at the bottom edge. Left out, the lowest value." }
+    Most { Type: float, Default: null, Doc: "The value at the top edge. Left out, the highest value." }
+    Color { Type: str, Default: primary, Doc: "A theme role or a color for the line, the area and the dot." }
+    Area { Type: bool, Default: false, Doc: "Fill the area between the line and zero (the bottom edge when zero is out of range) at 22 percent of the color." }
+    Smooth { Type: bool, Default: false, Doc: "Round the line with monotone curves that never overshoot the data." }
+    Animate { Type: bool, Default: true, Doc: "Draw the line in the first time it shows. Never under reduced motion." }
+    Max_Points { Type: int, Default: 2000, Min: 4, Doc: "The most points drawn; a longer series is reduced to the lowest and highest point of each pixel column." }
+    Unit { Type: str, Default: null, Doc: "A word after each value in the description (percent)." }
+    Label { Type: str, Default: null, Doc: "The accessible name. Left out, a sentence made of the data." }
+    Description { Type: str, Default: null, Doc: "The accessible description. Left out, the sentence made of the data when a Label names the sparkline." }
+  }
+  State { W: 0, H: 0 }
+  A11y {
+    Role: img
+    Label: <| sparkline_label(values, label, unit) |>
+    Description: <| sparkline_description(values, label, description, unit) |>
+  }
+  Style {
+    Width: <| density_token(density or 'default', 'spark_width') |>
+    Height: <| density_token(density or 'default', 'spark_height') |>
+    Min_Width: 0
+    Min_Height: 0
+    Direction: ltr
+  }
+  Children {
+    Container {
+      Name: plot
+      Measured_Width: <| w |>
+      Measured_Height: <| h |>
+      Style { Width: 100%, Height: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
+    }
+  }
+}

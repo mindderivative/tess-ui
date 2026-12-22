@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, datatable, direction, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -414,6 +414,11 @@ class ComposedView(View):
         self.image_files = images
         return spec, {node_id: (rgba, w, h) for node_id, rgba, w, h in frames}
 
+    def set_theme(self, *args: Any, **kwargs: Any) -> None:
+        """`View.set_theme`, and the charts drawn in the new colors."""
+        super().set_theme(*args, **kwargs)
+        chart_controls.retheme(self)
+
     def restyle(self, rules: Any) -> None:
         """Composes the same view again under other `rules` (the app's stylesheet changed); the state, the ViewModel and the nodes stay."""
         self.recompose(self.handle.doc, self.handle.composition._composer._views, rules)
@@ -482,6 +487,7 @@ class ComposedView(View):
             untrack(lambda: accordion.wire(self))
             untrack(lambda: peek.wire(self))
             untrack(lambda: viewport.wire(self))
+            untrack(lambda: chart_controls.wire(self))
             untrack(lambda: image_motion.wire(self))
             untrack(self._wire_selection)
             untrack(lambda: reorder.wire(self))
@@ -2258,6 +2264,7 @@ class ComposedView(View):
         reorder.close(self)
         dragdrop.close(self)
         viewport.close(self)
+        chart_controls.close(self)
         for inst_id in list(self._tips):
             self._hide_tip(inst_id)
         for undo in (*self._tip_undos, *self._link_undos, *self._field_undos):

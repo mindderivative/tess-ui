@@ -168,6 +168,7 @@ nav:
           - Skeleton: components/skeleton.md
           - Peeks: components/peeks.md
           - Viewports: components/viewports.md
+          - Charts: components/charts.md
           - Command palette: components/command-palette.md
           - Code editor: components/code-editor.md
           - Status bar: components/status-bar.md
@@ -294,6 +295,8 @@ nav:
               - Peek: stylesheets/peeks/peek.md
           - Viewports:
               - Viewport: stylesheets/viewports/viewport.md
+          - Charts:
+              - LineChart: stylesheets/charts/line-chart.md
           - Command palette:
               - CommandPalette: stylesheets/command-palette/command-palette.md
           - Code editor:
