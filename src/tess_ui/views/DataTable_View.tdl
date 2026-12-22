@@ -12,7 +12,9 @@ Tesserae: "0.6"
 # one cell, Home and End the ends of the row (with Ctrl, of the grid), Page Up and Page Down a viewport, Enter sorts a header cell and activates a row (`on_activate` with `{key, index, row}`, also on a double press),
 # Space chooses or toggles the row, Ctrl+A chooses every row, Shift with an arrow, Home, End or a page key chooses the range, and Ctrl with Left or Right on a header cell changes the width of its column by 8 dp
 # (`on_column_resize` with `{column, width}`). Dragging the 4 dp edge of a header cell does the same, once on release. Give the table a height: the header stays and the rows scroll. The rules are in
-# `tess_ui/datatable.py`; the look is in DataTable_Stylesheet.tdl.
+# `tess_ui/datatable.py`; the look is in DataTable_Stylesheet.tdl. `tree_column` is what TreeTable.tdl sets to draw a tree: the rows are the rows that show, each with `tree: {level, branch, open, parent, set_size, pos_in_set,
+# loading}`; the cell of that column gets an indent and a chevron, Right and Left on it open, close and go to the child or the parent, a press on the chevron calls `on_toggle` with `{key, open, index, row}`, and a row says its level, whether
+# it is expanded and its place among its siblings to a screen reader. Use `TreeTable`, not this, to make a tree-table.
 Container {
   Params {
     Label { Type: str, Default: null, Doc: "The accessible name of the grid: what the records are (Files, Tasks), not the word Table. Left out, it reads Table, in the app's language." }
@@ -25,11 +27,13 @@ Container {
     Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen rows. Two-way. A key no row has now stays in it." }
     Virtual { Type: any, Default: null, Doc: "Build only the rows in view and 10 more past each edge; rows are one line tall either way. `true` or `false`, or left out: a table of more than 100 rows is virtual and a shorter one builds every row." }
     Empty_Text { Type: str, Default: null, Doc: "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language." }
+    Tree_Column { Type: str, Default: "", Doc: "The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table." }
     Loading { Type: bool, Default: false, Doc: "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
     Disabled { Type: bool, Default: false, Doc: "The table is dimmed to 38 percent and takes no focus." }
     On_Sort { Type: handler, Doc: "Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: \"sort_by(event)\"`. The host supplies the rows in the new order." }
     On_Selection_Change { Type: handler, Doc: "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`." }
     On_Activate { Type: handler, Doc: "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`." }
+    On_Toggle { Type: handler, Doc: "With `Tree_Column`: called when the user opens or closes a branch (the chevron, Right or Left), with `{key, open, index, row}` as `event`; the host changes which branches are open." }
     On_Column_Resize { Type: handler, Doc: "Called once when the user finishes resizing a column (the pointer released, or a key), with `{column, width}` as `event`." }
   }
   State {
@@ -241,8 +245,11 @@ Container {
                           Role: row
                           Label: <| table_name(row, table_columns(columns, widths, selection_mode, density)) |>
                           Selected: <| (table_key_of(row, i, row_key) in table_set(selected)) if selection_mode != 'NONE' else None |>
-                          Set_Size: <| len(rows) |>
-                          Pos_In_Set: <| i + 1 |>
+                          Set_Size: <| table_size(row, tree_column, len(rows)) |>
+                          Pos_In_Set: <| table_pos(row, tree_column, i) |>
+                          Level: <| table_level(row, tree_column) |>
+                          Expanded: <| table_open(row, tree_column) |>
+                          Busy: <| table_loading(row, tree_column) |>
                           Focusable: false
                         }
                         Handlers {
@@ -261,7 +268,7 @@ Container {
                           For col In <| table_columns(columns, widths, selection_mode, density) |> Key <| col['index'] |> {
                             Container {
                               Name: cell
-                              Tooltip: <| table_tip(table_cell(row, col['key']), col['width'], density, False, table_icon(row, col['key']) != '') if col['kind'] == 'data' else '' |>
+                              Tooltip: <| table_tip(table_cell(row, col['key']), col['width'] - table_lead(row, col['key'], tree_column, density), density, False, table_icon(row, col['key']) != '') if col['kind'] == 'data' else '' |>
                               A11y {
                                 Role: gridcell
                                 Label: <| table_cell(row, col['key']) if col['kind'] == 'data' else T('Select {name}', name=table_name(row, table_columns(columns, widths, selection_mode, density))) |>
@@ -282,6 +289,30 @@ Container {
                                     Checked: <| table_key_of(row, i, row_key) in table_set(selected) |>
                                     A11y { Label: <| T('Select {name}', name=table_name(row, table_columns(columns, widths, selection_mode, density))) |>, Focusable: false }
                                     Style { Pointer_Events: none }
+                                  }
+                                }
+                                If <| col['kind'] == 'data' and table_lead(row, col['key'], tree_column, density) > 0 |> {
+                                  Container {
+                                    Name: tree_lead
+                                    A11y { Hidden: true }
+                                    Style { Flex_Direction: horizontal, Align_Content: left, Width: <| table_lead(row, col['key'], tree_column, density) |>, Min_Width: <| table_lead(row, col['key'], tree_column, density) |>, Flex: none, Padding_Start: <| density_token(density or 'default', 'tree_indent') * (table_level(row, tree_column) - 1) |> }
+                                    Children {
+                                      If <| table_loading(row, tree_column) |> {
+                                        CircularProgress {
+                                          Name: tree_spinner
+                                          A11y { Hidden: true }
+                                        }
+                                      }
+                                      If <| table_open(row, tree_column) != None and not table_loading(row, tree_column) |> {
+                                        Icon {
+                                          Name: tree_chevron
+                                          Icon: chevron_right
+                                          Mirror_In_Rtl: true
+                                          A11y { Hidden: true }
+                                          Style { Rotation_Deg: <| 90 if table_open(row, tree_column) else 0 |>, Transition { Rotation_Deg: 200 } }
+                                        }
+                                      }
+                                    }
                                   }
                                 }
                                 If <| col['kind'] == 'data' and table_icon(row, col['key']) != '' |> {

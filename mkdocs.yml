@@ -78,6 +78,7 @@ nav:
       - Components & Embedding: guide/components.md
       - Component Fragments: guide/component-fragments.md
       - Lists: guide/lists.md
+      - Tree Tables: guide/tree-table.md
       - Widgets in Python: guide/widget-catalog.md
       - Interaction & Accessibility: guide/interaction.md
       - Actions & Shortcuts: guide/actions.md
@@ -169,6 +170,7 @@ nav:
           - Breadcrumb: components/breadcrumb.md
           - Stepper: components/stepper.md
           - Data table: components/data-table.md
+          - Tree table: components/tree-table.md
           - Skeleton: components/skeleton.md
           - Peeks: components/peeks.md
           - Viewports: components/viewports.md
@@ -293,6 +295,8 @@ nav:
               - StepperStep: stylesheets/stepper/stepper-step.md
           - Data table:
               - DataTable: stylesheets/data-table/data-table.md
+          - Tree table:
+              - TreeTable: stylesheets/tree-table/tree-table.md
           - Skeleton:
               - Skeleton: stylesheets/skeleton/skeleton.md
           - Peeks:
