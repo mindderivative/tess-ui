@@ -220,5 +220,5 @@ jobs:
             --extra-index-url "http://${REGISTRY_USER}:${REGISTRY_TOKEN}@192.168.4.202:3000/api/packages/tesserae/pypi/simple" \
             --index-strategy unsafe-best-match "tesserae-engine==0.6.18.dev7"
       - name: Run the tests that need the dev engine (the pin test fails here by design and is left out)
-        run: .venv/bin/pytest tests/test_direction.py tests/test_direction_mirror.py tests/test_direction_progress_scroll.py tests/test_direction_popup.py tests/test_direction_tooltip.py tests/test_direction_selection.py tests/test_direction_mixed.py tests/test_direction_chrome.py tests/test_menu_submenus.py tests/test_tree_table.py tests/test_inspector.py tests/test_inspector_panel.py -q -p no:cacheprovider -rs
+        run: .venv/bin/pytest tests/test_direction.py tests/test_direction_mirror.py tests/test_direction_progress_scroll.py tests/test_direction_popup.py tests/test_direction_tooltip.py tests/test_direction_selection.py tests/test_direction_mixed.py tests/test_direction_chrome.py tests/test_menu_submenus.py tests/test_tree_table.py tests/test_gridview.py tests/test_inspector.py tests/test_inspector_panel.py -q -p no:cacheprovider -rs
 

@@ -3054,6 +3054,33 @@ components:
       }
     see: [guide/tree-table.md, components/data-table.md, components/trees.md]
 
+  - slug: grid-view
+    title: Grid view
+    group: Beyond MD3
+    views: [GridView]
+    md3: |
+      Material Design 3 has no grid view for a collection of tiles that the user moves through and chooses from (its image list and card grids are layouts). The model is the WAI-ARIA grid pattern in two directions.
+    built: |
+      `GridView` is a view Tesserae ships (`GridView_View.tdl`, `GridView_Stylesheet.tdl`; the rules are in `tess_ui/gridview.py`). `Items` is a list of records `{label}` with optionally `icon`, `image`, `caption`; a tile is
+      `Min_Tile_Width` dp wide or more and `Tile_Height` tall with `Gap` between tiles; the tiles of a row are as many as fit the width (or `Columns`) and share it. The body is the engine's virtual list of rows of tiles, so only
+      the rows in view and 3 past each edge are built (more than 100 tiles is virtual unless `Virtual` says otherwise). Selection (`Selection_Mode`, `Selected` by the `Item_Key` field, `On_Selection_Change`) uses the
+      `DataTable`'s rules. The grid is one Tab stop with a current tile: Left and Right (swapped in right to left), Up and Down, Home and End (Ctrl: of the grid), Page Up and Page Down, Enter activates (`On_Activate`),
+      Space chooses, Ctrl+A chooses all, Shift extends. A screen reader hears a `grid` of `row`s of `gridcell`s with each tile's label, caption, `selected` and place. The full spec is in the guide page.
+
+      Not built: a tile template of your own, tiles of different sizes, grouping under headings, drag to reorder.
+    usage_view: |
+      GridView {
+        Label: Photos
+        Items: <| photos |>
+        Min_Tile_Width: 140
+        Tile_Height: 140
+        Selection_Mode: MULTIPLE
+        Selected: <| chosen |>
+        On_Activate: "open_photo(event.key)"
+        Style { Height: 400 }
+      }
+    see: [guide/grid-view.md, components/data-table.md]
+
   - slug: skeleton
     title: Skeleton
     group: Beyond MD3

@@ -4926,3 +4926,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Measured: 10000 nodes all open build 17 rows; the view builds in about 250 ms including the window.
 - Tests: `tests/test_tree_table.py` (rules, keys, lead and chevron hit, view, lazy, a11y, sort order, RTL, 10000 nodes); the file is in the dev-engine job's list in `ci.yml` (the RTL test needs it; the others also run in the main job). Locally: this file and `tests/test_data_table.py` (109 passed, 1 skipped for RTL).
 - Not built: the tile grid view (part 2), a `treegrid` role, dragging a row to another parent. UNVERIFIED: how it looks and feels on a real window (no screenshot taken), chevron press on touch.
+
+## 2026-12-22 Grid view (feat/ui-16-gridview, gap-list UI-16, part 2)
+
+- Decided: no new model. `GridView` is the engine's one-axis virtual list of ROWS of tiles; the tiles in a row come from the measured width (`gridview.columns_of`), so a resize remakes rows only. Selection is `datatable.Grid`/`datatable.click` with the items as rows, and the keys are the Data Table's with a 2D `move`; `active_descendant` names the current tile as for the table.
+- Found: the engine has no two-dimensional list role, so the grid is `grid` of `row` of `gridcell`. `move` from no current tile with Ctrl+End must go to the last tile (the first test run caught it going to the first). A tile template of your own is not built (no per-item slot in a `For`).
+- Measured: 10000 tiles at three a row build 18 tiles; the view builds in about 60 ms with the window.
+- Tests: `tests/test_gridview.py` (columns, tile width, rows, `move`, wrapping, keys, a11y, selection, enter and space, rtl, 10000 items); in the dev-engine job's list in `ci.yml` for the rtl test.
+- Not built: tile template, mixed tile sizes, grouping, drag reorder. UNVERIFIED: look and feel and wheel or touch scroll on a real window, a screen reader.

@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import breadcrumb, date_keys, datatable, i18n, skeleton, statusbar, stepper, tabs, tokens, treetable
+from tess_ui import breadcrumb, date_keys, datatable, gridview, i18n, skeleton, statusbar, stepper, tabs, tokens, treetable
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -559,6 +559,9 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "table_loading": datatable.loading_of,
     "table_size": datatable.size_of,
     "table_pos": datatable.pos_of,
+    "grid_columns": gridview.columns_of,
+    "grid_tile_width": gridview.tile_width,
+    "grid_rows": gridview.rows_of,
     "treetable_rows": treetable.rows_of,
     "treetable_column": treetable.column_of,
     "treetable_expanded": treetable.toggled,

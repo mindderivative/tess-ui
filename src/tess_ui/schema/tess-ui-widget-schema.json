@@ -217,6 +217,21 @@
       "signature": "gauge_text(value, unit=None)",
       "doc": "The text of a gauge's value for a screen reader: the number and the `unit`."
     },
+    "grid_columns": {
+      "type": "function",
+      "signature": "grid_columns(width, min_tile, gap, fixed=0)",
+      "doc": "How many tiles a row holds: `fixed` when it is given, else as many tiles of at least `min_tile` dp with `gap` between them as fit in `width` (at least one)."
+    },
+    "grid_rows": {
+      "type": "function",
+      "signature": "grid_rows(items, count)",
+      "doc": "The items in rows of `count`: each row a list of `(place, item)`."
+    },
+    "grid_tile_width": {
+      "type": "function",
+      "signature": "grid_tile_width(width, count, gap, min_tile=0)",
+      "doc": "How wide each tile of a row of `count` is: the room shared, the gaps taken out (`min_tile` before the view has measured its width)."
+    },
     "int": {
       "type": "function",
       "signature": "int(x)",
@@ -549,6 +564,7 @@
         "FormRow",
         "Gauge",
         "GraphNode",
+        "GridView",
         "Icon",
         "IconBrowser",
         "IconButton",
@@ -15245,6 +15261,433 @@
             "x",
             "y"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "GridView"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the grid: what the tiles are (Photos, Files). Left out, it reads Items, in the app's language."
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The tiles, in order: each a dict with `label` and optionally `icon`, `image` (a picture's path), `caption` and `disabled`."
+          },
+          "item_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The field of a record that names the tile in `selected`; the place of the tile in the list when a record has none."
+          },
+          "min_tile_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The least width of a tile in dp: the tiles of a row share the width and are at least this wide."
+          },
+          "tile_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The height of a tile in dp."
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The room between tiles, across and down, in dp."
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The tiles in a row; 0 fits as many as the width allows."
+          },
+          "selection_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "SINGLE",
+                  "MULTIPLE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "NONE: no tile is chosen; SINGLE: one tile; MULTIPLE: the Shift and Ctrl rules."
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The keys of the chosen tiles. Two-way. A key no tile has now stays in it."
+          },
+          "virtual": {
+            "description": "Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile."
+          },
+          "empty_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Shown when there are no tiles. Left out, it reads No items, in the app's language."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The grid is dimmed to 38 percent and takes no focus."
+          },
+          "on_selection_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user changes the chosen tiles, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`."
+          },
+          "on_activate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user activates a tile (Enter, or a double press), with `{key, index, item}` as `event`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "label",
+            "items",
+            "item_key",
+            "min_tile_width",
+            "tile_height",
+            "gap",
+            "columns",
+            "selection_mode",
+            "selected",
+            "virtual",
+            "empty_text",
+            "disabled",
+            "on_selection_change",
+            "on_activate"
+          ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the grid: what the tiles are (Photos, Files). Left out, it reads Items, in the app's language."
+          },
+          "items": {
+            "type": "array",
+            "doc": "The tiles, in order: each a dict with `label` and optionally `icon`, `image` (a picture's path), `caption` and `disabled`.",
+            "default": []
+          },
+          "item_key": {
+            "type": "string",
+            "doc": "The field of a record that names the tile in `selected`; the place of the tile in the list when a record has none.",
+            "default": "id"
+          },
+          "min_tile_width": {
+            "type": "number",
+            "doc": "The least width of a tile in dp: the tiles of a row share the width and are at least this wide.",
+            "default": 120
+          },
+          "tile_height": {
+            "type": "number",
+            "doc": "The height of a tile in dp.",
+            "default": 120
+          },
+          "gap": {
+            "type": "number",
+            "doc": "The room between tiles, across and down, in dp.",
+            "default": 8
+          },
+          "columns": {
+            "type": "number",
+            "doc": "The tiles in a row; 0 fits as many as the width allows.",
+            "default": 0
+          },
+          "selection_mode": {
+            "type": "string",
+            "doc": "NONE: no tile is chosen; SINGLE: one tile; MULTIPLE: the Shift and Ctrl rules.",
+            "default": "NONE"
+          },
+          "selected": {
+            "type": "array",
+            "doc": "The keys of the chosen tiles. Two-way. A key no tile has now stays in it.",
+            "default": []
+          },
+          "virtual": {
+            "type": "any",
+            "doc": "Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile."
+          },
+          "empty_text": {
+            "type": "string",
+            "doc": "Shown when there are no tiles. Left out, it reads No items, in the app's language."
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "The grid is dimmed to 38 percent and takes no focus.",
+            "default": false
+          },
+          "on_selection_change": {
+            "type": "any",
+            "doc": "Called when the user changes the chosen tiles, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`."
+          },
+          "on_activate": {
+            "type": "any",
+            "doc": "Called when the user activates a tile (Enter, or a double press), with `{key, index, item}` as `event`."
+          },
+          "cur": {
+            "type": "number",
+            "doc": ""
+          },
+          "anchor": {
+            "type": "any",
+            "doc": ""
+          },
+          "scroll_y": {
+            "type": "number",
+            "doc": ""
+          },
+          "body_h": {
+            "type": "number",
+            "doc": ""
+          },
+          "view_w": {
+            "type": "number",
+            "doc": ""
+          },
+          "told": {
+            "type": "string",
+            "doc": ""
+          },
+          "hot": {
+            "type": "number",
+            "doc": ""
+          },
+          "has_focus": {
+            "type": "boolean",
+            "doc": ""
+          }
         }
       }
     },
