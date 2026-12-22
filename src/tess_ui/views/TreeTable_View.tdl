@@ -1,0 +1,60 @@
+---
+TDL: 0.2
+Name: TreeTable
+Tesserae: "0.6"
+---
+# A tree with columns (the WAI-ARIA treegrid pattern, drawn by the same code as `DataTable`; Material 3 has no tree-table): rows that open to show their children, one cell for each column. `columns`, `selection_mode`,
+# `selected`, `sort_*`, `virtual`, `loading`, `empty_text` and the handlers `on_sort`, `on_selection_change`, `on_activate` and `on_column_resize` are the table's. `nodes` is a list of {value} with the field of each column
+# (`{value: "docs", name: "Docs", size: "", modified: "Today"}`) and optionally {label, icon, children, lazy, loading}, the children being the same shape; `label` is what the `tree_column` (the first column when left out) says
+# when the node has no field of that key. `expanded` is the list of values of the open branches (two-way). The cell of the tree column has an indent for the level, a chevron on a branch (a progress ring while it loads) and an
+# icon; a press on the chevron opens or closes the branch and chooses nothing; Right opens a closed branch and, on an open one, goes to its first child, Left closes an open branch and, on a leaf or a closed branch below the top,
+# goes to the parent (the two swap in right-to-left). A lazy branch (`lazy: true`, no children) calls `on_load` with its value in `opened` when it opens. Only the rows that show are built, and a table of more than 100 rows
+# that show is virtual. The table does no sorting: the host sorts the siblings of each level, so children stay with their parent. The rules are in `tess_ui/treetable.py` and `tess_ui/datatable.py`.
+Container {
+  Params {
+    Label { Type: str, Default: null, Doc: "The accessible name of the grid: what the rows are (Files, Accounts), not the word Table. Left out, it reads Table, in the app's language." }
+    Columns { Type: list, Default: [], Doc: "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}, as for `DataTable`." }
+    Nodes { Type: list, Default: [], Doc: "The tree: each node {value} with a field for the key of each column, optionally {label, icon, children, lazy, loading, disabled}; children are the same shape." }
+    Tree_Column { Type: str, Default: "", Doc: "The key of the column that holds the indent, chevron and icon. Left out, the first column." }
+    Expanded { Type: list, Default: [], Model: true, Doc: "The values of the branches that are open. Two-way." }
+    Opened { Type: any, Default: "", Model: true, Doc: "The value of the lazy branch that has just opened, written before `On_Load` is called." }
+    Sort_Column { Type: str, Default: "", Model: true, Doc: "The key of the sorted column, or empty. Two-way." }
+    Sort_Direction { Type: enum, Choices: [NONE, ASCENDING, DESCENDING], Default: NONE, Model: true, Doc: "The direction of the sort. Two-way." }
+    Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules." }
+    Selected { Type: list, Default: [], Model: true, Doc: "The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it." }
+    Virtual { Type: any, Default: null, Doc: "Build only the rows in view and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual." }
+    Empty_Text { Type: str, Default: null, Doc: "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language." }
+    Loading { Type: bool, Default: false, Doc: "The nodes are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
+    Disabled { Type: bool, Default: false, Doc: "The table is dimmed to 38 percent and takes no focus." }
+    On_Load { Type: handler, Doc: "Called when the user opens a lazy branch, with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy`) and clears `loading`." }
+    On_Sort { Type: handler, Doc: "Called when the user changes the sort, once, with `event.column` and `event.direction`. The host supplies the nodes with each level in the new order." }
+    On_Selection_Change { Type: handler, Doc: "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`." }
+    On_Activate { Type: handler, Doc: "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`." }
+    On_Column_Resize { Type: handler, Doc: "Called once when the user finishes resizing a column, with `{column, width}` as `event`." }
+  }
+  Style { Flex_Direction: vertical, Width: 100%, Min_Height: 0, Min_Width: 0 }
+  Children {
+    DataTable {
+      Name: table
+      Label: <| label |>
+      Columns: <| columns |>
+      Rows: <| treetable_rows(nodes, expanded, treetable_column(columns, tree_column)) |>
+      Row_Key: value
+      Tree_Column: <| treetable_column(columns, tree_column) |>
+      Sort_Column: <| sort_column |>
+      Sort_Direction: <| sort_direction |>
+      Selection_Mode: <| selection_mode |>
+      Selected: <| selected |>
+      Virtual: <| virtual |>
+      Empty_Text: <| empty_text |>
+      Loading: <| loading |>
+      Disabled: <| disabled |>
+      On_Toggle: "tree_load(treetable_to_load(nodes, event['key'], event['open'])); expanded = treetable_expanded(expanded, event['key'], event['open'])"
+      On_Sort: "on_sort(event)"
+      On_Selection_Change: "on_selection_change(event)"
+      On_Activate: "on_activate(event)"
+      On_Column_Resize: "on_column_resize(event)"
+      Style { Width: 100%, Height: 100% }
+    }
+  }
+}

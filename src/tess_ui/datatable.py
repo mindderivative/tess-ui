@@ -22,7 +22,7 @@ from tess_ui.i18n import T
 from tess_ui.reactive import Computed, Signal
 from tess_ui.scrolling import offset_for_row
 
-__all__ = ["ACTIONS", "ANNOUNCE_MS", "DEFAULT_WIDTH", "DIRECTIONS", "MODES", "OVERSCAN", "PAGE_MARGIN", "RESIZE_STEP", "SLOW_MS", "Grid", "Outcome", "cell_icon", "cell_text", "check_state", "col_at", "columns_of", "act",
+__all__ = ["ACTIONS", "ANNOUNCE_MS", "DEFAULT_WIDTH", "DIRECTIONS", "MODES", "OVERSCAN", "PAGE_MARGIN", "RESIZE_STEP", "SLOW_MS", "Grid", "Outcome", "cell_icon", "cell_text", "check_state", "col_at", "columns_of", "act", "chevron_hit", "lead_width", "level_of", "loading_of", "open_of", "pos_of", "size_of", "tree_meta",
            "measure_with", "page_rows", "press", "row_key_of", "row_name", "scroll_x_for", "scroll_y_for", "selected_set", "sort_cycle", "sort_said", "tip", "toggle_all", "total_width", "wire"]
 
 DIRECTIONS = ("NONE", "ASCENDING", "DESCENDING")
@@ -119,6 +119,63 @@ def row_name(row: Any, cols: list[dict[str, Any]]) -> str:
     """The name of a row for a screen reader: the text of its first column ("Select Report.pdf")."""
     first = next((c for c in cols if c["kind"] == "data"), None)
     return cell_text(row, first["key"]) if first is not None else ""
+
+
+# -- a tree in the table (Tree Table): a row of `tree_column` carries `tree: {level, branch, open, parent, set_size, pos_in_set, loading}` --------------------------------
+
+def tree_meta(row: Any) -> Optional[Mapping[str, Any]]:
+    """The tree facts of a row (`level`, `branch`, `open`, `parent`, `set_size`, `pos_in_set`, `loading`), or none for a row of a plain table."""
+    held = row.get("tree") if isinstance(row, Mapping) else None
+    return held if isinstance(held, Mapping) else None
+
+
+def lead_width(row: Any, key: Any, tree_column: Any, density: Any) -> float:
+    """What comes before the text in the cell of the tree column: the indent of the row's level and the box of the chevron (nothing in another column or a plain row)."""
+    meta = tree_meta(row) if tree_column and key == tree_column else None
+    if meta is None:
+        return 0.0
+    lv = level(density)
+    return tokens.density_token(lv, "tree_indent") * float(meta.get("level", 0)) + tokens.density_token(lv, "chevron_box")
+
+
+def level_of(row: Any, tree_column: Any) -> Optional[int]:
+    """What a screen reader hears as the row's level (from 1); none in a plain table."""
+    meta = tree_meta(row) if tree_column else None
+    return None if meta is None else int(meta.get("level", 0)) + 1
+
+
+def open_of(row: Any, tree_column: Any) -> Optional[bool]:
+    """Whether a branch row is expanded; none for a leaf and in a plain table (a leaf says nothing about it)."""
+    meta = tree_meta(row) if tree_column else None
+    return bool(meta.get("open")) if meta is not None and meta.get("branch") else None
+
+
+def loading_of(row: Any, tree_column: Any) -> bool:
+    """Whether a branch row's children are being loaded (a progress ring takes the chevron's place and the row is busy)."""
+    meta = tree_meta(row) if tree_column else None
+    return bool(meta is not None and meta.get("branch") and meta.get("loading"))
+
+
+def size_of(row: Any, tree_column: Any, total: int) -> int:
+    """How many siblings the row has (itself included) in a tree; the number of rows in a plain table."""
+    meta = tree_meta(row) if tree_column else None
+    return total if meta is None else int(meta.get("set_size", total))
+
+
+def pos_of(row: Any, tree_column: Any, index: int) -> int:
+    """The row's place among its siblings from 1 in a tree; its place in the list from 1 in a plain table."""
+    meta = tree_meta(row) if tree_column else None
+    return index + 1 if meta is None else int(meta.get("pos_in_set", index + 1))
+
+
+def chevron_hit(x: Any, row: Any, col: dict[str, Any], tree_column: Any, density: Any) -> bool:
+    """Whether a press at `x` dp from the left of a row is on the chevron of a branch: the box after the indent, in the tree column."""
+    meta = tree_meta(row) if tree_column and col.get("key") == tree_column else None
+    if x is None or meta is None or not meta.get("branch"):
+        return False
+    lv = level(density)
+    left = col["x"] + tokens.density_token(lv, "row_padding_x") + tokens.density_token(lv, "tree_indent") * float(meta.get("level", 0))
+    return left <= float(x) < left + tokens.density_token(lv, "chevron_box")
 
 
 _SETS: list[Any] = [None, frozenset()]
@@ -219,6 +276,7 @@ class Outcome:
     sort: Optional[tuple[str, str]] = None  # the column and direction to sort by
     activate: Optional[int] = None  # the place of the row to activate
     resize: Optional[tuple[str, float]] = None  # the column and by how much to change its width (a key)
+    toggle: Optional[tuple[int, bool]] = None  # the place of the branch row to open (true) or close (false)
 
 
 @dataclass
@@ -237,6 +295,8 @@ class Grid:
     sort_column: str = ""
     sort_direction: str = "NONE"
     pos: Any = None  # key -> place, when the caller has it already
+    rows: Any = None  # the records, read only for a tree (`tree_col`)
+    tree_col: int = -1  # the place of the tree column in `cols`, -1 in a plain table
 
     def __post_init__(self) -> None:
         self.selected = list(self.selected or [])
@@ -262,6 +322,32 @@ class Grid:
 def page_rows(viewport: float, row_height: float) -> int:
     """The rows a page key moves: the viewport less 10 percent, in whole rows (at least one)."""
     return max(1, int(math.floor(viewport * (1.0 - PAGE_MARGIN) / row_height))) if row_height > 0 else 1
+
+
+def _tree_arrow(g: Grid, key: str, row: int, out: Outcome) -> Optional[Outcome]:
+    """The treegrid keys on the tree column's cell: Right opens a closed branch and, on an open one, goes to its first child; Left closes an open branch and, on a leaf or a closed branch below the top,
+    goes to the parent row. None when the key does the ordinary thing (a move to the next or previous cell). `key` is already the key of the way the row runs (`step_key`)."""
+    meta = tree_meta(g.rows[row])
+    if meta is None:
+        return None
+    branch, is_open = bool(meta.get("branch")), bool(meta.get("open"))
+    if key == "arrow_right":
+        if branch and not is_open:
+            out.toggle = (row, True)
+            return out
+        child = tree_meta(g.rows[row + 1]) if branch and row + 1 < len(g.keys) else None
+        if child is not None and int(child.get("level", 0)) > int(meta.get("level", 0)):
+            out.row = row + 1
+            return out
+        return None
+    if branch and is_open:
+        out.toggle = (row, False)
+        return out
+    parent = g.pos.get(meta.get("parent")) if meta.get("parent") is not None else None
+    if parent is not None:
+        out.row = parent
+        return out
+    return None
 
 
 def toggle_all(g: Grid) -> Outcome:
@@ -331,6 +417,10 @@ def press(g: Grid, key: str, ctrl: bool = False, shift: bool = False) -> Optiona
             out.resize = (cell["key"], RESIZE_STEP if key == "arrow_right" else -RESIZE_STEP)
         return out
     step = page_rows(g.viewport, g.row_height)
+    if g.tree_col >= 0 and key in ("arrow_left", "arrow_right") and not (ctrl or shift) and col == g.tree_col and 0 <= row < rows:
+        moved = _tree_arrow(g, key, row, out)
+        if moved is not None:
+            return moved
     if key == "arrow_left":
         col = max(col - 1, 0)
     elif key == "arrow_right":
@@ -449,6 +539,10 @@ def _grid(scope: Any) -> tuple[Grid, list[dict[str, Any]]]:
     g = Grid(keys, cols, mode, list(chosen), _read(scope, "anchor"), int(_read(scope, "cur_row", -1)), int(_read(scope, "cur_col", 0)),
              float(_read(scope, "body_h", 0.0) or 0.0), tokens.density_token(lv, "row_height"), str(_read(scope, "sort_column", "") or ""), str(_read(scope, "sort_direction", "NONE") or "NONE"), pos)
     g.row, g.col = min(g.row, len(keys) - 1) if keys else -1, min(g.col, max(len(cols) - 1, 0))
+    tree_column = _read(scope, "tree_column", "") or ""
+    if tree_column:
+        g.rows = rows
+        g.tree_col = next((c["index"] for c in cols if c["kind"] == "data" and c["key"] == tree_column), -1)
     return g, cols
 
 
@@ -497,6 +591,11 @@ def _apply(view: Any, scope: Any, g: Grid, cols: list[dict[str, Any]], out: Outc
     if out.resize is not None:
         key, delta = out.resize
         resize(scope, cols, key, next(c["width"] for c in cols if c["key"] == key) + delta, final=True)
+    if out.toggle is not None:
+        index, opened = out.toggle
+        rows = _read(scope, "rows") or []
+        if 0 <= index < len(rows):
+            _call(scope, "on_toggle", {"key": g.keys[index], "open": opened, "index": index, "row": rows[index]})
     if out.activate is not None:
         _activate(scope, g, out.activate)
 
@@ -533,6 +632,10 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
     elif kind == "table_click":
         row, x, ctrl, shift = int(args[0]), args[1], bool(args[2]), bool(args[3])
         col = col_at(cols, x, g.col)
+        if g.tree_col >= 0 and 0 <= row < len(g.keys) and chevron_hit(x, g.rows[row], cols[g.tree_col], _read(scope, "tree_column", ""), _read(scope, "density", "")):
+            meta = tree_meta(g.rows[row]) or {}
+            _apply(view, scope, g, cols, Outcome(row, g.tree_col, toggle=(row, not meta.get("open"))), "pointer")  # a press on the chevron opens or closes and chooses nothing
+            return
         out = click(g, row, col, ctrl, shift)
         _apply(view, scope, g, cols, out, "pointer")
         if x is not None and 0 <= row < len(g.keys):

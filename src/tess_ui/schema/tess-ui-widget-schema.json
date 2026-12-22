@@ -382,15 +382,45 @@
       "signature": "table_key_of(row, index, field='id')",
       "doc": "The key of `row`: its `field` (`Row_Key`), else its place in the list (a key must be text or a number: anything else is taken as its text)."
     },
+    "table_lead": {
+      "type": "function",
+      "signature": "table_lead(row, key, tree_column, density)",
+      "doc": "What comes before the text in the cell of the tree column: the indent of the row's level and the box of the chevron (nothing in another column or a plain row)."
+    },
+    "table_level": {
+      "type": "function",
+      "signature": "table_level(row, tree_column)",
+      "doc": "What a screen reader hears as the row's level (from 1); none in a plain table."
+    },
+    "table_loading": {
+      "type": "function",
+      "signature": "table_loading(row, tree_column)",
+      "doc": "Whether a branch row's children are being loaded (a progress ring takes the chevron's place and the row is busy)."
+    },
     "table_name": {
       "type": "function",
       "signature": "table_name(row, cols)",
       "doc": "The name of a row for a screen reader: the text of its first column (\"Select Report.pdf\")."
     },
+    "table_open": {
+      "type": "function",
+      "signature": "table_open(row, tree_column)",
+      "doc": "Whether a branch row is expanded; none for a leaf and in a plain table (a leaf says nothing about it)."
+    },
+    "table_pos": {
+      "type": "function",
+      "signature": "table_pos(row, tree_column, index)",
+      "doc": "The row's place among its siblings from 1 in a tree; its place in the list from 1 in a plain table."
+    },
     "table_set": {
       "type": "function",
       "signature": "table_set(selected)",
       "doc": "The chosen keys as a set (the rows ask once each, so the last list is remembered)."
+    },
+    "table_size": {
+      "type": "function",
+      "signature": "table_size(row, tree_column, total)",
+      "doc": "How many siblings the row has (itself included) in a tree; the number of rows in a plain table."
     },
     "table_tip": {
       "type": "function",
@@ -431,6 +461,26 @@
       "type": "function",
       "signature": "tree_to_load(nodes, before, now)",
       "doc": "The values of the lazy branches (`lazy: true`, no children yet) that are open in `now` and were not in `before`: the ones a tree has to ask its app to load."
+    },
+    "treetable_column": {
+      "type": "function",
+      "signature": "treetable_column(columns, tree_column='')",
+      "doc": "The key of the column that holds the tree (indent, chevron and icon): `tree_column`, else the key of the first column."
+    },
+    "treetable_expanded": {
+      "type": "function",
+      "signature": "treetable_expanded(expanded, key, opened)",
+      "doc": "The open branches after the branch `key` was opened (`opened` true) or closed."
+    },
+    "treetable_rows": {
+      "type": "function",
+      "signature": "treetable_rows(nodes, expanded, tree_column)",
+      "doc": "The records of the rows that show, in order."
+    },
+    "treetable_to_load": {
+      "type": "function",
+      "signature": "treetable_to_load(nodes, key, opened)",
+      "doc": "`[key]` when the branch `key` has just opened and is lazy (it has to be loaded), else nothing."
     },
     "tuple": {
       "type": "function",
@@ -572,6 +622,7 @@
         "TopAppBar",
         "Tree",
         "TreeNode",
+        "TreeTable",
         "VideoPlayer",
         "Viewport",
         "VirtualList",
@@ -9023,6 +9074,18 @@
             ],
             "description": "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language."
           },
+          "tree_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table."
+          },
           "loading": {
             "anyOf": [
               {
@@ -9083,6 +9146,18 @@
             ],
             "description": "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`."
           },
+          "on_toggle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `Tree_Column`: called when the user opens or closes a branch (the chevron, Right or Left), with `{key, open, index, row}` as `event`; the host changes which branches are open."
+          },
           "on_column_resize": {
             "anyOf": [
               {
@@ -9133,11 +9208,13 @@
             "selected",
             "virtual",
             "empty_text",
+            "tree_column",
             "loading",
             "disabled",
             "on_sort",
             "on_selection_change",
             "on_activate",
+            "on_toggle",
             "on_column_resize"
           ]
         },
@@ -9189,6 +9266,11 @@
             "type": "string",
             "doc": "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language."
           },
+          "tree_column": {
+            "type": "string",
+            "doc": "The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table.",
+            "default": ""
+          },
           "loading": {
             "type": "boolean",
             "doc": "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms.",
@@ -9210,6 +9292,10 @@
           "on_activate": {
             "type": "any",
             "doc": "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`."
+          },
+          "on_toggle": {
+            "type": "any",
+            "doc": "With `Tree_Column`: called when the user opens or closes a branch (the chevron, Right or Left), with `{key, open, index, row}` as `event`; the host changes which branches are open."
           },
           "on_column_resize": {
             "type": "any",
@@ -36969,6 +37055,483 @@
             "type": "boolean",
             "doc": "Dimmed and not pressable.",
             "default": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "TreeTable"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the grid: what the rows are (Files, Accounts), not the word Table. Left out, it reads Table, in the app's language."
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}, as for `DataTable`."
+          },
+          "nodes": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The tree: each node {value} with a field for the key of each column, optionally {label, icon, children, lazy, loading, disabled}; children are the same shape."
+          },
+          "tree_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The key of the column that holds the indent, chevron and icon. Left out, the first column."
+          },
+          "expanded": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The values of the branches that are open. Two-way."
+          },
+          "opened": {
+            "description": "The value of the lazy branch that has just opened, written before `On_Load` is called."
+          },
+          "sort_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The key of the sorted column, or empty. Two-way."
+          },
+          "sort_direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "ASCENDING",
+                  "DESCENDING"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The direction of the sort. Two-way."
+          },
+          "selection_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "SINGLE",
+                  "MULTIPLE"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules."
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it."
+          },
+          "virtual": {
+            "description": "Build only the rows in view and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual."
+          },
+          "empty_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language."
+          },
+          "loading": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The nodes are on their way: the grid says it is busy at once and shows a progress bar after 200 ms."
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The table is dimmed to 38 percent and takes no focus."
+          },
+          "on_load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user opens a lazy branch, with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy`) and clears `loading`."
+          },
+          "on_sort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user changes the sort, once, with `event.column` and `event.direction`. The host supplies the nodes with each level in the new order."
+          },
+          "on_selection_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`."
+          },
+          "on_activate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`."
+          },
+          "on_column_resize": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called once when the user finishes resizing a column, with `{column, width}` as `event`."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "label",
+            "columns",
+            "nodes",
+            "tree_column",
+            "expanded",
+            "opened",
+            "sort_column",
+            "sort_direction",
+            "selection_mode",
+            "selected",
+            "virtual",
+            "empty_text",
+            "loading",
+            "disabled",
+            "on_load",
+            "on_sort",
+            "on_selection_change",
+            "on_activate",
+            "on_column_resize"
+          ]
+        },
+        "x-names": {
+          "label": {
+            "type": "string",
+            "doc": "The accessible name of the grid: what the rows are (Files, Accounts), not the word Table. Left out, it reads Table, in the app's language."
+          },
+          "columns": {
+            "type": "array",
+            "doc": "The columns, left to right: each {key, title, width, min_width, align, sortable, resizable}, as for `DataTable`.",
+            "default": []
+          },
+          "nodes": {
+            "type": "array",
+            "doc": "The tree: each node {value} with a field for the key of each column, optionally {label, icon, children, lazy, loading, disabled}; children are the same shape.",
+            "default": []
+          },
+          "tree_column": {
+            "type": "string",
+            "doc": "The key of the column that holds the indent, chevron and icon. Left out, the first column.",
+            "default": ""
+          },
+          "expanded": {
+            "type": "array",
+            "doc": "The values of the branches that are open. Two-way.",
+            "default": []
+          },
+          "opened": {
+            "type": "any",
+            "doc": "The value of the lazy branch that has just opened, written before `On_Load` is called.",
+            "default": ""
+          },
+          "sort_column": {
+            "type": "string",
+            "doc": "The key of the sorted column, or empty. Two-way.",
+            "default": ""
+          },
+          "sort_direction": {
+            "type": "string",
+            "doc": "The direction of the sort. Two-way.",
+            "default": "NONE"
+          },
+          "selection_mode": {
+            "type": "string",
+            "doc": "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules.",
+            "default": "NONE"
+          },
+          "selected": {
+            "type": "array",
+            "doc": "The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it.",
+            "default": []
+          },
+          "virtual": {
+            "type": "any",
+            "doc": "Build only the rows in view and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual."
+          },
+          "empty_text": {
+            "type": "string",
+            "doc": "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language."
+          },
+          "loading": {
+            "type": "boolean",
+            "doc": "The nodes are on their way: the grid says it is busy at once and shows a progress bar after 200 ms.",
+            "default": false
+          },
+          "disabled": {
+            "type": "boolean",
+            "doc": "The table is dimmed to 38 percent and takes no focus.",
+            "default": false
+          },
+          "on_load": {
+            "type": "any",
+            "doc": "Called when the user opens a lazy branch, with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy`) and clears `loading`."
+          },
+          "on_sort": {
+            "type": "any",
+            "doc": "Called when the user changes the sort, once, with `event.column` and `event.direction`. The host supplies the nodes with each level in the new order."
+          },
+          "on_selection_change": {
+            "type": "any",
+            "doc": "Called when the user changes the chosen rows, with `{selection, count, reason, detail, anchor}` as `event`."
+          },
+          "on_activate": {
+            "type": "any",
+            "doc": "Called when the user activates a row (Enter, or a double press), with `{key, index, row}` as `event`."
+          },
+          "on_column_resize": {
+            "type": "any",
+            "doc": "Called once when the user finishes resizing a column, with `{column, width}` as `event`."
           }
         }
       }
