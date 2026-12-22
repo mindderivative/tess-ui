@@ -54,7 +54,7 @@ def test_the_expansion():
     bar = spec["children"][0]
     assert (bar["kind"], bar["window_region"], bar["classes"]) == ("Container", "drag", ["title_bar"])
     assert [c["id"] for c in bar["children"]] == ["bar.inset", "bar.icon", "bar.title", "bar.content",
-                                                  "bar.buttons"]
+                                                  "bar.buttons", "bar.inset_end"]
     buttons = bar["children"][4]["children"]
     assert [b["id"] for b in buttons] == ["bar.minimize", "bar.maximize", "bar.close"]
     assert [b["handlers"]["on_click"] for b in buttons] == ["window.minimize", "window.toggle_maximized",
@@ -131,7 +131,7 @@ def test_its_children_are_the_content(tmp_path):
 
 def test_fewer_buttons_and_no_icon_or_title():
     spec = expand_title_bars(_page({"id": "bar", "kind": "TitleBar", "buttons": ["close"]}))
-    assert [c["id"] for c in spec["children"][0]["children"]] == ["bar.inset", "bar.content", "bar.buttons"]
+    assert [c["id"] for c in spec["children"][0]["children"]] == ["bar.inset", "bar.content", "bar.buttons", "bar.inset_end"]
     assert [b["id"] for b in spec["children"][0]["children"][2]["children"]] == ["bar.close"]
     none = expand_title_bars(_page({"id": "bar", "kind": "TitleBar", "buttons": []}))
     assert [c["id"] for c in none["children"][0]["children"]] == ["bar.inset", "bar.content"]
