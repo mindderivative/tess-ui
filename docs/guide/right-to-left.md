@@ -197,9 +197,21 @@ A tooltip is a popup and lines up the same way. A node placed against another by
 difference of the two widths (an `offset` of the anchor's width minus its own, added to the one you give) where the anchor runs right to left, so its right edge is the anchor's. The widths are read when the view
 is synced and once more 16 ms later, after the first layout; a node or an anchor that changes width afterwards is not moved again until the view syncs. *(Needs an `align` for a style anchor in the engine to be exact.)* The tests are in `tests/test_direction_tooltip.py`.
 
+## Selection in a field
+
+A text field whose text is Hebrew or Arabic (so `rtl`, from the first strong character, see "Text the user types") selects in the visual order, which the engine does: Home puts the caret at the right end of the text,
+Shift+Left extends the selection toward the left, which is later in the text, and Shift+Right toward the right; at the end, Shift+Right goes back; Ctrl+Shift+Left selects the next word (the one to the left);
+Ctrl+A selects it all; a double click selects the word under the pointer and a drag selects from where it began to where it is. `tests/test_direction_selection.py` (dev engine) keeps these.
+
+One thing is wrong, and it is the engine's: the text of a right-to-left text input is laid out from the **left** edge of the node, not from its start edge, the right. In a 300 dp wide field a Hebrew text 61 dp wide
+fills x 0 to 61 (the caret at the start is at x 61), so it sits at the left, away from the label and the leading icon, which follow the direction. `text_align` is not a property of a text input, so the toolkit cannot
+move it. The engine needs the text of a `text_input` that runs right to left to be placed from the right edge (its start edge) when it is shorter than the node, as it is from the left in `ltr`; the test
+`test_the_text_of_a_field_starts_at_its_right_edge` is marked as an expected failure and will say when it passes. Text that mixes directions in one field has not been tried.
+
 ## Not built yet
 
-- **Other bidirectional issues.** Text that mixes directions has not been reviewed, nor has the selection of a right-to-left field (the caret has: see "Popups and the caret").
+- **Other bidirectional issues.** Text that mixes directions has not been reviewed (the caret and the selection of a field that is all right to left have: see "Selection in a field").
+- **Where the text of a right-to-left field sits.** See "Selection in a field": the engine starts it at the node's left edge.
 - **The room for macOS's own buttons.** A title bar reserves the width of the traffic lights (`app.titlebar_inset`) before its icon; macOS keeps them at the left, but in `rtl` that room is at the right.
 - **The dock handles** have not been reviewed.
 - **Locale strings.** Month and weekday names are still English; this page is about layout only.

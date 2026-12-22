@@ -49,58 +49,58 @@ def rects(field, a, b):
     return [tuple(round(v, 1) for v in r) for r in field.text_rects(a, b)]
 
 
-def test_report(tmp_path):
-    out = []
+def box(node):
+    return tuple(round(float(node.get(k)), 1) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
+
+
+def test_shift_with_the_arrows_follows_the_visual_order(tmp_path):
+    """From the start (the right) shift+Left selects toward the left, which is later in the text; from the end (the left) shift+Right selects back toward the start."""
     view, field = opened(tmp_path)
-    out.append(f"field resolved_direction {field.get('resolved_direction')} box {tuple(float(field.get(k)) for k in ('layout_x', 'layout_width', 'layout_height'))}")
-    out.append(f"caret at start {field.caret_rect()} selection {field.get('selection')}")
-    out.append(f"rect of the first word {rects(field, 0, 8)} second word {rects(field, 9, 17)}")
     key(view, "home")
-    out.append(f"home: {field.get('selection')} caret {field.caret_rect()}")
-    for n in range(2):
-        key(view, "arrow_left", shift=True)
-        out.append(f"shift+left {n + 1}: {field.get('selection')} rects {rects(field, *sorted(field.get('selection')))}")
+    key(view, "arrow_left", shift=True)
+    first = field.get("selection")
+    key(view, "arrow_left", shift=True)
+    assert first == (0, 2) and field.get("selection") == (0, 4)
     key(view, "arrow_right", shift=True)
-    out.append(f"then shift+right: {field.get('selection')}")
-    key(view, "a", ctrl=True)
-    out.append(f"ctrl+a: {field.get('selection')} rects {rects(field, *sorted(field.get('selection')))}")
+    assert field.get("selection") == (0, 2)
     key(view, "end")
     key(view, "arrow_right", shift=True)
-    out.append(f"end then shift+right: {field.get('selection')}")
+    assert field.get("selection") == (17, 15)
+
+
+def test_select_all_and_the_word_keys(tmp_path):
+    view, field = opened(tmp_path)
+    key(view, "a", ctrl=True)
+    assert field.get("selection") == (0, 17)
     key(view, "home")
     key(view, "arrow_left", ctrl=True, shift=True)
-    out.append(f"home then ctrl+shift+left: {field.get('selection')}")
+    assert field.get("selection") == (0, 8)  # the first word, which is the one at the right
+
+
+def test_a_double_click_selects_the_word_under_the_pointer_and_a_drag_follows_the_pointer(tmp_path):
+    view, field = opened(tmp_path)
+    ox, oy = box(field)[:2]
+    first = field.text_rects(0, 8)[0]
+    x, y = ox + first[0] + first[2] / 2, oy + first[1] + first[3] / 2
+    for _ in range(2):
+        view.window.simulate("pointer_down", x=x, y=y)
+        view.window.simulate("pointer_up", x=x, y=y)
+    settle(view, 2)
+    assert field.get("selection") == (0, 8)
     key(view, "home")
-    key(view, "arrow_left", ctrl=True)
-    out.append(f"home then ctrl+left: {field.get('selection')}")
-    box = lambda n: tuple(round(float(n.get(k)), 1) for k in ("layout_x", "layout_y", "layout_width", "layout_height"))
-    chain, n = [], field
-    while n is not None:
-        chain.append(box(n))
-        n = n.parent()
-    out.append(f"field box and its parents' boxes: {chain}")
-    r = rects(field, 0, 8)[0]
-    x, y = r[0] + r[2] / 2, r[1] + r[3] / 2
-    key(view, "end")
-    view.window.simulate("click", node=field, x=x, y=y)
+    full = field.text_rects(0, 17)[0]
+    start, middle = ox + full[0] + full[2] - 2, ox + full[0] + full[2] / 2
+    view.window.simulate("pointer_down", x=start, y=y)
+    view.window.simulate("pointer_move", x=middle, y=y)
+    view.window.simulate("pointer_up", x=middle, y=y)
     settle(view, 2)
-    out.append(f"single click (event click, local x={x:g}) on the first word: {field.get('selection')} caret {field.caret_rect()}")
-    key(view, "end")
-    ox, oy = box(field)[0], box(field)[1]
-    view.window.simulate("pointer_down", x=ox + x, y=oy + y)
-    view.window.simulate("pointer_up", x=ox + x, y=oy + y)
-    settle(view, 2)
-    out.append(f"pointer down and up in window space ({ox + x:g}, {oy + y:g}): {field.get('selection')}")
-    view.window.simulate("pointer_down", x=ox + x, y=oy + y)
-    view.window.simulate("pointer_up", x=ox + x, y=oy + y)
-    settle(view, 2)
-    out.append(f"and again at once (a double click): {field.get('selection')}")
-    key(view, "home")
-    full = rects(field, 0, 17)[0]
-    sx, mx, wy = ox + full[0] + full[2] - 2, ox + full[0] + full[2] / 2, oy + full[1] + full[3] / 2
-    view.window.simulate("pointer_down", x=sx, y=wy)
-    view.window.simulate("pointer_move", x=mx, y=wy)
-    view.window.simulate("pointer_up", x=mx, y=wy)
-    settle(view, 2)
-    out.append(f"drag in window space from {sx:g} to {mx:g}: {field.get('selection')} rects {rects(field, *sorted(field.get('selection')))}")
-    assert False, "\n" + "\n".join(out)
+    a, b = field.get("selection")
+    assert a == 0 and 8 <= b <= 9  # from the right edge of the text to its middle: the first word and perhaps the space
+
+
+@pytest.mark.xfail(strict=True, reason="the engine lays the text of a right-to-left text input out from the left edge of the node, not from its start edge (the right)")
+def test_the_text_of_a_field_starts_at_its_right_edge(tmp_path):
+    view, field = opened(tmp_path)
+    width = box(field)[2]
+    full = field.text_rects(0, 17)[0]
+    assert abs((full[0] + full[2]) - width) <= 2.0, (full, width)
