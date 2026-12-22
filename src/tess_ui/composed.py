@@ -525,14 +525,16 @@ class ComposedView(View):
                     continue
                 node = self._built.outer[inst.id] if inst.widget == "Link" else self._built.nodes[inst.id]
                 control = self._built.controls.get(inst.id)
+                helpers = len(self._handler_undos)
                 self._enforce_input(inst, node)
                 self._wire_typing(inst, node)
                 self._wire_syntax(inst, node)
                 self._wire_wrap(inst, node)
                 self._wire_gutter(inst, node)
+                helped = inst.widget == "TextInput" or len(self._handler_undos) > helpers  # these listen on the node too and are to come before the ones below (the input is put right before any listener writes it back)
                 key = self._listeners_key(inst, node, control)
                 kept = old.pop(inst.id, None)
-                if kept is not None and kept[0] == key:  # the same instance on the same node with the same bindings: its listeners are right as they are
+                if kept is not None and kept[0] == key and not helped:  # the same instance on the same node with the same bindings: its listeners are right as they are
                     wired[inst.id] = kept
                     continue
                 if kept is not None:
