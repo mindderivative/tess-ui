@@ -8,6 +8,7 @@ tiles of a row that is not in view. The chosen items are the Data Table's (`data
 from __future__ import annotations
 
 import math
+import operator
 from typing import Any, Iterable, Optional
 
 from tess_ui import datatable
@@ -48,15 +49,26 @@ def caption_of(item: Any) -> str:
     return datatable.cell_text(item, "caption")
 
 
-_ROWS: list[Any] = [None, 0, []]
+_PAIRS: list[Any] = [None, [], []]  # the list, the pairs cut from it, the items as they were then
+_ROWS: list[Any] = [None, 0, [], []]  # the list, the count, the rows, the items as they were then
+
+
+def _held(items: Any, was: list[Any]) -> bool:
+    """Whether `items` still holds the very items `was` had (a list changed in place is not the list it was)."""
+    return len(was) == len(items) and all(map(operator.is_, was, items))
 
 
 def rows_of(items: Any, count: Any) -> list[list[tuple[int, Any]]]:
-    """The items in rows of `count`: each row a list of `(place, item)`. Remembered while the list and the count are the same, as the view asks once for each use."""
+    """The items in rows of `count`: each row a list of `(place, item)`. The `(place, item)` pairs are remembered while the list is the same one with the same items, and the rows while the count is too, as the
+    view asks once for each use: a change of width that leaves the tiles in a row as they were does nothing, and one that changes them cuts the pairs again, not the items. An item replaced in place is seen."""
     count = max(1, int(count or 1))
-    if _ROWS[0] is not items or _ROWS[1] != count:
-        listed = list(items) if isinstance(items, Iterable) and not isinstance(items, (str, bytes)) else []
-        _ROWS[:] = [items, count, [[(i, listed[i]) for i in range(start, min(start + count, len(listed)))] for start in range(0, len(listed), count)]]
+    sized = hasattr(items, "__len__")
+    if _ROWS[0] is not items or _ROWS[1] != count or not sized or not _held(items, _ROWS[3]):
+        if _PAIRS[0] is not items or not sized or not _held(items, _PAIRS[2]):
+            listed = list(items) if isinstance(items, Iterable) and not isinstance(items, (str, bytes)) else []
+            _PAIRS[:] = [items, list(enumerate(listed)), listed]
+        pairs = _PAIRS[1]
+        _ROWS[:] = [items, count, [pairs[start:start + count] for start in range(0, len(pairs), count)], _PAIRS[2]]
     return _ROWS[2]
 
 
