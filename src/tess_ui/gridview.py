@@ -14,7 +14,7 @@ from tess_ui import datatable
 from tess_ui.datatable import Grid, Outcome
 from tess_ui.i18n import T
 
-__all__ = ["ACTIONS", "OVERSCAN_ROWS", "act", "columns_of", "move", "rows_of", "tile_width", "wire"]
+__all__ = ["ACTIONS", "OVERSCAN_ROWS", "act", "caption_of", "columns_of", "label_of", "move", "rows_of", "tile_width", "wire"]
 
 #: The built-in actions the view's handlers call (`act`).
 ACTIONS = ("grid_key", "grid_click")
@@ -36,6 +36,16 @@ def tile_width(width: Any, count: Any, gap: Any, min_tile: Any = 0) -> float:
     if not width:
         return float(min_tile or 0)
     return max(0.0, math.floor((float(width) - float(gap or 0) * (int(count) - 1)) / int(count)))
+
+
+def label_of(item: Any) -> str:
+    """The text of a tile: the `label` of its record."""
+    return datatable.cell_text(item, "label")
+
+
+def caption_of(item: Any) -> str:
+    """The small text under a tile's label: the `caption` of its record, or nothing."""
+    return datatable.cell_text(item, "caption")
 
 
 _ROWS: list[Any] = [None, 0, []]

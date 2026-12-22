@@ -562,6 +562,8 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "grid_columns": gridview.columns_of,
     "grid_tile_width": gridview.tile_width,
     "grid_rows": gridview.rows_of,
+    "grid_label": gridview.label_of,
+    "grid_caption": gridview.caption_of,
     "treetable_rows": treetable.rows_of,
     "treetable_column": treetable.column_of,
     "treetable_expanded": treetable.toggled,

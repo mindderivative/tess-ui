@@ -77,8 +77,8 @@ Container {
                   Interaction: false
                   A11y {
                     Role: gridcell
-                    Label: <| table_cell(entry[1], 'label') |>
-                    Description: <| table_cell(entry[1], 'caption') if table_cell(entry[1], 'caption') != '' else None |>
+                    Label: <| grid_label(entry[1]) |>
+                    Description: <| grid_caption(entry[1]) if grid_caption(entry[1]) != '' else None |>
                     Selected: <| (table_key_of(entry[1], entry[0], item_key) in table_set(selected)) if selection_mode != 'NONE' else None |>
                     Set_Size: <| len(items) |>
                     Pos_In_Set: <| entry[0] + 1 |>
@@ -116,7 +116,7 @@ Container {
                     }
                     Text {
                       Name: label
-                      Text: <| table_cell(entry[1], 'label') |>
+                      Text: <| grid_label(entry[1]) |>
                       Typography_Role: body_medium
                       Max_Lines: 1
                       Overflow: ellipsis
@@ -125,10 +125,10 @@ Container {
                       A11y { Hidden: true }
                       Style { Min_Width: 0, Max_Width: 100% }
                     }
-                    If <| table_cell(entry[1], 'caption') != '' |> {
+                    If <| grid_caption(entry[1]) != '' |> {
                       Text {
                         Name: caption
-                        Text: <| table_cell(entry[1], 'caption') |>
+                        Text: <| grid_caption(entry[1]) |>
                         Typography_Role: body_small
                         Max_Lines: 1
                         Overflow: ellipsis

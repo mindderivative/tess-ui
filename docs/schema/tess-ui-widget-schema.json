@@ -217,10 +217,20 @@
       "signature": "gauge_text(value, unit=None)",
       "doc": "The text of a gauge's value for a screen reader: the number and the `unit`."
     },
+    "grid_caption": {
+      "type": "function",
+      "signature": "grid_caption(item)",
+      "doc": "The small text under a tile's label: the `caption` of its record, or nothing."
+    },
     "grid_columns": {
       "type": "function",
       "signature": "grid_columns(width, min_tile, gap, fixed=0)",
       "doc": "How many tiles a row holds: `fixed` when it is given, else as many tiles of at least `min_tile` dp with `gap` between them as fit in `width` (at least one)."
+    },
+    "grid_label": {
+      "type": "function",
+      "signature": "grid_label(item)",
+      "doc": "The text of a tile: the `label` of its record."
     },
     "grid_rows": {
       "type": "function",
