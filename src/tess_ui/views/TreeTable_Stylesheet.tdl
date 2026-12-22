@@ -1,0 +1,9 @@
+---
+TDL: 0.2
+Name: TreeTable
+Tesserae: "0.6"
+---
+# The look of TreeTable is the look of the DataTable it holds (DataTable_Stylesheet.tdl): the rows, header, indent (20, 16 and 12 dp for each level at default, compact and dense) and the 24, 20 and 16 dp chevron.
+Styles {
+  Rule { Widget: TreeTable, Part: table, Style { Background: surface } }
+}

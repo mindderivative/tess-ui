@@ -39,7 +39,7 @@ from typing import Any, Callable, Optional
 
 import tess_el
 
-from tess_ui import breadcrumb, date_keys, datatable, i18n, skeleton, statusbar, stepper, tabs, tokens
+from tess_ui import breadcrumb, date_keys, datatable, i18n, skeleton, statusbar, stepper, tabs, tokens, treetable
 from tess_ui.reactive import Computed, Signal
 
 __all__ = [
@@ -236,13 +236,13 @@ def _is_branch(node: Any) -> bool:
 
 def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
     """The rows a tree shows, flat and in order: each open branch's children follow it. A row is `{value, label, icon, disabled, level, branch,
-    open, set_size, pos_in_set, siblings_branches, selectable, lazy, loading}` (`selectable` is the node's own, default true; `lazy` is a node that says `lazy: true` and has no children yet,
+    open, set_size, pos_in_set, siblings_branches, selectable, lazy, loading, parent, node}` (`parent` is the value of the row's parent branch, none at the top, and `node` the node itself, which `TreeTable` reads its cells from; `selectable` is the node's own, default true; `lazy` is a node that says `lazy: true` and has no children yet,
     a branch whose children are still to be loaded, and `loading` the node's own `loading` flag) where `level` counts from 0 and `set_size` and `pos_in_set` count the row's SIBLINGS (not every row that
     shows: what a screen reader says as "2 of 3"); `siblings_branches` is the values of the branches on the row's own level (what `*` opens)."""
     opened = set(expanded or ())
     rows: list[dict[str, Any]] = []
 
-    def walk(level_nodes: Any, level: int) -> None:
+    def walk(level_nodes: Any, level: int, parent: Any = None) -> None:
         listed = list(level_nodes or ())
         branches = [n["value"] for n in listed if _is_branch(n)]
         for position, node in enumerate(listed, 1):
@@ -251,15 +251,15 @@ def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
             rows.append({"value": node["value"], "label": node.get("label", ""), "icon": node.get("icon", ""), "disabled": bool(node.get("disabled", False)),
                          "level": level, "branch": _is_branch(node), "open": is_open, "set_size": len(listed), "pos_in_set": position,
                          "siblings_branches": branches, "selectable": bool(node.get("selectable", True)),
-                         "lazy": _is_lazy(node), "loading": bool(node.get("loading", False))})
+                         "lazy": _is_lazy(node), "loading": bool(node.get("loading", False)), "parent": parent, "node": node})
             if is_open:
-                walk(children, level + 1)
+                walk(children, level + 1, node["value"])
 
     walk(nodes, 0)
     return rows
 
 
-_NO_ROW: dict[str, Any] = {"value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": [], "selectable": True,
+_NO_ROW: dict[str, Any] = {"parent": None, "node": None, "value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": [], "selectable": True,
                            "lazy": False, "loading": False}
 
 
@@ -553,6 +553,16 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "table_set": datatable.selected_set,
     "table_check": datatable.check_state,
     "table_tip": datatable.tip,
+    "table_lead": datatable.lead_width,
+    "table_level": datatable.level_of,
+    "table_open": datatable.open_of,
+    "table_loading": datatable.loading_of,
+    "table_size": datatable.size_of,
+    "table_pos": datatable.pos_of,
+    "treetable_rows": treetable.rows_of,
+    "treetable_column": treetable.column_of,
+    "treetable_expanded": treetable.toggled,
+    "treetable_to_load": treetable.to_load,
     "skeleton_bars": skeleton.text_bars,
     "skeleton_count": skeleton.count_of,
     "skeleton_columns": skeleton.columns,

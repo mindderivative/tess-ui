@@ -203,6 +203,7 @@ A node's widget is a built-in one, one the app registered, or a view found by na
 | [`TopAppBar`](../components/top-app-bar.md) | The Material 3 top app bar: a navigation icon, a title and up to three action icons across the top of a screen. |
 | [`Tree`](../components/trees.md) | A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one fla… |
 | [`TreeNode`](../components/trees.md) | One row of a tree: a leaf or a branch with a chevron that turns a quarter when it opens. |
+| [`TreeTable`](../components/tree-table.md) | A tree with columns (the WAI-ARIA treegrid pattern, drawn by the same code as `DataTable`; Material 3 has no tree-table): rows that open to show thei… |
 | [`VideoPlayer`](../components/video.md) | A video player: a picture surface with the usual transport controls under it. |
 | [`Viewport`](../components/viewports.md) | A viewport (a Tesserae component, not Material 3): a pan and zoom surface for custom drawing and node editors. |
 | `VirtualList` | A scrolling list of equal rows that builds only the rows in view: its one child is a `For:`. |

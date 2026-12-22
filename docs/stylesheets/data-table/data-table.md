@@ -40,6 +40,8 @@ Styles {
   Rule { Widget: DataTable, Part: sort_lead, Style { Width: <| density_token(density or 'default', 'table_sort_icon') |>, Height: <| density_token(density or 'default', 'table_sort_icon') |> } }
   Rule { Widget: DataTable, Part: sort_trail, Style { Width: <| density_token(density or 'default', 'table_sort_icon') |>, Height: <| density_token(density or 'default', 'table_sort_icon') |> } }
   Rule { Widget: DataTable, Part: cell_icon, Style { Width: <| density_token(density or 'default', 'table_cell_icon') |>, Height: <| density_token(density or 'default', 'table_cell_icon') |> } }
+  Rule { Widget: DataTable, Part: tree_chevron, Style { Width: <| density_token(density or 'default', 'chevron_box') |>, Height: <| density_token(density or 'default', 'chevron_box') |>, Foreground: on_surface_variant } }
+  Rule { Widget: DataTable, Part: tree_spinner, Style { Width: 16, Height: 16 } }
   Rule { Widget: DataTable, Part: ring, Style { Border_Width: 2, Border_Color: secondary, Background: 'on_surface@10%' } }
   Rule { Widget: DataTable, Part: bar, Style { Width: <| density_token(density or 'default', 'table_select_bar') |>, Background: primary } }
   Rule { Widget: DataTable, Part: divider, Style { Background: outline_variant } }
@@ -103,6 +105,21 @@ Each rule names `Widget: DataTable` and may add the properties the view declares
 | --- | --- | --- | --- |
 | always | `Width` | `<\| density_token(density or 'default', 'table_cell_icon') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `<\| density_token(density or 'default', 'table_cell_icon') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+
+### `tree_chevron` (Icon)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Width` | `<\| density_token(density or 'default', 'chevron_box') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Height` | `<\| density_token(density or 'default', 'chevron_box') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+
+### `tree_spinner` (CircularProgress)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Width` | `16` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Height` | `16` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
 ### `ring` (Container)
 

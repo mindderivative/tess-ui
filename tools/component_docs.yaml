@@ -2995,6 +2995,65 @@ components:
       }
     see: [guide/bindings.md]
 
+  - slug: tree-table
+    title: Tree table
+    group: Beyond MD3
+    views: [TreeTable]
+    md3: |
+      Material Design 3 has neither a data table nor a tree-table. The model is the WAI-ARIA treegrid pattern: the rows of a grid that open to show their children, one level inside the next, with a cell for each column.
+    built: |
+      **The spec.** `TreeTable` is a tree with columns, made from the two parts Tesserae already has: the rows are the `Tree`'s (the same flattening: each open branch's children follow it, nothing under a closed branch is
+      visited) and the table is the `DataTable` (its columns, sort, resize, selection, grid keys and virtual rows are used as they are; there is no third model). Nothing is built for it in the engine.
+
+      *Declared.* `TreeTable { Columns: <| columns |>, Nodes: <| nodes |>, Expanded: <| open |> }`. `Columns` is the `DataTable`'s list `{key, title, width, min_width, align, sortable, resizable}`. `Nodes` is a list of
+      `{value}` with the field of each column (`{value: "docs", name: "Docs", size: "", modified: "Today"}`) and optionally `{label, icon, children, lazy, loading, disabled}`, the children being the same shape; `label` is what the
+      tree column says when the node has no field of its key. `Tree_Column` names the column that holds the indent, the chevron and the icon (the first column when left out). A row is named by its `value`.
+
+      *Expanding.* `Expanded` is the list of values of the open branches, two-way, as for a `Tree`. A press on a branch's chevron opens or closes it and chooses nothing; a closed branch's children are not walked, so the work and
+      the built rows follow the rows that show, never the nodes there are. Each level is indented by the density's tree indent (20, 16 and 12 dp) after the cell's padding, then the chevron's box (24, 20 and 16 dp), and the
+      chevron turns a quarter when the branch is open. The icon of the node comes after it.
+
+      *Lazy children.* A node with `lazy: true` and no `children` is a branch. When the user opens it, the table writes its value to `Opened` and calls `On_Load` (once for each opening of a branch that still has no children);
+      the app sets the node's `loading: true` (a progress ring takes the chevron's place and the row is busy), loads, then gives the node `children` (or clears `lazy`) and clears `loading`: the same contract as `Tree`.
+
+      *Columns, sorting and resizing* are the `DataTable`'s: the table holds `Sort_Column` and `Sort_Direction` (two-way), draws the indicator and calls `On_Sort`; it sorts nothing. For a tree the host sorts the
+      siblings of each level and gives the nodes back, so children always stay with their parent. `On_Column_Resize`, `Selection_Mode`, `Selected`, `On_Selection_Change` and `On_Activate` are as for `DataTable`; `Selected` holds
+      the values of the chosen rows and a chosen row inside a branch that closes stays chosen.
+
+      *Keyboard.* The table is one Tab stop with a current cell, with all the `DataTable` keys. On the cell of the tree column, Right opens a closed branch and, on an open branch, goes to its first child; Left closes an open
+      branch and, on a leaf or a closed branch below the top, goes to the parent row. On another column, and with Ctrl or Shift, the arrows move one cell or extend the selection as in a `DataTable`. The two arrows swap in a
+      right-to-left tree (`direction.step_key`: Left opens and goes to the first child, Right closes and goes to the parent) and the chevron mirrors. Enter activates the row.
+
+      *Accessibility.* The grid is a `grid` (the engine has no `treegrid` role; the toolkit asks for one when it has it) named by `Label`; each row is a `row` of `gridcell`s that says its `level` (from 1), whether it is
+      `expanded` (a branch only), `busy` while its children load, and its place among its siblings (`pos_in_set` of `set_size`), as a `Tree`'s rows do. Nothing is announced beyond that, and the table has no text of its own
+      to translate beyond the `DataTable`'s.
+
+      *Large trees.* The rows that show are a virtual list, as for `DataTable` (more than 100 rows that show is virtual unless `Virtual` says otherwise): a tree of 10000 nodes all open builds the rows in view and 10 past each
+      edge (17 rows on a 300 dp table), and the change of one branch walks only the rows that show.
+
+      The rules are in `tess_ui/treetable.py` (the records), and the tree keys in `tess_ui/datatable.py`.
+
+      Not built: dragging a row to another parent, a tree-table with no first column indent (the chevron is always in the tree column), a `treegrid` role for the engine, and the grid view of tiles (the next step of UI-16).
+    usage_view: |
+      Container {
+        Name: files
+        Style { Flex_Direction: vertical, Width: 640, Height: 360 }
+        Children {
+          TreeTable {
+            Label: Files
+            Columns: <| columns |>
+            Nodes: <| nodes |>
+            Expanded: <| open |>
+            Opened: <| opening |>
+            Selection_Mode: SINGLE
+            Selected: <| chosen |>
+            On_Load: "load_children()"
+            On_Sort: "resort(event)"
+          }
+        }
+      }
+    see: [guide/tree-table.md, components/data-table.md, components/trees.md]
+
   - slug: skeleton
     title: Skeleton
     group: Beyond MD3
