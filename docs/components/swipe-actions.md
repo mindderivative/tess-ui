@@ -60,7 +60,7 @@ Styles {
   Rule {
     Widget: SwipeActions
     Part: start_icon
-    Style { Width: tertiary }
+    Style { Foreground: tertiary }
   }
 }
 ```

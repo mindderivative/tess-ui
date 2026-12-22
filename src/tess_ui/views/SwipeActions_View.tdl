@@ -132,7 +132,7 @@ Container {
     }
     Container {
       Name: front
-      A11y { Role: none }
+      A11y { Role: none, Focusable: false }
       Handlers { On_Click { Call { Action: swipe_close } } }
       Style {
         Flex_Direction: vertical

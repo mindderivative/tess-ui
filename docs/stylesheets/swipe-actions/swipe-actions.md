@@ -14,8 +14,8 @@ Tesserae: "0.6"
 ---
 # The look of SwipeActions: the row slides 200 ms (no time under reduced motion) over actions that are `secondary_container` (a destructive one `error`), each 80 dp wide by default with a 24 dp icon over a `label_medium` label.
 Styles {
-  Rule { Widget: SwipeActions, Part: start_icon, Style { Width: 24, Height: 24 } }
-  Rule { Widget: SwipeActions, Part: end_icon, Style { Width: 24, Height: 24 } }
+  Rule { Widget: SwipeActions, Part: start_icon, Style { Foreground: on_secondary_container, Width: 24, Height: 24 } }
+  Rule { Widget: SwipeActions, Part: end_icon, Style { Foreground: on_secondary_container, Width: 24, Height: 24 } }
 }
 ```
 
@@ -29,6 +29,7 @@ Each rule names `Widget: SwipeActions` and may add the properties the view decla
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
+| always | `Foreground` | `on_secondary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Width` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
@@ -36,6 +37,7 @@ Each rule names `Widget: SwipeActions` and may add the properties the view decla
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
+| always | `Foreground` | `on_secondary_container` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 | always | `Width` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
@@ -48,7 +50,7 @@ Styles {
   Rule {
     Widget: SwipeActions
     Part: start_icon
-    Style { Width: tertiary }
+    Style { Foreground: tertiary }
   }
 }
 ```
