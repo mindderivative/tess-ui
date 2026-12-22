@@ -1349,6 +1349,7 @@ class ComposedView(View):
                     self._anchored[inst.id] = ("gone",)
                     self._anchor_hidden.add(inst.id)
                 continue
+            offset = (offset[0] + direction.edge_shift(placement, target, node), offset[1])
             placement = direction.place(placement, target)
             key = (id(target), placement, offset)
             if before != key:

@@ -24,7 +24,7 @@ import re
 import unicodedata
 from typing import Any, Mapping
 
-__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "edge", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "text_direction"]
+__all__ = ["ALIASES", "APP_VALUES", "ENGINE_KEYS", "MIRROR_IN_RTL", "RTL_LANGUAGES", "STYLE_VALUES", "PHYSICAL_SIDE", "edge", "edge_shift", "follow_anchor", "is_rtl", "locale_direction", "mirrors", "place", "resolve", "step_key", "supported", "text_direction"]
 
 #: The values of the `Direction` style key: `inherit` takes the parent's; `auto` (a text field's own text only) takes the direction of the first strong character typed.
 STYLE_VALUES = ("ltr", "rtl", "inherit", "auto")
@@ -157,6 +157,17 @@ def edge(placement: str, anchor: Any) -> dict[str, str]:
     """The extra `show_layer` argument that lines a layer shown `below` or `above` `anchor` up with the anchor's start edge: `{"align": "end"}` where `anchor` runs right to left, else nothing.
     The engine's `align` of `start` (its default) is the left edge whichever way the layer runs, so without this a popup under a field opens at the field's left edge in `rtl`, which is its end."""
     return {"align": "end"} if placement in ("below", "above") and is_rtl(anchor) else {}
+
+
+def edge_shift(placement: str, anchor: Any, node: Any) -> float:
+    """How far to move a node placed `below` or `above` `anchor` by its style (`Style { Anchor: ... }`), which has no `align`, to line it up with the anchor's start edge: in `rtl` the anchor's width minus
+    its own (what the two laid out at last), else 0. The shift is in the anchor's coordinates, as an `offset` is."""
+    if not edge(placement, anchor):
+        return 0.0
+    try:
+        return float(anchor.get("layout_width") or 0.0) - float(node.get("layout_width") or 0.0)
+    except (AttributeError, TypeError, ValueError):
+        return 0.0
 
 
 def follow_anchor(window: Any, layer: Any, anchor: Any) -> None:
