@@ -136,3 +136,14 @@ Moved from `AGENTS.md`.
 * **`tools/tests_for.py [--run] [FILES]`** picks the tests that cover a change by imports and names; a changed `examples/<name>/` file picks `tests/test_examples_run.py` and the tests that name the example. It misses a test that reaches the code only through another module. It is not the full check.
 * **graphify under pi:** the Claude Code `hook-guard` and Stop hooks of `.claude/settings.json` do not fire under pi, so `~/.pi/agent/extensions/graphify/` (global, outside the repo) holds the first search or read of each prompt once with the graph's findings (query the graph, or repeat the call to run it) and refreshes the graph after a turn when source is newer. `/graphify off|on|status` switches the guard; tests: `node --experimental-strip-types test_graphify.ts` in that folder.
 * **CI:** `tools/ci_plan.py` picks docs, partial or full; a full run is a label, a `[full-ci]` mark or a manual run.
+
+## Publishing a dev build
+
+A dev build is an untagged build of a branch (normally `main`) in the Forgejo package registry, installable on the workstation (see the page "Install from the local Forgejo" in the docs). It is never a release: no tag, no PyPI.
+
+```bash
+fj -H <forgejo-url> actions dispatch dev-publish.yml main -r phil/tess-ui -I version=<X.Y.Z.devN> -I project=.
+fj -H <forgejo-url> actions dispatch dev-publish.yml main -r phil/tess-ui -I version=<X.Y.Z.devN> -I project=apps/shell_config
+```
+
+`project=.` publishes `tesserae-ui`, `project=apps/shell_config` publishes `tesserae-shell-config`. The version must be on the current minor line and a new `N` each time (a published version is never overwritten); run it once per merged change worth installing, not per push. The job prints the install command; check it in a fresh environment (`importlib.metadata.version`).
