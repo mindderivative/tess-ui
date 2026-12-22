@@ -1351,8 +1351,8 @@ class ComposedView(View):
                     self._anchor_hidden.add(inst.id)
                 continue
             shift = direction.edge_shift(placement, target, node)
-            if shift == 0.0 and direction.edge(placement, target) and not self._anchor_checked.get(inst.id):
-                self._anchor_checked[inst.id] = True  # the widths are not known until the first layout: look once more after it
+            if shift == 0.0 and placement in ("below", "above") and direction.supported() and not self._anchor_checked.get(inst.id):
+                self._anchor_checked[inst.id] = True  # neither the widths nor the direction are known until the first layout: look once more after it
                 self.timers.after(16, self._wire_anchors, name=f"anchor_shift:{inst.id}")
             offset = (offset[0] + shift, offset[1])
             placement = direction.place(placement, target)
