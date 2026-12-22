@@ -1,0 +1,9 @@
+---
+TDL: 0.2
+Name: RichEditor
+Tesserae: "0.6"
+---
+# The look of RichEditor: the text surface is `surface` with 8 pixel corners and 8 pixels of padding, under a row of formatting buttons.
+Styles {
+  Rule { Widget: RichEditor, Part: editor, Style { Background: surface, Corner_Radius: 8, Padding: 8 } }
+}

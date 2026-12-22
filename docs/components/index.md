@@ -99,6 +99,7 @@ Material Design 3's components, as Tesserae builds them. Each page says what the
 | [Charts](charts.md) | `LineChart`, `BarChart`, `Gauge`, `Sparkline` |
 | [Command palette](command-palette.md) | `CommandPalette`, `Palette` |
 | [Code editor](code-editor.md) | `CodeEditor`, `CodeSyntax` |
+| [Rich text editor](rich-editor.md) | `RichEditor` |
 | [Status bar](status-bar.md) | `StatusBar` |
 | [Node graph](node-graph.md) | `NodeGraph`, `GraphNode` |
 | [Splitter](splitter.md) | `Splitter` |

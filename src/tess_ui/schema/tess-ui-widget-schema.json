@@ -586,6 +586,7 @@
         "RadioButton",
         "RangeSlider",
         "Rect",
+        "RichEditor",
         "ScrollView",
         "SearchBar",
         "SearchView",
@@ -26095,6 +26096,306 @@
       "if": {
         "properties": {
           "widget": {
+            "const": "RichEditor"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "document": {
+            "description": "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The plain text: the person's edits are written to it, and a text the program sets shows."
+          },
+          "toolbar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The row of formatting buttons above the text."
+          },
+          "read_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The text can be selected and copied but not changed or formatted; the buttons are disabled."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The editor's accessible name. Left out, it reads Rich text editor, in the app's language."
+          },
+          "typography_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The type role of the text."
+          },
+          "wrap": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "WORD"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "WORD wraps a long line at the width of the editor; NONE scrolls sideways."
+          },
+          "undo_stack": {
+            "description": "A `tess_ui.history.UndoStack`: each formatting change is one step on it."
+          },
+          "on_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called after the person has changed the text (the document already holds it)."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "document",
+            "text",
+            "toolbar",
+            "read_only",
+            "label",
+            "typography_role",
+            "wrap",
+            "undo_stack",
+            "on_change"
+          ]
+        },
+        "x-names": {
+          "document": {
+            "type": "any",
+            "doc": "The `RichDoc` being edited. Left out, the editor shows and changes `Text` as plain text."
+          },
+          "text": {
+            "type": "string",
+            "doc": "The plain text: the person's edits are written to it, and a text the program sets shows.",
+            "default": ""
+          },
+          "toolbar": {
+            "type": "boolean",
+            "doc": "The row of formatting buttons above the text.",
+            "default": true
+          },
+          "read_only": {
+            "type": "boolean",
+            "doc": "The text can be selected and copied but not changed or formatted; the buttons are disabled.",
+            "default": false
+          },
+          "label": {
+            "type": "string",
+            "doc": "The editor's accessible name. Left out, it reads Rich text editor, in the app's language."
+          },
+          "typography_role": {
+            "type": "string",
+            "doc": "The type role of the text.",
+            "default": "body_medium"
+          },
+          "wrap": {
+            "type": "string",
+            "doc": "WORD wraps a long line at the width of the editor; NONE scrolls sideways.",
+            "default": "WORD"
+          },
+          "undo_stack": {
+            "type": "any",
+            "doc": "A `tess_ui.history.UndoStack`: each formatting change is one step on it."
+          },
+          "on_change": {
+            "type": "any",
+            "doc": "Called after the person has changed the text (the document already holds it)."
+          },
+          "format": {
+            "type": "any",
+            "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
             "const": "ScrollView"
           }
         },
@@ -33814,6 +34115,15 @@
             ],
             "description": "Styles for parts of the text, for a rich-text field: a list of `[start, end, style]`, `start` and `end` counted in characters (`end` not included) and `style` a mapping with any of `weight` (1 to 1000; 700 is bold), `italic`, `underline`, `strikethrough`, `color` (a theme role or a color; `primary@50%` works) and `link` (a name: the span looks like a link, the theme's `primary` and underlined unless the style says otherwise; the engine's input spans cannot hold the name, so the app keeps it). The text is not changed. Spans come in order and do not overlap (one that starts inside the one before is cut); a position outside the text is moved to its start or end, and an empty span is left out. A mistake in a span is an error that names the node and the span. Not for an `obscured` input. They are set again whenever the text changes: the spans do not move with it. `syntax_spans` may be given too: the colors are under the styles."
           },
+          "rich_doc": {
+            "description": "A `RichDoc` (`tess_ui.richtext_model`) the input edits: its text is the input's, an edit reaches it with the marks staying with their words, its marks are drawn as the input's `style_spans` (`style_spans` is then left alone), and Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X toggle the format of the selection, or of the text typed next. A change the program makes to the doc shows. Commands: `rich_toggle`, `rich_set_link`, `rich_set_color`, `rich_selection`."
+          },
+          "rich_state": {
+            "description": "Output, written to the name it is bound to: the format at the caret or in the selection, `{bold, italic, underline, strike, link, color, description, selection}` (`selection` is `[start, end]` in characters; `description` names the formats, for assistive technology). Only with `rich_doc`."
+          },
+          "undo_stack": {
+            "description": "With `rich_doc`: an `UndoStack` (`tess_ui.history`) the format commands go through, so they can be undone. A step is undone only while the text is the one it was made on."
+          },
           "typography_role": {
             "anyOf": [
               {
@@ -33909,6 +34219,9 @@
             "syntax_spans",
             "style_of",
             "style_spans",
+            "rich_doc",
+            "rich_state",
+            "undo_stack",
             "typography_role",
             "font_family",
             "font_size",

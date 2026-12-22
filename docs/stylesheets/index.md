@@ -104,6 +104,7 @@ See [The View Language](../guide/view-language.md#style) for the rule syntax and
 - **Charts**: [`LineChart`](charts/line-chart.md), [`BarChart`](charts/bar-chart.md)
 - **Command palette**: [`CommandPalette`](command-palette/command-palette.md)
 - **Code editor**: [`CodeEditor`](code-editor/code-editor.md)
+- **Rich text editor**: [`RichEditor`](rich-editor/rich-editor.md)
 - **Status bar**: [`StatusBar`](status-bar/status-bar.md)
 
 ## Windows and docking
