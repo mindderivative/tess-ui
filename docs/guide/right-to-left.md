@@ -192,5 +192,5 @@ The test found these, now fixed: a segmented button's dividers, a badge over an 
 - **The room for macOS's own buttons.** A title bar reserves the width of the traffic lights (`app.titlebar_inset`) before its icon; macOS keeps them at the left, but in `rtl` that room is at the right.
 - **The dock handles** have not been reviewed.
 - **Locale strings.** Month and weekday names are still English; this page is about layout only.
-- **Date ranges.** The band that joins the days of a range in a `DateRangePicker` is named by the side of the day's circle it covers (`left` or `right`), so it has not been reviewed for `rtl`; and the popup of a field that fills its row was seen to open at the left edge, not under the field's start edge. The mirror-image test does not cover either.
+- **Date ranges.** The popup of a field that fills its row was seen to open at the left edge, not under the field's start edge. The mirror-image test does not cover it.
 - **The scrollbar's side.** The engine puts the vertical scrollbar at the left edge in `rtl`; it has no query for the thumb's rectangle, so no test here reads it.

@@ -19,9 +19,9 @@ Container {
     Disabled { Type: bool, Default: false, Doc: "Dimmed, and not pressable." }
     Circle { Type: bool, Default: false, Doc: "A filled circle: the start or the end of the range." }
     Edge { Type: bool, Default: false, Doc: "A 1 dp outline of `primary`: today, or the day the preview ends on." }
-    Band { Type: enum, Choices: ["", full, left, right], Default: "", Doc: "The range band: across the cell, or the left or right half of it." }
-    Cap_Left { Type: bool, Default: false, Doc: "The band's left end is rounded." }
-    Cap_Right { Type: bool, Default: false, Doc: "The band's right end is rounded." }
+    Band { Type: enum, Choices: ["", full, left, right], Default: "", Doc: "The range band: across the cell, or the half of it toward the earlier days (`left`) or the later days (`right`): the sides of a row that runs from the left in `ltr` and from the right in `rtl`." }
+    Cap_Left { Type: bool, Default: false, Doc: "The band's end on the side the row starts from (the left in `ltr`, the right in `rtl`) is rounded." }
+    Cap_Right { Type: bool, Default: false, Doc: "The band's end on the side the row ends at (the right in `ltr`, the left in `rtl`) is rounded." }
     Bar { Type: enum, Choices: ["", solid, dashed], Default: "", Doc: "The 2 dp bar along the bottom of the band." }
     Ring { Type: bool, Default: false, Doc: "The keyboard is on this day: draw the focus ring." }
     Blank { Type: bool, Default: false, Doc: "A cell of the grid that holds no day (a day of the neighboring month, which the neighboring panel shows): nothing is drawn and nothing is read out." }
@@ -50,12 +50,12 @@ Container {
         Name: band
         Style {
           Position: absolute
-          X: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
+          Inset_Start: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
           Y: 0
           Width: <| density_token(density or 'default', 'control_height') if band == 'full' else density_token(density or 'default', 'control_height') / 2 |>
           Height: <| density_token(density or 'default', 'control_height') |>
           Pointer_Events: none
-          Corner_Radius: <| {'top_left': 'full' if cap_left else 0, 'bottom_left': 'full' if cap_left else 0, 'top_right': 'full' if cap_right else 0, 'bottom_right': 'full' if cap_right else 0} |>
+          Corner_Radius: <| {'top_left': 'full' if (cap_right if app.direction.get() == 'rtl' else cap_left) else 0, 'bottom_left': 'full' if (cap_right if app.direction.get() == 'rtl' else cap_left) else 0, 'top_right': 'full' if (cap_left if app.direction.get() == 'rtl' else cap_right) else 0, 'bottom_right': 'full' if (cap_left if app.direction.get() == 'rtl' else cap_right) else 0} |>
         }
       }
     }
@@ -64,12 +64,12 @@ Container {
         Name: bar
         Style {
           Position: absolute
-          X: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
+          Inset_Start: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
           Bottom: 0
           Width: <| density_token(density or 'default', 'control_height') if band == 'full' else density_token(density or 'default', 'control_height') / 2 |>
           Height: 2
           Pointer_Events: none
-          Corner_Radius: <| {'top_left': 'full' if cap_left else 0, 'bottom_left': 'full' if cap_left else 0, 'top_right': 'full' if cap_right else 0, 'bottom_right': 'full' if cap_right else 0} |>
+          Corner_Radius: <| {'top_left': 'full' if (cap_right if app.direction.get() == 'rtl' else cap_left) else 0, 'bottom_left': 'full' if (cap_right if app.direction.get() == 'rtl' else cap_left) else 0, 'top_right': 'full' if (cap_left if app.direction.get() == 'rtl' else cap_right) else 0, 'bottom_right': 'full' if (cap_left if app.direction.get() == 'rtl' else cap_right) else 0} |>
         }
       }
     }
@@ -78,7 +78,7 @@ Container {
         Name: dashes
         Style {
           Position: absolute
-          X: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
+          Inset_Start: <| density_token(density or 'default', 'control_height') / 2 if band == 'right' else 0 |>
           Bottom: 0
           Flex_Direction: horizontal
           Align_Content: left

@@ -4834,6 +4834,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Not built: caching the reading across `label_of`, `description_of` and the plan (a chart reads its series three times on a change), decimating before `read_series` (the hit tests need every point), an incremental append for a streaming chart.
 - Tests: `tests/test_chart_fast_path.py`.
 
+## 2026-12-22 Layout direction: the range band follows the row (feat/ui-2-rtl-remainder)
+
+- Built: the `DateRangeDay` band is placed with `Inset_Start` and its rounded ends follow the side the row starts from, so in `rtl` the half toward the later days is at the left and the rounded cap is at the row's right end. Mirror-image samples for both halves in `tests/test_direction_mirror.py` (dev-engine job).
+- Not built: the field popup that opens at the left edge when the field fills its row, the macOS traffic-light room at the left in `rtl`, the dock handles, text that mixes directions (all listed in `docs/guide/right-to-left.md`). Icons by name, carets, sliders, progress and scrolling were already built.
+
 ## 2026-12-22 Iterative notification (fix/perf-iterative-notify)
 
 - Built: `_Notifiable._notify` runs a notification from `_frames_open`, a list of frames (`[object, iterator of a snapshot of its subscribers, the callbacks it has run]`) instead of calling itself; a `Computed` that changed opens its frame with `_notify(None, True)` (from `_chain_notify`) and the running notification takes it up after the subscriber that told it returns, so the order is the depth-first order of the calls. Any other write (`Signal.set` in a subscriber, a `batch` flush) is a notification of its own with its own list and is done when it returns. An exception closes the open frames innermost first, as the returns would (`_notifying`, `_wave`, `_settle`). A `Computed` with no subscribers opens nothing, and a `Signal` with none only settles.
