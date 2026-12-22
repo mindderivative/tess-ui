@@ -4798,3 +4798,23 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Decisions: horizontal bars take the value scale as the x scale and the category scale as the y scale (first category at the top), so one function does both orientations. A gauge draws its track and arc as strokes along the middle of the thickness (`Gauge.arc`) trimmed with `trim_start` and `trim_end`: the engine tweens the trim, so a new value is one `animate("trim_end")` and there is no Python per frame; zones are the same arc trimmed to each zone's range at 28 percent alpha. The engine has no meter role: the gauge is a `progressbar` with `value`, `value_min`, `value_max` and `value_text`. A bar's cue besides color is its `outline` stroke and the legend in drawing order. Keys in a bar chart: the pair of arrows along the category axis moves between categories (the next one is right or down) and the other pair between series; a category or series with no bar is skipped to the nearest one that has one. The table is a shipped `DataTable` (virtual, header and up to 6 rows) in the chart's view, with the same Series and labels; the chart's default height grows by its height.
 - Not built: pie and donut, scatter, a second value axis, a log scale, value labels that avoid each other, a bar chart legend that is a button, a gauge with several needles.
 - Tests: `tests/test_chart_bars.py`; `BarChart` and `Gauge` in the a11y sweep; the gauge `arc` in `tests/test_charts.py`; pinned counts in `tests/test_tdl_front.py` and `tests/test_tdl_stylesheets.py`.
+
+## 2026-12-22 Forms (UI-21)
+
+- Built: `tess_ui.forms` (`Field`, `FieldGroup`, `Form`, the validators, `async_validator`, `Scheduler`, `ThreadScheduler`); the guide page `docs/guide/forms.md`; the API section "Forms".
+- Decisions: the state is `Signal`s and `Computed`s (the design note's `Subscribers` does not exist in the toolkit), so a validator that reads another field is checked again by tracking, which is how `matches` works. Async checks use a `Scheduler` (`later`, `work`) so a test steps time by hand; the default is a daemon timer and thread that hand each callback to `post` (the app's `thread_handle().call_soon`). A version number per field drops a stale answer. `submit` flushes a waiting debounce, starts a check never run for the current value, and waits for the pending ones; `reset` drops waiting submits and does not check the restored value.
+- Not built: a blur handler on text fields (the text field has none, so `touch()` is called by the app; `submit` touches all), `FormSummary` and focus by name (`first_invalid()` returns the name), the configuration application's move to it.
+- Tests: `tests/test_forms.py` (pure Python, fake scheduler, German catalog).
+
+## 2026-12-22 Forms follow-ups (UI-21b)
+
+- Built: `Form.summary` (the showing errors as `{name, label, message}`; `Field(label=...)`), `Form.focus_first_invalid(view)` and `ComposedView.focus_name(name)` (a non-raising focus by name for Python, which also reaches into a composed control such as a text field).
+- Decision: no shipped `FormSummary` component. A component's `focus(name)` handler resolves names in its own view, so it cannot reach the caller's fields; the guide shows the `For` over `form.summary` written beside the fields, which can. This is the design note's own fallback.
+- Tests: `tests/test_forms.py` (summary, `focus_first_invalid` with a fake view), `tests/test_composed.py` (`focus_name`).
+
+## 2026-12-22 Reconcile of wide containers (fix/perf-reconcile-child-index)
+
+- Built: `View._reconcile_node` reads the parent's `children()` once and again only after it destroyed, built or inserted a child; `_child_index` (a read of every child per child, so quadratic) is gone.
+- Measured (one row of a `For` in a `ScrollView` changed, headless): 100 rows 2.5 to 1.6 ms, 500 rows 32 to 8.2 ms, 1000 rows 110 to 20 ms, 2000 rows 432 to 53 ms. What is left is linear (the whole list is patched).
+- Not built: the rest of the linear cost (a full rebuild of every row still reads the child list per row), the DataTable default `Virtual: false`, the chart series fast path (the audit's other findings).
+- Tests: `tests/test_reconcile_wide.py` (250 rows against 1000: under 10 times the time, quadratic is 16; the order of keyed rows after a move, a removal and an insert).

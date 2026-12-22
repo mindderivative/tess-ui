@@ -81,6 +81,7 @@ nav:
       - Interaction & Accessibility: guide/interaction.md
       - Actions & Shortcuts: guide/actions.md
       - Undo & Redo: guide/undo.md
+      - Forms: guide/forms.md
       - Charts: guide/charts.md
       - Preferences: guide/settings.md
       - Notifications: guide/notifications.md

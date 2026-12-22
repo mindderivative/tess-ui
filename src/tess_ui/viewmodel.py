@@ -83,6 +83,11 @@ class ViewHandle:
         except KeyError:
             raise KeyError(f"{'node ' + repr(node) if node else 'the root'} of view {self.name!r} has no state {var!r}") from None
 
+    def focus_name(self, name: str) -> bool:
+        """Gives the focus to the node called `name` in this view (`ComposedView.focus_name`); False when the view is not on a window yet or no such node can take it."""
+        view = getattr(self, "view", None)
+        return bool(view is not None and view.focus_name(name))
+
     def show(self) -> None:
         self.visible.set(True)
 
