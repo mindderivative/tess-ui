@@ -922,7 +922,7 @@ class Composer:
     def _region(self, node: Node, seg: str, parent_id: str, scope: Scope, ctx: _Ctx, notify: Callable[[], None], *,
                 suffix: str = "", looped: bool = False, virtual: Optional[Virtual] = None) -> _Region:
         if node.widget == "Slot":
-            return self._slot(node, ctx, notify)
+            return self._slot(node, ctx, notify, scope, parent_id, suffix)
         if node.route is not None and not self._windowed:  # a screen is a call in the window view (a routed call inside a screen is nested, and the window view still holds it)
             raise self._fail(ctx, node.prop_at.get("route", node.at), "a `route:` is for a view in the window view (a view whose root is a `Window`)",
                              "a screen is a view called with a route inside the app's Window view")
@@ -958,17 +958,32 @@ class Composer:
         if record in self.routes:
             self.routes.remove(record)
 
-    def _slot(self, node: Node, ctx: _Ctx, notify: Callable[[], None]) -> _Region:
+    def _slot(self, node: Node, ctx: _Ctx, notify: Callable[[], None], here: Scope, parent_id: str, suffix: str = "") -> _Region:
         for directive, label in ((node.loop, "for"), (node.when, "if")):
             if directive is not None:
                 raise self._fail(ctx, node.at, f"a Slot takes no '{label}:'")
         slot = node.name or "default"
         group = _Group(notify)
         outer, scope = ctx.slot_ctx, ctx.slot_scope
-        for index, child in ctx.slots.get(slot, []):
+        given = ctx.slots.get(slot, [])
+        if not given:  # the caller gave nothing: what the view wrote inside the Slot shows, in the view's own scope
+            for index, child in enumerate(node.children):
+                group.add(lambda changed, child=child, index=index: self._region(child, f"{node.name or 'content'}[{index}]", parent_id, here, ctx, changed, suffix=suffix))
+            return group
+        names = node.props.get("give") or []
+        if not isinstance(names, (list, tuple)) or not all(isinstance(n, str) for n in names):
+            raise self._fail(ctx, node.prop_at.get("give", node.at), "a Slot's 'give:' is a list of names", "write Give: [item, index]")
+        values: dict[str, Any] = {}
+        for name in names:  # the loop's variables as they are held there (a Signal stays one, so the content follows the loop)
+            frame = here._frame(name)
+            if frame is None:
+                raise self._fail(ctx, node.prop_at.get("give", node.at), f"a Slot gives '{name}', which is not a name here", "give the variables of the `for:` it is inside")
+            values[name] = frame.values[name]
+        for index, child in given:
             seg = f"{node.name or 'content'}[{index}]"
             assert outer is not None and scope is not None
-            group.add(lambda changed, child=child, seg=seg: self._region(child, seg, ctx.call_id, scope, outer, changed))
+            inside = Scope(scope, values, readonly=True) if values else scope
+            group.add(lambda changed, child=child, seg=seg, inside=inside: self._region(child, seg, parent_id if values else ctx.call_id, inside, outer, changed, suffix=suffix))
         return group
 
     # instances

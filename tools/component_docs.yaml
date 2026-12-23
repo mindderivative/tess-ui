@@ -3065,9 +3065,11 @@ components:
       `Min_Tile_Width` dp wide or more and `Tile_Height` tall with `Gap` between tiles; the tiles of a row are as many as fit the width (or `Columns`) and share it. The body is the engine's virtual list of rows of tiles, so only
       the rows in view and 3 past each edge are built (more than 100 tiles is virtual unless `Virtual` says otherwise). Selection (`Selection_Mode`, `Selected` by the `Item_Key` field, `On_Selection_Change`) uses the
       `DataTable`'s rules. The grid is one Tab stop with a current tile: Left and Right (swapped in right to left), Up and Down, Home and End (Ctrl: of the grid), Page Up and Page Down, Enter activates (`On_Activate`),
-      Space chooses, Ctrl+A chooses all, Shift extends. A screen reader hears a `grid` of `row`s of `gridcell`s with each tile's label, caption, `selected` and place. The full spec is in the guide page.
+      Space chooses, Ctrl+A chooses all, Shift extends. A screen reader hears a `grid` of `row`s of `gridcell`s with each tile's label, caption, `selected` and place. `Group_By` (a field of the records) puts each run of records with the same text under a
+      heading row that spans the width (a `row` with a `rowheader`; not counted in the tile places); the arrows skip headings. A tile of your own is the call's children written with `Slot: tile`, which read `item` and `index`, and a heading of
+      your own is the children written with `Slot: header`, which read `heading`. The full spec is in the guide page.
 
-      Not built: a tile template of your own, tiles of different sizes, grouping under headings, drag to reorder.
+      Not built: tiles of different sizes, sticky or folding headings, drag to reorder.
     usage_view: |
       GridView {
         Label: Photos

@@ -12,9 +12,11 @@ Material Design 3 has no grid view for a collection of tiles that the user moves
 `Min_Tile_Width` dp wide or more and `Tile_Height` tall with `Gap` between tiles; the tiles of a row are as many as fit the width (or `Columns`) and share it. The body is the engine's virtual list of rows of tiles, so only
 the rows in view and 3 past each edge are built (more than 100 tiles is virtual unless `Virtual` says otherwise). Selection (`Selection_Mode`, `Selected` by the `Item_Key` field, `On_Selection_Change`) uses the
 `DataTable`'s rules. The grid is one Tab stop with a current tile: Left and Right (swapped in right to left), Up and Down, Home and End (Ctrl: of the grid), Page Up and Page Down, Enter activates (`On_Activate`),
-Space chooses, Ctrl+A chooses all, Shift extends. A screen reader hears a `grid` of `row`s of `gridcell`s with each tile's label, caption, `selected` and place. The full spec is in the guide page.
+Space chooses, Ctrl+A chooses all, Shift extends. A screen reader hears a `grid` of `row`s of `gridcell`s with each tile's label, caption, `selected` and place. `Group_By` (a field of the records) puts each run of records with the same text under a
+heading row that spans the width (a `row` with a `rowheader`; not counted in the tile places); the arrows skip headings. A tile of your own is the call's children written with `Slot: tile`, which read `item` and `index`, and a heading of
+your own is the children written with `Slot: header`, which read `heading`. The full spec is in the guide page.
 
-Not built: a tile template of your own, tiles of different sizes, grouping under headings, drag to reorder.
+Not built: tiles of different sizes, sticky or folding headings, drag to reorder.
 
 ## How it is built
 
@@ -22,7 +24,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `GridView`
 
-A collection of tiles that wraps to the width it has (the WAI-ARIA grid pattern in two directions; Material 3 has no grid view): files as icons, pictures, cards. `Items` is a list of {label} and optionally {icon, image, caption, disabled} (lowercase keys; a record may carry other fields for the host). A tile is `Min_Tile_Width` dp wide or more, `Tile_Height` tall, with `Gap` between tiles: the tiles in a row are as many as fit (or `Columns` when it is not 0) and share the width. A tile is chosen by its key, the `Item_Key` field of the record (else its place in the list). `Selection_Mode` `SINGLE` chooses one tile, `MULTIPLE` the Shift and Ctrl rules of the Selection pattern; `Selected` is the list of chosen keys (two-way). The grid is one Tab stop with a current tile: Left and Right (swapped in right to left) move to the previous and next tile, Up and Down to the tile above and below (Down from a row above a short last row goes to the last tile), Home and End to the ends of the row (with Ctrl, of the grid), Page Up and Page Down a viewport, Enter activates the tile (`On_Activate` with `{Key, Index, Item}`, also on a double press), Space chooses or toggles it, Ctrl+A chooses every tile and Shift with a movement chooses the range. Only the rows of tiles in view and 3 past each edge are built (`Virtual`); give the grid a height. The rules are in `tess_ui/gridview.py`; the look is in GridView_Stylesheet.tdl.
+A collection of tiles that wraps to the width it has (the WAI-ARIA grid pattern in two directions; Material 3 has no grid view): files as icons, pictures, cards. `Items` is a list of {label} and optionally {icon, image, caption, disabled} (lowercase keys; a record may carry other fields for the host). A tile is `Min_Tile_Width` dp wide or more, `Tile_Height` tall, with `Gap` between tiles: the tiles in a row are as many as fit (or `Columns` when it is not 0) and share the width. A tile is chosen by its key, the `Item_Key` field of the record (else its place in the list). `Selection_Mode` `SINGLE` chooses one tile, `MULTIPLE` the Shift and Ctrl rules of the Selection pattern; `Selected` is the list of chosen keys (two-way). The grid is one Tab stop with a current tile: Left and Right (swapped in right to left) move to the previous and next tile, Up and Down to the tile above and below (Down from a row above a short last row goes to the last tile), Home and End to the ends of the row (with Ctrl, of the grid), Page Up and Page Down a viewport, Enter activates the tile (`On_Activate` with `{Key, Index, Item}`, also on a double press), Space chooses or toggles it, Ctrl+A chooses every tile and Shift with a movement chooses the range. Only the rows of tiles in view and 3 past each edge are built (`Virtual`); give the grid a height. The rules are in `tess_ui/gridview.py`; the look is in GridView_Stylesheet.tdl. A tile of your own: children of the call written with `Slot: tile` replace what is inside a tile (the grid keeps its cell, its chosen look and its focus ring) and read `Item` and `Index`; `Group_By` puts the tiles under headings (a heading is a row of the list, as tall as a row of tiles, with no tile in it), and children with `Slot: header` replace a heading's text and read `Heading`.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -33,6 +35,7 @@ A collection of tiles that wraps to the width it has (the WAI-ARIA grid pattern 
 | `Tile_Height` | `int` | `120` | The height of a tile in dp. |
 | `Gap` | `int` | `8` | The room between tiles, across and down, in dp. |
 | `Columns` | `int` | `0` | The tiles in a row; 0 fits as many as the width allows. |
+| `Group_By` | `str` |  | The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups. |
 | `Selection_Mode` | `NONE` or `SINGLE` or `MULTIPLE` | `NONE` | NONE: no tile is chosen; SINGLE: one tile; MULTIPLE: the Shift and Ctrl rules. |
 | `Selected` | `list` | `[]` | The keys of the chosen tiles. Two-way. A key no tile has now stays in it. Two-way: give it a bare reference and the view writes it back. |
 | `Virtual` | `any` |  | Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile. |
@@ -41,7 +44,9 @@ A collection of tiles that wraps to the width it has (the WAI-ARIA grid pattern 
 | `On_Selection_Change` | `handler` |  | Called when the user changes the chosen tiles, with `{Selection, Count, reason, Detail, Anchor}` as `event`; `reason` is `pointer` or `keyboard`, `Detail` is `select`, `Toggle`, `range`, `all` or `clear`. |
 | `On_Activate` | `handler` |  | Called when the user activates a tile (Enter, or a double press), with `{Key, Index, Item}` as `event`. |
 
-Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `body` (VirtualList), `row` (Container), `tile` (Container), `picture` (Image), `tile_icon` (Icon), `label` (Text), `caption` (Text), `ring` (Container), `layer` (Container), `empty` (Container), `empty_text` (Text), `announce` (Container), `told` (Text).
+Children go in the `header` slot, the `tile` slot.
+
+Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `body` (VirtualList), `row` (Container), `heading` (Container), `heading_text` (Text), `tile` (Container), `picture` (Image), `tile_icon` (Icon), `label` (Text), `caption` (Text), `ring` (Container), `layer` (Container), `empty` (Container), `empty_text` (Text), `announce` (Container), `told` (Text).
 
 Its look is in [`GridView_Stylesheet.tdl`](../stylesheets/grid-view/grid-view.md).
 

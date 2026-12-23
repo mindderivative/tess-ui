@@ -20,6 +20,7 @@ Styles {
   Rule { Widget: GridView, Part: label, Style { Foreground: on_surface } }
   Rule { Widget: GridView, Part: caption, Style { Foreground: on_surface_variant } }
   Rule { Widget: GridView, Part: ring, Style { Corner_Radius: 12, Border_Width: 2, Border_Color: secondary, Background: 'on_surface@10%' } }
+  Rule { Widget: GridView, Part: heading_text, Style { Foreground: on_surface_variant } }
   Rule { Widget: GridView, Part: empty_text, Style { Foreground: on_surface_variant } }
 }
 ```
@@ -66,6 +67,12 @@ Each rule names `Widget: GridView` and may add the properties the view declares 
 | always | `Border_Width` | `2` | The width of its border, in pixels. |
 | always | `Border_Color` | `secondary` | The color of its border: a color or a gradient. |
 | always | `Background` | `"on_surface@10%"` | Its fill: a theme role such as `surface`, `#RRGGBB`, any CSS color, or a gradient such as `linear-gradient(90deg, primary, tertiary)`. |
+
+### `heading_text` (Text)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `empty_text` (Text)
 
