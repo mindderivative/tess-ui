@@ -126,7 +126,7 @@ line feed, so each line of a marked paragraph is marked on its own. Backslash, `
 and a space in an href is written `%20`.
 
 `RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`), backslash escapes and list items. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
-href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). Anything else in Markdown (deeper headings, quotes, code, images, nested lists) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
+href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). A list item may be indented to nest it (below). Anything else in Markdown (deeper headings, quotes, code, images) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
 italic, strike and links, apart from the edge spaces above. Ranges that cross (bold "one two" and italic "two three") are written with markers that close and open again.
 
 ## Paragraphs and lists
@@ -140,10 +140,18 @@ A paragraph can instead be a heading of level 1 to 3: `doc.set_heading(start, en
 (`None`, `"bullet"`, `"number"`, `"h1"` to `"h3"`) and `doc.set_format(start, end, kind)` sets one whatever it was; `lists` and `list_items` still say only the list formats. A heading is bold and sized by its level (`HEADING_SIZES`) in `runs()`, `spans()` and `style_spans()`. Enter at the end of a heading starts a plain paragraph. JSON gets an optional `"headings": [[0, 1]]`;
 Markdown writes `# `, `## ` and `### ` lines and reads them back (four or more `#` stay text; a plain paragraph that starts `# ` is written `\# `). See [Rich Text Editor](rich-text-editor.md#the-spec-headings-and-text-color).
 
-JSON gets an optional `"lists": [[0, "bullet"], [2, "number"]]` (left out when there are no items). Markdown writes an item as `- text` or `1. text` (numbers from `list_numbers()`) and escapes a plain paragraph that starts like one (`\- x`, `1\. x`); `from_markdown` reads a line that
-starts `- `, `+ `, `* ` or `1. `, up to three spaces in, as an item and counts the numbers again.
+JSON gets an optional `"lists": [[0, "bullet"], [2, "number"]]` (left out when there are no items). Markdown writes an item as `- text` or `1. text` (numbers from `list_numbers()`) and escapes a plain paragraph that starts like one, after any indent (`\- x`, `1\. x`); `from_markdown` reads a line that
+starts `- `, `+ `, `* ` or `1. ` as an item and counts the numbers again.
+
+### Nested lists
+
+A list item has a level, 0 to `LIST_LEVEL_MAX` (5), 0 the outermost: `doc.levels`, `doc.level_at(pos)`, `doc.indent(start, end, delta)` (1 deeper, -1 shallower, for the items the range touches), `doc.set_level(start, end, level)`, `doc.set_format(start, end, kind, level=None)` and
+`RichDoc("a\nb", lists=[(0, "bullet"), (1, "bullet", 1)])`. The first item of a list is level 0 and an item is at most one level deeper than the list item right before it; every call keeps that true by lowering a level that is too deep (it does not raise), so an outdented item pulls the items
+under it up with it. A plain paragraph and a heading are level 0. `list_numbers()` numbers each level on its own (1, then `a.` nested, a bullet of the same level or a plain paragraph starts the count again; `list_marker(kind, level, number)` gives the marker: a disc, a circle and a small square for bullets, digits, letters and Roman
+numerals for numbers). `replace` gives a new paragraph the level of the one it was typed in, a pasted doc brings its levels, `slice` starts at level 0 and keeps the depth below it, and `copy`, `assign` and `==` carry the levels. JSON writes `[paragraph, kind, level]` for a nested item and `[paragraph, kind]` for level 0 (a document stored before levels reads as level 0).
+Markdown writes four spaces for each level and reads two spaces, four spaces or a tab for each, by the indent of the item before it (a line that is not an item ends the list; the first item is level 0; levels stop at 5). The spec and the editor's keys are in [Rich Text Editor](rich-text-editor.md#the-spec-nested-lists).
 
 ## Not here
 
-Headings of level 4 and up, quotes, nested lists, images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
+Headings of level 4 and up, quotes, images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
 is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

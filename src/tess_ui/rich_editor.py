@@ -18,7 +18,7 @@ from tess_ui import tokens
 from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.reactive import Effect, untrack
-from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, Marks, RichDoc, app_link_name, link_check
+from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, Marks, RichDoc, app_link_name, link_check, list_marker
 from tess_ui.spec import richtext
 
 __all__ = ["COLOR_PALETTE", "FLAGS", "LINK_SCHEMES", "LOW_CONTRAST", "RichBinding", "check_link", "contrast_ratio"]
@@ -33,6 +33,9 @@ COLOR_PALETTE = ("primary", "secondary", "tertiary", "error", "on_surface_varian
 LOW_CONTRAST = 4.5
 _MARKER_WIDTH = 8.0  # pixels a marker's character takes in the gutter, and what is added to them
 _MARKER_PAD = 16.0
+_MARKER_INDENT = 12.0  # pixels a marker moves toward the text for each level an item is nested (the text itself is not indented)
+_MODIFIER_KEYS = frozenset({"shift", "control", "ctrl", "alt", "alt_gr", "altgr", "meta", "super", "caps_lock"})  # keys that are only a modifier going down: they change nothing about Escape then Tab
+_INDENT_KEYS = {"]": 1, "bracket_right": 1, "bracketright": 1, "[": -1, "bracket_left": -1, "bracketleft": -1}  # Ctrl+] makes a list item one level deeper, Ctrl+[ one level shallower
 _ALL = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 
 
@@ -101,6 +104,8 @@ class RichBinding:
         self._kept: tuple[int, int, str] | None = None  # the last selection that was not a caret, and the text it was in: the link dialog takes the focus (and the selection) away from the input
         self._link_error = ""
         self._asked: tuple[int, int, str] | None = None  # the selection the color palette was opened on (the palette takes the focus away from the input), and its text
+        self._tab: tuple[str, int, int] | None = None  # the text and selection of a Tab that nested a list item, until a tab character the engine typed anyway has been taken out again
+        self._tab_free = False  # Escape was the last key: the next Tab is the engine's own (it is how a keyboard user leaves the field)
         self._back: tuple[str, int] | None = None  # the text and caret of a Backspace at the start of a list item, until the engine's own deletion of the line feed has been put back
         self._markers: dict[str, Any] = {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
         self._soon = False  # the markers are asked for and not yet made
@@ -191,6 +196,13 @@ class RichBinding:
         before, kinds = self.doc.text, self.doc.lists
         snap = self.doc.copy() if self.stack is not None else None
         back, self._back = self._back, None
+        tab, self._tab = self._tab, None
+        if tab is not None and before == tab[0] and text == before[:tab[1]] + "\t" + before[tab[2]:]:
+            self._reset_input(tab[1], tab[2])  # Tab nested a list item and the engine typed a tab character as well: it is taken out again, the selection put back
+            self._apply()
+            self._publish()
+            self._markers_soon()
+            return
         if back is not None and back[0] == before and text == before[:back[1] - 1] + before[back[1]:]:
             self._put_back(before, back[1])  # Backspace at the start of a list item took the item out of the list: the engine also joined the line to the one above, which is not wanted
             return
@@ -199,14 +211,18 @@ class RichBinding:
         try:
             start, removed, inserted = self.doc.edit_from(text, caret=caret, marks=marks)
             if removed == 0 and inserted == 1 and text[start] == "\n" and self._empty_item(before, kinds, start):
-                # Enter in an empty list item ends the list: the line feed just typed is taken out again and the item becomes a plain paragraph
+                # Enter in an empty list item lowers its level, or at level 0 ends the list: the line feed just typed is taken out again and the item is one level shallower or a plain paragraph
                 self.doc.replace(start, start + 1, "")
-                self.doc.set_list(start, start, None)
+                nested = self.doc.level_at(start) > 0
+                if nested:
+                    self.doc.indent(start, start, -1)
+                else:
+                    self.doc.set_list(start, start, None)
                 self._own = False
                 self._pending = None
                 self._run_at = None
                 self._reset_input(start)
-                self._record(T("End list"), snap, start, start)
+                self._record(T("Outdent") if nested else T("End list"), snap, start, start)
                 self._finish_edit()
                 return
         finally:
@@ -277,14 +293,14 @@ class RichBinding:
         """Whether `at` in `text` is in a paragraph with nothing in it that is a list item."""
         return kinds[text.count("\n", 0, at)] is not None and (at == 0 or text[at - 1] == "\n") and (at == len(text) or text[at] == "\n")
 
-    def _reset_input(self, caret: int) -> None:
-        """The input's text is the doc's again, with the caret at character `caret` (the doc was changed after the input's own edit)."""
+    def _reset_input(self, caret: int, end: int | None = None) -> None:
+        """The input's text is the doc's again, with the caret at character `caret` (the doc was changed after the input's own edit), or the selection from `caret` to `end`."""
         text = self.doc.text
         if self._write_text is not None:
             self._write_text(text)
         self.node.set(text=text)
         at = len(text[:caret].encode())
-        self.node.set(selection=(at, at))
+        self.node.set(selection=(at, at if end is None else len(text[:end].encode())))
 
     def _put_back(self, text: str, caret: int) -> None:
         self._reset_input(caret)
@@ -310,10 +326,25 @@ class RichBinding:
         self._edited(None)
 
     def _key(self, event: Any) -> None:
-        """Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X, Ctrl+K (the link dialog), Ctrl+Shift+7 and Ctrl+Shift+8 (the lists), Ctrl+Alt+1 to 3 (headings; 0 a plain paragraph), and Backspace at the start of a list item."""
-        self._back = None
+        """Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X, Ctrl+K (the link dialog), Ctrl+Shift+7 and Ctrl+Shift+8 (the lists), Ctrl+Alt+1 to 3 (headings; 0 a plain paragraph), Backspace at the start of a list item, Tab and Shift+Tab in
+        a list item and Ctrl+] and Ctrl+[ (a list item one level deeper or shallower). Escape, then Tab, is the engine's own Tab."""
         key = str(getattr(event, "key", "")).lower()
+        if key in _MODIFIER_KEYS:
+            return  # a modifier going down is no key of its own: Escape, then Shift+Tab still counts as Escape, then Tab
+        self._back = None
+        self._tab = None
+        free, self._tab_free = self._tab_free, False
         ctrl, alt, shift = bool(getattr(event, "ctrl", False)), bool(getattr(event, "alt", False)), bool(getattr(event, "shift", False))
+        if not ctrl and not alt and key == "escape":
+            self._tab_free = True  # the next Tab is not taken for nesting
+            return
+        if key == "tab" and not ctrl and not alt:
+            if not free:
+                self._tab_key(event, -1 if shift else 1)
+            return
+        if ctrl and not alt and not shift and key in _INDENT_KEYS:
+            self.indent(_INDENT_KEYS[key])
+            return
         if not ctrl and not alt and not shift and key == "backspace":
             self._backspace()
             return
@@ -347,15 +378,60 @@ class RichBinding:
         else:
             self.stack.undo()
 
+    def _tab_key(self, event: Any, delta: int) -> None:
+        """Tab (`delta` 1) and Shift+Tab (-1): in a list item, or with a selection that touches one, the key nests the items one level deeper or shallower and is the editor's, never a typed tab character
+        (an item that cannot move, the first one or one at its limit, takes the key too). Anywhere else, in a read-only editor and while an input method composes, it is left to the engine as it was. Escape
+        first makes the next Tab the engine's own."""
+        if self.read_only or self._composing:
+            return
+        start, end = self.selection()
+        first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
+        if not any(kind is not None for kind in self.doc.lists[first:last + 1]):
+            return
+        stop = getattr(event, "prevent_default", None)
+        if callable(stop):
+            try:
+                stop()
+            except ValueError:
+                pass  # an engine that cannot cancel this key types a tab character: `_edited` takes it out again
+        self._tab = (self.doc.text, start, end)
+        self._indent(delta, start, end)
+
+    def indent(self, delta: int = 1) -> bool:
+        """Makes the list items of the selection (or the caret's) one level deeper (`delta` 1) or one shallower (-1): what Tab, Shift+Tab, Ctrl+] and Ctrl+[ do in an item. The first item of a list cannot go deeper, an item
+        is at most one level deeper than the item above it and no deeper than level 5, and a paragraph that is no item is left alone. Returns whether anything changed (nothing in a read-only editor)."""
+        if isinstance(delta, bool) or delta not in (-1, 1):
+            raise ValueError(f"rich_indent: delta is 1 (deeper) or -1 (shallower), got {delta!r}")
+        if self.read_only:
+            return False
+        start, end = self.selection()
+        return self._indent(delta, start, end)
+
+    def _indent(self, delta: int, start: int, end: int) -> bool:
+        before = self.doc.copy() if self.stack is not None else None
+        if not self.doc.indent(start, end, delta):  # the doc's own change: the field follows it
+            return False
+        self._record(T("Indent") if delta > 0 else T("Outdent"), before, start, end)
+        self._pending = None
+        self._run_at = None
+        self._markers_soon()
+        if self._on_change is not None:
+            self._on_change()
+        return True
+
     def _backspace(self) -> None:
-        """Backspace with the caret at the start of a list item takes the item out of the list and joins nothing. An engine that cannot cancel the key deletes the line feed before the caret as well:
-        `_edited` puts it back (`_back`)."""
+        """Backspace with the caret at the start of a list item makes a nested item one level shallower, and an item of level 0 a plain paragraph; it joins nothing. An engine that cannot cancel the key deletes
+        the line feed before the caret as well: `_edited` puts it back (`_back`)."""
         start, end = self.selection()
         if self.read_only or start != end or self.doc.list_at(start) is None or (start > 0 and self.doc.text[start - 1] != "\n"):
             return
         before = self.doc.copy() if self.stack is not None else None
-        self.doc.set_list(start, start, None)  # the doc's own change: the field follows it
-        self._record(T("End list"), before, start, start)
+        nested = self.doc.level_at(start) > 0
+        if nested:
+            self.doc.indent(start, start, -1)  # the doc's own change: the field follows it
+        else:
+            self.doc.set_list(start, start, None)
+        self._record(T("Outdent") if nested else T("End list"), before, start, start)
         self._back = (self.doc.text, start) if start > 0 else None
         self._markers_soon()
         if self._on_change is not None:
@@ -516,8 +592,7 @@ class RichBinding:
     def _paragraphs(self, label: str, target: str | None) -> None:
         """Sets the format of the paragraphs of the selection as one step of the undo stack, which gives each paragraph the format it had (done and undone only while the text is the one it was made on)."""
         start, end = self.selection()
-        first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
-        before = self.doc.formats[first:last + 1]
+        snap = self.doc.copy() if self.stack is not None else None  # the paragraphs after the range may have been pulled up a level (an item under one that stopped being an item): the whole doc comes back, not only the range
         text = self.doc.text
 
         def do() -> None:
@@ -525,11 +600,8 @@ class RichBinding:
                 self.doc.set_format(start, end, target)
 
         def undo() -> None:
-            if self.doc.text != text:
-                return
-            for index, old in enumerate(before):
-                a, b = self.doc.paragraph_range(first + index)
-                self.doc.set_format(a, a, old)
+            if self.doc.text == text:
+                self.doc.assign(snap)
 
         if self.stack is not None:
             self.stack.run(label, do, undo)
@@ -681,6 +753,7 @@ class RichBinding:
                 shown = float(self.node.get("layout_height") or 0.0)
             except (ValueError, TypeError):
                 shown = 0.0
+            levels = self.doc.levels
             for index, kind in self.doc.list_items:
                 try:
                     rect = find(index)
@@ -689,20 +762,26 @@ class RichBinding:
                 if rect is None or (shown and (rect[0] + rect[1] < 0 or rect[0] > shown)):
                     continue
                 a, b = self.doc.paragraph_range(index)
-                label = "\u2022" if kind == "bullet" else f"{numbers[index]}."
-                (right if _rtl(self.doc.text[a:b]) else left).append({"line": index, "y": float(rect[0]), "h": float(rect[1]), "label": label})
-        def width(items: list[dict[str, Any]]) -> float:
-            return _MARKER_PAD + _MARKER_WIDTH * max(len(item["label"]) for item in items) if items else 0.0
+                (right if _rtl(self.doc.text[a:b]) else left).append({"line": index, "y": float(rect[0]), "h": float(rect[1]), "label": list_marker(kind, levels[index], numbers[index]), "level": levels[index]})
 
-        return {"markers_left": left, "markers_right": right, "gutter_left": width(left), "gutter_right": width(right)}
+        def width(items: list[dict[str, Any]]) -> float:
+            return _MARKER_PAD + _MARKER_WIDTH * max(len(item["label"]) for item in items) + _MARKER_INDENT * max(item["level"] for item in items) if items else 0.0
+
+        gutter_left, gutter_right = width(left), width(right)
+        for items, gutter, side in ((left, gutter_left, "left"), (right, gutter_right, "right")):
+            deepest = max((item["level"] for item in items), default=0)
+            for item in items:
+                inset = _MARKER_INDENT * (deepest - item["level"])  # a deeper item's marker is nearer the text, on the side the paragraph starts on; the text itself is not indented
+                item["x"], item["w"] = (0.0, gutter - inset) if side == "left" else (inset, gutter - inset)
+        return {"markers_left": left, "markers_right": right, "gutter_left": gutter_left, "gutter_right": gutter_right}
 
     def _describe_list(self, start: int) -> str:
         kind = self.doc.list_at(start)
-        if kind == "bullet":
-            return T("Bulleted list item")
-        if kind == "number":
-            return f"{T('Numbered list item')} {self.doc.list_numbers()[self.doc.paragraph_at(start)]}"
-        return ""
+        if kind is None:
+            return ""
+        item = T("Bulleted list item") if kind == "bullet" else f"{T('Numbered list item')} {self.doc.list_numbers()[self.doc.paragraph_at(start)]}"
+        level = self.doc.level_at(start)
+        return f"{item}, {T('level {level}', level=level + 1)}" if level else item
 
     def _low_contrast(self, color: str | None) -> bool:
         """Whether `color` is below `LOW_CONTRAST` against the surface the text is on, in the theme in use."""
@@ -732,7 +811,7 @@ class RichBinding:
         if item:
             described.insert(0, item)
         state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "color_low_contrast": self._low_contrast(marks.color), "heading": level, "size": marks.size or 0.0, "family": marks.family or "",
-                 "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "can_link": not self.read_only and self._range_to_link() is not None,
+                 "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "list_level": self.doc.level_at(start), "can_link": not self.read_only and self._range_to_link() is not None,
                  "link_error": self._link_error, **self._markers}
         if force or state != self.state:
             self.state = state
