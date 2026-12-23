@@ -208,18 +208,20 @@ class Dock:
     def add_panel(self, side: str, panel: Any, title: str, closable: bool = False, panel_id: Optional[str] = None) -> Any:
         """Docks `panel` (a node, or a widget's `.node`) in `side`'s zone (or a half: `HALF + name`),
         titled `title` on its tab, and shows it. A `closable` panel's tab has a close button (`on_close`). `panel_id` names the panel
-        in saved layouts; without it the id is the English original of `title` (`#2`, `#3`, ... if a docked panel has it). A `panel_id` another docked panel has is a `ValueError`. Returns the node."""
+        in saved layouts; without it the id is the English original of `title`. An id another docked panel has, given or default, is a `ValueError`:
+        two tabs whose titles are, or translate to, the same word each need a `panel_id`. Returns the node."""
         zone = self._zone(side)
         node = getattr(panel, "node", panel)
         if self._find(node) is not None:
             raise ValueError(f"{title!r} is already docked; use move() to move it")
         original = translator.original(title)
-        taken = {p.id for z in self._zones.values() for p in z.panels if p.own is None}
+        taken = {p.id: p for z in self._zones.values() for p in z.panels if p.own is None}
         if panel_id is None:
-            panel_id, number = original, 1
-            while panel_id in taken:
-                number += 1
-                panel_id = f"{original}#{number}"
+            panel_id = original
+            other = taken.get(panel_id)
+            if other is not None:
+                raise ValueError(f"the tabs {other.title!r} (docked in {other.side.removeprefix(HALF)!r}) and {title!r} would both have the id {panel_id!r}, "
+                                 "which comes from the title: give each of them its own add_panel(panel_id=...)")
         elif panel_id in taken:
             raise ValueError(f"a docked panel already has the id {panel_id!r}")
         if zone.half:

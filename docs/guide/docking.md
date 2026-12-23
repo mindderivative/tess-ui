@@ -54,9 +54,12 @@ A panel is any node (or widget) with a title. Each zone shows its panels as MD3 
 
 Each panel has an id that a new title or another language does not change. Give it with `add_panel(..., panel_id="files")`; two docked
 panels cannot have one id (`ValueError`). Without it the id is the English original of the title the panel was docked with:
-`add_panel("left", node, T("Files"))` has the id `Files` in every language. A title that is not from `T(...)` is its own id. A second panel
-that would get the same id is `Files#2`, and so on, in the order they are docked, so give `panel_id` to panels that share a title, and to
-titles built with parameters or plurals (their English original is not known).
+`add_panel("left", node, T("Files"))` has the id `Files` in every language. A title that is not from `T(...)` is its own id.
+
+A default id that a docked panel already has is a `ValueError` naming both tabs; nothing is docked. That happens to two panels with one
+title, and to two different messages that translate to the same word (in that language only), so give each of them its own `panel_id`.
+Give one too to a title built with parameters or plurals (its English original is not known), and to any title whose translation another
+message of the app shares, even if only one of the two is a tab: the default id can then be the other message's.
 
 `dock.ids(side)` is what to save and `dock.panel(key)` what to find a panel with: it takes an id, then a current title, then an English
 title. A title is yours to give again on a locale switch (`dock.rename(panel, T("Files"))`); the names of the tab strips and close buttons

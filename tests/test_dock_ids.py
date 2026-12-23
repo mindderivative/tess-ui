@@ -197,17 +197,20 @@ def test_zone_and_handle_names_follow_the_locale_and_the_focus_stays(start):
     assert names() == english
 
 
-def test_a_dock_made_in_python_names_its_panels_by_the_english_title_or_the_id_given(options):
+def test_a_dock_made_in_python_names_its_panels_by_the_english_title_or_the_id_given_and_refuses_a_shared_one(options):
     app = App(**options, locale="xx")
     window = app.window
     dock = Dock(window)
     window.root.add_child(dock.add_zone("left", 200))
     first, second, third = (text(window, "x") for _ in range(3))
     dock.add_panel("left", first, T("Files"))
-    dock.add_panel("left", second, T("Files"))
+    with pytest.raises(ValueError, match=r"'\[Files\]' \(docked in 'left'\) and '\[Files\]' would both have the id 'Files'.*panel_id"):
+        dock.add_panel("left", second, T("Files"))
+    assert dock.ids("left") == ["Files"], "a refused panel is not docked"
+    dock.add_panel("left", second, T("Files"), panel_id="more_files")
     dock.add_panel("left", third, T("Outline"), panel_id="symbols")
-    assert dock.ids("left") == ["Files", "Files#2", "symbols"] and dock.titles("left") == ["[Files]", "[Files]", "[Outline]"]
-    assert dock.panel("Files#2") == second.node and dock.panel("symbols") == third.node and dock.panel("Outline") == third.node
+    assert dock.ids("left") == ["Files", "more_files", "symbols"] and dock.titles("left") == ["[Files]", "[Files]", "[Outline]"]
+    assert dock.panel("more_files") == second.node and dock.panel("symbols") == third.node and dock.panel("Outline") == third.node
     with pytest.raises(ValueError, match="already has the id"):
         dock.add_panel("left", text(window, "y"), "Other", panel_id="symbols")
     dock.rename(first, "Explorer")
@@ -220,3 +223,16 @@ def test_an_entry_for_a_half_this_dock_has_not_takes_no_panel_by_its_title(start
     host.restore({"halves": {"gone": {"panels": ["Outline"], "shown": "Outline"}}, "zones": {}, "made": {}})
     host.restore({"halves": {"gone": {"panels": ["Outline"], "shown": "Outline"}, SOURCE: {"panels": ["Outline"], "shown": "Outline"}}, "made": {}})
     assert host.layout()["halves"][SOURCE]["shown_id"] == OUTLINE
+
+
+def test_two_words_with_one_translation_are_refused_without_ids(options, tmp_path):
+    write_mo(tmp_path / "locale" / "xx" / "LC_MESSAGES" / "demo.mo", {"Open": "[O]", "Opening": "[O]"}, "nplurals=2; plural=(n != 1);")
+    app = App(**options, locale="xx")
+    dock = Dock(app.window)
+    app.window.root.add_child(dock.add_zone("left", 200))
+    titles = [T("Open"), T("Opening")]  # made before docking: both read the same, and so would their ids
+    first, second = (text(app.window, "x") for _ in titles)
+    dock.add_panel("left", first, titles[0])
+    with pytest.raises(ValueError, match="would both have the id 'Opening'"):
+        dock.add_panel("left", second, titles[1])
+    dock.dispose()
