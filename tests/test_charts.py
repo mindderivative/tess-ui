@@ -2,7 +2,6 @@
 
 import math
 import random
-import time
 
 import pytest
 
@@ -12,6 +11,7 @@ from tess_ui.charts import (
 )
 from tess_ui.i18n_tools import write_mo
 from tests._contrast import ratio
+from tests.helpers import timed_against_workload
 
 NAN = float("nan")
 
@@ -215,9 +215,8 @@ def test_decimation_keeps_extrema_ends_and_order_of_a_noisy_series():
     xs = list(range(n))
     ys = [math.sin(i / 3000) * 50 + rng.uniform(-5, 5) for i in range(n)]
     ys[12_345], ys[77_777] = 500.0, -500.0
-    started = time.perf_counter()
-    dx, dy = decimate(xs, ys, 400)
-    assert time.perf_counter() - started < 1.0
+    (dx, dy), units = timed_against_workload(lambda: decimate(xs, ys, 400))
+    assert units < 3, units  # one pass is about 0.1; rescanning the earlier points at every 100th one is about 10
     assert len(dx) <= 2 * 400 + 2
     assert dx[0] == 0 and dx[-1] == n - 1 and dy[0] == ys[0] and dy[-1] == ys[-1]
     assert dx == sorted(dx) and len(set(dx)) == len(dx)
