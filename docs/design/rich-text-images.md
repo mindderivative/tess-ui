@@ -1,6 +1,6 @@
 # Design: images in rich text
 
-Status: step 1 (the model, see [Images](../guide/rich-text-model.md#images)) is built; showing and inserting are not. The note below is as proposed. It covers pictures in a `RichDoc` and in a `RichEditor`, built on the `inline_nodes` of the engine's text input. That property is in the development engine only
+Status: built: the model ([Images](../guide/rich-text-model.md#images)), and showing and inserting ([the guide](../guide/rich-text-editor.md#images)). The note below is as proposed. It covers pictures in a `RichDoc` and in a `RichEditor`, built on the `inline_nodes` of the engine's text input. That property is in the development engine only
 (dev14); the `tesserae-engine` release that `pyproject.toml` pins does not change, so the editor finds it by trying it and does without it where it is missing.
 
 Three kinds of statement are marked:

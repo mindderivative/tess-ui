@@ -5,6 +5,9 @@ the caret to settle a doubled letter), so the marks stay with their words; a car
 with a selection changes the marks of the range; with none it sets a pending format that the next typed text takes (and that goes when the caret moves). A change the program makes to the doc
 (`doc.toggle(...)`, `doc.replace(...)`) is followed: the input's text and spans are set from it. While an IME composes the doc is left alone until the composition ends.
 
+With a picture store, on an engine whose text input takes `inline_nodes`, the doc's images are drawn (`tess_ui.rich_images`): they are sent only when the engine cannot have them already (the images changed, the
+text is set from here, or a placeholder's colors changed), and pictures can be inserted by the dialog, a command, a paste or a drop.
+
 There are no clocks in it: everything runs from the input's events and the doc's `version`.
 """
 
@@ -12,13 +15,21 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
+
+from loguru import logger
 
 from tess_ui import tokens
+from tess_ui.follow import app_of
 from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
+from tess_ui.portal import Filter
 from tess_ui.reactive import Effect, untrack
-from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, Marks, RichDoc, app_link_name, link_check, list_marker
+from tess_ui.rich_images import ImageStore, PictureError, Pictures, inline_images_supported, load_pixels, read_bounded
+from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, OBJECT, Image, Marks, RichDoc, app_link_name, link_check, list_marker
 from tess_ui.spec import richtext
 
 __all__ = ["COLOR_PALETTE", "FLAGS", "LINK_SCHEMES", "LOW_CONTRAST", "RichBinding", "check_link", "contrast_ratio"]
@@ -66,6 +77,17 @@ def contrast_ratio(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -
     return (high + 0.05) / (low + 0.05)
 
 
+def _file_paths(uri_list: bytes) -> tuple[str, ...]:
+    """The local files a `text/uri-list` names (RFC 2483: one URI a line, `#` a comment). A URI of another scheme or of another machine is left out: nothing is fetched."""
+    found = []
+    for line in uri_list.decode("utf-8", errors="replace").splitlines():
+        if line.strip() and not line.startswith("#"):
+            parts = urlsplit(line.strip())
+            if parts.scheme == "file" and parts.netloc in ("", "localhost") and parts.path:
+                found.append(unquote(parts.path))
+    return tuple(found)
+
+
 def _rtl(text: str) -> bool:
     """Whether the first letter of `text` that has a direction is a right-to-left one (the paragraph's base direction: an empty one or one with no letter is left to right)."""
     for char in text:
@@ -79,12 +101,14 @@ def _rtl(text: str) -> bool:
 
 class RichBinding:
     """One input's doc. `scheme` gives the theme's colors (a function, asked each time); `listen` is `Listeners.listen`; `write_text(text)` and `write_state(dict)` put the text and the state in the names the view bound
-    (either may be `None`); `write_typed(text)` is `write_text` for the person's own typing (it may be `None`); `on_change()` is called after the person's edit has reached the doc; `stack` is an optional `UndoStack` the format commands go through."""
+    (either may be `None`); `write_typed(text)` is `write_text` for the person's own typing (it may be `None`); `on_change()` is called after the person's edit has reached the doc; `stack` is an optional `UndoStack` the format commands go through;
+    `images` is an optional picture store (`rich_images.ImageStore`), `write_image_open(bool)` and `write_image_alt(text)` work the view's image dialog, and `inserted()` is called after a picture has been put in."""
 
     def __init__(self, window: Any, node: Any, doc: RichDoc, *, scheme: Callable[[], Any], listen: Callable[[Any, str, Callable[[Any], None]], Callable[[], None]],
                  write_text: Callable[[str], None] | None = None, write_state: Callable[[dict[str, Any]], None] | None = None,
                  on_change: Callable[[], None] | None = None, stack: Any = None, read_only: bool = False,
-                 write_typed: Callable[[str], None] | None = None) -> None:
+                 write_typed: Callable[[str], None] | None = None, images: ImageStore | None = None, write_image_open: Callable[[bool], None] | None = None,
+                 write_image_alt: Callable[[str], None] | None = None, inserted: Callable[[], None] | None = None) -> None:
         self.window = window
         self.node = node
         self.doc = doc
@@ -113,6 +137,18 @@ class RichBinding:
         self._run_at: int | None = None  # where the next typed or deleted character must be for the run to go on (`None`: nowhere)
         self._size: Any = None
         self._cursor = "text"  # the pointer shape the input has now: a hand over a link that a click follows
+        self._listen = listen
+        self._write_image_open = write_image_open
+        self._write_image_alt = write_image_alt
+        self._inserted = inserted
+        self._store: ImageStore | None = None
+        self._pictures: Pictures | None = None
+        self._sent: tuple[Any, ...] | None = ()  # the images the engine has, as `_images_key` says them (`None`: send them whatever they are)
+        self._setting = False  # the text is about to be set with the images: a sync of the view in between is not to send them too
+        self._box_colors: tuple[Any, Any] | None = None  # the colors of the placeholders the engine has, when it has any
+        self._pick: dict[str, Any] | None = None  # what the image dialog is about
+        self._offered = False  # the toolbar has been told there are pictures (a frame after the start: what is published while the view is built is not followed)
+        self._drop_undos: list[Callable[[], None]] = []  # the drop listeners, while a picture can be dropped in
         self._undos: list[Callable[[], None]] = []
         for event, fn in (("change", self._edited), ("caret_move", self._caret), ("focus", self._focused), ("key_down", self._key),
                           ("compose_start", self._compose_start), ("compose_end", self._compose_end), ("pointer_move", self._hover),
@@ -120,25 +156,39 @@ class RichBinding:
             self._undos.append(listen(node, event, fn))
         if window is not None:
             self._undos.append(listen_window(window, "frame", self._frame))
+        self._use_store(images)
         self._effect = Effect(self._follow_doc)
         self._show_text()
         self._apply()
         self._engine_read_only()
         self._publish()
         self._markers_soon()
+        self._offer_soon()
+
+    def _offer_soon(self) -> None:
+        if self._pictures is not None and not self._offered:
+            self.window.after(0, self._offer)
+
+    def _offer(self) -> None:
+        if not self._gone and not self._offered:
+            self._offered = True
+            self._publish()
 
     def detach(self) -> None:
         """Stops listening; the input keeps what it shows."""
         self._gone = True
         self._effect.dispose()
-        for undo in self._undos:
+        for undo in (*self._undos, *self._drop_undos):
             undo()
-        self._undos = []
+        self._undos, self._drop_undos = [], []
 
-    def use(self, doc: RichDoc, *, read_only: bool, stack: Any) -> None:
-        """The view's `Rich_Doc`, `Read_Only` and `Undo_Stack` as they are now: another doc is followed from here on."""
+    def use(self, doc: RichDoc, *, read_only: bool, stack: Any, images: ImageStore | None = None) -> None:
+        """The view's `Rich_Doc`, `Read_Only`, `Undo_Stack` and picture store as they are now: another doc is followed from here on."""
         self.read_only, self.stack = read_only, stack
         self._engine_read_only()
+        if images is not self._store:
+            self._use_store(images)
+        self._wire_drops()
         if doc is not self.doc:
             self.doc = doc
             self._pending = None
@@ -148,6 +198,8 @@ class RichBinding:
             self._show_text()
             self._apply()
             self._markers_soon()
+        self._send_images()  # another store, or another theme for the placeholders
+        self._offer_soon()
         self._publish()
 
     def _engine_read_only(self) -> None:
@@ -178,9 +230,278 @@ class RichBinding:
     def _show_text(self) -> None:
         """Puts the doc's text in the input, when the input has another."""
         if self._text() != self.doc.text:
-            if self._write_text is not None:
+            self._set_text()
+
+    # -- the pictures -------------------------------------------------------------------------------------------------------------
+
+    def _use_store(self, store: ImageStore | None) -> None:
+        had = self._pictures is not None
+        self._store = store
+        self._pictures = Pictures(store) if store is not None and inline_images_supported(self.window) else None
+        self._sent = None if self._pictures is not None and had else ()
+        if had and self._pictures is None:
+            self.node.set(inline_nodes=[])
+            self._box_colors = None
+        self._wire_drops()
+
+    def _wire_drops(self) -> None:
+        """Listens for drops only while a picture can be put in: the engine takes a file drag over a node that listens for `file_drop` whatever its handlers say. The events are those of an engine that has inline images."""
+        wanted = self._pictures is not None and not self.read_only
+        if wanted and not self._drop_undos:
+            self._drop_undos = [self._listen(self.node, event, fn) for event, fn in (("drag_over", self._drag_over), ("drop", self._drop), ("file_drop", self._file_drop))]
+        elif not wanted and self._drop_undos:
+            for undo in self._drop_undos:
+                undo()
+            self._drop_undos = []
+
+    def _placeholder_colors(self) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
+        scheme = self._scheme() or tokens.baseline_scheme()
+        fill, edge = (tokens.resolve_color(name, scheme) for name in ("surface_variant", "outline"))
+        return (fill[0], fill[1], fill[2], fill[3]), (edge[0], edge[1], edge[2], edge[3])
+
+    def _images_key(self) -> tuple[Any, ...]:
+        """What tells one list of the engine's images from another: each picture's source, size and description, in order, and which object character of the text it is on. Positions are not in it: the engine
+        moves the images with the text."""
+        text, nth, last = self.doc.text, 0, 0
+        found = []
+        for pos, image in self.doc.images:
+            nth += text.count(OBJECT, last, pos)
+            last = pos
+            found.append((nth, image.source, image.width, image.height, image.alt))
+        return tuple(found)
+
+    def _entries(self) -> list[Any]:
+        """The doc's images as `inline_nodes`, noted as what the engine has from here on."""
+        assert self._pictures is not None
+        entries, placeholder = self._pictures.entries(self.doc.images, self.doc.text, self._placeholder_colors)
+        self._sent = self._images_key()
+        self._box_colors = self._placeholder_colors() if placeholder else None
+        return entries
+
+    def _send_images(self) -> None:
+        """Sends the images when the engine cannot have them already."""
+        if self._pictures is None or self._setting or self._text() != self.doc.text:
+            return
+        if self._images_key() != self._sent or (self._box_colors is not None and self._box_colors != self._placeholder_colors()):
+            entries = self._entries()
+            self.node.set(inline_nodes=entries)
+
+    def _set_text(self) -> None:
+        """Puts the doc's text in the bound `Text` and in the input. The images go in the same call as the input's text: an entry is kept only where its old place still holds the object character."""
+        if self._write_text is not None:
+            self._setting = True
+            try:
                 self._write_text(self.doc.text)
+            finally:
+                self._setting = False
+        if self._pictures is None:
             self.node.set(text=self.doc.text)
+        else:
+            self.node.set(text=self.doc.text, inline_nodes=self._entries())
+
+    def _image_near(self) -> tuple[int, Image] | None:
+        """The image the selection is, or the one right before the caret."""
+        start, end = self.selection()
+        pos = start if end == start + 1 else start - 1 if start == end else -1
+        if not 0 <= pos < len(self.doc.text):
+            return None
+        image = self.doc.image_at(pos)
+        return None if image is None else (pos, image)
+
+    def _can_insert(self) -> bool:
+        return self._pictures is not None and not self.read_only and not self._composing and not self._gone
+
+    def _open_dialog(self, pick: dict[str, Any], alt: str | None) -> None:
+        self._pick = pick
+        if alt is not None and self._write_image_alt is not None:
+            self._write_image_alt(alt)
+        self._publish()
+        if self._write_image_open is not None:
+            self._write_image_open(True)
+
+    def _close_dialog(self) -> None:
+        self._pick = None
+        if self._write_image_open is not None:
+            self._write_image_open(False)
+        self._publish()
+
+    def _new_pick(self, where: tuple[int, int]) -> dict[str, Any]:
+        return {"mode": "insert", "range": where, "text": self.doc.text, "data": None, "file": "", "error": "", "via": "", "paths": ()}
+
+    def ask_image(self) -> bool:
+        """Opens the image dialog (the toolbar's button): for the description of the image that is selected or right before the caret, else to choose one. Returns whether it opened."""
+        if not self._can_insert():
+            return False
+        found = self._image_near()
+        if found is None:
+            self._open_dialog(self._new_pick(self.selection()), "")
+        else:
+            self._open_dialog({**self._new_pick((found[0], found[0] + 1)), "mode": "edit"}, found[1].alt)
+        return True
+
+    @staticmethod
+    def _usable(data: bytes) -> str:
+        """Why `data` cannot be inserted, in the dialog's words, or `""`."""
+        try:
+            load_pixels(data)
+        except PictureError as error:
+            return T("The picture is too large.") if error.reason == "large" else T("This file is not a picture that can be used.")
+        return ""
+
+    def _take(self, pick: dict[str, Any], data: bytes, name: str) -> bool:
+        """Puts a picture's bytes in `pick`, or the reason they cannot be used. Returns whether they can."""
+        error = self._usable(data)
+        pick.update(data=None if error else data, file=name, error=error)
+        return not error
+
+    def _take_file(self, pick: dict[str, Any], paths: tuple[str, ...]) -> None:
+        """The first of the files that is a picture; when none is, the reason for the first."""
+        first = ""
+        for path in paths:
+            try:
+                data = read_bounded(path)
+            except OSError:
+                pick.update(data=None, file=Path(path).name, error=T("This file is not a picture that can be used."))
+            else:
+                if self._take(pick, data, Path(path).name):
+                    return
+            first = first or pick["error"]
+        pick["error"] = first
+
+    def choose_image(self) -> bool:
+        """The dialog's Choose file: asks for a picture with the app's file chooser. Returns whether it was asked for."""
+        app = app_of(self.window)
+        pick = self._pick
+        if app is None or pick is None or pick["mode"] != "insert":
+            return False
+
+        def chosen(result: Any) -> None:
+            if self._pick is pick and result.paths:
+                self._take_file(pick, tuple(result.paths[:1]))
+                self._publish()
+
+        app.choose_file(T("Choose file"), filters=[Filter(T("Image"), ("*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "image/png", "image/jpeg", "image/gif", "image/webp"))],
+                        on_result=chosen, window=app._appwindow_for(self.window))
+        return True
+
+    def apply_image(self, raw: Any) -> bool:
+        """The dialog's Apply: with a description that is not blank, inserts the chosen picture, or gives the image its new description. Returns whether the doc changed."""
+        pick = self._pick
+        alt = " ".join(str(raw or "").replace(OBJECT, " ").splitlines()).strip()
+        if pick is None or not alt or self.read_only:
+            return False
+        if pick["mode"] == "edit":
+            pos = pick["range"][0]
+            image = self.doc.image_at(pos) if pick["text"] == self.doc.text else None
+            self._close_dialog()
+            return False if image is None else self._describe(pos, replace(image, alt=alt))
+        if pick["data"] is None or self._store is None:
+            return False
+        try:
+            image = Image(self._store.add(pick["data"], pick["file"]), alt)
+        except (OSError, ValueError) as error:
+            logger.warning("rich text: the picture could not be kept: {}", error)
+            pick["error"] = T("This file is not a picture that can be used.")
+            self._publish()
+            return False
+        where = pick["range"] if pick["text"] == self.doc.text else self.selection()
+        self._close_dialog()
+        return self._insert(where[0], where[1], image)
+
+    def insert_image(self, source: str, alt: str) -> bool:
+        """Inserts the image `source` (one the app already has) over the selection, or at the caret. `ValueError` for a bad source or a blank description. Returns whether it was inserted (not in a read-only editor)."""
+        image = Image(source, alt)
+        if self.read_only:
+            return False
+        start, end = self.selection()
+        return self._insert(start, end, image)
+
+    def _insert(self, start: int, end: int, image: Image) -> bool:
+        before = self.doc.copy() if self.stack is not None else None
+        self._own = True
+        try:
+            self.doc.replace(start, end, "")
+            self.doc.insert_image(start, image)
+        finally:
+            self._own = False
+        self._pending = None
+        self._run_at = None
+        self._reset_input(start + 1)
+        self._record(T("Image"), before, start, start + 1)
+        self._finish_edit()
+        if self._inserted is not None:
+            self._inserted()
+        return True
+
+    def _describe(self, pos: int, image: Image) -> bool:
+        before = self.doc.copy() if self.stack is not None else None
+        caret = self.selection()[1]
+        self._own = True
+        try:
+            if not self.doc.set_image(pos, image):
+                return False
+        finally:
+            self._own = False
+        self._run_at = None
+        self._record(T("Image description"), before, caret, caret)
+        self._finish_edit()
+        return True
+
+    def _paste(self, event: Any) -> None:
+        """Ctrl+V when the clipboard offers a picture and no plain text: the dialog opens with it. Otherwise the engine pastes as it does."""
+        app = app_of(self.window)
+        clipboard = None if app is None else app._clipboard()
+        if clipboard is None:
+            return
+        serial = clipboard.serial()
+        mimes = clipboard.mimes()
+        if "image/png" not in mimes or any(mime.startswith("text/plain") for mime in mimes):
+            return
+        data = clipboard.read("image/png", serial=serial)
+        if data is None:
+            return
+        try:
+            event.prevent_default()
+        except (AttributeError, ValueError):
+            pass  # nothing to prevent: a picture on the clipboard is nothing the engine pastes
+        pick = self._new_pick(self.selection())
+        self._take(pick, data, "pasted.png")
+        self._open_dialog(pick, "")
+
+    def _drag_over(self, event: Any) -> None:
+        if self._can_insert() and "text/uri-list" in (getattr(event, "mimes", None) or ()) and "copy" in (getattr(event, "actions", None) or ("copy",)):
+            event.accept("text/uri-list", "copy")
+
+    def _dropped(self, event: Any, paths: tuple[str, ...], where: tuple[int, int], via: str) -> None:
+        stop = getattr(event, "stop", None)
+        if callable(stop):
+            stop()
+        pick = {**self._new_pick(where), "via": via, "paths": paths}
+        self._take_file(pick, paths)
+        self._open_dialog(pick, "")
+
+    def _drop(self, event: Any) -> None:
+        """A drop of files: the dialog opens with the first picture, to be put where it was dropped."""
+        if not self._can_insert() or "text/uri-list" not in (getattr(event, "mimes", None) or ()):
+            return
+        data = event.read("text/uri-list")
+        paths = () if data is None else _file_paths(data)
+        if not paths:
+            return
+        at = self.offset_at(getattr(event, "x", None), getattr(event, "y", None))  # type: ignore[arg-type]
+        self._dropped(event, paths, self.selection() if at is None else (at, at), "drop")
+
+    def _file_drop(self, event: Any) -> None:
+        """The engine's other event for dropped files, which has no place in it: the caret's is taken. One that only repeats a `drop` is passed over."""
+        paths = tuple(str(path) for path in (getattr(event, "paths", None) or ()))
+        if not paths or not self._can_insert():
+            return
+        if self._pick is not None and self._pick["via"] == "drop" and self._pick["paths"] == paths:
+            stop = getattr(event, "stop", None)
+            if callable(stop):
+                stop()
+            return
+        self._dropped(event, paths, self.selection(), "file_drop")
 
     # -- what the person does ------------------------------------------------------------------------------------------------------
 
@@ -228,6 +549,8 @@ class RichBinding:
         finally:
             self._own = False
         self._pending = None
+        if self._pictures is not None and self._box_colors is None:
+            self._sent = self._images_key()  # the engine moved its images with the edit and dropped those whose character went. (With a placeholder shown, one more may now be within the limits: send.)
         if self._write_typed is not None:
             # The view's own listener writes the typed text to the bound `Text` after this one. `_publish` below can sync the view (the state it writes is read by it), and a sync that finds
             # the bound text still the old one puts the old text back in the input: the doc and the input part, and the caret goes to the end. Write it first.
@@ -256,7 +579,11 @@ class RichBinding:
         """Undo and redo of a recorded step: the doc becomes `state` and the input follows, with the caret at `caret`."""
         self._pending = None
         self._run_at = None
-        self.doc.assign(state)
+        self._own = True  # the input is set once, below: with images, each set sends all their pixels
+        try:
+            self.doc.assign(state)
+        finally:
+            self._own = False
         self._reset_input(min(caret, len(self.doc.text)))
         self._apply()
         self._publish()
@@ -296,9 +623,7 @@ class RichBinding:
     def _reset_input(self, caret: int, end: int | None = None) -> None:
         """The input's text is the doc's again, with the caret at character `caret` (the doc was changed after the input's own edit), or the selection from `caret` to `end`."""
         text = self.doc.text
-        if self._write_text is not None:
-            self._write_text(text)
-        self.node.set(text=text)
+        self._set_text()
         at = len(text[:caret].encode())
         self.node.set(selection=(at, at if end is None else len(text[:end].encode())))
 
@@ -347,6 +672,9 @@ class RichBinding:
             return
         if not ctrl and not alt and not shift and key == "backspace":
             self._backspace()
+            return
+        if ctrl and not alt and not shift and key == "v" and self._can_insert():
+            self._paste(event)
             return
         if ctrl and not alt and key in ("z", "y") and self.stack is not None and not self.read_only:
             self._undo_key(event, key, shift)
@@ -600,7 +928,7 @@ class RichBinding:
                 self.doc.set_format(start, end, target)
 
         def undo() -> None:
-            if self.doc.text == text:
+            if self.doc.text == text and snap is not None:  # only a stack calls it, and then there is one
                 self.doc.assign(snap)
 
         if self.stack is not None:
@@ -707,6 +1035,7 @@ class RichBinding:
         if spans != self._spans:
             self.node.set(style_spans=spans)
             self._spans = spans
+        self._send_images()
 
     # -- the markers of the lists ----------------------------------------------------------------------------------------------------
 
@@ -810,9 +1139,15 @@ class RichBinding:
             item = T("Heading level {level}", level=level)
         if item:
             described.insert(0, item)
+        near = self._image_near()
+        if near is not None:
+            described.append(T("Image: {alt}", alt=near[1].alt))
+        pick = self._pick
         state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "color_low_contrast": self._low_contrast(marks.color), "heading": level, "size": marks.size or 0.0, "family": marks.family or "",
                  "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "list_level": self.doc.level_at(start), "can_link": not self.read_only and self._range_to_link() is not None,
-                 "link_error": self._link_error, **self._markers}
+                 "link_error": self._link_error, "images": self._offered and self._pictures is not None,
+                 "image_mode": "" if pick is None else pick["mode"], "image_file": "" if pick is None else pick["file"], "image_error": "" if pick is None else pick["error"],
+                 "image_ready": pick is not None and (pick["mode"] == "edit" or pick["data"] is not None), **self._markers}
         if force or state != self.state:
             self.state = state
             if self._write_state is not None:

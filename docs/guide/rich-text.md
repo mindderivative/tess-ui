@@ -192,6 +192,7 @@ self.doc = Signal(RichDoc("Sale: now"))
 | `Style_Spans` of a `TextInput`, and the marks of a `RichDoc` in a `RichEditor` | `font_size` and `font_family` in a text input's spans | The span is left out of what the engine gets; the text keeps the field's size and font. The document keeps the marks. |
 | A `link` in `Style_Spans` or a doc's link mark | `link` in a text input's spans, and the `link` event | The span looks like a link (`primary`, underlined) and calls nothing. |
 | `On_Link` of a `RichEditor` | The `link` event: Ctrl+click in an editable input, a plain click in a read-only one (a read-only `RichEditor` sets the engine's own `read_only` for it) | Never called. |
+| The images of a doc in a `RichEditor` with `Images`, and putting one in ([Images](rich-text-editor.md#images)) | `inline_nodes` of a text input, read back | No image button, nothing is drawn (each image is one character) and nothing is sent. |
 | `RichBinding.offset_at(x, y)` and `link_at(x, y)`, and the hand cursor over a link | `offset_at` of a text input, with `text_rects` | Both give `None` and the cursor stays the text cursor. |
 
 The toolkit tries each key once per kind of window (it sets a span with the key on a node of its own and reads it back), so nothing is tied to a version number. The `RichEditor` had no point-to-offset code of its
