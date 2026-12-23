@@ -354,7 +354,8 @@ export_pdf(
     title: str = '',
     dpi: int = 150,
     font: str | None = None,
-    breaks: Sequence[Iterable[int]] | None = None
+    breaks: Sequence[Iterable[int]] | None = None,
+    whole: Sequence[bool] | None = None
 ) -> Path
 ```
 
@@ -390,6 +391,14 @@ paginate_rows(
 ```
 
 Which rows of a table go on which page: `heights` are the rows' heights, `available` the height of a page's body and `header` the height of a header row that is repeated at the top of every page (it is not one of `heights`). A row is never split: a page takes rows until the next does not fit.
+
+### `has_pages`
+
+```python
+has_pages(window: Any) -> bool
+```
+
+Whether the engine of `window` can cut a node into pages (`Window.snapshot_pages`, and `Window.snapshot` of a node) and not only take a picture of the window. When it cannot, printing works as it always did: a node is cut out of the window's picture.
 
 ### `print_pdf`
 
@@ -438,11 +447,12 @@ render_pages(
     title: str = '',
     dpi: int = 150,
     font: str | None = None,
-    breaks: Sequence[Iterable[int]] | None = None
+    breaks: Sequence[Iterable[int]] | None = None,
+    whole: Sequence[bool] | None = None
 ) -> list[Image.Image]
 ```
 
-The pages, as RGB pictures: every picture of `rasters` starts a new page and runs on over as many as `setup.fit` needs, each page with its header and footer (the `{pages}` of them counts all). `dpi` is the pixels for an inch of paper; `font` the path of a TrueType file for the header and footer (the default has Latin letters only); `breaks` one iterable of cut rows for each picture.
+The pages, as RGB pictures: every picture of `rasters` starts a new page and runs on over as many as `setup.fit` needs, each page with its header and footer (the `{pages}` of them counts all). `dpi` is the pixels for an inch of paper; `font` the path of a TrueType file for the header and footer (the default has Latin letters only); `breaks` one iterable of cut rows for each picture; `whole` says for each picture that it is already one page (what `snapshot_page_rasters` gives), so it is not cut again and is scaled to fit the body whatever `setup.fit` is.
 
 ### `slices`
 
@@ -458,13 +468,27 @@ slices(
 
 Where a picture of `width` x `height` pixels is cut into pages. With `fit="width"` each page shows as many rows as the body holds at the scale that fits the picture's width, and with `fit="page"` there is one page.
 
+### `snapshot_page_rasters`
+
+```python
+snapshot_page_rasters(
+    window: Any,
+    node: Any,
+    setup: PageSetup | None = None,
+    *,
+    scale: float = 2.0
+) -> list[Raster]
+```
+
+The pictures of `node` as pages of `setup`: the engine cuts the node (`Window.snapshot_pages`) into pages as tall as a body holds at the scale that fits the node's width, and ends a page between blocks (a paragraph or a card is not sliced through) where it can. Needs an engine that has `has_pages` (`PrintError` otherwise); a node with no width is a `PrintError`.
+
 ### `snapshot_raster`
 
 ```python
 snapshot_raster(window: Any, node: Any = None, *, scale: float = 2.0) -> Raster
 ```
 
-A picture of what `window` draws (`Window.snapshot`, which needs no display but does need a GPU), or of the part of it where `node` is. `scale` multiplies logical pixels into the picture's pixels: 2 is about 150 dpi for a window of 96 dpi interface pixels.
+A picture of what `window` draws (`Window.snapshot`, which needs no display but does need a GPU), or of `node`. `scale` multiplies logical pixels into the picture's pixels: 2 is about 150 dpi for a window of 96 dpi interface pixels.
 
 ### `write_pdf`
 

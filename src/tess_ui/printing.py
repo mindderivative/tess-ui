@@ -11,6 +11,9 @@ export_window(app.window, "report.pdf", setup, nodes=[view.node("root.page1"), v
 print_window(app, setup, title="Report", on_done=lambda: announce("Sent to the printer"))
 ```
 
+With an engine that can cut a node into pages (`has_pages`), `export_window` asks it to (`snapshot_page_rasters`): a node taller than the window is printed whole and a page ends between
+blocks. With one that cannot, the window's picture is cut by `slices` as before.
+
 The pages are pictures: the engine gives a picture of what a window draws (`Window.snapshot` returns RGBA bytes), not drawing commands, so the PDF holds a raster for each page. Its text
 cannot be selected or searched and is not read by a screen reader, and it is as sharp as the `dpi` it was made at (150 by default). That is said plainly in the guide.
 
@@ -35,8 +38,8 @@ if TYPE_CHECKING:
     from tess_ui.app import App
     from tess_ui.portal import Portal
 
-__all__ = ["Box", "PAGE_SIZES", "PageSetup", "PrintError", "Raster", "RowPage", "Slice", "export_pdf", "export_window", "paginate_rows", "print_pdf", "print_window", "render_pages",
-           "slices", "snapshot_raster", "write_pdf"]
+__all__ = ["Box", "PAGE_SIZES", "PageSetup", "PrintError", "Raster", "RowPage", "Slice", "export_pdf", "export_window", "paginate_rows", "has_pages", "print_pdf", "print_window",
+           "render_pages", "slices", "snapshot_page_rasters", "snapshot_raster", "write_pdf"]
 
 #: Paper sizes in points (1/72 inch), portrait: width, height.
 PAGE_SIZES: dict[str, tuple[float, float]] = {"A3": (841.89, 1190.55), "A4": (595.28, 841.89), "A5": (419.53, 595.28), "Letter": (612.0, 792.0), "Legal": (612.0, 1008.0)}
@@ -284,10 +287,11 @@ def _font(size_px: float, font: str | None) -> Any:
 
 
 def render_pages(rasters: Sequence[Raster], setup: PageSetup | None = None, *, title: str = "", dpi: int = 150, font: str | None = None,
-                 breaks: Sequence[Iterable[int]] | None = None) -> list[Image.Image]:
+                 breaks: Sequence[Iterable[int]] | None = None, whole: Sequence[bool] | None = None) -> list[Image.Image]:
     """The pages, as RGB pictures: every picture of `rasters` starts a new page and runs on over as many as `setup.fit` needs, each page with its header and footer (the
     `{pages}` of them counts all). `dpi` is the pixels for an inch of paper; `font` the path of a TrueType file for the header and footer (the default has Latin letters only);
-    `breaks` one iterable of cut rows for each picture. No pictures is a `PrintError`."""
+    `breaks` one iterable of cut rows for each picture; `whole` says for each picture that it is already one page (what `snapshot_page_rasters` gives), so it is not cut again and is
+    scaled to fit the body whatever `setup.fit` is. No pictures is a `PrintError`."""
     _pillow()
     from PIL import Image, ImageDraw
 
@@ -302,17 +306,20 @@ def render_pages(rasters: Sequence[Raster], setup: PageSetup | None = None, *, t
     if size[0] * size[1] > MAX_PIXELS:
         raise PrintError(f"a page of {size[0]} x {size[1]} pixels is too large: lower the dpi ({dpi})")
     body = setup.body
-    plan: list[tuple[Image.Image, Slice]] = []
+    plan: list[tuple[Image.Image, Slice, str]] = []
     for number, raster in enumerate(rasters):
         picture = _image(raster)
+        if whole is not None and number < len(whole) and whole[number]:
+            plan.append((picture, Slice(0, picture.height), "page"))
+            continue
         cuts = breaks[number] if breaks is not None and number < len(breaks) else ()
-        plan.extend((picture, cut) for cut in slices(picture.width, picture.height, setup, breaks=cuts))
+        plan.extend((picture, cut, setup.fit) for cut in slices(picture.width, picture.height, setup, breaks=cuts))
     pages: list[Image.Image] = []
     face = _font(setup.font_size * pt, font)
-    for index, (picture, cut) in enumerate(plan, start=1):
+    for index, (picture, cut, fit) in enumerate(plan, start=1):
         sheet = Image.new("RGB", size, "white")
         part = picture.crop((0, cut.top, picture.width, cut.bottom))
-        scale = _scale(picture.width, picture.height, body, setup.fit) * pt
+        scale = _scale(picture.width, picture.height, body, fit) * pt
         target = (max(1, round(part.width * scale)), max(1, round(part.height * scale)))
         part = part.resize(target, Image.Resampling.LANCZOS)
         on_white = Image.new("RGBA", part.size, "white")
@@ -341,17 +348,31 @@ def write_pdf(path: str | os.PathLike[str], pages: Sequence[Image.Image], *, tit
 
 
 def export_pdf(rasters: Sequence[Raster], path: str | os.PathLike[str], setup: PageSetup | None = None, *, title: str = "", dpi: int = 150, font: str | None = None,
-               breaks: Sequence[Iterable[int]] | None = None) -> Path:
+               breaks: Sequence[Iterable[int]] | None = None, whole: Sequence[bool] | None = None) -> Path:
     """`render_pages` and `write_pdf` in one call: the PDF of the pictures, at `path`."""
-    return write_pdf(path, render_pages(rasters, setup, title=title, dpi=dpi, font=font, breaks=breaks), title=title, dpi=dpi)
+    return write_pdf(path, render_pages(rasters, setup, title=title, dpi=dpi, font=font, breaks=breaks, whole=whole), title=title, dpi=dpi)
 
 
 # -- the engine ----------------------------------------------------------------------------------------------------------------------------------------
 
 
+def has_pages(window: Any) -> bool:
+    """Whether the engine of `window` can cut a node into pages (`Window.snapshot_pages`, and `Window.snapshot` of a node) and not only take a picture of the window. When it cannot,
+    printing works as it always did: a node is cut out of the window's picture."""
+    return callable(getattr(window, "snapshot_pages", None))
+
+
 def snapshot_raster(window: Any, node: Any = None, *, scale: float = 2.0) -> Raster:
-    """A picture of what `window` draws (`Window.snapshot`, which needs no display but does need a GPU), or of the part of it where `node` is. `scale` multiplies logical pixels into
-    the picture's pixels: 2 is about 150 dpi for a window of 96 dpi interface pixels. A node's picture is the window's cut to the node's rectangle, so what is on top of it shows."""
+    """A picture of what `window` draws (`Window.snapshot`, which needs no display but does need a GPU), or of `node`. `scale` multiplies logical pixels into the picture's pixels: 2 is
+    about 150 dpi for a window of 96 dpi interface pixels. With an engine that has `has_pages`, a node's picture is the node drawn alone at its own size however tall (what an ancestor
+    clips or scrolls away is left out, and what is on top of it does not show); with one that has not, it is the window's picture cut to the node's rectangle, so what is on top shows
+    and a node taller than the window is cut at the window's edge."""
+    if node is not None and has_pages(window):  # the node alone, at its own size however tall: not cut out of the window's picture
+        try:
+            rgba, width, height = window.snapshot(node=node, scale=scale)
+        except (RuntimeError, ValueError) as exc:  # no GPU, a size the GPU cannot render, a node of another window
+            raise PrintError(f"the node cannot be drawn to a picture: {exc}") from None
+        return Raster(rgba, width, height)
     try:
         rgba, width, height = window.snapshot(scale=scale)
     except RuntimeError as exc:  # no GPU, or a size the GPU cannot render
@@ -368,12 +389,42 @@ def snapshot_raster(window: Any, node: Any = None, *, scale: float = 2.0) -> Ras
     return Raster(b"".join(rows), right - left, bottom - top)
 
 
+def snapshot_page_rasters(window: Any, node: Any, setup: PageSetup | None = None, *, scale: float = 2.0) -> list[Raster]:
+    """The pictures of `node` as pages of `setup`: the engine cuts the node (`Window.snapshot_pages`) into pages as tall as a body holds at the scale that fits the node's width, and
+    ends a page between blocks (a paragraph or a card is not sliced through) where it can. Needs an engine that has `has_pages` (`PrintError` otherwise); a node with no width is a
+    `PrintError`. Each picture is a whole page: pass them to `render_pages` with `whole=True` for each."""
+    if not has_pages(window):
+        raise PrintError("this engine cannot cut a node into pages (Window.snapshot_pages): print a picture of the node with snapshot_raster")
+    setup = setup if setup is not None else PageSetup()
+    body = setup.body
+    node_width = float(node.get("layout_width"))
+    if not node_width > 0:
+        raise PrintError("the node to print has no size or is outside the window")
+    try:
+        pages = window.snapshot_pages(node, body.height * node_width / body.width, scale=scale)
+    except (RuntimeError, ValueError) as exc:  # no GPU, a node with no area, more pixels than can be made, a node of another window
+        raise PrintError(f"the node cannot be drawn to pages: {exc}") from None
+    return [Raster(rgba, width, height) for rgba, width, height in pages]
+
+
 def export_window(window: Any, path: str | os.PathLike[str], setup: PageSetup | None = None, *, nodes: Iterable[Any] | None = None, title: str = "", dpi: int = 150,
                   scale: float = 2.0, font: str | None = None) -> Path:
     """Writes what `window` draws as a PDF: one picture of the whole window, or one for each of `nodes` (each starts a page, so an app lays out its pages as nodes). The window
-    must be showing what is to print when this is called."""
+    must be showing what is to print when this is called. With an engine that has `has_pages` and `fit="width"`, each node is cut by the engine into pages between its blocks (a node taller
+    than the window is printed whole); otherwise a node is one picture cut out of the window's and cut into pages by `slices`."""
     items: list[Any] = list(nodes) if nodes is not None else [None]
-    return export_pdf([snapshot_raster(window, node, scale=scale) for node in items], path, setup, title=title, dpi=dpi, font=font)
+    setup = setup if setup is not None else PageSetup()
+    pictures: list[Raster] = []
+    whole: list[bool] = []
+    for node in items:
+        if node is not None and setup.fit == "width" and has_pages(window):  # a node taller than a page is cut between its blocks by the engine
+            pages = snapshot_page_rasters(window, node, setup, scale=scale)
+            pictures.extend(pages)
+            whole.extend([True] * len(pages))
+        else:
+            pictures.append(snapshot_raster(window, node, scale=scale))
+            whole.append(False)
+    return export_pdf(pictures, path, setup, title=title, dpi=dpi, font=font, whole=whole)
 
 
 # -- the desktop's print dialog --------------------------------------------------------------------------------------------------------------------------
