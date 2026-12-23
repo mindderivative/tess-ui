@@ -102,6 +102,8 @@ class RichBinding:
         self._back: tuple[str, int] | None = None  # the text and caret of a Backspace at the start of a list item, until the engine's own deletion of the line feed has been put back
         self._markers: dict[str, Any] = {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
         self._soon = False  # the markers are asked for and not yet made
+        self._run = 0  # which run of typing the stack's merge key names: a new one starts when the caret leaves the run
+        self._run_at: int | None = None  # where the next typed or deleted character must be for the run to go on (`None`: nowhere)
         self._size: Any = None
         self._cursor = "text"  # the pointer shape the input has now: a hand over a link that a click follows
         self._undos: list[Callable[[], None]] = []
@@ -133,6 +135,7 @@ class RichBinding:
         if doc is not self.doc:
             self.doc = doc
             self._pending = None
+            self._run_at = None
             self._effect.dispose()
             self._effect = Effect(self._follow_doc)
             self._show_text()
@@ -184,6 +187,7 @@ class RichBinding:
         _, caret = self.selection()
         caret = min(caret, len(text))
         before, kinds = self.doc.text, self.doc.lists
+        snap = self.doc.copy() if self.stack is not None else None
         back, self._back = self._back, None
         if back is not None and back[0] == before and text == before[:back[1] - 1] + before[back[1]:]:
             self._put_back(before, back[1])  # Backspace at the start of a list item took the item out of the list: the engine also joined the line to the one above, which is not wanted
@@ -198,7 +202,9 @@ class RichBinding:
                 self.doc.set_list(start, start, None)
                 self._own = False
                 self._pending = None
+                self._run_at = None
                 self._reset_input(start)
+                self._record(T("End list"), snap, start, start)
                 self._finish_edit()
                 return
         finally:
@@ -208,7 +214,54 @@ class RichBinding:
             # The view's own listener writes the typed text to the bound `Text` after this one. `_publish` below can sync the view (the state it writes is read by it), and a sync that finds
             # the bound text still the old one puts the old text back in the input: the doc and the input part, and the caret goes to the end. Write it first.
             self._write_typed(text)
+        self._record_typing(snap, before, start, removed, inserted)
         self._finish_edit()
+
+    # -- the undo stack: what is typed, and the changes that no format command made -----------------------------------------------------
+
+    def _record(self, label: str, before: RichDoc | None, undo_caret: int, redo_caret: int, merge_key: str | None = None) -> None:
+        """Puts a change that is already in the doc on the stack as one step, which sets the doc to what it was (`before`) or is now, and the caret where `undo_caret` or `redo_caret` says."""
+        if self.stack is None or before is None:
+            return
+        after = self.doc.copy()
+        fresh = [True]
+
+        def do() -> None:
+            if fresh[0]:  # `UndoStack.run` calls it once at once: the doc is already as the step leaves it
+                fresh[0] = False
+                return
+            self._restore(after, redo_caret)
+
+        self.stack.run(label, do, lambda: self._restore(before, undo_caret), merge_key=merge_key)
+
+    def _restore(self, state: RichDoc, caret: int) -> None:
+        """Undo and redo of a recorded step: the doc becomes `state` and the input follows, with the caret at `caret`."""
+        self._pending = None
+        self._run_at = None
+        self.doc.assign(state)
+        self._reset_input(min(caret, len(self.doc.text)))
+        self._apply()
+        self._publish()
+        self._markers_soon()
+
+    def _record_typing(self, before: RichDoc | None, old: str, start: int, removed: int, inserted: int) -> None:
+        """A person's edit of the text. One character typed or deleted joins the run before it (one step) while the caret has not left the run and the stack's gap has not passed; a line feed, a paste, a
+        replaced selection or a composed word is a step of its own."""
+        single = (removed == 0 and inserted == 1) or (removed == 1 and inserted == 0)
+        if single and "\n" in (old[start:start + removed] if removed else self.doc.text[start:start + inserted]):
+            single = False
+        if not single:
+            self._run_at = None
+            self._record(T("Typing") if inserted else T("Delete"), before, start + removed, start + inserted)
+            return
+        if inserted:
+            goes_on, at = self._run_at == start, start + 1
+        else:
+            goes_on, at = self._run_at in (start, start + 1), start
+        if not goes_on:
+            self._run += 1
+        self._run_at = at
+        self._record(T("Typing") if inserted else T("Delete"), before, start + removed, start + inserted, merge_key=f"typing:{self._run}")
 
     def _finish_edit(self) -> None:
         self._apply()
@@ -262,6 +315,9 @@ class RichBinding:
         if not ctrl and not alt and not shift and key == "backspace":
             self._backspace()
             return
+        if ctrl and not alt and key in ("z", "y") and self.stack is not None and not self.read_only:
+            self._undo_key(event, key, shift)
+            return
         if ctrl and alt and not shift and key in _HEADING_KEYS:
             self.set_heading(_HEADING_KEYS[key], toggle=True)
             return
@@ -278,13 +334,26 @@ class RichBinding:
         if name is not None:
             self.toggle(name)
 
+    def _undo_key(self, event: Any, key: str, shift: bool) -> None:
+        """Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in an editor that has a stack: the stack's step (text, line breaks, lists and formats are all on it). The key is not the engine's own undo of the text, which
+        would not know the formats; the key event is stopped so the window's action table does not run the same step again."""
+        stop = getattr(event, "stop", None)
+        if callable(stop):
+            stop()
+        if key == "y" or shift:
+            self.stack.redo()
+        else:
+            self.stack.undo()
+
     def _backspace(self) -> None:
         """Backspace with the caret at the start of a list item takes the item out of the list and joins nothing. An engine that cannot cancel the key deletes the line feed before the caret as well:
         `_edited` puts it back (`_back`)."""
         start, end = self.selection()
         if self.read_only or start != end or self.doc.list_at(start) is None or (start > 0 and self.doc.text[start - 1] != "\n"):
             return
+        before = self.doc.copy() if self.stack is not None else None
         self.doc.set_list(start, start, None)  # the doc's own change: the field follows it
+        self._record(T("End list"), before, start, start)
         self._back = (self.doc.text, start) if start > 0 else None
         self._markers_soon()
         if self._on_change is not None:

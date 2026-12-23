@@ -32,7 +32,7 @@ description is the way the level is exposed. The style button has the name "Para
 **Color is never the only carrier of meaning:** an app that colors a word to say something (an error, a warning) also says it in words, a symbol or a weight, because some people cannot tell the colors apart and a screen reader does not say them. The palette's five roles read at 4.5:1 or more against the surface in the light, dark and
 high-contrast themes (a test checks it with `contrast_ratio`); a color set another way (a CSS color through `rich_set_color` or `rich_apply_color`) that is below 4.5:1 against the surface sets `color_low_contrast` in `Rich_State` and the popover says so. The editor does not stop it.
 
-**Undo.** A heading or style change is one step of `Undo_Stack` ("Heading 1", "Paragraph") that gives each touched paragraph the format it had (a list item comes back a list item); a color change is one step ("Color"). Each is undone only while the text is the one it was made on. What is typed is not a step, as before.
+**Undo.** A heading or style change is one step of `Undo_Stack` ("Heading 1", "Paragraph") that gives each touched paragraph the format it had (a list item comes back a list item); a color change is one step ("Color"). See "The undo history" below for what is a step and what groups.
 
 **Import and export.** JSON gains an optional `"headings": [[paragraph, level], ...]` (absent when there are none, version still 1; a reader from before this refuses the key). Markdown writes a heading as a line that starts `# `, `## ` or `### `, and escapes a plain paragraph that starts that way (`\# x`); `from_markdown` reads a line
 that starts with one to three `#` and a space (up to three spaces in) as a heading of that level with the marker taken off the text. Four or more `#`, `#` with no space and a closing `#` stay text. Underline, size, family and color have no Markdown. There is no HTML export.
@@ -75,8 +75,7 @@ it to the paragraph above, as in a plain paragraph). One level only: Tab and Shi
 **Accessibility.** The field's accessible description starts with the item the caret is in ("Bulleted list item", "Numbered list item 2"), before the format names. The engine has no list roles for the lines of one text input, so a screen reader does not hear a list; this is UNVERIFIED with a real screen reader.
 The link dialog is a `dialog` named "Link" with a labeled field and buttons; the toolbar buttons have names.
 
-**Undo.** A toolbar button, a key or a command that changes a list or a link is one step of `Undo_Stack` ("Bulleted list", "Numbered list", "Link", "Remove link"), undone only while the text is the one it was made on. What the person types is not a step of the stack: that includes
-Enter continuing or ending a list and Backspace leaving it (the engine's own Ctrl+Z undoes the text; the formats of the paragraphs follow the text).
+**Undo.** A toolbar button, a key or a command that changes a list or a link is one step of `Undo_Stack` ("Bulleted list", "Numbered list", "Link", "Remove link"), undone with the other steps of "The undo history" below; Enter continuing or ending a list and Backspace leaving it are steps too.
 
 **Import and export.** JSON gains an optional `"lists": [[paragraph, "bullet" | "number"], ...]` (absent when there are none, version still 1; a reader from before this refuses the key). Markdown writes `- ` and `1. ` lines, numbered by `list_numbers()`, and escapes a plain paragraph that starts like one (`\- x`,
 `1\. x`); `from_markdown` reads lines that start `- `, `+ `, `* ` or `1. ` (up to three spaces in) as items, counts the numbers again, and leaves an indented, nested marker as text. There is no HTML export.
@@ -173,10 +172,29 @@ Text { Name: markdown, Text: <| markdown |>, Typography_Role: body_small, Style 
 
 `RichDoc.from_json(text)` and `RichDoc.from_markdown(text)` read a stored document back; JSON keeps every mark, Markdown keeps bold, italic, strikethrough and links.
 
-## Undo
+## The undo history
 
-Give `Undo_Stack` a `tess_ui.history.UndoStack` and each formatting change becomes one step on it, with the label "Bold", "Italic" and so on. A step is undone only while the text is still the one it was made on; the
-person's typing is not a step of this stack, so wire it in the app if typing should undo too.
+Give `Undo_Stack` a `tess_ui.history.UndoStack` and everything the person does to the document is a step on it, so Ctrl+Z takes back the last thing done, whatever it was:
+
+- **Typing and deleting.** Characters typed or deleted one at a time are one step for as long as the caret does not leave the run (each character is typed or deleted where the last one was) and
+  the stack's `merge_ms` gap (800 ms) has not passed since the last character. The label is "Typing" or "Delete". A pause, a caret move, a format step or an undo ends the run.
+- **A step of its own.** A line feed (Enter), a paste, a replaced selection, a deletion of more than one character and a composed word (an input method) are each one step: grouping runs of
+  single characters only, so a paste never swallows the typing before it.
+- **Lists.** Enter on an empty list item and Backspace at the start of an item (both take the item out of the list) are one step each, "End list". Enter that continues a list is a line feed typed, so a step of its own.
+- **Formats.** A mark (bold, italic, underline, strike, color, size, family), a link made or removed, a heading, a plain paragraph and a list toggle are each one step, labeled "Bold", "Color", "Link", "Heading 1", "Bulleted list" and so on.
+
+In the focused editor Ctrl+Z is the stack's undo, and Ctrl+Shift+Z and Ctrl+Y its redo, in place of the engine's own undo of the text (which does not know the formats). Undoing a format step does
+something visible after typing, because the typing is a step above it that is taken back first. A step does and undoes the text, the marks and the paragraph formats it changed; the caret goes to
+where the change was. A change the program makes to the document (`Rich_Doc` replaced or edited in code) is not a step: undoing past it puts the document as it was before the person's step, so a
+program that changes the document while the person edits should `clear()` the stack, or call `mark_clean()` to stop typing from merging across it. A read-only editor records nothing. The stack
+keeps a copy of the document's text and marks for each step (at most `max_depth`, 200 by default), so a very large document with a deep history uses memory in proportion.
+
+## Markdown round trip
+
+`RichDoc.from_markdown(doc.to_markdown())` gives back the same text and paragraph formats (a seeded test checks it over text full of Markdown characters), so text that looks like Markdown stays text: a paragraph that starts `1984. `, `- `, `+ `, `# ` (up to three
+spaces in) is written with a backslash (`1984\. a novel`, `\- x`, `\# x`) whether it is the only paragraph of the document or one of many, and the characters `\ * _ ~ [ ] ( ) ` < >` are escaped everywhere. Marks that Markdown
+has (bold, italic, strike, link) come back on the same words; a mark on a space only, underline, color, size and family do not (they have no Markdown). `to_markdown` and `from_markdown` take time in proportion to the
+size of the document (5,000 paragraphs took over a second each way before and take about a tenth of a second now).
 
 ## Your own toolbar
 

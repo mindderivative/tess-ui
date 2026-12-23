@@ -679,12 +679,11 @@ class RichDoc:
         Markers sit against words (a space at the edge of a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash (so is a
         `-`, `+`, `1.` or `#` that starts a plain paragraph, which would read as a list item or a heading); a space in an href is written `%20`. The numbers are the ones `list_numbers` gives."""
         if len(self._lists) == 1 and self._lists[0] is None and "\n" not in self._text:
-            return self._markdown_line()
+            return _md_unlist(_markdown_line(self._text, list(self._ranges())))
         numbers = self.list_numbers()
         lines = []
-        for index, kind in enumerate(self._lists):
-            start, end = self.paragraph_range(index)
-            line = self.slice(start, end)._markdown_line()
+        for index, (kind, (text, ranges)) in enumerate(zip(self._lists, self._paragraph_runs())):
+            line = _markdown_line(text, ranges)
             if kind == "bullet":
                 line = "- " + line
             elif kind == "number":
@@ -696,27 +695,29 @@ class RichDoc:
             lines.append(line)
         return "\n".join(lines)
 
-    def _markdown_line(self) -> str:
-        out: list[str] = []
-        stack: list[_Kind] = []
-        for text, kinds in _md_pieces(self._text, list(self._ranges())):
-            keep = 0
-            while keep < len(stack) and stack[keep] in kinds:
-                keep += 1
-            closed = stack[keep:]
-            out.extend(_md_close(kind) for kind in reversed(closed))
-            del stack[keep:]
-            reopen = [kind for kind in closed if kind in kinds]
-            if text.isspace():  # a marker never opens before a space: the space stays outside it and the next word opens it again
-                kinds = kinds - set(reopen)
-                reopen = []
-            fresh = sorted(kinds - set(stack) - set(reopen), key=_md_rank)
-            for kind in reopen + fresh:
-                out.append(_md_open(kind))
-                stack.append(kind)
-            out.append(_md_escape(text))
-        out.extend(_md_close(kind) for kind in reversed(stack))
-        return "".join(out)
+    def _paragraph_runs(self) -> Iterator[tuple[str, list[tuple[int, int, Marks]]]]:
+        """Each paragraph's text with its runs as `(start, end, Marks)` inside that text, in one pass over the doc (a `slice` for each paragraph would cut the runs from the start every time)."""
+        runs, at, used = self._runs, 0, 0  # `at`: the run being read, `used`: how much of it is read
+
+        def take(count: int) -> list[tuple[int, int, Marks]]:
+            nonlocal at, used
+            out: list[tuple[int, int, Marks]] = []
+            here = 0
+            while count > 0 and at < len(runs):
+                length, marks = runs[at]
+                size = min(length - used, count)
+                out.append((here, here + size, marks))
+                here, count, used = here + size, count - size, used + size
+                if used >= length:
+                    at, used = at + 1, 0
+            return out
+
+        paragraphs = self._text.split("\n")
+        for index, text in enumerate(paragraphs):
+            found = take(len(text))
+            if index + 1 < len(paragraphs):
+                take(1)  # the line feed
+            yield text, found
 
     @classmethod
     def from_markdown(cls, text: str) -> RichDoc:
@@ -754,6 +755,30 @@ def _md_unlist(line: str) -> str:
         return line
     lead = found.group(1)
     return lead + "\\" + line[len(lead):] if found.group(2) else lead + found.group(3) + "\\" + line[len(lead) + len(found.group(3)):]
+
+
+def _markdown_line(text_: str, ranges: list[tuple[int, int, Marks]]) -> str:
+    """One paragraph as Markdown: its marks as markers and its characters escaped."""
+    out: list[str] = []
+    stack: list[_Kind] = []
+    for text, kinds in _md_pieces(text_, ranges):
+        keep = 0
+        while keep < len(stack) and stack[keep] in kinds:
+            keep += 1
+        closed = stack[keep:]
+        out.extend(_md_close(kind) for kind in reversed(closed))
+        del stack[keep:]
+        reopen = [kind for kind in closed if kind in kinds]
+        if text.isspace():  # a marker never opens before a space: the space stays outside it and the next word opens it again
+            kinds = kinds - set(reopen)
+            reopen = []
+        fresh = sorted(kinds - set(stack) - set(reopen), key=_md_rank)
+        for kind in reopen + fresh:
+            out.append(_md_open(kind))
+            stack.append(kind)
+        out.append(_md_escape(text))
+    out.extend(_md_close(kind) for kind in reversed(stack))
+    return "".join(out)
 
 
 def _md_rank(kind: _Kind) -> int:
@@ -806,6 +831,35 @@ def _md_pieces(text: str, ranges: list[tuple[int, int, Marks]]) -> list[tuple[st
 
 _DELIMS = ("**", "~~", "*", "_")
 _DELIM_MARK = {"**": "bold", "~~": "strike", "*": "italic", "_": "italic"}
+
+
+def _runs_of_spans(size: int, spans: list[tuple[int, int, int, str, Any]]) -> list[Run]:
+    """The runs of a text of `size` characters once every span `(start, end, order, mark, value)` is set on it, in one pass over the sorted ends (what `set_marks` for each span in order of `order` makes:
+    a flag is on inside any span of it, and of two links that cover a character the later `order` wins)."""
+    edges: dict[int, list[tuple[int, tuple[int, str, Any]]]] = {}
+    for start, end, order, name, value in spans:
+        edges.setdefault(start, []).append((1, (order, name, value)))
+        edges.setdefault(end, []).append((-1, (order, name, value)))
+    counts = {"bold": 0, "italic": 0, "strike": 0}
+    links: list[tuple[int, str, Any]] = []
+    runs: list[Run] = []
+    made: dict[tuple[bool, bool, bool, Any], Marks] = {}
+    at = 0
+    for edge in sorted(edges):
+        if edge > at:
+            link = max(links)[2] if links else None
+            key = (counts["bold"] > 0, counts["italic"] > 0, counts["strike"] > 0, link)
+            if key not in made:
+                made[key] = _PLAIN.with_(bold=key[0], italic=key[1], strike=key[2], link=link)
+            runs.append((edge - at, made[key]))
+            at = edge
+        for sign, span in edges[edge]:
+            if span[1] == "link":
+                links.append(span) if sign > 0 else links.remove(span)
+            else:
+                counts[span[1]] += sign
+    runs.append((size - at, _PLAIN))
+    return _merged(runs)
 
 
 def _parse_markdown(source: str) -> RichDoc:
@@ -888,14 +942,17 @@ def _parse_markdown(source: str) -> RichDoc:
         out.append(shown)
         size += len(shown)
     doc = RichDoc("".join(out))
+    spans: list[tuple[int, int, int, str, Any]] = []  # (start, end, order, mark, value) of each pair
     for index, item in enumerate(items):
         if index not in pair or pair[index] < index:
             continue
         start, end = where[index], where[pair[index]]
         if item[0] == "delim":
-            doc.set_marks(start, end, **{_DELIM_MARK[item[1]]: True})
+            spans.append((start, end, index, _DELIM_MARK[item[1]], True))
         elif link_check(items[pair[index]][1])[0] is not None:  # a link that is not an http, https or mailto address keeps its text and loses the mark
-            doc.set_marks(start, end, link=items[pair[index]][1])
+            spans.append((start, end, index, "link", items[pair[index]][1]))
+    if spans:
+        doc._runs = _runs_of_spans(len(doc._text), spans)
     doc._count = 0
     doc.version.set(0)
     return doc

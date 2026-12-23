@@ -90,6 +90,11 @@ def _from_shown(part: str) -> str | None:
     return None
 
 
+def _wide(part: str) -> bool:
+    """Whether `part` is one character that is not ASCII, which an app's language may use as the whole word for a key (Chinese, Japanese and Korean words are often one character)."""
+    return len(part) == 1 and not part.isascii()
+
+
 def _squash(name: str) -> str:
     return name.lower().replace("_", "").replace("-", "").replace(" ", "")
 
@@ -164,15 +169,16 @@ def normalise(text: str) -> str | None:
         if not part:
             return None
         modifier = _MODIFIER_NAMES.get(part.lower())
-        if modifier is None and index < len(parts) - 1 and canonical_key(part) is None:
-            modifier = _MODIFIER_NAMES.get((_from_shown(part) or "").lower())  # the word of the app's language for a modifier
+        shown = _from_shown(part) if _wide(part) else None  # one character, not ASCII (`控`, `左`): the app's word for a key or modifier before the key of that character
+        if modifier is None and index < len(parts) - 1 and (shown is not None or canonical_key(part) is None):
+            modifier = _MODIFIER_NAMES.get((shown or _from_shown(part) or "").lower())  # the word of the app's language for a modifier
         if modifier is not None and index < len(parts) - 1:
             if modifier in modifiers:
                 return None
             modifiers.add(modifier)
         elif index == len(parts) - 1:
-            key = canonical_key(part)
-            if key is None and (shown := _from_shown(part)) is not None:  # the word of the app's language for a named key
+            key = canonical_key(shown) if shown is not None else canonical_key(part)
+            if key is None and (shown := shown or _from_shown(part)) is not None:  # the word of the app's language for a named key
                 key = canonical_key(shown)
             if key is None:
                 return None
