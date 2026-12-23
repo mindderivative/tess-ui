@@ -13,7 +13,9 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from tess_shell_config.preview_source import OUTPUT
 from tess_shell_config.viewfocus import Spotlight, locate
+from tess_ui.i18n import T
 
 #: The picture's colours when the model's tokens do not say.
 FALLBACK = {"color.surface": "#1a1626", "color.surface_raised": "#2a2438", "color.on_surface": "#e4eaf1", "color.on_surface_muted": "#9a94a8", "color.outline": "#4a4458",
@@ -77,7 +79,7 @@ def module_label(block: dict[str, Any]) -> str:
         for name, value in (block.get("params") or {}).items():
             if name.lower() == key and isinstance(value, str) and value.strip():
                 return value.strip()
-    return str(block.get("name") or block.get("label") or block.get("module") or "module")
+    return str(block.get("name") or block.get("label") or block.get("module") or T("module", context="preview"))
 
 
 def with_estimates(model: dict[str, Any]) -> dict[str, Any]:
@@ -124,7 +126,7 @@ def _expand_markers(parent: dict[str, Any]) -> None:
 
 def _chip_label(block: dict[str, Any]) -> str:
     """What an estimated chip says: the module's own name (its parameters' words, `label: name`, are not what the file author calls it)."""
-    return str(block.get("name") or block.get("label") or block.get("module") or block.get("kind") or "module")
+    return str(block.get("name") or block.get("label") or block.get("module") or block.get("kind") or T("module", context="preview"))
 
 
 def _place(parent: dict[str, Any]) -> None:
@@ -226,6 +228,14 @@ def chips(blocks: list[dict[str, Any]]) -> list[str]:
     return labels
 
 
+def output_caption(model: dict[str, Any], name: Any) -> str:
+    """What the picture calls its screen: a screen the files name keeps that name; the ones the application made up are said in its language."""
+    number = (model.get("app_outputs") or {}).get(name)
+    if number is not None:
+        return T("Output {number}", number=number)
+    return T("Preview", context="output") if name == OUTPUT[0] else str(name)
+
+
 class PreviewPane:
     """Draws a preview model into `stage` (a node of `window` with a layout size) and keeps the last good picture."""
 
@@ -260,6 +270,12 @@ class PreviewPane:
         if focus != self.focus:
             self.focus = focus
             self.paint()
+
+    def reword(self, reason: str | None = None) -> None:
+        """`set_locale` changed the language: draw the picture's words again, with `reason` (why there is no model) as it is said now."""
+        if reason is not None:
+            self.reason = reason
+        self.paint()
 
     def refit(self) -> None:
         """The pane changed size: draw again at the new scale."""
@@ -297,16 +313,16 @@ class PreviewPane:
         if width < 1 or height < 1:
             return
         if self.model is None:
-            self._text(self.stage, self.reason or ("Preview unavailable: see Problems" if self.unavailable else "No preview yet."), 8.0, 8.0, 12.0, self.ink, width - 16)
+            self._text(self.stage, self.reason or (T("Preview unavailable: see Problems") if self.unavailable else T("No preview yet.")), 8.0, 8.0, 12.0, self.ink, width - 16)
             return
         if width < MIN_WIDTH or height < MIN_HEIGHT:
-            self._text(self.stage, "Make the pane larger to see the preview", 8.0, 8.0, 12.0, (200, 200, 200, 255), width - 16)
+            self._text(self.stage, T("Make the pane larger to see the preview"), 8.0, 8.0, 12.0, (200, 200, 200, 255), width - 16)
             return
         palette = Palette(self.model.get("tokens", {}))
         for output in self.model.get("outputs", [])[:1]:
             self._output(palette, output, width, height)
         if self.unavailable:
-            text = "Preview unavailable: see Problems"
+            text = T("Preview unavailable: see Problems")
             plate = self._box(self.stage, 8.0, height - 32.0, min(width - 16.0, 8.0 * len(text) + 24.0), 24.0, self.plate, 6.0)
             self._text(plate, text, 12.0, 5.0, 12.0, self.ink, width - 40.0)
 
@@ -334,7 +350,7 @@ class PreviewPane:
                 tint = palette.color("color.primary")
                 area_box = self._box(self.stage, sx(area["x"]), sy(area["y"]), area["width"] * scale, area["height"] * scale, rgba(tint, 0.12 * dim), 0.0,
                                      stroke_width=1.0, stroke_color=rgba(tint, 0.55 * dim))
-                self._text(area_box, "Desktop", area["width"] * scale - 58.0, area["height"] * scale - 16.0, 10.0, rgba(tint, 0.9 * dim), 52.0)
+                self._text(area_box, T("Desktop"), area["width"] * scale - 58.0, area["height"] * scale - 16.0, 10.0, rgba(tint, 0.9 * dim), 52.0)
         for surface in (self.model or {}).get("surfaces", []):
             if surface.get("output") not in (None, name):
                 continue
@@ -342,7 +358,7 @@ class PreviewPane:
                 self._frame(palette, surface, ox, oy, ow, oh, scale, dim)
             elif surface.get("status") == "ok" and surface.get("rect"):
                 self._surface(palette, surface, sx, sy, scale, dim * (1.0 if surface.get("visible", True) else 0.4), ghost=not surface.get("visible", True))
-        self._text(self.stage, f"{name}  {int(ow)}x{int(oh)}", ox + 4, oy + oh * scale + 2, 10.0, (160, 160, 170, round(255 * dim)))
+        self._text(self.stage, f"{output_caption(self.model or {}, name)}  {int(ow)}x{int(oh)}", ox + 4, oy + oh * scale + 2, 10.0, (160, 160, 170, round(255 * dim)))
         self._focused(palette, output, sx, sy, scale, dim)
 
     def note(self) -> str:
@@ -352,11 +368,17 @@ class PreviewPane:
             return ""
         _, block = found
         layout = block.get("layout") if isinstance(block.get("layout"), dict) else None
-        place = f"{layout['width']:g} x {layout['height']:g} at {layout['x']:g}, {layout['y']:g}" if layout else "not measured"
-        text = f"{self.focus.type} {self.focus.name}".strip() + f": {block.get('density') or 'no density'}, {place}"
+        head = f"{self.focus.type} {self.focus.name}".strip()
+        density = block.get("density") or T("no density")
+        if layout:
+            text = T("{block}: {density}, {width} x {height} at {x}, {y}", block=head, density=density,
+                     width=f"{layout['width']:g}", height=f"{layout['height']:g}", x=f"{layout['x']:g}", y=f"{layout['y']:g}")
+        else:
+            text = T("{block}: {density}, not measured", block=head, density=density)
         for popup in self._popups():
             open_ = popup.get("open") or {}
-            text += f". Opens {popup.get('name')} ({open_.get('attach', popup.get('attach'))}, {open_.get('alignment', popup.get('alignment'))}, gap {open_.get('gap', popup.get('gap', 0))}; flip and slide are not drawn)"
+            text = T("{note}. Opens {popup} ({attach}, {alignment}, gap {gap}; flip and slide are not drawn)", note=text, popup=popup.get("name"),
+                     attach=open_.get("attach", popup.get("attach")), alignment=open_.get("alignment", popup.get("alignment")), gap=open_.get("gap", popup.get("gap", 0)))
         return text
 
     def _popups(self) -> list[dict[str, Any]]:
@@ -527,16 +549,18 @@ class PreviewPane:
     def alternative(self) -> str:
         """The text alternative of the picture: what a screen reader says for the region."""
         if self.model is None:
-            return "Shell preview: no picture yet"
+            return T("Shell preview: no picture yet")
         parts = []
         for surface in self.model.get("surfaces", []):
             kind, name = surface["kind"], surface.get("name", "")
             if surface.get("status", "ok") != "ok":
-                parts.append(f"{kind} {name} not shown ({surface.get('status')})")
+                parts.append(T("{kind} {name} not shown ({status})", kind=kind, name=name, status=surface.get("status")))
             elif kind == "frame":
-                parts.append(f"frame {name}")
+                parts.append(T("frame {name}", name=name))
             else:
                 rect = surface.get("rect") or {}
-                parts.append(f"{kind} {name}, {rect.get('width')} by {rect.get('height')} at {rect.get('x')}, {rect.get('y')}")
-        text = "; ".join(parts) or "no surfaces"
-        return f"Shell preview: {text}" + (". Unavailable now: showing the last good picture" if self.unavailable else "")
+                parts.append(T("{kind} {name}, {width} by {height} at {x}, {y}", kind=kind, name=name, width=rect.get("width"), height=rect.get("height"), x=rect.get("x"), y=rect.get("y")))
+        text = "; ".join(parts) or T("no surfaces")
+        if self.unavailable:
+            return T("Shell preview: {text}. Unavailable now: showing the last good picture", text=text)
+        return T("Shell preview: {text}", text=text)

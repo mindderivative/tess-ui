@@ -12,10 +12,12 @@ widget of its kind.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from typing import Any
+
+from tess_ui.i18n import T
 
 __all__ = [
     "SUPPORTED_MAJOR", "SchemaError", "UnsupportedSchemaVersion", "Schema", "KindInfo", "KeyInfo", "BlockInfo", "TokenInfo", "ModuleInfo", "ParamInfo", "PopupInfo",
@@ -24,6 +26,36 @@ __all__ = [
 
 #: The one major version of the schema this application reads.
 SUPPORTED_MAJOR = 1
+
+
+#: The message for a part of the schema that is not a table, by what the part is; `{name}` is the schema's own name for it. A whole sentence each, so that a language can order it.
+_NOT_A_TABLE: dict[str, Callable[..., str]] = {
+    "document": lambda **v: T("The schema's document is not a table."),
+    "key": lambda **v: T("The schema's key {name} is not a table.", **v),
+    "param": lambda **v: T("The schema's param {name} is not a table.", **v),
+    "block": lambda **v: T("The schema's block {name} is not a table.", **v),
+    "keys": lambda **v: T("The schema's {name} keys is not a table.", **v),
+    "style": lambda **v: T("The schema's {name} style is not a table.", **v),
+    "token": lambda **v: T("The schema's token {name} is not a table.", **v),
+    "popup": lambda **v: T("The schema's popup {name} is not a table.", **v),
+    "module": lambda **v: T("The schema's module {name} is not a table.", **v),
+    "params": lambda **v: T("The schema's {name} params is not a table.", **v),
+    "values": lambda **v: T("The schema's {name} values is not a table.", **v),
+    "event": lambda **v: T("The schema's event {name} is not a table.", **v),
+    "settings": lambda **v: T("The schema's settings is not a table."),
+    "settings section": lambda **v: T("The schema's settings {name} is not a table.", **v),
+    "tokens": lambda **v: T("The schema's tokens is not a table."),
+    "token group": lambda **v: T("The schema's tokens {name} is not a table.", **v),
+    "popups": lambda **v: T("The schema's popups is not a table."),
+    "popups list": lambda **v: T("The schema's popups list is not a table."),
+    "kinds": lambda **v: T("The schema's kinds is not a table."),
+    "roots": lambda **v: T("The schema's roots is not a table."),
+    "blocks": lambda **v: T("The schema's blocks is not a table."),
+    "events": lambda **v: T("The schema's events is not a table."),
+    "enums": lambda **v: T("The schema's enums is not a table."),
+    "modules": lambda **v: T("The schema's modules is not a table."),
+    "action": lambda **v: T("The schema's action is not a table."),
+}
 
 
 class SchemaError(ValueError):
@@ -36,7 +68,7 @@ class UnsupportedSchemaVersion(SchemaError):
     def __init__(self, found: str, supported_major: int = SUPPORTED_MAJOR) -> None:
         self.found = found
         self.supported_major = supported_major
-        super().__init__(f"The shell exports schema {found}; this application reads schema {supported_major}.x. Update the application or use a shell that exports schema {supported_major}.x.")
+        super().__init__(T("The shell exports schema {found}; this application reads schema {major}.x. Update the application or use a shell that exports schema {major}.x.", found=found, major=supported_major))
 
 
 def parse_version(text: Any) -> tuple[int, int]:
@@ -46,7 +78,7 @@ def parse_version(text: Any) -> tuple[int, int]:
         major = int(parts[0])
         minor = int(parts[1]) if len(parts) > 1 else 0
     except (ValueError, IndexError):
-        raise SchemaError(f"The schema's version {text!r} is not major.minor.") from None
+        raise SchemaError(T("The schema's version {version} is not major.minor.", version=repr(text))) from None
     return major, minor
 
 
@@ -64,9 +96,9 @@ def _kind(raw: Mapping[str, Any]) -> str:
     return "" if kind is None else str(kind)
 
 
-def _mapping(value: Any, what: str) -> Mapping[str, Any]:
+def _mapping(value: Any, what: str, name: str = "") -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise SchemaError(f"The schema's {what} is not a table.")
+        raise SchemaError(_NOT_A_TABLE[what](name=name))
     return value
 
 
@@ -125,7 +157,7 @@ class KeyInfo:
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> KeyInfo:
-        raw = _mapping(raw, f"key {name}")
+        raw = _mapping(raw, "key", name)
         choices = raw.get("choices")
         return cls(
             name=name, kind=_kind(raw), doc=str(raw.get("doc") or ""),
@@ -175,7 +207,7 @@ class ParamInfo:
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> ParamInfo:
-        raw = _mapping(raw, f"param {name}")
+        raw = _mapping(raw, "param", name)
         return cls(name=name, type=str(raw.get("type", "")), kind=_kind(raw), doc=str(raw.get("doc") or ""),
                    default=None if raw.get("default") is None else str(raw["default"]), required=bool(raw.get("required", False)),
                    extra={k: v for k, v in raw.items() if k not in ("type", "kind", "doc", "default", "required")})
@@ -205,12 +237,12 @@ class BlockInfo:
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> BlockInfo:
-        raw = _mapping(raw, f"block {name}")
+        raw = _mapping(raw, "block", name)
         known = ("doc", "heads", "keys", "style", "events", "required", "repeatable", "allowed_children", "module_calls", "example", "not_built")
         return cls(
             name=name, doc=str(raw.get("doc") or ""), heads=_strings(raw.get("heads")),
-            keys={k: KeyInfo.read(k, v) for k, v in _mapping(raw.get("keys") or {}, f"{name} keys").items()},
-            style={k: KeyInfo.read(k, v) for k, v in _mapping(raw.get("style") or {}, f"{name} style").items()},
+            keys={k: KeyInfo.read(k, v) for k, v in _mapping(raw.get("keys") or {}, "keys", name).items()},
+            style={k: KeyInfo.read(k, v) for k, v in _mapping(raw.get("style") or {}, "style", name).items()},
             events=_strings(raw.get("events")), required=tuple(_strings(group) for group in _tuple(raw.get("required"))),
             repeatable=bool(raw.get("repeatable", False)), allowed_children=_strings(raw.get("allowed_children")),
             module_calls=bool(raw.get("module_calls", False)), example=str(raw.get("example") or ""), not_built=_strings(raw.get("not_built")),
@@ -240,7 +272,7 @@ class TokenInfo:
 
     @classmethod
     def read(cls, group: str, name: str, raw: Mapping[str, Any]) -> TokenInfo:
-        raw = _mapping(raw, f"token {group}.{name}")
+        raw = _mapping(raw, "token", f"{group}.{name}")
         return cls(group=group, name=name, kind=_kind(raw), ref=str(raw.get("ref") or f"${group}.{name}"),
                    default=None if raw.get("default") is None else str(raw["default"]), doc=str(raw.get("doc") or ""), modes=_strings(raw.get("modes")),
                    extra={k: v for k, v in raw.items() if k not in ("kind", "ref", "default", "doc", "modes")})
@@ -259,7 +291,7 @@ class PopupInfo:
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> PopupInfo:
-        raw = _mapping(raw, f"popup {name}")
+        raw = _mapping(raw, "popup", name)
         return cls(name=name, shown_by=str(raw.get("shown_by") or ""), content=str(raw.get("content") or ""), doc=str(raw.get("doc") or ""),
                    values={k: v for k, v in raw.items() if k not in ("shown_by", "content", "doc")})
 
@@ -283,13 +315,13 @@ class ModuleInfo:
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> ModuleInfo:
-        raw = _mapping(raw, f"module {name}")
+        raw = _mapping(raw, "module", name)
         known = ("doc", "params", "root_block", "events", "common_keys", "actions", "values", "declared_events")
         return cls(name=name, doc=str(raw.get("doc") or ""),
-                   params={k: ParamInfo.read(k, v) for k, v in _mapping(raw.get("params") or {}, f"{name} params").items()},
+                   params={k: ParamInfo.read(k, v) for k, v in _mapping(raw.get("params") or {}, "params", name).items()},
                    root_block=str(raw.get("root_block") or ""), events=_strings(raw.get("events")), common_keys=_strings(raw.get("common_keys")),
                    actions=_tuple(raw.get("actions")), extra={k: v for k, v in raw.items() if k not in known},
-                   values={str(k): v for k, v in _mapping(raw.get("values") or {}, f"{name} values").items() if isinstance(v, Mapping)},
+                   values={str(k): v for k, v in _mapping(raw.get("values") or {}, "values", name).items() if isinstance(v, Mapping)},
                    declared_events=_declared_events(raw.get("declared_events")))
 
 
@@ -304,7 +336,7 @@ class EventInfo:
 
     @classmethod
     def read(cls, name: str, raw: Mapping[str, Any]) -> EventInfo:
-        raw = _mapping(raw, f"event {name}")
+        raw = _mapping(raw, "event", name)
         return cls(name=name, doc=str(raw.get("doc") or ""), module_only=bool(raw.get("module_only", False)), needs=_strings(raw.get("needs")),
                    raised_by=_strings(raw.get("raised_by")), extra={k: v for k, v in raw.items() if k not in ("doc", "module_only", "needs", "raised_by")})
 
@@ -373,16 +405,16 @@ class Schema:
         """Read a decoded schema. Raises `UnsupportedSchemaVersion` for a major version this application does not know, `SchemaError` for a missing or misshapen part."""
         data = _mapping(data, "document")
         if "schema_version" not in data:
-            raise SchemaError("The shell's answer has no schema_version, so it is not a schema.")
+            raise SchemaError(T("The shell's answer has no schema_version, so it is not a schema."))
         version = parse_version(data["schema_version"])
         if version[0] != SUPPORTED_MAJOR:
             raise UnsupportedSchemaVersion(str(data["schema_version"]))
         missing = [name for name in _KNOWN_TOP[2:] if name not in data]
         if missing:
-            raise SchemaError("The schema lacks " + ", ".join(missing) + ".")
-        settings = {section: {k: KeyInfo.read(k, v) for k, v in _mapping(keys, f"settings {section}").items()}
+            raise SchemaError(T("The schema lacks {names}.", names=", ".join(missing)))
+        settings = {section: {k: KeyInfo.read(k, v) for k, v in _mapping(keys, "settings section", section).items()}
                     for section, keys in _mapping(data["settings"], "settings").items()}
-        tokens = {group: {k: TokenInfo.read(group, k, v) for k, v in _mapping(entries, f"tokens {group}").items()}
+        tokens = {group: {k: TokenInfo.read(group, k, v) for k, v in _mapping(entries, "token group", group).items()}
                   for group, entries in _mapping(data["tokens"], "tokens").items()}
         popup_table = data.get("popups")
         popup_table = _mapping(popup_table, "popups") if popup_table is not None else {}
@@ -407,7 +439,7 @@ class Schema:
         try:
             data = json.loads(text)
         except ValueError as error:
-            raise SchemaError(f"The shell's schema is not JSON: {error}") from None
+            raise SchemaError(T("The shell's schema is not JSON: {error}", error=error)) from None
         return cls.from_data(data)
 
     # -- lookups -----------------------------------------------------------------------------------------------------------------

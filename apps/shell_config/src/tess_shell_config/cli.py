@@ -18,6 +18,8 @@ from tess_shell_config.folder import resolve_config_dir
 from tess_shell_config.schema import SchemaError
 from tess_shell_config.session import ConfigSession
 from tess_shell_config.shell import DEFAULT_COMMAND, ShellCommand, ShellCommandError
+from tess_ui import i18n
+from tess_ui.i18n import T
 
 __all__ = ["main", "start"]
 
@@ -39,11 +41,15 @@ def start(config_dir: str | None = None, command: str = DEFAULT_COMMAND, state: 
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tesserae-shell-config", description="Edit the configuration of Tesserae Shell.")
-    parser.add_argument("--config-dir", help="the configuration folder to open (default: the one the shell names, else the shell's own default place)")
-    parser.add_argument("--shell-command", default=DEFAULT_COMMAND, help=f"the shell command to run (default: {DEFAULT_COMMAND})")
-    parser.add_argument("--state-dir", help="the application's own state folder, for backups and settings (default: under XDG_STATE_HOME)")
-    parser.add_argument("--theme", choices=("system", "light", "dark"), help="light or dark for this run (default: what the Theme button last chose, else follow the desktop)")
+    from tess_shell_config.app import DOMAIN, LOCALE_DIR
+
+    i18n.translator.add_catalog_dir(DOMAIN, LOCALE_DIR)  # the command speaks the environment's language, before there is an App to set one
+    i18n.translator.set_locale(i18n.resolve_locale())
+    parser = argparse.ArgumentParser(prog="tesserae-shell-config", description=T("Edit the configuration of Tesserae Shell."))
+    parser.add_argument("--config-dir", help=T("the configuration folder to open (default: the one the shell names, else the shell's own default place)"))
+    parser.add_argument("--shell-command", default=DEFAULT_COMMAND, help=T("the shell command to run (default: {command})", command=DEFAULT_COMMAND))
+    parser.add_argument("--state-dir", help=T("the application's own state folder, for backups and settings (default: under XDG_STATE_HOME)"))
+    parser.add_argument("--theme", choices=("system", "light", "dark"), help=T("light or dark for this run (default: what the Theme button last chose, else follow the desktop)"))
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
     try:

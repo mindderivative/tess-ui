@@ -7,14 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tess_ui import App, tokens
-from tess_ui.listeners import handled
-
 from tess_shell_config.files import SaveError
 from tess_shell_config.preview_view import PreviewPane
 from tess_shell_config.session import ConfigSession
 from tess_shell_config.shortcuts import Shortcuts
 from tess_shell_config.viewmodel import ShellConfigViewModel
+from tess_ui import App, tokens
+from tess_ui.i18n import T
+from tess_ui.listeners import handled
 
 __all__ = ["DOMAIN", "LOCALE_DIR", "ROOT", "Built", "build"]
 
@@ -75,6 +75,12 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
     app.bind(viewmodel)
     view = app.open_view("Main")
     window = app.show("main")
+
+    def retitle() -> None:
+        window.set(title=T("Tesserae Shell Configuration"))  # `TITLE`, written out for the extractor
+
+    viewmodel.retitle = retitle
+    retitle()
     viewmodel.shortcuts = shortcuts = Shortcuts(view, viewmodel)
     viewmodel.form.timer = lambda ms, fn: window.after(ms, fn)  # a long group of the form is built in steps, a turn apart
     # a right click anywhere in the Structure area opens the Structure menu (the Menu key and Shift+F10 do too: see `shortcuts.py`)
@@ -120,6 +126,7 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
 
     view._listen(stage, "layout", refit)
     viewmodel.services.preview_sink = preview.show
+    viewmodel.services.preview_reword = lambda reason: window.after(0, lambda: preview.reword(reason))  # on the window's next turn, so a window that no longer runs draws nothing
     viewmodel.focus_sink = preview.set_focus
     viewmodel.services.request_preview(soon=True)
     return Built(app, view, viewmodel, window, shortcuts, settings, preview)

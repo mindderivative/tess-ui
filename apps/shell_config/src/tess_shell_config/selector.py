@@ -10,7 +10,7 @@ The grammar is the shell's own documentation's, not the schema's (the schema say
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,6 +19,7 @@ from tess_shell_config.model import DocumentModel, EditError
 from tess_shell_config.schema import KeyInfo
 from tess_shell_config.values import quote
 from tess_shell_config.widgets import ChoiceWidget, Context, Refused, TextWidget
+from tess_ui.i18n import T
 
 __all__ = ["STATES", "BASES", "Selector", "parse_selector", "SelectorStore", "selector_rows"]
 
@@ -30,6 +31,10 @@ _PREFIX = {"Block or module": "", "A class": ".", "A name": "#"}
 _WORD = r"[A-Za-z_][A-Za-z0-9_]*"
 _PATTERN = re.compile(rf"^(?P<prefix>[.#]?)(?P<target>{_WORD})(?:::(?P<part>{_WORD}))?(?::(?P<state>{_WORD}))?$")
 GROUP = "Selector builder"
+#: What the builder's rows and the choices of "Applies to" are called. The English names above stay the values that are compared and written; these are only shown.
+_ROW_LABELS: dict[str, Callable[[], str]] = {"base": lambda: T("Applies to", context="key label"), "target": lambda: T("Target", context="key label"),
+                                            "part": lambda: T("Part", context="key label"), "state": lambda: T("State", context="key label")}
+_BASE_LABELS: dict[str, Callable[[], str]] = {"Block or module": lambda: T("Block or module"), "A class": lambda: T("A class"), "A name": lambda: T("A name")}
 
 
 @dataclass(frozen=True)
@@ -78,7 +83,7 @@ class SelectorStore(Store):
         current = self._current(model)
         if current is None:
             if self.field != "target":
-                raise EditError("Write the Target first: the selector has none yet.")
+                raise EditError(T("Write the Target first: the selector has none yet."))
             current = Selector("Block or module", text)
         elif self.field == "base":
             current = Selector(text, current.target, current.part if text == "Block or module" else "", current.state)
@@ -86,7 +91,7 @@ class SelectorStore(Store):
             current = Selector(current.base, text, current.part, current.state)
         elif self.field == "part":
             if current.base != "Block or module":
-                raise EditError("A part goes with a module name (Slider::track): .class::part and #name::part are not built.")
+                raise EditError(T("A part goes with a module name (Slider::track): .class::part and #name::part are not built."))
             current = Selector(current.base, current.target, text, current.state)
         else:
             current = Selector(current.base, current.target, current.part, text)
@@ -112,8 +117,15 @@ class _PartWidget(TextWidget):
         if not text:
             return None
         if not re.fullmatch(_WORD, text):
-            raise Refused(f"{self.key.name} is one word of letters, digits and _, starting with a letter; {text!r} is not.")
+            raise Refused(T("{name} is one word of letters, digits and _, starting with a letter; {text} is not.", name=_ROW_LABELS[self.key.name.lower()](), text=repr(text)))
         return text
+
+
+class _BaseWidget(ChoiceWidget):
+    """The "Applies to" choice: each value is the English word the selector is built from, each label is in the app's language."""
+
+    def _options(self) -> list[dict[str, str]]:
+        return [{**option, "label": _BASE_LABELS[option["value"]]()} for option in super()._options()]
 
 
 def _key(name: str, kind: str, doc: str, choices: tuple[str, ...] | None = None) -> KeyInfo:
@@ -123,10 +135,10 @@ def _key(name: str, kind: str, doc: str, choices: tuple[str, ...] | None = None)
 def selector_rows(path: tuple[int, ...], selector: Selector | None, context: Context, errors: Mapping[str, str], drafts: Mapping[str, Mapping[str, Any]]) -> list[Row]:
     """The builder's four rows for the rule at `path`, filled from `selector` (`None`: the rule has no selector yet)."""
     specs = (
-        ("base", _key("Applies to", "enum", "What the rule styles: a block or module name, a class set with Class:, or one unique Name:.", BASES), ChoiceWidget),
-        ("target", _key("Target", "name", "The block or module name, the class or the name (without the . or #).", None), _PartWidget),
-        ("part", _key("Part", "name", "A named part of a module (Module::part), set with Part: on a block of its layout. Only for a module name.", None), _PartWidget),
-        ("state", _key("State", "enum", "The state the rule applies in.", tuple(STATES)), ChoiceWidget),
+        ("base", _key("Applies to", "enum", T("What the rule styles: a block or module name, a class set with Class:, or one unique Name:."), BASES), _BaseWidget),
+        ("target", _key("Target", "name", T("The block or module name, the class or the name (without the . or #)."), None), _PartWidget),
+        ("part", _key("Part", "name", T("A named part of a module (Module::part), set with Part: on a block of its layout. Only for a module name."), None), _PartWidget),
+        ("state", _key("State", "enum", T("The state the rule applies in."), tuple(STATES)), ChoiceWidget),
     )
     rows = []
     for field_name, key, factory in specs:
@@ -137,12 +149,13 @@ def selector_rows(path: tuple[int, ...], selector: Selector | None, context: Con
         cell.present = bool(value) and (field_name != "base" or selector is not None)
         cell.text = value
         if isinstance(widget, ChoiceWidget):
-            cell.shown = {"choices": widget._options(), "current": value, "shown": value or "choose", "placeholder": ""}
+            shown = _BASE_LABELS[value]() if field_name == "base" and value else value  # a state is a word of the language, shown as written
+            cell.shown = {"choices": widget._options(), "current": value, "shown": shown or T("choose", context="placeholder"), "placeholder": ""}
         else:
             cell.shown = {"field": value, "placeholder": ""}
         cell.error = errors.get(cell_id, "")
         draft = drafts.get(cell_id)
         if draft is not None and "text" in draft:
             cell.shown = {**cell.shown, "field": str(draft["text"])}
-        rows.append(Row(f"s:{field_name}", key.name, key.doc, [cell], GROUP, key, field_name == "target"))
+        rows.append(Row(f"s:{field_name}", _ROW_LABELS[field_name](), key.doc, [cell], GROUP, key, field_name == "target"))
     return rows

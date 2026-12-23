@@ -7,6 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from tess_ui.i18n import T
+
 __all__ = ["OUTPUT", "PreviewMissing", "build_preview", "overrides_of"]
 
 #: The screen the picture shows: a virtual output of the common size (the shell's own monitors are not asked, and nothing is drawn on a real one).
@@ -14,7 +16,10 @@ OUTPUT = ("Preview", 1920, 1080, 1.0)
 
 
 class PreviewMissing(RuntimeError):
-    """This `tesserae-shell` has no preview model."""
+    """This `tesserae-shell` has no preview model. It is raised on a worker thread, so it is worded when it is read (on the loop), not when it is made."""
+
+    def __str__(self) -> str:
+        return str(self.args[0]) if self.args else T("The View needs a newer tesserae-shell (one with the preview model).")
 
 
 def overrides_of(folder: Path, models: dict[str, Any]) -> dict[Path, str]:
@@ -29,7 +34,7 @@ def build_preview(folder: Path, overrides: dict[Path, str], shells: list[str] | 
     try:
         from tess_shell.preview import VirtualOutput, preview  # type: ignore[import-not-found]  # a tesserae-shell with the preview model (not every one has it)
     except ImportError as error:
-        raise PreviewMissing("The View needs a newer tesserae-shell (one with the preview model).") from error
+        raise PreviewMissing() from error
     name, width, height, scale = OUTPUT
     outputs = [VirtualOutput(name, width, height, scale)]
     options: dict[str, Any] = {}
@@ -50,12 +55,19 @@ def build_preview(folder: Path, overrides: dict[Path, str], shells: list[str] | 
     if wanted is not None:  # a Monitor names its screen (`Connector`, `Description`): the shell skipped it, as it matches no output called "Preview". Ask again with the screens the files name.
         while True:
             try:
-                return preview(Path(folder), overrides=overrides, outputs=wanted, **options).to_dict()  # type: ignore[no-any-return]
+                found: dict[str, Any] = preview(Path(folder), overrides=overrides, outputs=wanted, **options).to_dict()
+                found["app_outputs"] = _numbered(data.get("monitors") or [])
+                return found
             except TypeError:
                 if not options:
                     raise
                 options.popitem()
     return data
+
+
+def _numbered(monitors: list[dict[str, Any]]) -> dict[str, int]:
+    """The screens whose name the application made up (`Output 2`, for a Monitor that gives a `Description` and no `Connector`), with their number: the picture says those in the app's language."""
+    return {f"Output {i + 1}": i + 1 for i, m in enumerate(monitors) if m.get("description") and not m.get("connector")}
 
 
 def _outputs_for(monitors: list[dict[str, Any]], width: int, height: int, scale: float, make: Any) -> list[Any] | None:

@@ -79,6 +79,8 @@ class Services:
         self._preview_again = False
         self.view_shells = ViewShells(self)  # which shell files the View draws (`viewshells.py`)
         self.preview_sink: Callable[[dict[str, Any] | None, str], None] | None = None  # set by `build`: gets the model, or None and why there is none
+        self.preview_reword: Callable[[str | None], None] | None = None  # set by `build`: draws the picture's words again in the language now
+        self._preview_error: BaseException | None = None
         self._pending_disk: dict[str, bytes] = {}
         self._findings: list[Any] = []
         for name, signal in {"problems": self.problems, "problems_title": self.problems_title, "has_problems": self.has_problems, "checking": self.checking, "shell_state": self.shell_state,
@@ -89,13 +91,19 @@ class Services:
             setattr(viewmodel, name, handler)
 
     def reword(self) -> None:
-        """Say again, in the app's language, what stays on the window: the theme label, the shell's state, the banner of a change on disk and the row of a check that did not run."""
+        """Say again, in the app's language, what stays on the window: the theme label, the shell's state, the banner of a change on disk, the problem list and its heading, the shell files menu and the picture's words."""
         self.theme_label.set(THEME_LABELS[self.theme_mode.get()]())
         self.shell_state.set(self._shell_text())
         if self._pending_disk:
             self._show_disk_change()
         if self._failure is not None:
             self.problems.set(failure_rows(self._failure_text(self._failure)))
+        elif self.last_check is not None:
+            self.problems.set(rows_for(self.last_check))
+        self.problems_title.set(title_for(self.last_check, self._check_failed, self.checking.get()))
+        self.view_shells.reword()
+        if self.preview_reword is not None:
+            self.preview_reword(self._preview_reason(self._preview_error) if self._preview_error is not None else None)
 
     # -- starting and stopping ---------------------------------------------------------------------------------------------------
 
@@ -317,6 +325,7 @@ class Services:
 
     def _previewed(self, model: dict[str, Any]) -> None:
         self._previewing = False
+        self._preview_error = None
         self.view_shells.note(model)
         if self.preview_sink is not None:
             self.preview_sink(model, "")
@@ -324,9 +333,14 @@ class Services:
 
     def _preview_failed(self, error: BaseException) -> None:
         self._previewing = False
+        self._preview_error = error
         if self.preview_sink is not None:
-            self.preview_sink(None, str(error) if isinstance(error, PreviewMissing) else T("The preview failed: {error}", error=error))
+            self.preview_sink(None, self._preview_reason(error))
         self._preview_next()
+
+    @staticmethod
+    def _preview_reason(error: BaseException) -> str:
+        return str(error) if isinstance(error, PreviewMissing) else T("The preview failed: {error}", error=error)
 
     def _preview_next(self) -> None:
         if self._preview_again:

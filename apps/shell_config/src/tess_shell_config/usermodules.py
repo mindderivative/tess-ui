@@ -14,6 +14,7 @@ from tess_dl import Block
 
 from tess_shell_config.schema import ModuleInfo, ParamInfo, Schema
 from tess_shell_config.tdl import child_named, parse_text, properties_of
+from tess_ui.i18n import T
 
 __all__ = ["MODULES_FOLDER", "UserParam", "UserModule", "read_module", "module_info", "user_modules"]
 
@@ -80,7 +81,7 @@ def module_info(module: UserModule, schema: Schema) -> ModuleInfo:
     shipped = [m.common_keys for m in schema.modules.values()]
     common = tuple(k for k in shipped[0] if all(k in keys for keys in shipped)) if shipped else ()
     root = module.layout if schema.block(module.layout) is not None else _FALLBACK_ROOT
-    return ModuleInfo(name=module.name, doc=f"Your module, from {module.rel}.", params=params, root_block=root, events=(), common_keys=common, actions=(), extra={"user_module": True})
+    return ModuleInfo(name=module.name, doc=T("Your module, from {rel}.", rel=module.rel), params=params, root_block=root, events=(), common_keys=common, actions=(), extra={"user_module": True})
 
 
 def user_modules(files: Iterable[tuple[str, str, str]], schema: Schema) -> Mapping[str, ModuleInfo]:

@@ -66,6 +66,7 @@ class ShellConfigViewModel(ViewModel):
         self.can_redo = Signal(False)
         self.selected_label = Signal("")
         self._known_branches: set[str] = set()
+        self.retitle: Callable[[], None] | None = None  # set by `build`: says the window's title in the language now
         self.shortcuts: Any = None  # a `Shortcuts`, set by `build`, which has the view to move the focus in
         self.form = FormController(self)  # the form's Signals and handlers (`form_*`, `picker_*`, `file_*`) are put on this ViewModel
         self.structure_actions = StructureActions(self)  # the Structure area's actions (`structure_*`, `can_*`, `menu_*`)
@@ -95,6 +96,9 @@ class ShellConfigViewModel(ViewModel):
     def _reword(self) -> None:
         self._relabel_files()
         self.services.reword()
+        if self.retitle is not None:
+            self.retitle()
+        self.session.reword_modules()  # what the schema says about the user's own modules
         self.form.reword()
         model = self.session.model
         if model is None or not self.has_file.get():

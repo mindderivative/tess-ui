@@ -15,6 +15,7 @@ from typing import Any
 
 import tess_dl
 from tess_dl import Block, Document, For, If, String, Word
+from tess_ui.i18n import T
 from tess_shell_config.files import display_text, encode, is_utf8
 from tess_shell_config.tdl import (
     IndexPath,
@@ -171,7 +172,9 @@ class DocumentModel:
         """The text view changed the whole text. The tree follows when it parses; the selection stays where it still points at a node. Typing is one undo step: a run of text
         edits is one snapshot until something else is done."""
         if not self.utf8:
-            raise EditError(f"{self.relative or 'This file'} holds bytes that are not UTF-8, so it cannot be edited here.")
+            if self.relative:
+                raise EditError(T("{file} holds bytes that are not UTF-8, so it cannot be edited here.", file=self.relative))
+            raise EditError(T("This file holds bytes that are not UTF-8, so it cannot be edited here."))
         if text == self.text:
             return
         parsed = parse_text(text, self.relative or None)
@@ -216,7 +219,7 @@ class DocumentModel:
         for name in chain:
             found = child_named(block, name)
             if found is None:
-                raise EditError(f"There is no {name} block to remove {key} from.")
+                raise EditError(T("There is no {name} block to remove {key} from.", name=name, key=key))
             block = found
         target = block
         self._edit(lambda: target.without_property(key), selection=self.selection)
@@ -231,7 +234,7 @@ class DocumentModel:
         node = self.node_at(path)
         kind = type(node).__name__
         if part not in self.FLOW_PARTS.get(kind, ()):
-            raise EditError(f"A {kind} has no {part} to edit.")
+            raise EditError(T("A {kind} has no {part} to edit.", kind=kind, part=part))
         method = {"condition": "with_condition", "items": "with_items", "key": "with_key", "variable": "with_variable"}[part]
         self._edit(lambda: getattr(node, method)(text), selection=tuple(path))
 
@@ -245,14 +248,14 @@ class DocumentModel:
         then `Top_Bar_Copy_2`), so names stay unique; it is one edit, so one undo step. The selection stays where it was (`select=True` selects the copy). Returns the copy's path."""
         path = tuple(path)
         if not path:
-            raise EditError("The root block cannot be duplicated.")
+            raise EditError(T("The root block cannot be duplicated."))
         document = self._need_document()
         parent = self._need_at(document, path[:-1])
         if not isinstance(parent, Block):
-            raise EditError("A block inside an If or For cannot be copied from the structure; copy it in the text view.")
+            raise EditError(T("A block inside an If or For cannot be copied from the structure; copy it in the text view."))
         child = self._need_at(document, path)
         if not isinstance(child, Block):
-            raise EditError("An If or For cannot be copied from the structure; copy it in the text view.")
+            raise EditError(T("An If or For cannot be copied from the structure; copy it in the text view."))
         source = dedented_source(document, child)
         renamed = _copy_name(document, child)
 
@@ -285,11 +288,11 @@ class DocumentModel:
         """Remove the block, `If` or `For` at `path`. A selection on it (or below it) moves to its parent; any other selection stays on its block. Returns the parent's path."""
         path = tuple(path)
         if not path:
-            raise EditError("The root block cannot be removed.")
+            raise EditError(T("The root block cannot be removed."))
         document = self._need_document()
         parent = self._need_at(document, path[:-1])
         if not isinstance(parent, Block):
-            raise EditError("A block inside an If or For is removed in the text view; the structure edits work on the blocks of a block.")
+            raise EditError(T("A block inside an If or For is removed in the text view; the structure edits work on the blocks of a block."))
         child = self._need_at(document, path)
         selection = _ord_after_remove(self._ordinal_selection(), ordinals(document, path))
         self._edit(lambda: parent.without_child(child), selection=None)
@@ -318,7 +321,7 @@ class DocumentModel:
         moved block instead). `wrap_in` names a block (`Children`) made in the target to hold the moved block: it goes in that new block, in the same edit. Returns the moved block's new path."""
         path = tuple(path)
         if not path:
-            raise EditError("The root block cannot be moved.")
+            raise EditError(T("The root block cannot be moved."))
         document = self._need_document()
         parent_path = path[:-1]
         target_path = parent_path if to_parent is None else tuple(to_parent)
@@ -331,7 +334,9 @@ class DocumentModel:
             entries = child_entries(parent)
             to = len(entries) - 1 if index is None else index
             if not 0 <= to < len(entries):
-                raise EditError(f"There is no place {to} in {tuple(parent_path) or 'the root block'} to move it to.")
+                if parent_path:
+                    raise EditError(T("There is no place {place} in {parent} to move it to.", place=to, parent=str(tuple(parent_path))))
+                raise EditError(T("There is no place {place} in the root block to move it to.", place=to))
 
             def within() -> Document:
                 moved = parent.move_child(child, to)
@@ -343,9 +348,9 @@ class DocumentModel:
             followed = _ord_after_reorder(selection, old_ords, moved_ords)
         else:
             if target_path[: len(path)] == path:
-                raise EditError("A block cannot be moved into itself.")
+                raise EditError(T("A block cannot be moved into itself."))
             if not isinstance(child, Block):
-                raise EditError("An If or For can be moved only inside its own block.")
+                raise EditError(T("An If or For can be moved only inside its own block."))
             self._need_block(target_path)
             source = dedented_source(document, child)
             target_ords = _ord_after_remove(ordinals(document, target_path), old_ords)  # the target's own place once the block has left its old one
@@ -421,8 +426,12 @@ class DocumentModel:
         document = self.document
         if document is None:
             first = self.errors[0] if self.errors else None
-            where = f" Line {first.line}: {first.message}" if first else ""
-            raise EditError(f"{self.relative or 'The file'} has syntax errors, so only the text view can change it until it parses.{where}")
+            if first is None:
+                raise EditError(T("{file} has syntax errors, so only the text view can change it until it parses.", file=self.relative) if self.relative
+                                else T("The file has syntax errors, so only the text view can change it until it parses."))
+            if self.relative:
+                raise EditError(T("{file} has syntax errors, so only the text view can change it until it parses. Line {line}: {message}", file=self.relative, line=first.line, message=first.message))
+            raise EditError(T("The file has syntax errors, so only the text view can change it until it parses. Line {line}: {message}", line=first.line, message=first.message))
         return document
 
     @staticmethod
@@ -438,13 +447,13 @@ class DocumentModel:
     def _need_at(self, document: Document, path: IndexPath) -> Node:
         found = self._at_path(document, tuple(path))
         if found is None:
-            raise EditError(f"There is no block at {tuple(path)}.")
+            raise EditError(T("There is no block at {place}.", place=str(tuple(path))))
         return found
 
     def _need_block(self, path: IndexPath) -> Block:
         found = self._need_at(self._need_document(), tuple(path))
         if not isinstance(found, Block):
-            raise EditError("That is an If or For, which holds blocks but has no keys of its own.")
+            raise EditError(T("That is an If or For, which holds blocks but has no keys of its own."))
         return found
 
     def _ordinal_selection(self) -> OrdPath | None:
@@ -546,14 +555,17 @@ def _find_moved(document: Document, parent_path: IndexPath, child: object, befor
     text = before.text[child.start:child.end].strip()  # type: ignore[attr-defined]
     found = [i for i, entry in enumerate(child_entries(parent)) if is_node(entry) and document.text[entry.start:entry.end].strip() == text]  # type: ignore[arg-type, attr-defined]
     if not found:
-        raise EditError("The moved block was not found after the move.")
+        raise EditError(T("The moved block was not found after the move."))
     return (*parent_path, min(found, key=lambda i: abs(i - to)))
 
 
 def _why(error: tess_dl.TDLError) -> str:
     origin = getattr(error, "origin", None)
-    where = f" (line {origin.line} of the new block)" if origin is not None and getattr(origin, "file", "") == "<block_text>" else ""
-    if origin is not None and getattr(origin, "file", "") == "<slot_text>":
-        where = f" (column {origin.column} of what you wrote)"
+    message = str(getattr(error, "message", error))  # `tess_dl`'s own words, shown as given
+    source = getattr(origin, "file", "") if origin is not None else ""
+    if source == "<block_text>":
+        message = T("{message} (line {line} of the new block)", message=message, line=origin.line)
+    elif source == "<slot_text>":
+        message = T("{message} (column {column} of what you wrote)", message=message, column=origin.column)
     hint = getattr(error, "hint", "")
-    return f"{getattr(error, 'message', error)}{where}" + (f" {hint}." if hint else "")
+    return message + (f" {hint}." if hint else "")

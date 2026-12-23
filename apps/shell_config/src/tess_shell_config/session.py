@@ -64,6 +64,11 @@ class ConfigSession:
         self._modules_key = key
         self.schema = self.shipped_schema.with_modules(user_modules(key, self.shipped_schema))
 
+    def reword_modules(self) -> None:
+        """Read the user's modules again, so that what the schema says about them is in the language now."""
+        self._modules_key = None
+        self.update_modules()
+
     def file(self, rel: str) -> ConfigFile:
         found = next((f for f in self.files if f.rel == rel), None)
         if found is None:
