@@ -26790,6 +26790,18 @@
               }
             ],
             "description": "Called after the person has changed the text (the document already holds it)."
+          },
+          "on_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called."
           }
         },
         "required": [
@@ -26827,7 +26839,8 @@
             "typography_role",
             "wrap",
             "undo_stack",
-            "on_change"
+            "on_change",
+            "on_link"
           ]
         },
         "x-names": {
@@ -26871,6 +26884,10 @@
           "on_change": {
             "type": "any",
             "doc": "Called after the person has changed the text (the document already holds it)."
+          },
+          "on_link": {
+            "type": "any",
+            "doc": "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called."
           },
           "format": {
             "type": "any",
@@ -34927,7 +34944,7 @@
             "description": "Styles for parts of the text, for a rich-text field: a list of `[start, end, style]`, `start` and `end` counted in characters (`end` not included) and `style` a mapping with any of `weight` (1 to 1000; 700 is bold), `italic`, `underline`, `strikethrough`, `color` (a theme role or a color; `primary@50%` works) and `link` (a name: the span looks like a link, the theme's `primary` and underlined unless the style says otherwise; the engine's input spans cannot hold the name, so the app keeps it). The text is not changed. Spans come in order and do not overlap (one that starts inside the one before is cut); a position outside the text is moved to its start or end, and an empty span is left out. A mistake in a span is an error that names the node and the span. Not for an `obscured` input. They are set again whenever the text changes: the spans do not move with it. `syntax_spans` may be given too: the colors are under the styles."
           },
           "rich_doc": {
-            "description": "A `RichDoc` (`tess_ui.richtext_model`) the input edits: its text is the input's, an edit reaches it with the marks staying with their words, its marks are drawn as the input's `style_spans` (`style_spans` is then left alone), and Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X toggle the format of the selection, or of the text typed next. A change the program makes to the doc shows. Commands: `rich_toggle`, `rich_set_link`, `rich_set_color`, `rich_selection`."
+            "description": "A `RichDoc` (`tess_ui.richtext_model`) the input edits: its text is the input's, an edit reaches it with the marks staying with their words, its marks are drawn as the input's `style_spans` (`style_spans` is then left alone), and Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X toggle the format of the selection, or of the text typed next. A change the program makes to the doc shows. Commands: `rich_toggle`, `rich_set_link`, `rich_set_color`, `rich_set_size`, `rich_set_family`, `rich_selection`."
           },
           "rich_state": {
             "description": "Output, written to the name it is bound to: the format at the caret or in the selection, `{bold, italic, underline, strike, link, color, description, selection}` (`selection` is `[start, end]` in characters; `description` names the formats, for assistive technology). Only with `rich_doc`."

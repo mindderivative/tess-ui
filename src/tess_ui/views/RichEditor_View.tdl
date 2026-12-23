@@ -7,7 +7,7 @@ Tesserae: "0.6"
 # The content is a `RichDoc` (`tess_ui.richtext_model`) given as `Document`: the document is the one place the formatting lives, so a program that edits it (`doc.toggle`, `doc.replace`, `doc.assign`) is followed
 # by the field, and the person's typing and formatting are written to it. With a selection a button or key flips the mark over the selection; with only a caret it sets the format of the next typed text
 # (a move of the caret drops it). `Text` is the plain text, kept in step with the document. Commands for the host to call from a handler: `rich_toggle(name, mark)`, `rich_set_link(name, href)`,
-# `rich_set_color(name, color)` and `rich_selection(name)`, with `name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.history.UndoStack`) makes each formatting change one undoable step.
+# `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)` and `rich_selection(name)`, with `name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.history.UndoStack`) makes each formatting change one undoable step.
 # Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
 Container {
   Params {
@@ -20,6 +20,7 @@ Container {
     Wrap { Type: enum, Choices: [NONE, WORD], Default: WORD, Doc: "WORD wraps a long line at the width of the editor; NONE scrolls sideways." }
     Undo_Stack { Type: any, Default: null, Doc: "A `tess_ui.history.UndoStack`: each formatting change is one step on it." }
     On_Change { Type: handler, Doc: "Called after the person has changed the text (the document already holds it)." }
+    On_Link { Type: handler, Doc: "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called." }
   }
   State { Format: null }
   Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
@@ -80,7 +81,10 @@ Container {
       Wrap: <| 'word' if wrap == 'WORD' else 'none' |>
       Read_Only: <| read_only |>
       Typography_Role: <| typography_role |>
-      Handlers { On_Change { Call { Action: "on_change" } } }
+      Handlers {
+        On_Change { Call { Action: "on_change" } }
+        On_Link { Call { Action: "on_link", Args: [<| event |>] } }
+      }
       A11y { Label: <| T('Rich text editor') if label is None else label |>, Description: <| (format or {}).get('description', '') |> }
       Style { Flex: expand_vertical, Width: 100%, Min_Height: 0, Direction: ltr }
     }

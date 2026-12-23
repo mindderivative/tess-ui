@@ -6,6 +6,7 @@ import pytest
 from tess_ui import App, Signal, ViewModel
 from tess_ui.richtext_model import Marks, RichDoc
 from tess_ui.history import UndoStack
+from tess_ui.spec import richtext
 
 HEADER = """---
 TDL: 0.2
@@ -25,6 +26,7 @@ BODY = """Container {
       Toolbar: <| bar |>
       Undo_Stack: <| stack |>
       On_Change: changed
+      On_Link: "linked(event.href)"
       Style { Width: 380, Height: 200 }
     }
     Button { Name: bold, Label: B, Handlers { On_Click: "rich_toggle('notes', 'bold')" } }
@@ -47,9 +49,13 @@ class VM(ViewModel):
         self.bar = Signal(True)
         self.stack = Signal(None)
         self.changes = 0
+        self.links = []
 
     def changed(self):
         self.changes += 1
+
+    def linked(self, href):
+        self.links.append(href)
 
 
 class Rig:
@@ -91,6 +97,9 @@ class Rig:
         self.view.node(f"root.{name}").focus()
         self.view.window.simulate("key_down", key="enter")
         self.settle(2)
+
+    def vm_state(self):
+        return dict(self.view.rich_state("notes")) if hasattr(self.view, "rich_state") else dict(self.view._rich["root.notes.editor"][1].state)
 
     def styles(self):
         return [(a, b, dict(s)) for a, b, s in self.field.get("style_spans")]
@@ -206,10 +215,106 @@ def test_a_command_for_a_name_with_no_editor_says_so(rig):
         rig.view.rich_toggle("nothing", "bold")
 
 
-def test_a_link_is_drawn_underlined_but_no_link_name_goes_to_the_engine(rig):
+def engine_takes(rig, *keys):
+    return set(keys) <= richtext.engine_keys(rig.view.window)
+
+
+def test_a_link_is_drawn_underlined_and_its_name_goes_to_an_engine_that_keeps_it(rig):
     rig.doc.set_marks(0, 5, link="https://example.org")
     rig.settle(2)
     assert rig.styles()[0][:2] == (0, 5) and rig.styles()[0][2].get("underline") is True
+    assert rig.styles()[0][2].get("link") == ("https://example.org" if engine_takes(rig, "link") else None)
+
+
+def test_an_engine_with_no_link_span_in_its_input_gets_the_look_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(richtext, "engine_keys", lambda window: frozenset())
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms", size=30, family="Serif", bold=True))]))
+    assert rig.styles() == [(0, 5, {"underline": True, "weight": 700.0, "color": rig.styles()[0][2]["color"]})]  # no link, size or family: the field's own line and font
+
+
+def test_a_size_and_a_family_are_spans_of_the_input_when_the_engine_takes_them(rig):
+    if not engine_takes(rig, "font_size", "font_family"):
+        pytest.skip("the engine's text input has no font_size or font_family in its spans")
+    rig.doc.set_marks(0, 5, size=24, family="Roboto")
+    rig.settle(2)
+    assert rig.styles() == [(0, 5, {"font_size": 24.0, "font_family": "Roboto"})]
+    rig.doc.set_marks(0, 5, size=None, family=None)
+    rig.settle(2)
+    assert rig.styles() == []
+
+
+def test_the_size_and_family_commands_mark_the_selection(rig):
+    rig.select(6, 11)
+    assert rig.view.rich_set_size("notes", 20) and rig.view.rich_set_family("notes", "Serif")
+    assert rig.doc.marks_at(9) == Marks(size=20.0, family="Serif") and rig.doc.marks_at(3) == Marks()
+    assert rig.vm_state()["size"] == 20.0 and rig.vm_state()["family"] == "Serif"
+    assert rig.view.rich_set_size("notes", None) and rig.view.rich_set_family("notes", None)
+    assert rig.doc.marks == ()
+    rig.select(2, 2)
+    assert not rig.view.rich_set_size("notes", 20) and rig.doc.marks == ()  # no selection: nothing changes
+    with pytest.raises(ValueError, match="rich_set_size"):
+        rig.view.rich_set_size("notes", -1)
+    with pytest.raises(ValueError, match="rich_set_family"):
+        rig.view.rich_set_family("notes", 7)
+
+
+def test_a_size_is_one_undoable_step_and_a_read_only_editor_has_none(tmp_path):
+    rig = Rig(tmp_path)
+    stack = UndoStack()
+    rig.vm.stack.set(stack)
+    rig.settle(3)
+    rig.select(0, 5)
+    rig.view.rich_set_size("notes", 30)
+    assert rig.doc.marks_at(3).size == 30.0
+    stack.undo()
+    assert rig.doc.marks == ()
+    rig.vm.read_only.set(True)
+    rig.settle(3)
+    assert not rig.view.rich_set_size("notes", 30) and not rig.view.rich_set_family("notes", "Serif")
+
+
+def ctrl_click(rig, x=14, y=14, **mods):
+    rig.view.window.simulate("click", rig.field, x=x, y=y, **mods)
+    rig.settle(2)
+
+
+def test_a_ctrl_click_on_a_link_calls_on_link_with_its_name(tmp_path):
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    if not engine_takes(rig, "link"):
+        pytest.skip("the engine's text input has no link in its spans")
+    ctrl_click(rig, ctrl=True)
+    assert rig.vm.links == ["terms"]
+    ctrl_click(rig, x=300, y=100, ctrl=True)  # past the text
+    assert rig.vm.links == ["terms"]
+
+
+def test_a_plain_click_on_a_link_of_an_editable_editor_only_puts_the_caret_there(tmp_path):
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    ctrl_click(rig)
+    assert rig.vm.links == []
+
+
+def test_a_plain_click_on_a_link_of_a_read_only_editor_calls_on_link(tmp_path):
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    if not engine_takes(rig, "link"):
+        pytest.skip("the engine's text input has no link in its spans")
+    rig.vm.read_only.set(True)
+    rig.settle(3)
+    window = rig.view.window
+    for event in ("pointer_move", "pointer_down", "pointer_up"):
+        window.simulate(event, rig.field, x=14, y=14)
+        rig.settle(1)
+    assert rig.vm.links == ["terms"]
+    rig.field.focus()
+    rig.type("q")
+    assert rig.doc.text == "hello world"  # read only still
+
+
+def test_an_engine_with_no_link_in_its_input_never_calls_on_link(tmp_path, monkeypatch):
+    monkeypatch.setattr(richtext, "engine_keys", lambda window: frozenset())
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    ctrl_click(rig, ctrl=True)
+    assert rig.vm.links == []
 
 
 def test_formatting_is_one_step_on_the_undo_stack(tmp_path):

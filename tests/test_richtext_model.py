@@ -53,7 +53,7 @@ def test_marks_from_dict_round_trips_and_names_the_fault():
 
 
 def test_mark_names():
-    assert MARK_NAMES == ("bold", "italic", "underline", "strike", "color", "link")
+    assert MARK_NAMES == ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 
 
 # -- construction --------------------------------------------------------------------------------------------------------------
@@ -591,3 +591,48 @@ def test_a_space_at_the_edge_of_a_marked_run_moves_outside_on_the_round_trip():
 def test_markdown_to_markdown_is_stable_after_one_round():
     once = from_md("**a** and *b _c_* [d **e**](u) ~~f~~").to_markdown()
     assert from_md(once).to_markdown() == once
+
+
+# -- font size and family (UI-11, span adoption) ------------------------------------------------------------------------------------
+
+
+def test_size_and_family_are_marks_like_the_others():
+    doc = RichDoc("big small")
+    assert doc.set_marks(0, 3, size=24, family="Roboto Mono")
+    assert doc.marks_at(1) == Marks(size=24.0, family="Roboto Mono") and isinstance(doc.marks_at(1).size, float)
+    assert doc.has(0, 3, "size") and doc.has(0, 3, "family") and not doc.has(0, 9, "size")
+    assert doc.marks_in(0, 3).size == 24.0 and doc.marks_in(0, 9).size is None  # shared only where every character has it
+    assert doc.set_marks(0, 3, size=None) and doc.marks_at(1) == Marks(family="Roboto Mono")
+
+
+@pytest.mark.parametrize("changes, word", [({"size": 0}, "size must be a number"), ({"size": -4}, "size must be a number"), ({"size": True}, "size must be a number"), ({"size": "12"}, "size must be a number"),
+                                           ({"size": float("inf")}, "size must be a number"), ({"family": ""}, "family must be a non-empty text"), ({"family": 3}, "family must be a non-empty text")])
+def test_a_bad_size_or_family_is_refused(changes, word):
+    with pytest.raises(ValueError, match=word):
+        Marks(**changes)
+    doc = RichDoc("abc")
+    with pytest.raises(ValueError, match=word):
+        doc.set_marks(0, 3, **changes)
+    assert doc.marks == ()
+
+
+def test_size_and_family_go_out_as_the_keys_of_a_run_and_of_the_engine():
+    doc = RichDoc("abc", [(0, 2, Marks(bold=True, size=18, family="Serif"))])
+    assert doc.runs() == [{"text": "ab", "weight": 700, "font_size": 18.0, "font_family": "Serif"}, "c"]
+    assert doc.spans() == [[0, 2, {"weight": 700, "font_size": 18.0, "font_family": "Serif"}]]
+    assert doc.style_spans() == [(0, 2, {"weight": 700.0, "font_size": 18.0, "font_family": "Serif"})]
+
+
+def test_size_and_family_are_kept_by_json_and_left_out_of_markdown():
+    doc = RichDoc("big text", [(0, 3, Marks(size=24, family="Serif", bold=True))])
+    assert RichDoc.from_json(doc.to_json()).marks == doc.marks
+    assert doc.to_dict()["marks"] == [[0, 3, {"bold": True, "size": 24.0, "family": "Serif"}]]
+    assert doc.to_markdown() == "**big** text"
+    with pytest.raises(ValueError, match="size must be a number"):
+        RichDoc.from_dict({"version": 1, "text": "abc", "marks": [[0, 3, {"size": 0}]]})
+
+
+def test_text_typed_beside_sized_text_goes_on_in_its_size():
+    doc = RichDoc("abc", [(0, 3, Marks(size=20))])
+    doc.replace(3, 3, "d")
+    assert doc.marks_at(4).size == 20.0 and doc.marks == ((0, 4, Marks(size=20.0)),)

@@ -17,13 +17,14 @@ from tess_ui import tokens
 from tess_ui.i18n import T
 from tess_ui.reactive import Effect, untrack
 from tess_ui.richtext_model import Marks, RichDoc
+from tess_ui.spec import richtext
 
 __all__ = ["FLAGS", "RichBinding"]
 
 #: The flags the toolbar and the keys toggle: Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X.
 FLAGS = ("bold", "italic", "underline", "strike")
 _KEYS = {("b", False): "bold", ("i", False): "italic", ("u", False): "underline", ("x", True): "strike"}
-_ALL = ("bold", "italic", "underline", "strike", "color", "link")
+_ALL = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 
 
 def _names() -> dict[str, str]:
@@ -54,13 +55,16 @@ class RichBinding:
         self._own = False  # the doc is being changed by this binding's own edit: its `version` is not news
         self._spans: list[Any] | None = None
         self._gone = False
+        self._cursor = "text"  # the pointer shape the input has now: a hand over a link that a click follows
         self._undos: list[Callable[[], None]] = []
         for event, fn in (("change", self._edited), ("caret_move", self._caret), ("focus", self._focused), ("key_down", self._key),
-                          ("compose_start", self._compose_start), ("compose_end", self._compose_end)):
+                          ("compose_start", self._compose_start), ("compose_end", self._compose_end), ("pointer_move", self._hover),
+                          ("pointer_leave", self._hover)):
             self._undos.append(listen(node, event, fn))
         self._effect = Effect(self._follow_doc)
         self._show_text()
         self._apply()
+        self._engine_read_only()
         self._publish()
 
     def detach(self) -> None:
@@ -74,6 +78,7 @@ class RichBinding:
     def use(self, doc: RichDoc, *, read_only: bool, stack: Any) -> None:
         """The view's `Rich_Doc`, `Read_Only` and `Undo_Stack` as they are now: another doc is followed from here on."""
         self.read_only, self.stack = read_only, stack
+        self._engine_read_only()
         if doc is not self.doc:
             self.doc = doc
             self._pending = None
@@ -82,6 +87,12 @@ class RichBinding:
             self._show_text()
             self._apply()
         self._publish()
+
+    def _engine_read_only(self) -> None:
+        """A read-only editor is also the engine's own read-only input when its spans take links: a plain click on a link then fires `link` (in an editable input it takes Ctrl+click). The view
+        still puts right any edit that gets through, so an engine that has no links in its spans keeps the editable input it always had."""
+        if "link" in richtext.engine_keys(self.window):
+            self.node.set(read_only=self.read_only)
 
     # -- the text and the caret ---------------------------------------------------------------------------------------------------
 
@@ -162,6 +173,52 @@ class RichBinding:
         if name is not None:
             self.toggle(name)
 
+    # -- the point under the pointer ---------------------------------------------------------------------------------------------------
+
+    def offset_at(self, x: float, y: float) -> int | None:
+        """The character position in the doc nearest the point `(x, y)` (the input's own coordinates, as a pointer event gives them): where a click there would put the caret. The engine finds it
+        (`offset_at` of its text input: wrapped rows, scrolling, sizes and right-to-left text agree with the caret). `None` when the engine's input cannot say (there is no such call) or the point is not a number."""
+        find = getattr(self.node, "offset_at", None)
+        if not callable(find):
+            return None
+        try:
+            return self._chars(self._text(), int(find(float(x), float(y))))
+        except (ValueError, TypeError, OverflowError):
+            return None
+
+    def link_at(self, x: float, y: float) -> str | None:
+        """The name of the link under the point `(x, y)`, or `None` (no link there, or the engine's input cannot say where the point is). The caret position found for the point can be at either side of
+        the letter it is nearest, so the letter before it and the one after it are tried, and the point must lie in the letter's box."""
+        at = self.offset_at(x, y)
+        text = self._text()
+        if at is None or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+            return None
+        for index in (at - 1, at):
+            if not 0 <= index < len(text):
+                continue
+            link = self.doc.marks_at(index + 1).link
+            if link is None:
+                continue
+            start = len(text[:index].encode())
+            try:
+                rects = self.node.text_rects(start, start + len(text[index].encode()))
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if any(left <= x < left + width and top <= y < top + height for left, top, width, height in rects):
+                return link
+        return None
+
+    def _hover(self, event: Any) -> None:
+        """The pointer over a link is a hand when a click would follow it (a Ctrl+click, or any click in a read-only editor), the input's text cursor elsewhere."""
+        if self._gone or not callable(getattr(self.node, "offset_at", None)) or "link" not in richtext.engine_keys(self.window):
+            return
+        x, y = getattr(event, "x", None), getattr(event, "y", None)
+        over = x is not None and y is not None and (self.read_only or bool(getattr(event, "ctrl", False))) and self.link_at(x, y) is not None
+        shape = "pointer" if over else "text"
+        if shape != self._cursor:
+            self._cursor = shape
+            self.node.set(cursor=shape)
+
     # -- the format commands --------------------------------------------------------------------------------------------------------
 
     def format_at(self) -> Marks:
@@ -198,6 +255,20 @@ class RichBinding:
             raise ValueError(f"rich_set_color: the color is a non-empty text or None, got {color!r}")
         start, end = self.selection()
         return False if self.read_only or start == end else self._change(start, end, {"color": color}, T("Color"))
+
+    def set_size(self, size: float | None) -> bool:
+        """Sets the font size (pixels, above 0) of the selection (`None` takes it off). No selection: nothing changes. An engine whose text input takes no size in its spans keeps it in the doc and does not draw it."""
+        if size is not None and (isinstance(size, bool) or not isinstance(size, (int, float)) or not 0 < size < float("inf")):
+            raise ValueError(f"rich_set_size: the size is a number of pixels above 0 or None, got {size!r}")
+        start, end = self.selection()
+        return False if self.read_only or start == end else self._change(start, end, {"size": None if size is None else float(size)}, T("Font size"))
+
+    def set_family(self, family: str | None) -> bool:
+        """Sets the font family of the selection (`None` takes it off). No selection: nothing changes. An engine whose text input takes no family in its spans keeps it in the doc and does not draw it."""
+        if family is not None and (not isinstance(family, str) or not family):
+            raise ValueError(f"rich_set_family: the family is a non-empty text or None, got {family!r}")
+        start, end = self.selection()
+        return False if self.read_only or start == end else self._change(start, end, {"family": family}, T("Font"))
 
     def _change(self, start: int, end: int, changes: dict[str, Any], label: str) -> bool:
         """Sets marks on a range, as a step of the undo stack when there is one (it does and undoes only while the text is still the one it was made on)."""
@@ -237,13 +308,15 @@ class RichBinding:
         self._publish()
 
     def _apply(self) -> None:
-        """The doc's marks as the input's `style_spans`, when they are not what it has. A link is drawn as one; the engine's spans of an input hold no name."""
+        """The doc's marks as the input's `style_spans`, when they are not what it has. A link is drawn as one, and its name goes to the engine when its text input keeps it (then a Ctrl+click on it,
+        a click in a read-only field, is a `link` event); a size and a family go to the engine when its spans take them, and are left out when they do not."""
         scheme = self._scheme() or tokens.baseline_scheme()
         def color(name: str) -> tuple[int, int, int, int]:
             r, g, b, a = tokens.resolve_color(name, scheme)
             return (r, g, b, a)
 
-        spans = [(start, end, {key: value for key, value in style.items() if key != "link"})
+        taken = richtext.engine_keys(self.window)
+        spans = [(start, end, {key: value for key, value in style.items() if key not in richtext.ENGINE_KEYS or key in taken})
                  for start, end, style in self.doc.style_spans(color, color("primary"))]
         spans = [span for span in spans if span[2]]
         if spans != self._spans:
@@ -258,7 +331,7 @@ class RichBinding:
         described = [names[name] for name in FLAGS if getattr(marks, name)]
         if marks.link:
             described.append(T("Link"))
-        state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "",
+        state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "size": marks.size or 0.0, "family": marks.family or "",
                  "description": ", ".join(described), "selection": [start, end]}
         if state != self.state:
             self.state = state
