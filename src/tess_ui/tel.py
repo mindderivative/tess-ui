@@ -239,24 +239,51 @@ def _tree_rows(nodes: Any, expanded: Any) -> list[dict[str, Any]]:
     open, set_size, pos_in_set, siblings_branches, selectable, lazy, loading, parent, node}` (`parent` is the value of the row's parent branch, none at the top, and `node` the node itself, which `TreeTable` reads its cells from; `selectable` is the node's own, default true; `lazy` is a node that says `lazy: true` and has no children yet,
     a branch whose children are still to be loaded, and `loading` the node's own `loading` flag) where `level` counts from 0 and `set_size` and `pos_in_set` count the row's SIBLINGS (not every row that
     shows: what a screen reader says as "2 of 3"); `siblings_branches` is the values of the branches on the row's own level (what `*` opens)."""
-    opened = set(expanded or ())
-    rows: list[dict[str, Any]] = []
+    return _TREE_ROWS.rows(nodes, expanded, "")
 
-    def walk(level_nodes: Any, level: int, parent: Any = None) -> None:
-        listed = list(level_nodes or ())
-        branches = [n["value"] for n in listed if _is_branch(n)]
-        for position, node in enumerate(listed, 1):
-            children = node.get("children") or []
-            is_open = _is_branch(node) and node["value"] in opened
-            rows.append({"value": node["value"], "label": node.get("label", ""), "icon": node.get("icon", ""), "disabled": bool(node.get("disabled", False)),
-                         "level": level, "branch": _is_branch(node), "open": is_open, "set_size": len(listed), "pos_in_set": position,
-                         "siblings_branches": branches, "selectable": bool(node.get("selectable", True)),
-                         "lazy": _is_lazy(node), "loading": bool(node.get("loading", False)), "parent": parent, "node": node})
-            if is_open:
-                walk(children, level + 1, node["value"])
 
-    walk(nodes, 0)
-    return rows
+def _tree_record(node: Any, column: str, level: int, parent: Any, position: int, size: int, branch: bool, is_open: bool, siblings: list[Any]) -> dict[str, Any]:
+    return {"value": node["value"], "label": node.get("label", ""), "icon": node.get("icon", ""), "disabled": bool(node.get("disabled", False)),
+            "level": level, "branch": branch, "open": is_open, "set_size": size, "pos_in_set": position,
+            "siblings_branches": siblings, "selectable": bool(node.get("selectable", True)),
+            "lazy": _is_lazy(node), "loading": bool(node.get("loading", False)), "parent": parent, "node": node}
+
+
+#: The rows of the trees that show, remembered like the Tree Table's (`treetable.RowsCache`): a change makes again only the lists it touched.
+_TREE_ROWS = treetable.RowsCache(_tree_record)
+
+
+#: A tree with more rows than this that show is windowed (`Virtual` left out).
+TREE_VIRTUAL_ROWS = 100
+
+
+def _tree_is_virtual(count: int, virtual: Any) -> bool:
+    return count > TREE_VIRTUAL_ROWS if virtual is None else bool(virtual)
+
+
+def _tree_window(nodes: Any, expanded: Any, virtual: Any, first: Any, last: Any, keep: Any, height: Any) -> list[dict[str, Any]]:
+    """The rows a `Tree` builds: all of them, or when it is windowed those from place `first` to `last` and the row `keep` (the one with the focus or the tab stop), wherever it is. Each has `gap` and `tail`, the
+    height in pixels of the unbuilt rows above and below it, which stand in for them (`height` is one row's)."""
+    rows = _tree_rows(nodes, expanded)
+    if not _tree_is_virtual(len(rows), virtual):
+        return [{**row, "gap": 0, "tail": 0} for row in rows]
+    count, tall = len(rows), float(height)
+    low = max(0, min(int(first), count - 1))
+    high = max(low, min(int(last), count - 1))
+    places = list(range(low, high + 1))
+    if keep not in (None, ""):
+        held = next((i for i, row in enumerate(rows) if row["value"] == keep), None)
+        if held is not None and held < low:
+            places.insert(0, held)
+        elif held is not None and held > high:
+            places.append(held)
+    out, above = [], 0
+    for place in places:
+        out.append({**rows[place], "gap": (place - above) * tall, "tail": 0})
+        above = place + 1
+    if out:
+        out[-1]["tail"] = (count - above) * tall
+    return out
 
 
 _NO_ROW: dict[str, Any] = {"parent": None, "node": None, "value": None, "label": "", "icon": "", "disabled": False, "level": 0, "branch": False, "open": False, "set_size": 0, "pos_in_set": 0, "siblings_branches": [], "selectable": True,
@@ -285,6 +312,8 @@ def _tree_keyed(nodes: Any, expanded: Any, current: Any, key: Any) -> list[Any]:
 def _tree_to_load(nodes: Any, before: Any, now: Any) -> list[Any]:
     """The values of the lazy branches (`lazy: true`, no children yet) that are open in `now` and were not in `before`: the ones a tree has to ask its app to load."""
     was = set(before or ())
+    if set(now or ()) <= was:
+        return []
     found: list[Any] = []
 
     def walk(level_nodes: Any) -> None:
@@ -539,6 +568,7 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "tabs_layout": tabs.layout,
     "statusbar_layout": statusbar.layout,
     "tree_rows": _tree_rows,
+    "tree_window": _tree_window,
     "tree_row": _tree_row,
     "tree_keyed": _tree_keyed,
     "tree_to_load": _tree_to_load,

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A large Tree is windowed:** a `Tree` with more than 100 rows showing builds only the rows in view (of the `ScrollView` around it) and 10 past each edge, and remembers the rows of each list of siblings. Headless at 4000 rows the build went from about 10 s to 0.09 s and an Alt+arrow move from about 0.85 s to 0.03 s, and neither grows with the rows any more. New parameter `Virtual`. See [Large trees](components/trees.md#large-trees).
+
+  **Behavior change.** Only past 100 rows showing: rows far from what shows have no node, so a screen reader reads only the built ones. The keys, ranges, Ctrl+A and the drag reach every row. Put a large tree in a `ScrollView`; `Virtual: false` builds every row as before.
+
 - **Tree rows can be moved to another parent: `Movable` and `On_Move` (UI-16):** a `Tree` now does what a Tree Table does: drag a row before, after or into another (a closed branch opens when the pointer rests on it; the `ScrollView` around the tree scrolls at its edges), or press Alt with an arrow on a row. The event and the node's `movable` and `accepts_children` are the same, and the app moves the node. See [Trees](components/trees.md). Not tried with a real pointer, window, touch or screen reader.
 
   **Behavior change.** Only with `Movable: true`: Alt with an arrow on a row moves the row (the Alt was ignored before) and no longer reaches the app's Alt+Left and Alt+Right. A tree without `Movable` is as before.

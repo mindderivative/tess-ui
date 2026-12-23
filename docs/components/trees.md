@@ -30,8 +30,18 @@ In right to left Left and Right swap. The focus goes to the moved row.
 
 **Behavior change.** Only with `Movable: true`: Alt with an arrow on a row moves the row (without it, the arrow moved the focus, or opened or closed the branch, the Alt being ignored) and no longer reaches the app's Alt+Left and Alt+Right (back and forward).
 
-Not checked with a real pointer, a real window, touch or a screen reader. Not built: a "Move to…" command (the app's to offer), dragging several rows at once, dragging between two trees, a context menu, and
-building only the rows in view for a very large tree.
+Not checked with a real pointer, a real window, touch or a screen reader. Not built: a "Move to…" command (the app's to offer), dragging several rows at once, dragging between two trees and a context menu.
+
+## Large trees
+
+A tree with more than 100 rows that show builds only the rows in view and 10 past each edge (`Virtual: true` or `false` forces it either way). "In view" is what the `ScrollView` around the tree shows, else the window;
+the rows above and below that are not built are stood in for by space, so the scroll bar and the layout are as for every row. The row with the focus (or the chosen row) stays built. Put a large tree in a
+`ScrollView`: without one, only the rows that fit the window are built. A change makes again only the lists it touched (`tel._tree_rows` remembers the rows of each list of siblings, as `TreeTable` does), so the cost
+of a move or of opening a branch follows the rows in view, not the rows there are.
+
+**Behavior change.** Only for a tree with more than 100 rows showing: a row far from what shows has no node, so `view.node(...)` cannot find it and a screen reader reads only the rows that are built (each still
+says its place among all its siblings). The arrows, Home, End, type-ahead, Shift ranges, Ctrl+A, drag and Alt moves reach every row. `Virtual: false` builds them all, as before. Not tried with a real window, a wheel,
+touch or a screen reader.
 
 ## How it is built
 
@@ -54,6 +64,7 @@ A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to
 | `Opened` | `any` |  | The value of the lazy branch that has just opened, written before `On_Load` is called. Two-way: give it a bare reference and the view writes it back. |
 | `On_Load` | `handler` |  | Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `Loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `Loading`. |
 | `Compact` | `bool` | `false` | 40 pixel rows instead of 56. |
+| `Virtual` | `any` |  | Build only the rows in view (of the `ScrollView` around the tree, else of the window) and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual. |
 | `Movable` | `bool` | `false` | Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `Movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it). |
 | `On_Move` | `handler` |  | With `Movable`: called when a person moves a row, with `event.source`, `event.source_path`, `event.parent`, `event.parent_path`, `event.index`, `event.from_parent`, `event.from_index`, `event.position` (`before`, `after` or `into`) and `event.reason` (`pointer` or `keyboard`). The app changes `Nodes` (the tree does not), or calls `event.refuse(text)`. |
 | `Label` | `str` |  | The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). Left out, it reads Tree, in the app's language. |
