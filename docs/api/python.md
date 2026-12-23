@@ -669,10 +669,10 @@ Where an editor's pictures are kept.
 ### `PictureError`
 
 ```python
-class PictureError(reason: str) -> None
+class PictureError(reason: str, detail: str = '') -> None
 ```
 
-Bytes that are not a picture that can be used. `reason` is `"format"` or `"large"`.
+Bytes that are not a picture that can be used. `reason` is `"format"` or `"large"`; `detail` says which limit, for the log.
 
 ### `Pictures`
 
@@ -680,9 +680,24 @@ Bytes that are not a picture that can be used. `reason` is `"format"` or `"large
 class Pictures(store: ImageStore) -> None
 ```
 
-The entries for the pictures of one editor, from one store. Decoded pixels are kept by source and size, so a picture is read from the store once while it is shown.
+The entries for the pictures of one editor, from one store. `entries` never waits: a picture that is not ready is a placeholder and is queued.
 
+- `close() -> None`: Drops what is queued and cancels what is being decoded (a decode that has started finishes, and its result is not kept).
 - `entries(images: Sequence[tuple[int, Image]], text: str, colors: Callable[[], tuple[RGBA, RGBA]]) -> tuple[list[Entry], bool]`: The `inline_nodes` for `images` (`(position, Image)` in order, positions in characters of `text`), and whether any of them is a placeholder.
+- `pending` *(property)*: Whether a picture is still to be loaded.
+- `step(images: Sequence[tuple[int, Image]]) -> bool`: One turn of loading for a document that has `images` now: what is no longer in it is cancelled, what the workers finished is taken, and more is started.
+- `wants_more(images: Sequence[tuple[int, Image]]) -> bool`: Queues the pictures that are held with fewer pixels than they are now shown with (another scale factor, a wider field).
+
+### `decode_scaled`
+
+```python
+decode_scaled(
+    data: bytes,
+    target: Callable[[tuple[int, int]], tuple[int, int]]
+) -> tuple[tuple[int, int], tuple[bytes, int, int]]
+```
+
+The natural size of the picture in `data` and `(rgba, width, height)` of it at `target(natural)` pixels, never more than it has, or a `PictureError`. A JPEG is decoded at a half, a quarter or an eighth of its size when that is still large enough (Pillow's draft mode), so a large photograph costs little.
 
 ### `inline_images_supported`
 
@@ -698,7 +713,7 @@ Whether the engine's `text_input` takes `inline_nodes`: found once for the kind 
 load_pixels(data: bytes) -> tuple[int, int, bytes]
 ```
 
-`(width, height, rgba)` of a PNG, JPEG, GIF or WebP picture within the limits, or a `PictureError`.
+`(width, height, rgba)` of a PNG, JPEG, GIF or WebP picture within the limits, decoded in full, or a `PictureError`.
 
 ### `picture_ending`
 
@@ -716,13 +731,36 @@ read_bounded(path: str | Path) -> bytes
 
 The bytes of the regular file at `path`, at most one more than `MAX_BYTES` of them (so a larger file is seen to be too large). Anything else (a directory, a pipe, a device) is an `OSError`.
 
+### `read_header`
+
+```python
+read_header(data: bytes) -> tuple[int, int]
+```
+
+`(width, height)` of the picture in `data` as it is shown (a turned JPEG is upright), read from its header: no pixel is decoded. A `PictureError` for a file over `MAX_BYTES`, another format, a broken header or a side over `MAX_SIDE`.
+
+### `target_size`
+
+```python
+target_size(
+    image: Image,
+    natural: tuple[int, int],
+    scale: float = 1.0,
+    room: float = 0.0
+) -> tuple[int, int]
+```
+
+The pixels a picture is held with: its shown size (no wider than `room` logical pixels, when that is above 0) times the window's `scale` factor, never more than it has or than `MAX_PICTURE_PIXELS`.
+
 **Constants**
 
 - `DEFAULT_WIDTH` = `320.0`
 - `MAX_BYTES` = `10485760`
 - `MAX_IMAGES` = `100`
+- `MAX_PICTURE_PIXELS` = `4000000`
 - `MAX_PIXELS` = `32000000`
 - `MAX_SIDE` = `4096`
+- `WORKERS` = `4`
 
 ## Forms
 

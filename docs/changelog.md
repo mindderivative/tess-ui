@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Pictures in the rich-text editor load in the background (fix):** 100 pictures of 4000x3000 froze the window for over 12 s; they are now decoded on worker threads, a JPEG at a fraction of its size. The limits on a file are checked from its header before anything is decoded, and the dialog says what the limits are.
+
+  **Behavior change.** Pictures are downscaled and loaded in the background. A document with pictures shows boxes first and each picture a moment later, so a print or snapshot taken at once shows boxes. A picture is held with its shown size times the window's scale factor (it was twice the shown size), and no wider than the field.
+
 - **A list scrolls under a `SwipeActions` row that follows the finger, on an engine that can (UI-18):** with `Follow_Finger` the row claims the sideways pan only (`claim_axis="x"`), so a vertical drag that starts on it scrolls the list. The row in a sideways scroller still takes the sideways drag. See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen.
 
   **Behavior change.** Only with `Follow_Finger: true` and an engine with the claim (the development engine, 0.6.18.dev14): a vertical drag on the row scrolls the list, which before it did not. With the pinned engine nothing changes.
