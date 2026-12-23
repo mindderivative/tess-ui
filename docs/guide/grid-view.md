@@ -67,7 +67,7 @@ tiles, to the same column or, into a short last row, to its last tile. Nothing h
 (when the app has moved it in `Items`) and its row is scrolled into view, and a live region says `Moved to position N of M` (N being the new place counted from 1, M the number of tiles; the message the other components say). Without `Reorderable`
 Alt and an arrow move the current tile as an arrow does.
 
-*The remembered rows.* The cut of `Items` into rows is remembered while the list holds the same items in the same places (#587); the app's reorder, in place or by a new list, changes the places, so the rows are cut again on the next use. The check is kept as it
+*The remembered rows.* The cut of `Items` into rows is remembered while the list holds the same items in the same places; the app's reorder, in place or by a new list, changes the places, so the rows are cut again on the next use. The check is kept as it
 was, and the groups' check also compares each record's `Group_By` field. The only addition is that each remembered row of tiles also says where its group starts and ends, which the groups rule above reads.
 
 **Public behavior.** `Reorderable` (default `false`) and `On_Reorder` are new parameters of `GridView`; a grid that does not set them is as before: no listener is added to it and no tile moves by Alt+arrow. With `Reorderable: true` Alt with an arrow no longer moves the current tile, it
