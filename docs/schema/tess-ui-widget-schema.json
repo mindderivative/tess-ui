@@ -234,12 +234,17 @@
     },
     "grid_rows": {
       "type": "function",
-      "signature": "grid_rows(items, count, group_by='')",
+      "signature": "grid_rows(items, count, group_by='', span_field='')",
       "doc": "The items in rows of `count`: each row a list of `(place, item)`."
+    },
+    "grid_span": {
+      "type": "function",
+      "signature": "grid_span(item, field, count=1)",
+      "doc": "How many cells (columns) the tile of `item` covers: the whole number in its `field`, from 1 to `count`."
     },
     "grid_tile_width": {
       "type": "function",
-      "signature": "grid_tile_width(width, count, gap, min_tile=0)",
+      "signature": "grid_tile_width(width, count, gap, min_tile=0, span=1)",
       "doc": "How wide each tile of a row of `count` is: the room shared, the gaps taken out (`min_tile` before the view has measured its width)."
     },
     "int": {
@@ -15506,6 +15511,18 @@
             ],
             "description": "The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups."
           },
+          "span_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The field of a record that says how many columns its tile covers: a whole number from 1 to the tiles in a row (more is the row, less than 1 and a record with none is 1). The tiles are packed in order: a tile that does not fit what is left of its row starts the next, and the room it leaves stays empty. A row is as tall as before. Left out, every tile covers one column."
+          },
           "selection_mode": {
             "anyOf": [
               {
@@ -15645,6 +15662,7 @@
             "gap",
             "columns",
             "group_by",
+            "span_field",
             "selection_mode",
             "selected",
             "virtual",
@@ -15694,6 +15712,11 @@
           "group_by": {
             "type": "string",
             "doc": "The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups.",
+            "default": ""
+          },
+          "span_field": {
+            "type": "string",
+            "doc": "The field of a record that says how many columns its tile covers: a whole number from 1 to the tiles in a row (more is the row, less than 1 and a record with none is 1). The tiles are packed in order: a tile that does not fit what is left of its row starts the next, and the room it leaves stays empty. A row is as tall as before. Left out, every tile covers one column.",
             "default": ""
           },
           "selection_mode": {
