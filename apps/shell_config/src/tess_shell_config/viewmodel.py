@@ -95,6 +95,7 @@ class ShellConfigViewModel(ViewModel):
     def _reword(self) -> None:
         self._relabel_files()
         self.services.reword()
+        self.form.reword()
         model = self.session.model
         if model is None or not self.has_file.get():
             self.title.set(T("No file open"))

@@ -412,6 +412,22 @@ msgstr ""
 msgid "An If or For cannot be moved into another block or copied from the structure; use the text view."
 msgstr ""
 
+#: blocks.py:121
+msgid "The {group} tokens of the theme."
+msgstr ""
+
+#: blocks.py:123
+msgid "The tokens that differ in a mode: one block for each mode, one column for each in the token forms."
+msgstr ""
+
+#: blocks.py:125
+msgid "What the {mode} mode overrides: a column of its own in every token form."
+msgstr ""
+
+#: blocks.py:129 form.py:542
+msgid "The {section} section of settings.tdl."
+msgstr ""
+
 #: commands.py:34
 msgctxt "menu"
 msgid "Files"
@@ -806,6 +822,287 @@ msgctxt "file type"
 msgid "Other files"
 msgstr ""
 
+#: form.py:45
+msgctxt "group"
+msgid "Not built"
+msgstr ""
+
+#: form.py:46
+msgctxt "group"
+msgid "Not in the schema"
+msgstr ""
+
+#: form.py:47
+msgctxt "group"
+msgid "Parameters"
+msgstr ""
+
+#: form.py:48
+msgctxt "group"
+msgid "Common to every module"
+msgstr ""
+
+#: form.py:49
+msgctxt "group"
+msgid "Event"
+msgstr ""
+
+#: form.py:50
+msgctxt "group"
+msgid "Values"
+msgstr ""
+
+#: form.py:51
+msgctxt "group"
+msgid "Action"
+msgstr ""
+
+#: form.py:52
+msgctxt "group"
+msgid "Other"
+msgstr ""
+
+#: form.py:236
+msgid "{key} is there already: open it in the structure."
+msgstr ""
+
+#: form.py:237
+msgid "{key} is there already: reset it first to add the block."
+msgstr ""
+
+#: form.py:327
+msgid "A If cannot be without its condition."
+msgstr ""
+
+#: form.py:329
+msgid "A For cannot be without its items."
+msgstr ""
+
+#: form.py:331
+msgid "A For cannot be without its key."
+msgstr ""
+
+#: form.py:332
+msgid "A For cannot be without its variable."
+msgstr ""
+
+#: form.py:362
+msgctxt "token column"
+msgid "base"
+msgstr ""
+
+#: form.py:371
+msgid "<| expression |>"
+msgstr ""
+
+#: form.py:474
+msgid "This file has syntax errors: fix them in the text view and the form returns."
+msgstr ""
+
+#: form.py:478
+msgid "Select a block in the structure to edit its keys."
+msgstr ""
+
+#: form.py:491
+msgctxt "key label"
+msgid "Condition"
+msgstr ""
+
+#: form.py:492
+msgctxt "key label"
+msgid "In"
+msgstr ""
+
+#: form.py:493
+msgctxt "key label"
+msgid "Key"
+msgstr ""
+
+#: form.py:494
+msgctxt "key label"
+msgid "Variables"
+msgstr ""
+
+#: form.py:497
+msgid "The expression that decides whether the body is built, written <| ... |>."
+msgstr ""
+
+#: form.py:498
+msgid "The list the For repeats over, written <| ... |>."
+msgstr ""
+
+#: form.py:499
+msgid "What tells one repeat from another, written <| ... |>; the body is kept for an item as long as its key stays."
+msgstr ""
+
+#: form.py:500
+msgid "The name the body uses for one item, or several names separated by commas when the list holds pairs (`i, item` for `enumerate(items)`). Only these words change: their uses inside the <| |> slots below are not renamed."
+msgstr ""
+
+#: form.py:522
+msgid "Renaming the variables does not rename their uses inside the <| |> slots of the body: change those yourself."
+msgstr ""
+
+#: form.py:523
+msgid "A For repeats its body for each item of the list."
+msgstr ""
+
+#: form.py:523
+msgid "An If holds blocks; its Else body, if it has one, is under the Else node of the structure."
+msgstr ""
+
+#: form.py:559
+msgid "A theme: choose one of its token groups ({groups}) to edit the tokens."
+msgstr ""
+
+#: form.py:561
+msgid "The schema has no entry for a {block} block, so there are no keys to show. Its text is in the text view."
+msgstr ""
+
+#: form.py:578
+msgid "Needs one of: {choices}."
+msgstr ""
+
+#: form.py:588
+msgid "The selector builder cannot read {selector}, so the form shows the selector as written and the style keys of every block type."
+msgstr ""
+
+#: form.py:591
+msgid "Rules apply in the order they are written; of two rules that match equally the later one wins. Move a rule with {up} and {down}."
+msgstr ""
+
+#: form.py:597
+msgid "Showing the {n} style key a {target} takes (a key this rule already has stays shown)."
+msgid_plural "Showing the {n} style keys a {target} takes (a key this rule already has stays shown)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: form.py:623
+msgid "The popups the modules open by default: {popups}. A Popup with one of these names replaces it whole."
+msgstr ""
+
+#: form.py:625
+msgid "The default {popup} popup of the {module} module: {doc} This block replaces it whole; the placeholders are its values."
+msgstr ""
+
+#: form.py:666
+msgid "What the event does."
+msgstr ""
+
+#: form.py:700
+msgid "Not named in the schema of this shell version."
+msgstr ""
+
+#: form.py:711
+msgid "not built in this shell version"
+msgstr ""
+
+#: form.py:713
+msgid "the shell refuses this key"
+msgstr ""
+
+#: form.py:716
+msgid "set by a module"
+msgstr ""
+
+#: form.py:718
+msgid "written in a module's file, not here"
+msgstr ""
+
+#: form.py:719
+msgid "Set by a module: it is written in the module's own file, not in a shell, stylesheet or style file."
+msgstr ""
+
+#: form.py:722
+msgid "type not given"
+msgstr ""
+
+#: form.py:722
+msgid "type {type}"
+msgstr ""
+
+#: form.py:725
+msgid "cannot be written here"
+msgstr ""
+
+#: form.py:726
+msgid "tess_dl: {problem}. Write it in the text view."
+msgstr ""
+
+#: form.py:740
+msgid "an expression"
+msgstr ""
+
+#: form.py:740
+msgid "shown as TDL text: this widget cannot show it"
+msgstr ""
+
+#: form.py:747
+msgctxt "button"
+msgid "Open {name}"
+msgstr ""
+
+#: form.py:750
+msgid "a block: edit it in the structure"
+msgstr ""
+
+#: form.py:795
+msgid "The {group} tokens: one column for the base and one for each mode this theme defines."
+msgstr ""
+
+#: form.py:796
+msgid "The {group} tokens: one column for the base."
+msgstr ""
+
+#: form.py:861
+msgid "A value the module sends: help for an expression, not something to write here."
+msgstr ""
+
+#: form.py:877
+msgid "The form has no cell {cell}."
+msgstr ""
+
+#: form.py:900
+msgid "This value cannot be edited here."
+msgstr ""
+
+#: form.py:906
+msgid "An expression is written <| ... |>."
+msgstr ""
+
+#: form.py:953
+msgid "This key does not take an expression."
+msgstr ""
+
+#: form.py:991
+msgid "This key takes no theme token."
+msgstr ""
+
+#: form.py:999
+msgid "This key is not a path."
+msgstr ""
+
+#: form.py:1023
+msgctxt "list"
+msgid "{first} and {second}"
+msgstr ""
+
+#: formcontrol.py:36
+msgid "Focus a property to see what it is."
+msgstr ""
+
+#: formcontrol.py:100
+msgid "This property has no description."
+msgstr ""
+
+#: formcontrol.py:108
+msgid "The form needs the shell's schema: none was read, so there are no keys to show."
+msgstr ""
+
+#: formcontrol.py:374
+msgid "Choose {name}"
+msgstr ""
+
 #: services.py:43
 msgid "Theme: Dark"
 msgstr ""
@@ -1022,58 +1319,289 @@ msgstr ""
 msgid "{command} {what} exited with {code} and gave no JSON"
 msgstr ""
 
-#: viewmodel.py:60 viewmodel.py:169 viewmodel.py:100
+#: viewmodel.py:60 viewmodel.py:170 viewmodel.py:101
 msgid "No file open"
 msgstr ""
 
-#: viewmodel.py:106
+#: viewmodel.py:107
 msgid "{rel}  (read only: not UTF-8)"
 msgstr ""
 
-#: viewmodel.py:109
+#: viewmodel.py:110
 msgid "line {line}, column {column}: {message}"
 msgstr ""
 
-#: viewmodel.py:113 viewmodel.py:334
+#: viewmodel.py:114 viewmodel.py:335
 msgid "Selected: {label}"
 msgstr ""
 
-#: viewmodel.py:181
+#: viewmodel.py:182
 msgid "Cannot open {rel}: {error}"
 msgstr ""
 
-#: viewmodel.py:186
+#: viewmodel.py:187
 msgid "Opened {rel}"
 msgstr ""
 
-#: viewmodel.py:188
+#: viewmodel.py:189
 msgid "{rel} has syntax errors: the structure view is off until it parses. Fix it in the text view."
 msgstr ""
 
-#: viewmodel.py:257
+#: viewmodel.py:258
 msgid "Undone"
 msgstr ""
 
-#: viewmodel.py:264
+#: viewmodel.py:265
 msgid "Redone"
 msgstr ""
 
-#: viewmodel.py:278
+#: viewmodel.py:279
 msgid "Formatted"
 msgstr ""
 
-#: viewmodel.py:352
+#: viewmodel.py:353
 msgid "{name} (unsaved, syntax errors)"
 msgstr ""
 
-#: viewmodel.py:354
+#: viewmodel.py:355
 msgid "{name} (unsaved)"
 msgstr ""
 
-#: viewmodel.py:355
+#: viewmodel.py:356
 msgid "{name} (syntax errors)"
 msgstr ""
 
 #: watcher.py:76
 msgid "The file watch stopped: {error}"
+msgstr ""
+
+#: widgets.py:62
+msgctxt "key label"
+msgid "Disabled Tooltip"
+msgstr ""
+
+#: widgets.py:167
+msgctxt "placeholder"
+msgid "choose"
+msgstr ""
+
+#: widgets.py:177 widgets.py:745
+msgid "{name} takes one of: {choices}."
+msgstr ""
+
+#: widgets.py:189
+msgid "from {low} to {high}"
+msgstr ""
+
+#: widgets.py:190
+msgid "a whole number from {low} to {high}"
+msgstr ""
+
+#: widgets.py:191
+msgid "{name} must be from {low} to {high}."
+msgstr ""
+
+#: widgets.py:192
+msgid "{name} takes a whole number, from {low} to {high}."
+msgstr ""
+
+#: widgets.py:193
+msgid "{name} takes a number, from {low} to {high}; {text} is not one."
+msgstr ""
+
+#: widgets.py:196
+msgid "more than {low}"
+msgstr ""
+
+#: widgets.py:197
+msgid "a whole number more than {low}"
+msgstr ""
+
+#: widgets.py:198
+msgid "{name} must be more than {low}."
+msgstr ""
+
+#: widgets.py:199
+msgid "{name} takes a whole number, more than {low}."
+msgstr ""
+
+#: widgets.py:200
+msgid "{name} takes a number, more than {low}; {text} is not one."
+msgstr ""
+
+#: widgets.py:203
+msgid "at least {low}"
+msgstr ""
+
+#: widgets.py:204
+msgid "a whole number at least {low}"
+msgstr ""
+
+#: widgets.py:205 widgets.py:510
+msgid "{name} must be at least {low}."
+msgstr ""
+
+#: widgets.py:206
+msgid "{name} takes a whole number, at least {low}."
+msgstr ""
+
+#: widgets.py:207
+msgid "{name} takes a number, at least {low}; {text} is not one."
+msgstr ""
+
+#: widgets.py:210
+msgid "at most {high}"
+msgstr ""
+
+#: widgets.py:211
+msgid "a whole number at most {high}"
+msgstr ""
+
+#: widgets.py:212
+msgid "{name} must be at most {high}."
+msgstr ""
+
+#: widgets.py:213
+msgid "{name} takes a whole number, at most {high}."
+msgstr ""
+
+#: widgets.py:214
+msgid "{name} takes a number, at most {high}; {text} is not one."
+msgstr ""
+
+#: widgets.py:223
+msgctxt "unit"
+msgid "{value} %"
+msgstr ""
+
+#: widgets.py:254
+msgid "a whole number"
+msgstr ""
+
+#: widgets.py:258 widgets.py:327
+msgctxt "unit"
+msgid "%"
+msgstr ""
+
+#: widgets.py:272 widgets.py:736
+msgid "{name} takes a whole number."
+msgstr ""
+
+#: widgets.py:289 widgets.py:734
+msgid "{name} takes a number; {text} is not one."
+msgstr ""
+
+#: widgets.py:327
+msgctxt "unit"
+msgid "px"
+msgstr ""
+
+#: widgets.py:335
+msgid "a whole number of pixels, or a percentage"
+msgstr ""
+
+#: widgets.py:338
+msgctxt "list"
+msgid "{first} or {second}"
+msgstr ""
+
+#: widgets.py:339
+msgid "a whole number of pixels, or a percentage, or {words}"
+msgstr ""
+
+#: widgets.py:368
+msgid "{name} takes a number of pixels; {text} is not a number."
+msgstr ""
+
+#: widgets.py:369
+msgid "{name} takes a number of percent; {text} is not a number."
+msgstr ""
+
+#: widgets.py:371
+msgid "{name} in pixels takes a whole number."
+msgstr ""
+
+#: widgets.py:373
+msgid "{name} cannot be negative."
+msgstr ""
+
+#: widgets.py:418
+msgid "{key}: the {side} side takes a number; {text} is not one."
+msgstr ""
+
+#: widgets.py:420
+msgid "{key}: the {side} side cannot be negative."
+msgstr ""
+
+#: widgets.py:463 widgets.py:749
+msgid "{name} takes a colour such as {example}; {text} is not one."
+msgstr ""
+
+#: widgets.py:465
+msgid "{name} takes no alpha: choose an opaque colour."
+msgstr ""
+
+#: widgets.py:493 widgets.py:729
+msgid "{name} must match {pattern}; {text} does not."
+msgstr ""
+
+#: widgets.py:515
+msgid "{name} takes a whole number or the word {word}."
+msgstr ""
+
+#: widgets.py:623
+msgid "{name} takes a key chord such as {example}: modifiers ({modifiers}) and one key; {text} is not one."
+msgstr ""
+
+#: widgets.py:671
+msgid "exactly {n} item"
+msgid_plural "exactly {n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: widgets.py:674
+msgid "each one of: {choices}"
+msgstr ""
+
+#: widgets.py:676
+msgid "no repeats"
+msgstr ""
+
+#: widgets.py:718
+msgid "{name}, item {position}"
+msgstr ""
+
+#: widgets.py:726
+msgid "{name} takes a name (letters, digits and underscores, no spaces); {text} is not one."
+msgstr ""
+
+#: widgets.py:758
+msgid "{name} takes exactly {n} item; there are {count}."
+msgid_plural "{name} takes exactly {n} items; there are {count}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: widgets.py:760
+msgid "{name} takes at least {n} item."
+msgid_plural "{name} takes at least {n} items."
+msgstr[0] ""
+msgstr[1] ""
+
+#: widgets.py:762
+msgid "{name} takes at most {n} item."
+msgid_plural "{name} takes at most {n} items."
+msgstr[0] ""
+msgstr[1] ""
+
+#: widgets.py:765
+msgid "{name} takes no repeated item."
+msgstr ""
+
+#: widgets.py:795
+msgctxt "button"
+msgid "Add {name}"
+msgstr ""
+
+#: widgets.py:802
+msgid "{name} is a block: add it with the button, then edit it in the structure."
 msgstr ""

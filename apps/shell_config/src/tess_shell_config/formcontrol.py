@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from tess_ui import Effect, Signal, batch
+from tess_ui.i18n import T
 from tess_ui.reactive import untrack
 from tess_ui.file_dialog import FileDialogRequest
 
@@ -30,7 +31,9 @@ _DOWN = {"arrowdown", "down"}
 
 #: The Details pane before a property has the focus.
 DETAILS_TITLE = ""  # (the pane's own tab says Details; the line under it names the property)
-DETAILS_HINT = "Focus a property to see what it is."
+def details_hint() -> str:
+    """The Details pane's text before a property has the focus, in the language now."""
+    return T("Focus a property to see what it is.")
 
 
 #: A group of more rows than this is shown in steps: the first rows at once, then this many more on each turn (opening 37 rows built them all in one turn).
@@ -61,7 +64,7 @@ class FormController:
         self.notes = Signal([])
         self.title = Signal("")
         self.details_title = Signal(DETAILS_TITLE)  # the Details pane under the Properties: what the focused property is
-        self.details_text = Signal(DETAILS_HINT)
+        self.details_text = Signal(details_hint())
         self._details_key: str | None = None  # the row the pane describes
         self._details_for: tuple[Any, ...] | None = None  # (file, selection) the form was last built for: a new one starts the pane over
         self.picker_open = Signal(False)
@@ -94,7 +97,7 @@ class FormController:
         lines += [str(m) for m in item.get("markers") or []]
         lines += [str(c["note"]) for c in item.get("cells") or [] if c.get("note")]
         self.details_title.set(str(item.get("label") or DETAILS_TITLE))
-        self.details_text.set("\n".join(l for l in lines if l) or "This property has no description.")
+        self.details_text.set("\n".join(l for l in lines if l) or T("This property has no description."))
 
     # -- publishing --------------------------------------------------------------------------------------------------------------
 
@@ -102,7 +105,8 @@ class FormController:
         """Build the form for what the open file has selected, and show it."""
         model = self.vm.session.model
         if self.form is None:
-            self.notes.set(["The form needs the shell's schema: none was read, so there are no keys to show."])
+            self.notes.set([T("The form needs the shell's schema: none was read, so there are no keys to show.")])
+            self.details_text.set(details_hint())
             self.items.set([])
             self.title.set("")
             return
@@ -113,9 +117,26 @@ class FormController:
         if place != self._details_for:  # another block or file: nothing has the focus yet
             self._details_for, self._details_key = place, None
             self.details_title.set(DETAILS_TITLE)
-            self.details_text.set(DETAILS_HINT)
+            self.details_text.set(details_hint())
         elif self._details_key is not None:  # the form was built again from an edit: the pane keeps describing the row that has the focus
             self.details(self._details_key)
+
+    def reword(self) -> None:
+        """Say the form again in the language now (`set_locale` changed it), on the window's next turn. The locale is one per process, so a window that no longer runs hears of it too: building its
+        rows again there would compose a window nobody draws (it took down a test worker); with a turn to wait for, only a running window does it. Before the window exists there is nothing to say again."""
+        if self.timer is not None:
+            self.timer(0, lambda: batch(self._reword_now))
+
+    def _reword_now(self) -> None:
+        """Build the form again and say the Details pane again: a row whose words changed has a new key, so it is found by its id. A refusal already shown under a field stays as it was said."""
+        self.refresh()
+        if self._details_key is None:
+            self.details_text.set(details_hint())
+            return
+        row_id = self._details_key.rsplit("#", 1)[0]
+        item = next((i for i in self.items.get() if i.get("id") == row_id), None)
+        if item is not None:
+            self.details(item["key"])
 
     def _set_signals(self) -> None:
         form = self.form
@@ -350,7 +371,7 @@ class FormController:
             start = target if target.is_dir() else target.parent
         if not start.is_dir():
             start = base
-        self.files.show(mode=str(shown.get("mode", "open")), filters=list(shown.get("filters", [])), start=str(start), headline=f"Choose {self._label(cell_id)}",
+        self.files.show(mode=str(shown.get("mode", "open")), filters=list(shown.get("filters", [])), start=str(start), headline=T("Choose {name}", name=self._label(cell_id)),
                         on_accept=lambda paths: self._chosen(str(cell_id), paths))
 
     def _chosen(self, cell_id: str, paths: list[str]) -> None:
