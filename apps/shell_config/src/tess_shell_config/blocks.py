@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import tess_dl
+from tess_ui.i18n import T
 
 from tess_shell_config.form import file_name, key_of_param
 from tess_shell_config.model import DocumentModel, block_names
@@ -117,15 +118,15 @@ def file_children(schema: Schema, node_type: str) -> list[Child]:
     """What a block the schema has no entry for may hold: the files of the theme and settings types have no root entry in the schema, but their shape is in its tables. A `Theme` holds its token groups (`schema.tokens`) and
     `Modes`; `Modes` holds the modes (a mode is one column of the token forms); a mode holds the token groups; `Settings` holds its sections (`schema.settings`). Each may be there once."""
     lower = node_type.lower()
-    groups = [Child(file_name(group), f"The {group} tokens of the theme.", unique=True) for group in schema.tokens]
+    groups = [Child(file_name(group), T("The {group} tokens of the theme.", group=group), unique=True) for group in schema.tokens]
     if lower == "theme":
-        return [*groups, Child(MODES_BLOCK, "The tokens that differ in a mode: one block for each mode, one column for each in the token forms.", unique=True)]
+        return [*groups, Child(MODES_BLOCK, T("The tokens that differ in a mode: one block for each mode, one column for each in the token forms."), unique=True)]
     if lower == MODES_BLOCK.lower():
-        return [Child(mode, f"What the {mode.replace('_', ' ')} mode overrides: a column of its own in every token form.", unique=True) for mode in mode_names(schema)]
+        return [Child(mode, T("What the {mode} mode overrides: a column of its own in every token form.", mode=mode.replace("_", " ")), unique=True) for mode in mode_names(schema)]
     if lower in {mode.lower() for mode in mode_names(schema)}:
         return groups
     if lower == "settings":
-        return [Child(section, f"The {section} section of settings.tdl.", unique=True) for section in schema.settings if section.lower() != lower]
+        return [Child(section, T("The {section} section of settings.tdl.", section=section), unique=True) for section in schema.settings if section.lower() != lower]
     return []
 
 

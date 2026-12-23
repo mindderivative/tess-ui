@@ -381,7 +381,7 @@ Container {
                                     Description: <| T('{present} of {count} keys set', present=item['present'], count=item['count']) |>
                                   }
                                   Handlers {
-                                    On_Click { Call { Action: "form_group", Args: [<| item['label'] |>] } }
+                                    On_Click { Call { Action: "form_group", Args: [<| item['name'] |>] } }
                                   }
                                   Style {
                                     Flex_Direction: horizontal

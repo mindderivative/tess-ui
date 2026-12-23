@@ -23,6 +23,7 @@ from typing import Any
 
 from tess_dl import List, Number, Percent, String, Value, Word
 from tess_ui import filesystem
+from tess_ui.i18n import T
 from tess_ui.key_chords import normalise as normal_chord
 
 from tess_shell_config.schema import KeyInfo, Schema
@@ -58,13 +59,14 @@ type WidgetFactory = Callable[[KeyInfo, Context], "Widget"]
 
 
 #: Labels that are not the key's name with spaces for underscores (a name that would wrap in the label column), by that spaced name (the code names no key of the schema: `test_the_code_writes_no_key_name`).
-LABELS = {"Tooltip When Disabled": "Disabled Tooltip"}
+LABELS: dict[str, Callable[[], str]] = {"Tooltip When Disabled": lambda: T("Disabled Tooltip", context="key label")}
 
 
 def key_label(name: str) -> str:
     """What a key is called on its row of the form."""
     spaced = name.replace("_", " ")
-    return LABELS.get(spaced, spaced)
+    shorter = LABELS.get(spaced)
+    return spaced if shorter is None else shorter()
 
 
 def _label(key: KeyInfo) -> str:
@@ -162,7 +164,7 @@ class ChoiceWidget(Widget):
         return [{"value": c, "label": c, "doc": str(docs.get(c, ""))} for c in self.choices]
 
     def empty(self) -> dict[str, Any]:
-        return {"choices": self._options(), "current": "", "shown": self.default or "choose", "placeholder": self.default}
+        return {"choices": self._options(), "current": "", "shown": self.default or T("choose", context="placeholder"), "placeholder": self.default}
 
     def read(self, value: Value, text: str) -> dict[str, Any] | None:
         if isinstance(value, Word) and value.text in self.choices:
@@ -172,7 +174,7 @@ class ChoiceWidget(Widget):
     def write(self, edit: Mapping[str, Any]) -> str | None:
         chosen = str(edit.get("value", ""))
         if chosen not in self.choices:
-            raise Refused(f"{_label(self.key)} takes one of: {', '.join(self.choices)}.")
+            raise Refused(T("{name} takes one of: {choices}.", name=_label(self.key), choices=", ".join(self.choices)))
         return chosen
 
     def sample_edit(self) -> dict[str, Any]:
@@ -181,11 +183,54 @@ class ChoiceWidget(Widget):
 
 # -- numbers -----------------------------------------------------------------------------------------------------------------------
 
-def _range(low: float | None, high: float | None) -> str:
-    """`from 0 to 9`, `at least 0`, `at most 9`: a range written for a message."""
+#: How a range reads in each place a message needs it. Each entry is a whole sentence (or a whole hint) of its own, never a range spliced into another message.
+_RANGES: dict[str, dict[str, Callable[..., str]]] = {
+    "between": {
+        "bare": lambda **v: T("from {low} to {high}", **v),
+        "whole": lambda **v: T("a whole number from {low} to {high}", **v),
+        "must": lambda **v: T("{name} must be from {low} to {high}.", **v),
+        "takes_whole": lambda **v: T("{name} takes a whole number, from {low} to {high}.", **v),
+        "takes_number": lambda **v: T("{name} takes a number, from {low} to {high}; {text} is not one.", **v),
+    },
+    "above": {
+        "bare": lambda **v: T("more than {low}", **v),
+        "whole": lambda **v: T("a whole number more than {low}", **v),
+        "must": lambda **v: T("{name} must be more than {low}.", **v),
+        "takes_whole": lambda **v: T("{name} takes a whole number, more than {low}.", **v),
+        "takes_number": lambda **v: T("{name} takes a number, more than {low}; {text} is not one.", **v),
+    },
+    "least": {
+        "bare": lambda **v: T("at least {low}", **v),
+        "whole": lambda **v: T("a whole number at least {low}", **v),
+        "must": lambda **v: T("{name} must be at least {low}.", **v),
+        "takes_whole": lambda **v: T("{name} takes a whole number, at least {low}.", **v),
+        "takes_number": lambda **v: T("{name} takes a number, at least {low}; {text} is not one.", **v),
+    },
+    "most": {
+        "bare": lambda **v: T("at most {high}", **v),
+        "whole": lambda **v: T("a whole number at most {high}", **v),
+        "must": lambda **v: T("{name} must be at most {high}.", **v),
+        "takes_whole": lambda **v: T("{name} takes a whole number, at most {high}.", **v),
+        "takes_number": lambda **v: T("{name} takes a number, at most {high}; {text} is not one.", **v),
+    },
+}
+
+
+def _limit(number: float, unit: str) -> str:
+    """One end of a range, with its unit: `%` is the application's to word, any other unit is the shell's and is shown as given."""
+    text = format_number(Decimal(str(number)))
+    if unit == "%":
+        return T("{value} %", context="unit", value=text)
+    return f"{text} {unit}" if unit else text
+
+
+def _range(use: str, low: float | None, high: float | None, *, unit: str = "", exclusive: bool = False, **values: str) -> str:
+    """The message of the range from `low` to `high` for `use` (a key of `_RANGES`' entries); '' when there is no limit. The unit follows the last number."""
     if low is not None and high is not None:
-        return f"from {format_number(Decimal(str(low)))} to {format_number(Decimal(str(high)))}"
-    return f"at least {format_number(Decimal(str(low)))}" if low is not None else f"at most {format_number(Decimal(str(high)))}"
+        return _RANGES["between"][use](low=_limit(low, ""), high=_limit(high, unit), **values)
+    if low is not None:
+        return _RANGES["above" if exclusive else "least"][use](low=_limit(low, unit), **values)
+    return _RANGES["most"][use](high=_limit(high, unit), **values) if high is not None else ""
 
 
 class NumberWidget(Widget):
@@ -198,38 +243,37 @@ class NumberWidget(Widget):
         self.suffix = "%" if self.percent else str(key.unit or "")
         self.exclusive = bool(key.extra.get("min_exclusive"))
 
+    def _ranged(self, use: str, **values: str) -> str:
+        return _range(use, self.key.minimum, self.key.maximum, unit=self.suffix, exclusive=self.exclusive, **values)
+
     @property
     def range_text(self) -> str:
-        low, high = self.key.minimum, self.key.maximum
-        unit = f" {self.suffix}" if self.suffix else ""
-        if low is not None and high is not None:
-            return f"from {format_number(Decimal(str(low)))} to {format_number(Decimal(str(high)))}{unit}"
-        if low is not None:
-            return (f"more than {format_number(Decimal(str(low)))}" if self.exclusive else f"at least {format_number(Decimal(str(low)))}") + unit
-        if high is not None:
-            return f"at most {format_number(Decimal(str(high)))}{unit}"
-        return ""
+        return self._ranged("bare")
 
     def _hint(self) -> str:
-        return ("a whole number " if self.whole else "") + self.range_text
+        return (self._ranged("whole") or T("a whole number")) if self.whole else self.range_text
+
+    @property
+    def shown_suffix(self) -> str:
+        return T("%", context="unit") if self.percent else self.suffix
 
     def empty(self) -> dict[str, Any]:
-        return {"field": "", "placeholder": self.default, "suffix": self.suffix, "hint": self._hint(), "stepping": True}
+        return {"field": "", "placeholder": self.default, "suffix": self.shown_suffix, "hint": self._hint(), "stepping": True}
 
     def read(self, value: Value, text: str) -> dict[str, Any] | None:
         if isinstance(value, Number) or (isinstance(value, Percent) and self.percent):
             shown = text[:-1] if isinstance(value, Percent) else text
-            return {"field": shown, "placeholder": self.default, "suffix": self.suffix, "hint": self._hint(), "stepping": True}
+            return {"field": shown, "placeholder": self.default, "suffix": self.shown_suffix, "hint": self._hint(), "stepping": True}
         return None
 
     def check(self, number: Decimal) -> None:
         name = _label(self.key)
         if self.whole and number != number.to_integral_value():
-            raise Refused(f"{name} takes a whole number" + (f", {self.range_text}" if self.range_text else "") + ".")
+            raise Refused(self._ranged("takes_whole", name=name) or T("{name} takes a whole number.", name=name))
         low, high = self.key.minimum, self.key.maximum
         below = low is not None and (number <= Decimal(str(low)) if self.exclusive else number < Decimal(str(low)))
         if below or (high is not None and number > Decimal(str(high))):
-            raise Refused(f"{name} must be {self.range_text}.")
+            raise Refused(self._ranged("must", name=name))
 
     def write(self, edit: Mapping[str, Any]) -> str | None:
         text = str(edit.get("text", "")).strip()
@@ -241,7 +285,8 @@ class NumberWidget(Widget):
             text = text[:-1].strip()
         number = parse_number(text)
         if number is None:
-            raise Refused(f"{_label(self.key)} takes a number" + (f", {self.range_text}" if self.range_text else "") + f"; {text!r} is not one.")
+            name = _label(self.key)
+            raise Refused(self._ranged("takes_number", name=name, text=repr(text)) or T("{name} takes a number; {text} is not one.", name=name, text=repr(text)))
         self.check(number)
         return format_number(number) + ("%" if self.percent else "")
 
@@ -279,11 +324,19 @@ class LengthWidget(Widget):
         self.negative = bool(key.extra.get("negative"))
 
     def _units(self) -> list[dict[str, str]]:
-        return [{"value": u, "label": u} for u in self.units]
+        shown = {"px": T("px", context="unit"), "%": T("%", context="unit")}  # (any other unit is a word of the language: `AUTO`, `EXPAND`)
+        return [{"value": u, "label": shown.get(u, u)} for u in self.units]
 
     def _props(self, number: str, unit: str) -> dict[str, Any]:
-        return {"field": number, "unit": unit, "units": self._units(), "number_enabled": unit in ("px", "%"), "placeholder": self.default,
-                "hint": "a whole number of pixels, or a percentage" + (f", or {' or '.join(self.words)}" if self.words else "")}
+        return {"field": number, "unit": unit, "units": self._units(), "number_enabled": unit in ("px", "%"), "placeholder": self.default, "hint": self._hint()}
+
+    def _hint(self) -> str:
+        if not self.words:
+            return T("a whole number of pixels, or a percentage")
+        words = self.words[0]
+        for word in self.words[1:]:
+            words = T("{first} or {second}", context="list", first=words, second=word)
+        return T("a whole number of pixels, or a percentage, or {words}", words=words)
 
     def empty(self) -> dict[str, Any]:
         default = self.default
@@ -311,11 +364,13 @@ class LengthWidget(Widget):
             return text
         number = parse_number(text)
         if number is None:
-            raise Refused(f"{name} takes a number of {'pixels' if unit == 'px' else 'percent'}; {text!r} is not a number.")
+            if unit == "px":
+                raise Refused(T("{name} takes a number of pixels; {text} is not a number.", name=name, text=repr(text)))
+            raise Refused(T("{name} takes a number of percent; {text} is not a number.", name=name, text=repr(text)))
         if unit == "px" and number != number.to_integral_value():
-            raise Refused(f"{name} in pixels takes a whole number.")
+            raise Refused(T("{name} in pixels takes a whole number.", name=name))
         if number < 0 and not self.negative:
-            raise Refused(f"{name} cannot be negative.")
+            raise Refused(T("{name} cannot be negative.", name=name))
         return format_number(number) + ("%" if unit == "%" else "")
 
     def sample_edit(self) -> dict[str, Any]:
@@ -360,9 +415,9 @@ class SidesWidget(Widget):
             return text
         number = parse_number(text)
         if number is None:
-            raise Refused(f"{self.key.name.replace('_', ' ')}: the {name} side takes a number; {text!r} is not one.")
+            raise Refused(T("{key}: the {side} side takes a number; {text} is not one.", key=self.key.name.replace("_", " "), side=name, text=repr(text)))
         if number < 0 and not self.negative:
-            raise Refused(f"{self.key.name.replace('_', ' ')}: the {name} side cannot be negative.")
+            raise Refused(T("{key}: the {side} side cannot be negative.", key=self.key.name.replace("_", " "), side=name))
         return format_number(number)
 
     def write(self, edit: Mapping[str, Any]) -> str | None:
@@ -405,9 +460,9 @@ class ColourWidget(Widget):
         picked = str(edit.get("value", "")).strip()
         shown = normal_colour(picked)
         if shown is None:
-            raise Refused(f"{_label(self.key)} takes a colour such as #4682B4; {picked!r} is not one.")
+            raise Refused(T("{name} takes a colour such as {example}; {text} is not one.", name=_label(self.key), example="#4682B4", text=repr(picked)))
         if len(shown) == 9 and not self.key.extra.get("alpha"):
-            raise Refused(f"{_label(self.key)} takes no alpha: choose an opaque colour.")
+            raise Refused(T("{name} takes no alpha: choose an opaque colour.", name=_label(self.key)))
         return colour_text(shown)
 
     def sample_edit(self) -> dict[str, Any]:
@@ -435,7 +490,7 @@ class TextWidget(Widget):
     def _check_pattern(self, text: str) -> None:
         pattern = self.key.extra.get("pattern")
         if pattern and not re.fullmatch(str(pattern), text):
-            raise Refused(f"{_label(self.key)} must match {pattern}; {text!r} does not.")
+            raise Refused(T("{name} must match {pattern}; {text} does not.", name=_label(self.key), pattern=pattern, text=repr(text)))
 
     def write(self, edit: Mapping[str, Any]) -> str | None:
         text = str(edit.get("text", ""))
@@ -452,12 +507,12 @@ class TextWidget(Widget):
             if parse_number(text) is not None:
                 low = self.key.minimum
                 if low is not None and parse_number(text) < Decimal(str(low)):  # type: ignore[operator]
-                    raise Refused(f"{_label(self.key)} must be at least {low}.")
+                    raise Refused(T("{name} must be at least {low}.", name=_label(self.key), low=low))
                 return text.strip()
             if self.key.kind == "monitor_index":
                 word = self.key.extra.get("word")
                 if text.strip() != word:
-                    raise Refused(f"{_label(self.key)} takes a whole number or the word {word}.")
+                    raise Refused(T("{name} takes a whole number or the word {word}.", name=_label(self.key), word=word))
                 return text.strip()
         return quote(text)
 
@@ -564,7 +619,9 @@ class KeyChordWidget(_QuotedWidget):
             return None
         chord = normal_chord(text)
         if chord is None:
-            raise Refused(f"{_label(self.key)} takes a key chord such as Ctrl+Shift+F1: modifiers (Ctrl, Alt, Shift, Meta) and one key; {text!r} is not one.")
+            # (the chord and its modifiers are what a person types in the file, so they are values, never translated)
+            raise Refused(T("{name} takes a key chord such as {example}: modifiers ({modifiers}) and one key; {text} is not one.", name=_label(self.key), example="Ctrl+Shift+F1",
+                            modifiers="Ctrl, Alt, Shift, Meta", text=repr(text)))
         return quote(chord)
 
     def sample_edit(self) -> dict[str, Any]:
@@ -611,8 +668,13 @@ class ListWidget(Widget):
 
     def _hint(self) -> str:
         if self.length:
-            return f"exactly {self.length} items"
-        return ", ".join(p for p in ("each one of: " + ", ".join(self.choices) if self.kind == "enum" and self.choices else "", "no repeats" if self.unique else "") if p)
+            return T("exactly {n} item", "exactly {n} items", int(self.length))
+        parts = []
+        if self.kind == "enum" and self.choices:
+            parts.append(T("each one of: {choices}", choices=", ".join(self.choices)))
+        if self.unique:
+            parts.append(T("no repeats"))
+        return ", ".join(parts)
 
     def empty(self) -> dict[str, Any]:
         return self._props([])
@@ -653,7 +715,7 @@ class ListWidget(Widget):
             return None
 
     def _text_of(self, item: Any, position: int) -> str:
-        name = f"{_label(self.key)}, item {position}"
+        name = T("{name}, item {position}", name=_label(self.key), position=position)
         if self.kind in ("string", "text"):
             return quote(str(item))
         if self.kind == "name":
@@ -661,30 +723,30 @@ class ListWidget(Widget):
             if not word:
                 raise Incomplete(name)  # a blank name is an item that is still being typed
             if _NOT_NAME.search(word):
-                raise Refused(f"{name} takes a name (letters, digits and underscores, no spaces); {word!r} is not one.")
+                raise Refused(T("{name} takes a name (letters, digits and underscores, no spaces); {text} is not one.", name=name, text=repr(word)))
             pattern = self.key.extra.get("pattern")
             if pattern and not re.fullmatch(str(pattern), word):
-                raise Refused(f"{name} must match {pattern}; {word!r} does not.")
+                raise Refused(T("{name} must match {pattern}; {text} does not.", name=name, pattern=pattern, text=repr(word)))
             return word
         if self.kind in ("number", "whole"):
             number = parse_number(str(item))
             if number is None:
-                raise Refused(f"{name} takes a number; {str(item)!r} is not one.")
+                raise Refused(T("{name} takes a number; {text} is not one.", name=name, text=repr(str(item))))
             if self.whole and number != number.to_integral_value():
-                raise Refused(f"{name} takes a whole number.")
+                raise Refused(T("{name} takes a whole number.", name=name))
             low, high = self.key.minimum, self.key.maximum
             if (low is not None and number < Decimal(str(low))) or (high is not None and number > Decimal(str(high))):
-                raise Refused(f"{name} must be {_range(low, high)}.")
+                raise Refused(_range("must", low, high, name=name))
             return format_number(number)
         if self.kind == "bool":
             return "true" if item else "false"
         if self.kind == "enum":
             if str(item) not in self.choices:
-                raise Refused(f"{name} takes one of: {', '.join(self.choices)}.")
+                raise Refused(T("{name} takes one of: {choices}.", name=name, choices=", ".join(self.choices)))
             return str(item)
         shown = normal_colour(str(item))
         if shown is None:
-            raise Refused(f"{name} takes a colour such as #4682B4; {str(item)!r} is not one.")
+            raise Refused(T("{name} takes a colour such as {example}; {text} is not one.", name=name, example="#4682B4", text=repr(str(item))))
         return colour_text(shown)
 
     def write(self, edit: Mapping[str, Any]) -> str | None:
@@ -693,14 +755,14 @@ class ListWidget(Widget):
         if not items:
             return "[]" if self.key.extra.get("min_length") == 0 else None
         if self.length and len(items) != self.length:
-            raise Refused(f"{name} takes exactly {self.length} items; there are {len(items)}.")
+            raise Refused(T("{name} takes exactly {n} item; there are {count}.", "{name} takes exactly {n} items; there are {count}.", int(self.length), name=name, count=len(items)))
         if self.least_items and len(items) < self.least_items:
-            raise Refused(f"{name} takes at least {self.least_items} items.")
+            raise Refused(T("{name} takes at least {n} item.", "{name} takes at least {n} items.", self.least_items, name=name))
         if self.most_items and len(items) > self.most_items:
-            raise Refused(f"{name} takes at most {self.most_items} items.")
+            raise Refused(T("{name} takes at most {n} item.", "{name} takes at most {n} items.", self.most_items, name=name))
         texts = [self._text_of(item, i) for i, item in enumerate(items, start=1)]
         if self.unique and len(set(texts)) != len(texts):
-            raise Refused(f"{name} takes no repeated item.")
+            raise Refused(T("{name} takes no repeated item.", name=name))
         return "[" + ", ".join(texts) + "]"
 
     def sample_edit(self) -> dict[str, Any]:
@@ -730,14 +792,14 @@ class BlockWidget(Widget):
     ui = "block"
 
     def empty(self) -> dict[str, Any]:
-        return {"label": f"Add {self.key.name}", "exists": False, "placeholder": ""}
+        return {"label": T("Add {name}", context="button", name=self.key.name), "exists": False, "placeholder": ""}
 
     def read(self, value: Value, text: str) -> dict[str, Any] | None:
         return None
 
     def write(self, edit: Mapping[str, Any]) -> str | None:
         if not edit.get("add"):
-            raise Refused(f"{_label(self.key)} is a block: add it with the button, then edit it in the structure.")
+            raise Refused(T("{name} is a block: add it with the button, then edit it in the structure.", name=_label(self.key)))
         return ADD_BLOCK
 
     def sample_edit(self) -> dict[str, Any]:

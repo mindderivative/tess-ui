@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from tess_dl import Block, Document, For, If, Property, Slot, Value
+from tess_ui.i18n import T
+from tess_ui.key_chords import display
 
 from tess_shell_config.model import DocumentModel, EditError, block_names
 from tess_shell_config.schema import BlockInfo, EventInfo, KeyInfo, ModuleInfo, ParamInfo, Schema, TokenInfo
@@ -36,6 +38,24 @@ COMMON = "Common to every module"
 EVENT = "Event"
 VALUES = "Values"
 ACTION = "Action"
+OTHER = "Other"
+
+#: What the application's own groups are called on their headers (the names above stay as they are: they tell the groups apart and remember which are open). A group of the schema is the shell's word.
+GROUP_LABELS: dict[str, Callable[[], str]] = {
+    NOT_BUILT: lambda: T("Not built", context="group"),
+    NOT_IN_SCHEMA: lambda: T("Not in the schema", context="group"),
+    PARAMS: lambda: T("Parameters", context="group"),
+    COMMON: lambda: T("Common to every module", context="group"),
+    EVENT: lambda: T("Event", context="group"),
+    VALUES: lambda: T("Values", context="group"),
+    ACTION: lambda: T("Action", context="group"),
+    OTHER: lambda: T("Other", context="group"),
+}
+
+
+def _group_label(group: str) -> str:
+    shown = GROUP_LABELS.get(group)
+    return group if shown is None else shown()
 
 
 @dataclass(frozen=True)
@@ -212,7 +232,9 @@ class BlockStore(PropertyStore):
             return
         found = self.read(document)
         if found.value is not None or found.block is not None:
-            raise EditError(f"{self.key} is there already: " + ("open it in the structure." if found.block is not None else "reset it first to add the block."))
+            if found.block is not None:
+                raise EditError(T("{key} is there already: open it in the structure.", key=self.key))
+            raise EditError(T("{key} is there already: reset it first to add the block.", key=self.key))
         written = self.key + new_block_text(self.schema, self.spec, block_names(document))[len(self.spec):]
         style = child_named(self._block(document), "Style") if self.inner and self._block(document) is not None else None  # type: ignore[arg-type]
         if not self.inner:
@@ -301,7 +323,13 @@ class FlowStore(Store):
         model.set_flow(self.path, self.part, text)
 
     def remove(self, model: DocumentModel) -> None:
-        raise EditError(f"A {'If' if self.part == 'condition' else 'For'} cannot be without its {self.part}.")
+        if self.part == "condition":
+            raise EditError(T("A If cannot be without its condition."))
+        if self.part == "items":
+            raise EditError(T("A For cannot be without its items."))
+        if self.part == "key":
+            raise EditError(T("A For cannot be without its key."))
+        raise EditError(T("A For cannot be without its variable."))
 
 
 # -- cells and rows ---------------------------------------------------------------------------------------------------------------
@@ -331,15 +359,16 @@ class Cell:
     def view(self) -> dict[str, Any]:
         """The cell as the window's view draws it."""
         ui = "field" if (self.tdl or self.expression or self.readonly) else self.widget.ui
+        column = T("base", context="token column") if self.column == "base" else self.column  # (any other column is a mode's name)
         data: dict[str, Any] = {
-            "id": self.id, "ui": ui, "column": self.column, "present": self.present, "text": self.text, "default": self.widget.default, "error": self.error, "expression": self.expression,
+            "id": self.id, "ui": ui, "column": column, "present": self.present, "text": self.text, "default": self.widget.default, "error": self.error, "expression": self.expression,
             "slot": self.slot, "tokens": self.tokens, "token_groups": self.token_groups, "token_preferred": self.token_preferred,
             "token_ref": self.text.strip() if self.present and is_reference(self.text) else "", "readonly": self.readonly, "note": self.note, "fallback": self.widget.reason is not None, "stepping": False, "browse": False, "suffix": "",
             "hint": "", "mono": False, "placeholder": self.widget.default, "label": "", "exists": False,
         }
         data.update(self.shown)
         if self.expression:
-            data.update(field=self.text if self.is_slot else EXPRESSION_STUB, placeholder="<| expression |>", suffix="", stepping=False, browse=False, mono=True)
+            data.update(field=self.text if self.is_slot else EXPRESSION_STUB, placeholder=T("<| expression |>"), suffix="", stepping=False, browse=False, mono=True)
         elif self.tdl or self.readonly:
             data.update(field=self.text, mono=True, stepping=False, browse=False, suffix="")
         return data
@@ -366,7 +395,7 @@ class Row:
     def view(self) -> dict[str, Any]:
         error = next((c.error for c in self.cells if c.error), "")
         return {"type": "row", "id": self.id, "label": self.label, "doc": self.doc, "required": self.required, "missing": self.missing, "markers": list(self.markers),
-                "error": error, "cells": [c.view() for c in self.cells], "columns": [c.column for c in self.cells], "many": len(self.cells) > 1}
+                "error": error, "cells": (cells := [c.view() for c in self.cells]), "columns": [c["column"] for c in cells], "many": len(self.cells) > 1}
 
 
 @dataclass(eq=False)
@@ -442,11 +471,11 @@ class Form:
             self._scope = scope
         document, node = model.document, model.selected
         if document is None:
-            view.notes.append("This file has syntax errors: fix them in the text view and the form returns.")
+            view.notes.append(T("This file has syntax errors: fix them in the text view and the form returns."))
         elif isinstance(node, (If, For)):
             self._fill_flow(view, document, node)
         elif not isinstance(node, Block):
-            view.notes.append("Select a block in the structure to edit its keys.")
+            view.notes.append(T("Select a block in the structure to edit its keys."))
         else:
             self._fill(view, document, node, tuple(model.selection or ()))
         for row in view.rows:
@@ -456,12 +485,19 @@ class Form:
         self.view = view
         return view
 
+    #: The label and the description of each part of an `If` or `For`, worded when the row is made so they follow `set_locale`. The part's `name` in the form stays English.
     FLOW_LABELS = {"condition": "Condition", "items": "In", "key": "Key", "variable": "Variables"}
-    FLOW_DOCS = {
-        "condition": "The expression that decides whether the body is built, written <| ... |>.",
-        "items": "The list the For repeats over, written <| ... |>.",
-        "key": "What tells one repeat from another, written <| ... |>; the body is kept for an item as long as its key stays.",
-        "variable": "The name the body uses for one item, or several names separated by commas when the list holds pairs (`i, item` for `enumerate(items)`). Only these words change: their uses inside the <| |> slots below are not renamed.",
+    FLOW_SHOWN: dict[str, Callable[[], str]] = {
+        "condition": lambda: T("Condition", context="key label"),
+        "items": lambda: T("In", context="key label"),
+        "key": lambda: T("Key", context="key label"),
+        "variable": lambda: T("Variables", context="key label"),
+    }
+    FLOW_DOCS: dict[str, Callable[[], str]] = {
+        "condition": lambda: T("The expression that decides whether the body is built, written <| ... |>."),
+        "items": lambda: T("The list the For repeats over, written <| ... |>."),
+        "key": lambda: T("What tells one repeat from another, written <| ... |>; the body is kept for an item as long as its key stays."),
+        "variable": lambda: T("The name the body uses for one item, or several names separated by commas when the list holds pairs (`i, item` for `enumerate(items)`). Only these words change: their uses inside the <| |> slots below are not renamed."),
     }
 
     def _fill_flow(self, view: FormView, document: Document, node: If | For) -> None:
@@ -471,7 +507,7 @@ class Form:
         context = self._context()
         path = tuple(node.index_path)
         for part in DocumentModel.FLOW_PARTS[kind]:
-            key = KeyInfo(self.FLOW_LABELS[part], "", self.FLOW_DOCS[part], None, None, None, part != "variable", True, True, kind, (), ())
+            key = KeyInfo(self.FLOW_LABELS[part], "", self.FLOW_DOCS[part](), None, None, None, part != "variable", True, True, kind, (), ())
             store = FlowStore(path, part)
             cell_id = f"f:{part}|"
             cell = Cell(cell_id, TdlWidget(key, context, "part of an If or For"), store, "", slot=False)
@@ -481,10 +517,10 @@ class Form:
             elif found.text is not None:
                 cell.present, cell.text, cell.tdl = True, found.text, True
             cell.error = self.errors.get(cell_id, "")
-            view.rows.append(Row(f"f:{part}", key.name, key.doc, [cell], kind, key, True))
+            view.rows.append(Row(f"f:{part}", self.FLOW_SHOWN[part](), key.doc, [cell], kind, key, True))
         if kind == "For":
-            view.notes.append("Renaming the variables does not rename their uses inside the <| |> slots of the body: change those yourself.")
-        view.notes.append("An If holds blocks; its Else body, if it has one, is under the Else node of the structure." if kind == "If" else "A For repeats its body for each item of the list.")
+            view.notes.append(T("Renaming the variables does not rename their uses inside the <| |> slots of the body: change those yourself."))
+        view.notes.append(T("An If holds blocks; its Else body, if it has one, is under the Else node of the structure.") if kind == "If" else T("A For repeats its body for each item of the list."))
 
     def _context(self) -> Context:
         model = self._model
@@ -503,7 +539,7 @@ class Form:
             section = schema.settings.get(block.type)
             if section is not None:
                 self._fill_keys(view, document, block, path, context, list(section.values()))
-                view.notes.append(f"The {block.type} section of settings.tdl.")
+                view.notes.append(T("The {section} section of settings.tdl.", section=block.type))
                 return
         module = schema.modules.get(block.type)
         info = schema.block(block.type)
@@ -520,9 +556,9 @@ class Form:
             return
         if info is None:
             if root.type.lower() == "theme":
-                view.notes.append("A theme: choose one of its token groups (Color, Type, Shape, Space, Elevation, Motion) to edit the tokens.")
+                view.notes.append(T("A theme: choose one of its token groups ({groups}) to edit the tokens.", groups="Color, Type, Shape, Space, Elevation, Motion"))
             else:
-                view.notes.append(f"The schema has no entry for a {block.type} block, so there are no keys to show. Its text is in the text view.")
+                view.notes.append(T("The schema has no entry for a {block} block, so there are no keys to show. Its text is in the text view.", block=block.type))
             self._fill_unknown(view, document, block, path, context, ())
             return
         keys = list(info.all_keys().values())
@@ -539,7 +575,7 @@ class Form:
         view.notes.extend(notes)
         satisfied = [group for group in info.required if all(self._has(block, name) for name in group)]
         if info.required and not satisfied:
-            view.notes.append("Needs one of: " + "; ".join(" and ".join(group) for group in info.required) + ".")
+            view.notes.append(T("Needs one of: {choices}.", choices="; ".join(_all_of(group) for group in info.required)))
 
     def _rule_keys(self, view: FormView, document: Document, block: Block, path: IndexPath, context: Context, info: BlockInfo, keys: list[KeyInfo], notes: list[str]) -> list[KeyInfo]:
         """A stylesheet rule: the selector builder's rows first; then the style keys the selector's block type takes (every style key when the selector is a class or a name, or the builder cannot read it).
@@ -549,15 +585,17 @@ class Form:
         text = self._property_text(document, path, "Selector")
         selector = parse_selector(text.strip().strip('"')) if text is not None else None
         if text is not None and selector is None:
-            notes.append(f"The selector builder cannot read {text.strip()}, so the form shows the selector as written and the style keys of every block type.")
+            notes.append(T("The selector builder cannot read {selector}, so the form shows the selector as written and the style keys of every block type.", selector=text.strip()))
         else:
             view.rows.extend(selector_rows(path, selector, context, self.errors, self.drafts))
-        notes.append("Rules apply in the order they are written; of two rules that match equally the later one wins. Move a rule with Alt+Up and Alt+Down.")
+        notes.append(T("Rules apply in the order they are written; of two rules that match equally the later one wins. Move a rule with {up} and {down}.", up=display("Alt+Up"), down=display("Alt+Down")))
         take = self._style_keys_of(selector.target) if selector is not None and selector.base == "Block or module" else None
         if take is None:
             return keys
         shown = [k for k in keys if k.name not in info.style or k.name in take or self._has_style_key(document, path, k.name)]
-        notes.append(f"Showing the {len([k for k in shown if k.name in info.style])} style keys a {selector.target} takes (a key this rule already has stays shown).")  # type: ignore[union-attr]
+        styled = len([k for k in shown if k.name in info.style])
+        notes.append(T("Showing the {n} style key a {target} takes (a key this rule already has stays shown).", "Showing the {n} style keys a {target} takes (a key this rule already has stays shown).", styled,
+                       target=selector.target))  # type: ignore[union-attr]
         return shown
 
     def _style_keys_of(self, target: str) -> set[str] | None:
@@ -581,9 +619,10 @@ class Form:
         """A `Popup` whose `Name` is one a module opens by default (schema 1.2 `popups`) replaces that popup: the keys show the default's values as their placeholders."""
         popup = self.schema.popups.get(block.name or "")
         if popup is None:
-            notes.append("The popups the modules open by default: " + ", ".join(f"{p.name} ({p.shown_by})" for p in self.schema.popups.values()) + ". A Popup with one of these names replaces it whole.")
+            popups = ", ".join(f"{p.name} ({p.shown_by})" for p in self.schema.popups.values())
+            notes.append(T("The popups the modules open by default: {popups}. A Popup with one of these names replaces it whole.", popups=popups))
             return keys
-        notes.append(f"The default {popup.name} popup of the {popup.shown_by} module: {popup.doc} This block replaces it whole; the placeholders are its values.")
+        notes.append(T("The default {popup} popup of the {module} module: {doc} This block replaces it whole; the placeholders are its values.", popup=popup.name, module=popup.shown_by, doc=popup.doc))
         if self.schema.popup_note:
             notes.append(self.schema.popup_note[:1].upper() + self.schema.popup_note[1:] + ".")
         by_name = {name.lower(): value for name, value in popup.values.items()}
@@ -624,7 +663,7 @@ class Form:
         written = properties_of(block).get("Action")
         word = value_text(document, written.value).strip() if written is not None and written.value is not None else ""
         chosen = next((a for a in self.schema.actions if a.name == word), None)
-        keys = [KeyInfo("Action", "enum", chosen.doc if chosen is not None else "What the event does.", None, names, None, False, True, True, EVENT, (), ())]
+        keys = [KeyInfo("Action", "enum", chosen.doc if chosen is not None else T("What the event does."), None, names, None, False, True, True, EVENT, (), ())]
         if chosen is not None:
             keys += [KeyInfo(arg.name, arg.kind, arg.doc, None, None, None, False, arg.required, True, ACTION, (), (), dict(arg.extra)) for arg in chosen.args]
         return keys
@@ -658,32 +697,33 @@ class Form:
         for name in properties_of(block):
             if name in names:
                 continue
-            key = KeyInfo(name, "", "Not named in the schema of this shell version.", None, None, None, False, False, True, NOT_IN_SCHEMA, (), ())
+            key = KeyInfo(name, "", T("Not named in the schema of this shell version."), None, None, None, False, False, True, NOT_IN_SCHEMA, (), ())
             cell = self._cell(f"k:{name}|", TdlWidget(key, context, "the schema does not name this key"), PropertyStore(path, name), document, "", key)
             view.rows.append(Row(f"k:{name}", key_label(name), key.doc, [cell], NOT_IN_SCHEMA, key))
 
     def _key_row(self, document: Document | None, path: IndexPath, key: KeyInfo, context: Context, styled: bool = False, inner: bool = False) -> Row:
         widget = self.registry.create(key, context)
-        group = NOT_BUILT if not key.built else (key.group or "Other")
+        group = NOT_BUILT if not key.built else (key.group or OTHER)
         store: Store = BlockStore(path, key.name, str(key.extra.get("block") or key.name), self.schema, inner=inner and styled) if isinstance(widget, BlockWidget) else StyleKeyStore(path, key.name, inner) if styled else PropertyStore(path, key.name)
         cell = self._cell(f"k:{key.name}|", widget, store, document, "", key)
         markers = []
         if not key.built:
-            markers.append("not built in this shell version")
+            markers.append(T("not built in this shell version"))
         if key.extra.get("refused"):
-            markers.append("the shell refuses this key")
+            markers.append(T("the shell refuses this key"))
             cell.readonly = True
         if key.extra.get("module_only"):
-            markers.append("set by a module")
+            markers.append(T("set by a module"))
             if document is not None and document.root.type != "Module":  # the real checker: "Value is accessibility state, set by the module that has it, not written in a shell file"
-                markers.append("written in a module's file, not here")
-                cell.readonly, cell.note = True, "Set by a module: it is written in the module's own file, not in a shell, stylesheet or style file."
+                markers.append(T("written in a module's file, not here"))
+                cell.readonly, cell.note = True, T("Set by a module: it is written in the module's own file, not in a shell, stylesheet or style file.")
         if key.extra.get("user_module"):
-            markers.append(f"type {key.extra.get('type') or 'not given'}")
+            declared = key.extra.get("type")
+            markers.append(T("type {type}", type=declared) if declared else T("type not given"))
         problem = key_problem(key.name)
         if problem:  # a word the language reserves cannot be written as a property by `tess_dl`'s edits: the row says so instead of offering a field that always fails
-            markers.append("cannot be written here")
-            cell.readonly, cell.note = True, f"tess_dl: {problem}. Write it in the text view."
+            markers.append(T("cannot be written here"))
+            cell.readonly, cell.note = True, T("tess_dl: {problem}. Write it in the text view.", problem=problem)
         return Row(f"k:{key.name}", key_label(key.name), key.doc, [cell], group, key, key.required, markers)
 
     def _cell(self, cell_id: str, widget: Widget, store: Store | None, document: Document | None, column: str, key: KeyInfo) -> Cell:
@@ -697,17 +737,17 @@ class Form:
             shown = None if cell.is_slot else widget.read(found.value, cell.text)
             if shown is None:
                 cell.tdl = True
-                cell.note = "an expression" if cell.is_slot else "shown as TDL text: this widget cannot show it"
+                cell.note = T("an expression") if cell.is_slot else T("shown as TDL text: this widget cannot show it")
                 shown = {}
             cell.shown = shown
         elif found.block is not None:
             cell.present = True
             cell.text = document.text[found.block.start:found.block.end]  # type: ignore[union-attr]
             if isinstance(widget, BlockWidget):
-                cell.shown = {"label": f"Open {key.name}", "exists": True, "placeholder": ""}
+                cell.shown = {"label": T("Open {name}", context="button", name=key.name), "exists": True, "placeholder": ""}
             else:
                 cell.readonly = True
-                cell.note = "a block: edit it in the structure"
+                cell.note = T("a block: edit it in the structure")
         else:
             cell.shown = widget.empty()
         cell.expression = cell.is_slot or cell.id in self.expressions
@@ -752,7 +792,8 @@ class Form:
                     columns.append((mode.type, (), ("Modes", mode.type, group_block.type)))
         else:
             columns.append((chain[depth - 1].type if depth > 1 else "base", group_path, ()))
-        view.notes.append(f"The {group} tokens: one column for the base" + (" and one for each mode this theme defines." if len(columns) > 1 else "."))
+        view.notes.append(T("The {group} tokens: one column for the base and one for each mode this theme defines.", group=group) if len(columns) > 1
+                          else T("The {group} tokens: one column for the base.", group=group))
         for token in self.schema.tokens[group].values():
             parts = token.name.split(".")
             if parts[: len(prefix)] != prefix:
@@ -801,12 +842,12 @@ class Form:
         seen: dict[str, tuple[Any, int]] = {}
         for group, rows in view.groups.items():
             opened = self.is_open(view, group)
-            items.append(self._stamped({"type": "group", "id": f"g:{group}", "label": group, "open": opened, "count": len(rows), "present": sum(1 for r in rows if any(c.present for c in r.cells))}, seen))
+            items.append(self._stamped({"type": "group", "id": f"g:{group}", "name": group, "label": _group_label(group), "open": opened, "count": len(rows), "present": sum(1 for r in rows if any(c.present for c in r.cells))}, seen))
             if opened:
                 items.extend(self._stamped(row.view(), seen) for row in rows)
         if view.values:
             opened = VALUES in self.opened
-            items.append(self._stamped({"type": "group", "id": f"g:{VALUES}", "label": VALUES, "open": opened, "count": len(view.values), "present": 0}, seen))
+            items.append(self._stamped({"type": "group", "id": f"g:{VALUES}", "name": VALUES, "label": _group_label(VALUES), "open": opened, "count": len(view.values), "present": 0}, seen))
             if opened:
                 items.extend(self._stamped(self._value_row(name, info).view(), seen) for name, info in view.values.items())
         self._seen = seen
@@ -817,7 +858,7 @@ class Form:
         fields = info.get("fields")
         text = str(info.get("type") or "") + (" {" + ", ".join(str(k) for k in fields) + "}" if isinstance(fields, Mapping) and fields else "")
         key = KeyInfo(name, "", str(info.get("doc") or ""), None, None, None, False, False, True, VALUES, (), ())
-        cell = Cell(f"v:{name}|", TdlWidget(key, self._context()), None, readonly=True, text=text, note="A value the module sends: help for an expression, not something to write here.")
+        cell = Cell(f"v:{name}|", TdlWidget(key, self._context()), None, readonly=True, text=text, note=T("A value the module sends: help for an expression, not something to write here."))
         return Row(f"v:{name}", name, key.doc, [cell], VALUES, key)
 
     def _stamped(self, item: dict[str, Any], seen: dict[str, tuple[Any, int]]) -> dict[str, Any]:
@@ -833,7 +874,7 @@ class Form:
         try:
             return self._cells[cell_id]
         except KeyError:
-            raise KeyError(f"The form has no cell {cell_id!r}.") from None
+            raise KeyError(T("The form has no cell {cell}.", cell=repr(cell_id))) from None
 
     def commit(self, cell_id: str, edit: Mapping[str, Any]) -> Outcome:
         """Write what the person made in a cell. A refused value (out of range, not a number, a pattern) writes nothing, says why, and keeps the typed text in the field."""
@@ -856,13 +897,13 @@ class Form:
 
     def _text_of(self, cell: Cell, edit: Mapping[str, Any]) -> str | None:
         if cell.readonly:
-            raise Refused(cell.note or "This value cannot be edited here.")
+            raise Refused(cell.note or T("This value cannot be edited here."))
         raw = str(edit.get("text", "")).strip()
         if cell.expression:
             if not raw or raw.replace(" ", "") == "<||>":
                 raise _Skip
             if not (raw.startswith("<|") and raw.endswith("|>")):
-                raise Refused("An expression is written <| ... |>.")
+                raise Refused(T("An expression is written <| ... |>."))
             return raw
         if cell.tdl and "text" in edit:
             return raw or None
@@ -909,7 +950,7 @@ class Form:
         """Swap the cell between its widget and an expression field holding `<| ... |>`. Switching an expression that is in the file back to the widget removes it (the property goes back to its default)."""
         cell = self.cell(cell_id)
         if not cell.slot:
-            return Outcome(False, "This key does not take an expression.", False)
+            return Outcome(False, T("This key does not take an expression."), False)
         if cell.is_slot:
             return self._apply(cell, None)
         if cell_id in self.expressions:
@@ -947,7 +988,7 @@ class Form:
         """Write `$group.name` for the cell (a reference is a plain word, written as it is)."""
         cell = self.cell(cell_id)
         if not cell.tokens:
-            return Outcome(False, "This key takes no theme token.", False)
+            return Outcome(False, T("This key takes no theme token."), False)
         self.expressions.discard(cell_id)
         return self._apply(cell, ref)
 
@@ -955,7 +996,7 @@ class Form:
         """The file dialog's answer for a path cell: written as a path relative to the open file's folder when it lies under it."""
         cell = self.cell(cell_id)
         if not isinstance(cell.widget, PathWidget):
-            return Outcome(False, "This key is not a path.", False)
+            return Outcome(False, T("This key is not a path."), False)
         return self.commit(cell_id, {"text": cell.widget.from_dialog(chosen)})
 
     def step(self, cell_id: str, direction: int, text: str) -> Outcome:
@@ -973,6 +1014,14 @@ class Form:
 
 class _Skip(Exception):
     """An edit that asks for nothing (an empty expression): nothing is written and nothing is said."""
+
+
+def _all_of(keys: Sequence[str]) -> str:
+    """The keys of one alternative that are needed together, as a list of names."""
+    found = keys[0]
+    for name in keys[1:]:
+        found = T("{first} and {second}", context="list", first=found, second=name)
+    return found
 
 
 def _regrouped(key: KeyInfo, group: str) -> KeyInfo:
