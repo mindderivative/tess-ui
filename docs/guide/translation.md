@@ -81,7 +81,7 @@ repository; the `.mo` is built from it.
 
 ### Not yet routed through `T`
 
-- The words of the app-owned configuration app (`apps/shell_config`): its view and its commands, messages and tooltips are written in English, and it has no catalog domain of its own yet.
+- The app-owned configuration app (`apps/shell_config`) needs its own follow-up issue: a large view, with words built in about 40 Python modules and no catalog domain.
 - The names of keys in a shortcut that a caller writes as text for a tooltip, a menu row or the command palette (`shortcut="Ctrl+S"`) are shown as written: the caller owns that text (pass it through `key_chords.display` to write it in the language).
 
 ## Translating
