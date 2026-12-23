@@ -115,7 +115,6 @@ def timed_against_workload(run: Callable[[], Any]) -> tuple[Any, float]:
     result = run()
     elapsed = time.perf_counter() - begun
     unit = (before + _workload()) / 2
-    import warnings
-    warnings.warn(f"PROBE elapsed={elapsed:.3f} unit={unit:.3f} units={elapsed / unit:.2f}")  # temporary: read the ratios from CI
-    print(f"{elapsed * 1000:.0f} ms, {elapsed / unit:.1f} workload units of {unit * 1000:.0f} ms")
+    import pytest
+    pytest.fail(f"PROBE elapsed={elapsed:.3f} unit={unit:.3f} units={elapsed / unit:.2f}")  # temporary: read the ratios from CI
     return result, elapsed / unit
