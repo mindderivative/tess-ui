@@ -306,283 +306,283 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: actions.py:38
+#: actions.py:39
 msgctxt "menu"
 msgid "Add child..."
 msgstr ""
 
-#: actions.py:39
+#: actions.py:40
 msgctxt "menu"
 msgid "Remove"
 msgstr ""
 
-#: actions.py:40 commands.py:41
+#: actions.py:41 commands.py:42
 msgctxt "menu"
 msgid "Move up"
 msgstr ""
 
-#: actions.py:41 commands.py:42
+#: actions.py:42 commands.py:43
 msgctxt "menu"
 msgid "Move down"
 msgstr ""
 
-#: actions.py:42
+#: actions.py:43
 msgctxt "menu"
 msgid "Move to..."
 msgstr ""
 
-#: actions.py:43
+#: actions.py:44
 msgctxt "menu"
 msgid "Duplicate"
 msgstr ""
 
-#: actions.py:110
+#: actions.py:120
 msgid "There is no structure to edit: open a file that parses."
 msgstr ""
 
-#: actions.py:113
+#: actions.py:123
 msgid "Select a block in the structure first."
 msgstr ""
 
-#: actions.py:157
+#: actions.py:167
 msgid "{label} already has every block it may hold once."
 msgstr ""
 
-#: actions.py:159
+#: actions.py:169
 msgid "{doc} (a module)"
 msgstr ""
 
-#: actions.py:160
+#: actions.py:170
 msgid "Add to {label}"
 msgstr ""
 
-#: actions.py:172
+#: actions.py:182
 msgid "Added {type} to {label}"
 msgstr ""
 
-#: actions.py:185
+#: actions.py:195
 msgid "Removed {label}"
 msgstr ""
 
-#: actions.py:200
+#: actions.py:210
 msgid "Moved {label} down"
 msgstr ""
 
-#: actions.py:200
+#: actions.py:210
 msgid "Moved {label} up"
 msgstr ""
 
-#: actions.py:228
+#: actions.py:238
 msgid "There is no other block that may hold a {type}."
 msgstr ""
 
-#: actions.py:231
+#: actions.py:241
 msgid "Move {label} into"
 msgstr ""
 
-#: actions.py:253
+#: actions.py:263
 msgid "Moved {label} into {place}"
 msgstr ""
 
-#: actions.py:268
+#: actions.py:278
 msgid "Duplicated {label} as {copy}"
 msgstr ""
 
-#: actions.py:296
+#: actions.py:306
 msgid "A {type} holds no blocks the schema names, so there is nothing to add to it."
 msgstr ""
 
-#: actions.py:298
+#: actions.py:308
 msgid "The root block cannot be removed, moved or copied."
 msgstr ""
 
-#: actions.py:300
+#: actions.py:310
 msgid "A block inside an If or For is changed in the text view: the structure edits work on the blocks of a block."
 msgstr ""
 
-#: actions.py:302
+#: actions.py:312
 msgid "There is no block after it to move past."
 msgstr ""
 
-#: actions.py:302
+#: actions.py:312
 msgid "There is no block before it to move past."
 msgstr ""
 
-#: actions.py:303
+#: actions.py:313
 msgid "An If or For cannot be moved into another block or copied from the structure; use the text view."
 msgstr ""
 
-#: commands.py:33
+#: commands.py:34
 msgctxt "menu"
 msgid "Files"
 msgstr ""
 
-#: commands.py:33 commands.py:189
+#: commands.py:34 commands.py:194
 msgctxt "menu"
 msgid "Structure"
 msgstr ""
 
-#: commands.py:34
+#: commands.py:35
 msgctxt "menu"
 msgid "Editor"
 msgstr ""
 
-#: commands.py:34
+#: commands.py:35
 msgctxt "menu"
 msgid "View"
 msgstr ""
 
-#: commands.py:35
+#: commands.py:36
 msgctxt "menu"
 msgid "Problems"
 msgstr ""
 
-#: commands.py:35
+#: commands.py:36
 msgctxt "menu"
 msgid "Properties"
 msgstr ""
 
-#: commands.py:36
+#: commands.py:37
 msgctxt "menu"
 msgid "Light"
 msgstr ""
 
-#: commands.py:36
+#: commands.py:37
 msgctxt "menu"
 msgid "System"
 msgstr ""
 
-#: commands.py:37
+#: commands.py:38
 msgctxt "menu"
 msgid "Dark"
 msgstr ""
 
-#: commands.py:40
+#: commands.py:41
 msgctxt "menu"
 msgid "Add child block..."
 msgstr ""
 
-#: commands.py:40
+#: commands.py:41
 msgctxt "menu"
 msgid "Duplicate block"
 msgstr ""
 
-#: commands.py:41
+#: commands.py:42
 msgctxt "menu"
 msgid "Move block into..."
 msgstr ""
 
-#: commands.py:42
+#: commands.py:43
 msgctxt "menu"
 msgid "Remove block"
 msgstr ""
 
-#: commands.py:109
+#: commands.py:110
 msgctxt "menu"
 msgid "New file..."
 msgstr ""
 
-#: commands.py:110
+#: commands.py:111
 msgctxt "menu"
 msgid "Save"
 msgstr ""
 
-#: commands.py:111
+#: commands.py:112
 msgctxt "menu"
 msgid "Rename file..."
 msgstr ""
 
-#: commands.py:112
+#: commands.py:113
 msgctxt "menu"
 msgid "Duplicate file"
 msgstr ""
 
-#: commands.py:113
+#: commands.py:114
 msgctxt "menu"
 msgid "Delete file"
 msgstr ""
 
-#: commands.py:114
+#: commands.py:115
 msgctxt "menu"
 msgid "Reload from disk"
 msgstr ""
 
-#: commands.py:115
+#: commands.py:116
 msgctxt "menu"
 msgid "Keep my version"
 msgstr ""
 
-#: commands.py:116
+#: commands.py:117
 msgctxt "menu"
 msgid "Quit"
 msgstr ""
 
-#: commands.py:117
+#: commands.py:118
 msgctxt "menu"
 msgid "Undo"
 msgstr ""
 
-#: commands.py:118
+#: commands.py:119
 msgctxt "menu"
 msgid "Redo"
 msgstr ""
 
-#: commands.py:119
+#: commands.py:120
 msgctxt "menu"
 msgid "Format file"
 msgstr ""
 
-#: commands.py:130
+#: commands.py:131
 msgctxt "menu"
 msgid "Reset layout"
 msgstr ""
 
-#: commands.py:131
+#: commands.py:132
 msgctxt "menu"
 msgid "Check"
 msgstr ""
 
-#: commands.py:132
+#: commands.py:133
 msgctxt "menu"
 msgid "Reload shell"
 msgstr ""
 
-#: commands.py:133
+#: commands.py:134
 msgctxt "menu"
 msgid "Word wrap"
 msgstr ""
 
-#: commands.py:134
+#: commands.py:135
 msgctxt "menu"
 msgid "Apply as I edit"
 msgstr ""
 
-#: commands.py:188
+#: commands.py:193
 msgctxt "menu"
 msgid "&File"
 msgstr ""
 
-#: commands.py:189
+#: commands.py:194
 msgctxt "menu"
 msgid "&Edit"
 msgstr ""
 
-#: commands.py:190
+#: commands.py:195
 msgctxt "menu"
 msgid "&View"
 msgstr ""
 
-#: commands.py:190
+#: commands.py:195
 msgctxt "menu"
 msgid "Go to"
 msgstr ""
 
-#: commands.py:190
+#: commands.py:195
 msgctxt "menu"
 msgid "Theme"
 msgstr ""
 
-#: commands.py:191
+#: commands.py:196
 msgctxt "menu"
 msgid "&Shell"
 msgstr ""

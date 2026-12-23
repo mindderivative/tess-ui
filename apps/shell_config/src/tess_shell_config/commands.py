@@ -16,6 +16,7 @@ a hook that `app.build` sets.
 
 from __future__ import annotations
 
+import weakref
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -145,10 +146,14 @@ class Commands:
 
     @staticmethod
     def _worded(command: Command, action: Action) -> Callable[[], None]:
-        """Say the action's label again in the app's language when `set_locale` changes it (the label function reads the locale, so this effect runs on no other change)."""
+        """Say the action's label again in the app's language when `set_locale` changes it (the label function reads the locale, so this effect runs on no other change). The locale is one per process, and
+        its subscribers outlive a window: this one holds the action weakly and drops itself once the action is gone, so a closed window is not kept alive nor run again."""
+        label, held = command.label, weakref.ref(action)
 
         def say() -> None:
-            action.label.set(command.label())
+            target = held()
+            if target is not None:
+                target.label.set(label())
 
         return say
 

@@ -8,6 +8,7 @@ into a block whose schema entry lets it hold a block of that type. A list of cho
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -63,8 +64,17 @@ class StructureActions:
         viewmodel.structure_menu = self.open_menu
         self.picks: dict[str, Callable[[str], None]] = {"add": self._add_picked, "move_to": self._move_picked}
         self.refresh()
-        #: says the menu's words again when `set_locale` changes the language (it reads only the locale: the rest of `refresh` is not tracked)
-        self._worded = Effect(lambda: (locale.get(), untrack(self.refresh)))
+        #: says the menu's words again when `set_locale` changes the language (it reads only the locale: the rest of `refresh` is not tracked). The locale is one per process and its subscribers outlive a
+        #: window, so the effect holds these actions weakly and does nothing, and so reads nothing and is dropped, once they are gone.
+        held = weakref.ref(self)
+
+        def worded() -> None:
+            mine = held()
+            if mine is not None:
+                locale.get()
+                untrack(mine.refresh)
+
+        self._worded = Effect(worded)
 
     # -- what can be done now -----------------------------------------------------------------------------------------------------
 
