@@ -224,7 +224,7 @@ def pan(view: Any, inst: Any, scope: Any, event: Any) -> None:
             del _DRAGS[key]
         return
     starts, ends = _totals(scope)
-    rtl = bool(_read(scope, "rtl", False))
+    rtl = bool(direction.is_rtl(view._built.outer[inst.id]))  # read now: the state follows only after a build
     base = shift_of(drag["opened"], starts, ends, rtl)
     shift = drag_shift(base, getattr(event, "total_x", 0), starts, ends, rtl)
     if phase == "changed":
@@ -279,8 +279,10 @@ def wire(view: Any) -> None:
         node = view._built.outer[inst.id]
         follow = bool(_read(inst.handlers["on_key"][1], "follow_finger", False))
         if follow and f"{inst.id}|pan" not in hooks:  # only a row that asks for it listens to the pan: a listener takes the pan from a list under the finger
-            def panned(event: Any, inst: Any = inst, scope: Any = inst.handlers["on_key"][1]) -> None:
-                pan(view, inst, scope, event)
+            def panned(event: Any, inst_id: str = inst.id) -> None:
+                current = next((i for i in view.handle.composition.walk() if i.id == inst_id), None)  # the row as it is now: a rebuild (a new reading direction) makes a new one
+                if current is not None and "on_key" in current.handlers:
+                    pan(view, current, current.handlers["on_key"][1], event)
 
             try:
                 hooks[f"{inst.id}|pan"] = view._listen(node, "pan", panned)
