@@ -708,10 +708,15 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
 
 def wire(view: Any) -> None:
     """After each build, for every Data Table in the view: the grid's `active_descendant` is the node of the cell with the keyboard focus (none while that row is not built), and the progress bar of a loading
-    table is wanted 200 ms after `loading` went true (and not at all when it went false before). The pointer of a `movable` one is `treedrag`'s."""
+    table is wanted 200 ms after `loading` went true (and not at all when it went false before). The pointer of a `movable` one, and of a `movable` Tree, is `treedrag`'s."""
     movable = False
     for inst in view.handle.composition.walk():
-        if inst.id not in view._built.outer or not any(i.widget == "DataTable" and i.part is None for i in inst.identities):
+        if inst.id not in view._built.outer:
+            continue
+        widgets = {i.widget for i in inst.identities if i.part is None}
+        if "Tree" in widgets and "on_key" in inst.handlers:
+            movable = movable or bool(_read(inst.handlers["on_key"][1], "movable"))
+        if "DataTable" not in widgets:
             continue
         grid = view._built.outer[inst.id]
         row, col = int(inst.state["cur_row"].get()), int(inst.state["cur_col"].get())

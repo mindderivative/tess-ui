@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Tree rows can be moved to another parent: `Movable` and `On_Move` (UI-16):** a `Tree` now does what a Tree Table does: drag a row before, after or into another (a closed branch opens when the pointer rests on it; the `ScrollView` around the tree scrolls at its edges), or press Alt with an arrow on a row. The event and the node's `movable` and `accepts_children` are the same, and the app moves the node. See [Trees](components/trees.md). Not tried with a real pointer, window, touch or screen reader.
+
+  **Behavior change.** Only with `Movable: true`: Alt with an arrow on a row moves the row (the Alt was ignored before) and no longer reaches the app's Alt+Left and Alt+Right. A tree without `Movable` is as before.
+
 - **Small pictures stay sharp in a rich-text editor that is over its pixel total, and deleting one sharpens the rest (fix):** every picture was held smaller by the same share, so a 24 pixel icon was held at 20 pixels at scale factor 3.0, and pictures stayed soft after others were deleted by keyboard until something else (a scale change) loaded them again.
 
   **Behavior change.** When the pictures of one editor would be over 32 million pixels together, only the largest are now held smaller: each picture gets what it wants up to one common level, so small pictures are unchanged and large ones are held with the same number of pixels each. After pictures are deleted, those that can be held larger are loaded again and sent to the engine together. A document under the total, or of pictures all alike, is as before. Only on an engine with `inline_nodes` (the development engine).

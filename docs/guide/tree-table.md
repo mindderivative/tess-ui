@@ -91,7 +91,7 @@ TreeTable {
 
 A node may say `movable: false` (it cannot be picked up) and `accepts_children` (`true`: rows may be dropped into it though it has no children, as for an empty folder; `false`: nothing may be dropped into it). Left out,
 a row accepts children when it is a branch. A `disabled` node cannot be moved or dropped into; rows may still go before and after it. A row may always be reordered among its own siblings, whatever its parent accepts.
-A disabled table does nothing. One row moves, also when several are selected.
+A disabled table does nothing. One row moves, also when several are selected. A plain [`Tree`](../components/trees.md) takes `Movable` and `On_Move` too, with the same event.
 
 | `event` field | Meaning |
 | --- | --- |
@@ -160,5 +160,5 @@ Not checked with a real pointer, a real window, touch or a screen reader.
 
 ## Not built
 
-A "Move to…" command (the app's to offer), dragging several rows at once, dragging between two tables, moving rows in a plain `Tree`, custom accessibility actions on a row, a `treegrid` role (the engine's), and the tile grid
+A "Move to…" command (the app's to offer), dragging several rows at once, dragging between two tables, custom accessibility actions on a row, a `treegrid` role (the engine's), and the tile grid
 view (the next step of UI-16).

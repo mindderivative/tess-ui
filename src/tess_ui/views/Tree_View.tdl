@@ -21,6 +21,8 @@ Container {
     Opened { Type: any, Default: "", Model: true, Doc: "The value of the lazy branch that has just opened, written before `On_Load` is called." }
     On_Load { Type: handler, Doc: "Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `loading`." }
     Compact { Type: bool, Default: false, Doc: "40 pixel rows instead of 56." }
+    Movable { Type: bool, Default: false, Doc: "Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it)." }
+    On_Move { Type: handler, Doc: "With `Movable`: called when a person moves a row, with `event.source`, `event.source_path`, `event.parent`, `event.parent_path`, `event.index`, `event.from_parent`, `event.from_index`, `event.position` (`before`, `after` or `into`) and `event.reason` (`pointer` or `keyboard`). The app changes `Nodes` (the tree does not), or calls `event.refuse(text)`." }
     Label { Type: str, Default: null, Doc: "The tree's accessible name: what the pane is (Files, Structure), not the word Tree (AC-TRE-01). Left out, it reads Tree, in the app's language." }
   }
   Focus_Group: vertical
@@ -32,12 +34,12 @@ Container {
   Handlers {
     On_Selection_Change { Call { Action: "on_change", Args: [<| event |>] } }
     On_Key {
-      Call { Action: "tree_focus", Args: [<| event.step_key |>, <| tree_row(nodes, expanded, current)['open'] |>, <| tree_row(nodes, expanded, current)['branch'] |>, <| tree_row(nodes, expanded, current)['level'] |>] }
-      Call { Action: "tree_load", Args: [<| tree_to_load(nodes, expanded, tree_keyed(nodes, expanded, current, event.step_key)) |>] }
-      Set { Target: expanded, Value: <| tree_keyed(nodes, expanded, current, event.step_key) |> }
+      Call { Action: "tree_focus", Args: [<| ('' if (movable and event.alt and not (event.ctrl or event.shift)) else event.step_key) |>, <| tree_row(nodes, expanded, current)['open'] |>, <| tree_row(nodes, expanded, current)['branch'] |>, <| tree_row(nodes, expanded, current)['level'] |>] }
+      Call { Action: "tree_load", Args: [<| tree_to_load(nodes, expanded, tree_keyed(nodes, expanded, current, ('' if (movable and event.alt and not (event.ctrl or event.shift)) else event.step_key))) |>] }
+      Set { Target: expanded, Value: <| tree_keyed(nodes, expanded, current, ('' if (movable and event.alt and not (event.ctrl or event.shift)) else event.step_key)) |> }
     }
   }
-  A11y { Role: tree, Label: <| T('Tree') if label is None else label |> }
+  A11y { Role: tree, Label: <| T('Tree') if label is None else label |>, Description: <| T('Alt and arrow keys move a row') if movable else None |> }
   Style { Flex_Direction: vertical, Width: 100% }
   Children {
     For r In <| tree_rows(nodes, expanded) |> Key <| r['value'] |> {

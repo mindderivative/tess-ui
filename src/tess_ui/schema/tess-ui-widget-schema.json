@@ -37906,6 +37906,30 @@
             ],
             "description": "40 pixel rows instead of 56."
           },
+          "movable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it)."
+          },
+          "on_move": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `Movable`: called when a person moves a row, with `event.source`, `event.source_path`, `event.parent`, `event.parent_path`, `event.index`, `event.from_parent`, `event.from_index`, `event.position` (`before`, `after` or `into`) and `event.reason` (`pointer` or `keyboard`). The app changes `Nodes` (the tree does not), or calls `event.refuse(text)`."
+          },
           "label": {
             "anyOf": [
               {
@@ -37957,6 +37981,8 @@
             "opened",
             "on_load",
             "compact",
+            "movable",
+            "on_move",
             "label"
           ]
         },
@@ -38013,6 +38039,15 @@
             "type": "boolean",
             "doc": "40 pixel rows instead of 56.",
             "default": false
+          },
+          "movable": {
+            "type": "boolean",
+            "doc": "Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it).",
+            "default": false
+          },
+          "on_move": {
+            "type": "any",
+            "doc": "With `Movable`: called when a person moves a row, with `event.source`, `event.source_path`, `event.parent`, `event.parent_path`, `event.index`, `event.from_parent`, `event.from_index`, `event.position` (`before`, `after` or `into`) and `event.reason` (`pointer` or `keyboard`). The app changes `Nodes` (the tree does not), or calls `event.refuse(text)`."
           },
           "label": {
             "type": "string",
