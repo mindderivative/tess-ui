@@ -126,7 +126,7 @@ line feed, so each line of a marked paragraph is marked on its own. Backslash, `
 and a space in an href is written `%20`.
 
 `RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`), backslash escapes and list items. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
-href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). A list item may be indented to nest it (below). Anything else in Markdown (deeper headings, quotes, code, images) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
+href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). A list item may be indented to nest it (below). Images are read too ([Images](#images)). Anything else in Markdown (deeper headings, quotes, code) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
 italic, strike and links, apart from the edge spaces above. Ranges that cross (bold "one two" and italic "two three") are written with markers that close and open again.
 
 ## Paragraphs and lists
@@ -151,7 +151,47 @@ under it up with it. A plain paragraph and a heading are level 0. `list_numbers(
 numerals for numbers). `replace` gives a new paragraph the level of the one it was typed in, a pasted doc brings its levels, `slice` starts at level 0 and keeps the depth below it, and `copy`, `assign` and `==` carry the levels. JSON writes `[paragraph, kind, level]` for a nested item and `[paragraph, kind]` for level 0 (a document stored before levels reads as level 0).
 Markdown writes four spaces for each level and reads two spaces, four spaces or a tab for each, by the indent of the item before it (a line that is not an item ends the list; the first item is level 0; levels stop at 5). The spec and the editor's keys are in [Rich Text Editor](rich-text-editor.md#the-spec-nested-lists).
 
+## Images
+
+An image is one U+FFFC (`richtext_model.OBJECT`) in the text with an `Image` at its position, so offsets, selection, marks, lists and headings work as for any character. The model keeps the name of the picture and its description,
+never its pixels, and opens nothing.
+
+```python
+from tess_ui.richtext_model import Image, RichDoc
+
+doc = RichDoc("See  here")
+doc.insert_image(4, Image("pictures/cat.png", "a cat", width=200))
+doc.images          # ((4, Image(...)),)
+doc.plain_text()    # "See a cat here"
+doc.to_markdown()   # "See ![a cat](pictures/cat.png) here"
+```
+
+`Image(source, alt, width=None, height=None)` is frozen. `alt` is required: not blank, no line break, no U+FFFC. `width` and `height` are logical pixels, numbers above 0, or `None`. A bad value is a `ValueError`.
+
+| | |
+| --- | --- |
+| `RichDoc(..., images=[(pos, image), ...])` | `pos` holds U+FFFC and is given once (`ValueError`) |
+| `doc.images`, `doc.image_at(pos)` | `((pos, image), ...)` in order; the image of the character at `pos`, or `None` |
+| `doc.insert_image(pos, image)` | inserts U+FFFC with the image, one `version` step; inside a link the image is in the link |
+| `doc.set_image(pos, image)` | a new description, size or source for the image at `pos` (`ValueError` when there is none) |
+| `doc.plain_text()` | the text with each image's character replaced by its `alt` |
+
+- `replace` drops the images inside the range, moves those after it and takes those of a `RichDoc` it inserts; a `str` adds none, whatever it holds. `slice`, `copy`, `assign` and `==` carry them. `clear_marks` leaves them.
+- A U+FFFC with no image is an ordinary character.
+- `runs()` (a styled `Text` has no room for a picture) shows the `alt` in place of an image; `spans()` and `style_spans()` count the character.
+
+**Sources.** A document is untrusted data: it names a picture and the app decides where pictures come from. `image_source_check(raw)` is the one rule and returns `(source, "")` or `(None, why)`. It takes `app:name` (the name
+rule of `app:` links) or a relative path with `/` separators, at most `IMAGE_SOURCE_MAX` (2048) characters. It refuses any scheme (`http:`, `https:`, `data:`, `file:`, `C:`), a leading `/` (so `//host`), a backslash, a `..`
+segment, a control, zero-width or bidirectional character, a space other than the plain one (U+00A0 and the like), and a space at either end. A plain space inside is fine.
+
+**JSON** has an optional `"images": [[4, {"source": "pictures/cat.png", "alt": "a cat", "width": 200.0}]]` (version still 1, left out when there are none), read strictly: a bad position, source, description or size, or an unknown
+key, is a `ValueError` that names `images[i]`.
+
+**Markdown.** `to_markdown` writes `![alt](source)`, and `[![alt](source)](href)` for an image in a link; `alt` is escaped like text, `%` and space in the source are percent-encoded and `\ ( )` backslash-escaped, and
+`from_markdown` reads both back. It makes an image only when the `alt` is not blank and the source is taken (`[` in the `alt` must be escaped); anything else reads as it did before, so `![x](https://example.org/c.png)` is still
+`!` and a link. A size has no Markdown and is left out.
+
 ## Not here
 
-Headings of level 4 and up, quotes, images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
+Showing or inserting images in `RichEditor` (the model holds them; the field shows one character for each), headings of level 4 and up, quotes and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
 is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

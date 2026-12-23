@@ -1,6 +1,6 @@
 # Design: images in rich text
 
-Status: proposed, nothing is built. It covers pictures in a `RichDoc` and in a `RichEditor`, built on the `inline_nodes` of the engine's text input. That property is in the development engine only
+Status: step 1 (the model, see [Images](../guide/rich-text-model.md#images)) is built; showing and inserting are not. The note below is as proposed. It covers pictures in a `RichDoc` and in a `RichEditor`, built on the `inline_nodes` of the engine's text input. That property is in the development engine only
 (dev14); the `tesserae-engine` release that `pyproject.toml` pins does not change, so the editor finds it by trying it and does without it where it is missing.
 
 Three kinds of statement are marked:
@@ -161,7 +161,7 @@ What a screen reader actually says, and in which order, is **UNVERIFIED**.
 backslash-escaped. `from_markdown` decodes both.
 
 `from_markdown` makes an image only when the `alt` is not blank **and** `image_source_check` takes the source. Anything else reads exactly as today: `![x](https://…/c.png)` stays `!` and a link (so the address is not
-lost and nothing is fetched), `![](cat.png)` stays text. Size has no Markdown and is left out.
+lost and nothing is fetched), `![](cat.png)` reads as `!` (a link with an empty label has no text). Size has no Markdown and is left out.
 
 A literal `!` directly before a link is written `\!`, so it is not read back as an image.
 
