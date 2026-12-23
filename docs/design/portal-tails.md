@@ -1,6 +1,7 @@
 # Design: the portal tails (UI-7), a parent window and the Notification portal
 
-Status: a spec only. Nothing here is built, and no public API ships with this page. It covers what [Desktop Portals](../guide/portals.md#what-it-does-not-do) leaves out:
+Status: part 2 is built (see [Notifications](../guide/notifications.md#the-two-services)); parts 1 and 3 are not. The facts and the text below are as written before part 2 was
+built. It covers what [Desktop Portals](../guide/portals.md#what-it-does-not-do) left out:
 a parent window for the portal dialogs (part 1) and the Notification portal (part 2). Inhibit and Documents are later (part 3).
 
 Three kinds of statement are marked:

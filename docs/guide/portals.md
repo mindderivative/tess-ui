@@ -1,7 +1,7 @@
 # Desktop Portals
 
 The desktop portals (`org.freedesktop.portal.*`) are the services a Flatpak or Snap app uses to reach things outside its sandbox, and that many desktops offer
-to every app: a file chooser the desktop draws, opening a link or a folder, picking a color from the screen, taking a screenshot. `app.portal` talks to them;
+to every app: a file chooser the desktop draws, opening a link or a folder, picking a color from the screen, taking a screenshot, showing a notification. `app.portal` talks to them;
 `app.choose_file`, `app.save_file_dialog` and `app.choose_folder` use the portal's dialog or the toolkit's own `FileDialog` and answer the same way, so the app's
 code is written once.
 
@@ -96,10 +96,13 @@ no pattern is left out there. A `(name, patterns)` pair is accepted in place of 
 | `open_directory(path, on_result=None, ...)` | Shows a folder in the file manager (`OpenURI.OpenDirectory`). |
 | `pick_color(on_result, ...)` | Lets the person click any pixel on the screen; `on_result(color)` gets the color as text, `"#rrggbb"`, as the color picker views hold it. |
 | `screenshot(on_result, *, interactive=False, ...)` | Takes a picture; `on_result(result)` has its file in `paths` and `uris`. |
+| `add_notification(id, title, body="", *, icon="", priority="normal", default_action="", buttons=(), on_action=None, on_error=None)` | Shows a notification (`Notification`); the same `id` again replaces it. `priority` is `"low"`, `"normal"`, `"high"` or `"urgent"`, `buttons` are `(action, label)` pairs, and a click calls `on_action(action)`. |
+| `remove_notification(id, on_error=None)` | Withdraws it. |
 | `available(name)` | Whether a portal answers: `available("FileChooser")`, `"OpenURI"`, `"Screenshot"` (or a whole interface name). It reads the portal's version once, keeps the answer, and returns false with no bus or no such portal; it blocks for that one call, so ask before the first dialog rather than in a frame. |
 
-Every call returns at once with a handle (`path`, `done`, `cancel()`); the answer comes later. None of them raises when there is no bus or no portal: `on_error("unavailable")`
-is called instead.
+Every dialog call returns at once with a handle (`path`, `done`, `cancel()`); the answer comes later. The two notification calls return nothing: there is no answer to
+wait for. None of them raises when there is no bus or no portal: `on_error("unavailable")` is called instead. An action name that starts with `app.` is a `ValueError`.
+Most apps call [`app.notify`](notifications.md) instead, which picks the portal or the freedesktop service.
 
 ## How it works
 
@@ -118,11 +121,11 @@ bus is touched. A variant in the arguments or the results is a `(signature, valu
 
 ## What it does not do
 
-The first and third points have a [spec](../design/portal-tails.md), not built.
+The first point has a [spec](../design/portal-tails.md), not built.
 
 * Give the dialog a parent window. The portals take an `x11:<id>` or `wayland:<handle>` string for the window a dialog belongs to; the engine offers neither, so the portal's
   dialog is not tied to the app's window (a desktop may show it behind, or not centered over it).
 * Handle the Documents portal. A file chosen inside a Flatpak may come back as `/run/user/.../doc/...`; that is an ordinary path and it works as one, but it is not mapped back to
   the path outside the sandbox.
-* The Notification portal (notifications use the plain service), Inhibit, Camera and Location.
+* Inhibit, Camera and Location.
 * Tell which file type was selected in the toolkit's own dialog (`Result.filter` is `None` there).

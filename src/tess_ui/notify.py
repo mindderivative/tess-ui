@@ -1,4 +1,5 @@
-"""Desktop notifications from an app, through the freedesktop.org `org.freedesktop.Notifications` service (specification 1.2).
+"""Desktop notifications from an app, through the freedesktop.org `org.freedesktop.Notifications` service (specification 1.2) or, in a sandbox, the desktop's
+Notification portal.
 
 ```python
 note = app.notify("Export finished", "3 files written", icon="document-save", actions=[("open", "Open folder")],
@@ -16,6 +17,10 @@ The D-Bus calls are blocking, so they run on one worker thread in order (a notif
 asked for). The server's signals (a click on an action or on the notification, the notification going away) are read on another thread and handed to the
 event-loop thread through the app's thread-safe `thread_handle().call_soon`, so `on_action`, `on_close` and the `closed` signal run where views may be used.
 
+With a `Portal` (`tess_ui.portal`), `native` picks the service of each new notification: `"auto"` (the default) the portal when the app is sandboxed and the portal
+answers, `org.freedesktop.Notifications` otherwise or when the portal call fails; `True` always the portal; `False` always the freedesktop service. A notification keeps the
+service it was first shown with. The portal has no timeout and no signal for a notification that goes away, so `on_close` then runs only after `close()`.
+
 The `Notifier` talks to a small `Connection` (`call` and `subscribe`), so a test gives it a fake one and never touches a real bus.
 `JeepneyConnection` is the real one.
 """
@@ -25,12 +30,16 @@ from __future__ import annotations
 import html
 import queue
 import threading
+import uuid
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from loguru import logger
 
 from tess_ui.reactive import Signal
+
+if TYPE_CHECKING:
+    from tess_ui.portal import Portal
 
 __all__ = ["Connection", "DBusError", "ExportingConnection", "JeepneyConnection", "Notification", "Notifier", "ServiceUnavailable", "MISSING_EXTRA"]
 
@@ -42,6 +51,15 @@ PATH = "/org/freedesktop/Notifications"
 
 #: The urgency names and the byte the specification gives each.
 URGENCY = {"low": 0, "normal": 1, "critical": 2}
+
+#: The portal's priority for each urgency.
+_PRIORITY = {"low": "low", "normal": "normal", "critical": "urgent"}
+
+#: What a notification through the portal can do.
+_PORTAL_CAPABILITIES = frozenset({"body", "actions"})
+
+#: Seconds `Notifier.close` waits for the calls still queued (a `close()` of a notification just before the app ends).
+_CLOSE_WAIT = 2.0
 
 #: Why a notification went away: the codes of `NotificationClosed`.
 CLOSE_REASONS = {1: "expired", 2: "dismissed", 3: "closed", 4: "undefined"}
@@ -393,6 +411,12 @@ def _pairs(actions: Iterable[tuple[str, str]] | Mapping[str, str]) -> tuple[tupl
     return tuple((str(key), str(label)) for key, label in pairs)
 
 
+def _check_action_names(names: Iterable[str]) -> None:
+    for name in names:
+        if name.startswith("app."):
+            raise ValueError(f"the action {name!r} starts with 'app.', which the desktop starts the app for over D-Bus (not built)")
+
+
 def _check(urgency: str, timeout_ms: int) -> None:
     if urgency not in URGENCY:
         raise ValueError(f"urgency must be one of {', '.join(map(repr, URGENCY))}, not {urgency!r}")
@@ -403,13 +427,15 @@ def _check(urgency: str, timeout_ms: int) -> None:
 class Notification:
     """One notification shown (or asked for) by `App.notify`.
 
-    `id` is the server's number for it: 0 until the server has answered, and for good when there was no service (then every method does nothing).
-    `closed` is a `Signal` that turns true when the notification goes away, and `closed_reason` says why: `"expired"`, `"dismissed"` (the person
-    closed it), `"closed"` (`close()`) or `"undefined"`. `on_action` and `on_close` run on the event-loop thread. Make one with `App.notify`.
+    `id` is the freedesktop server's number for it: 0 until the server has answered, and for good with the portal or when there was no service (then every method does
+    nothing). `key` is its name with the portal. `closed` is a `Signal` that turns true when the notification goes away, and `closed_reason` says why: `"expired"`,
+    `"dismissed"` (the person closed it), `"closed"` (`close()`) or `"undefined"`; with the portal only `"closed"` ever comes. `on_action` and `on_close` run on the event-loop thread. Make one with `App.notify`.
     """
 
-    def __init__(self, notifier: Notifier, request: _Request, on_action: Callable[[str], None] | None, on_close: Callable[[str], None] | None) -> None:
+    def __init__(self, notifier: Notifier, request: _Request, on_action: Callable[[str], None] | None, on_close: Callable[[str], None] | None, key: str) -> None:
         self._notifier = notifier
+        self._key = key
+        self._portal: bool | None = None  # which service shows it, once one has
         self._request = request
         self.on_action = on_action
         self.on_close = on_close
@@ -422,6 +448,11 @@ class Notification:
     def id(self) -> int:
         """The server's number for the notification; 0 while unknown, or when there is no service."""
         return self._id
+
+    @property
+    def key(self) -> str:
+        """The id the portal knows it by: what `notify(key=)` was given, the key of the notification it replaces, or one made for this run."""
+        return self._key
 
     @property
     def closed_reason(self) -> str | None:
@@ -437,6 +468,7 @@ class Notification:
                        old.urgency if urgency is None else urgency, old.timeout_ms if timeout_ms is None else timeout_ms,
                        old.actions if actions is None else _pairs(actions), old.transient if transient is None else transient)
         _check(new.urgency, new.timeout_ms)
+        _check_action_names(key for key, _ in new.actions)
         self._request = new
         reopen = self._reason is not None
         if reopen:
@@ -457,10 +489,14 @@ class Notifier:
     group and silence the app's notifications; it can be set at any time. `post(fn)` runs `fn` on the thread that owns the app's views (default: the
     thread that gets the signal); `background=True` sends every call from one worker thread, in order. `App.notifier` is one made for the app:
     `post` is the event loop's `call_soon` and `background` is on.
+
+    `portal` (a `tess_ui.portal.Portal`) is the other service, and `native` (`"auto"`, `True` or `False`) picks between them; without a `portal` only the freedesktop
+    service is used, and `True` does nothing. `activate(token)` is called before `on_action("default")` of a portal notification, with the activation token or `None`.
     """
 
     def __init__(self, connection: Connection | None = None, app_name: str = "", *, desktop_entry: str | None = None,
-                 post: Callable[[Callable[[], None]], None] | None = None, background: bool = False) -> None:
+                 post: Callable[[Callable[[], None]], None] | None = None, background: bool = False, portal: Portal | None = None, native: bool | str = "auto",
+                 activate: Callable[[str | None], None] | None = None) -> None:
         self.connection: Connection = JeepneyConnection() if connection is None else connection
         self.app_name = app_name
         self.desktop_entry = desktop_entry
@@ -472,15 +508,23 @@ class Notifier:
         self._subscribed = False
         self._said = False
         self._jobs: queue.SimpleQueue[Callable[[], None] | None] | None = None
+        self._worker: threading.Thread | None = None
+        self.portal = portal
+        self.native = native
+        self.activate = activate
+        self._shown: dict[str, Notification] = {}  # the portal's: key -> the newest handle
 
     # -- what the app asks for ---------------------------------------------------------------------------------------------------------------------
 
     def notify(self, summary: str, body: str = "", *, icon: str = "", urgency: str = "normal", timeout_ms: int = -1,
                actions: Iterable[tuple[str, str]] | Mapping[str, str] = (), replace: Notification | int | None = None,
-               on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False) -> Notification:
+               on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False, key: str = "") -> Notification:
         """Shows a notification and returns its handle; see `App.notify`."""
         _check(urgency, timeout_ms)
-        note = Notification(self, _Request(str(summary), str(body), str(icon), urgency, timeout_ms, _pairs(actions), bool(transient)), on_action, on_close)
+        pairs = _pairs(actions)
+        _check_action_names(action for action, _ in pairs)
+        name = str(key) or (replace.key if isinstance(replace, Notification) else f"tess_ui-{uuid.uuid4().hex}")
+        note = Notification(self, _Request(str(summary), str(body), str(icon), urgency, timeout_ms, pairs, bool(transient)), on_action, on_close, name)
         self._submit(lambda: self._notify(note, replace))
         return note
 
@@ -488,6 +532,8 @@ class Notifier:
         """What the server can do (`GetCapabilities`: `"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), asked once and kept; the
         call blocks for the server's answer. An empty set when there is no service (nothing is kept then, so a later call asks again)."""
         try:
+            if self._use_portal():
+                return _PORTAL_CAPABILITIES if self.portal is not None and self.portal.available("Notification") else frozenset()
             return self._fetch_capabilities()
         except ServiceUnavailable as exc:
             self._unavailable(exc)
@@ -500,6 +546,9 @@ class Notifier:
         if self._jobs is not None:
             self._jobs.put(None)
             self._jobs = None
+        if self._worker is not None and self._worker is not threading.current_thread():
+            self._worker.join(_CLOSE_WAIT)  # what was asked for is sent before the connection goes
+            self._worker = None
         closer = getattr(self.connection, "close", None)
         if closer is not None:
             closer()
@@ -512,7 +561,8 @@ class Notifier:
             return
         if self._jobs is None:
             self._jobs = queue.SimpleQueue()
-            threading.Thread(target=self._work, args=(self._jobs,), name="tess_ui-notify-calls", daemon=True).start()
+            self._worker = threading.Thread(target=self._work, args=(self._jobs,), name="tess_ui-notify-calls", daemon=True)
+            self._worker.start()
         self._jobs.put(job)
 
     def _work(self, jobs: queue.SimpleQueue[Callable[[], None] | None]) -> None:
@@ -550,7 +600,49 @@ class Notifier:
             self.connection.subscribe("NotificationClosed", self._closed_signal)
             self._subscribed = True
 
+    def _use_portal(self) -> bool:
+        """Whether a new notification goes to the portal."""
+        if self.native is True:
+            return True
+        if self.native is False or self.portal is None:
+            return False
+        from tess_ui import portal
+
+        return portal.sandboxed() and self.portal.available("Notification")
+
     def _notify(self, note: Notification, replace: Notification | int | None) -> None:
+        first = note._portal is None
+        if note._portal or (first and self._use_portal()):
+            try:
+                self._notify_portal(note, replace)
+                return
+            except Exception as exc:
+                if not first or self.native is True:
+                    raise
+                logger.debug("the notification portal did not answer, so the notification service is used: {!r}", exc)
+        self._notify_service(note, replace)
+
+    def _notify_portal(self, note: Notification, replace: Notification | int | None) -> None:
+        portal = self.portal
+        if portal is None:
+            raise ServiceUnavailable("no notification portal")
+        request, key = note._request, note.key
+
+        def clicked(action: str, token: str | None) -> None:
+            self._deliver(lambda: self._portal_action(key, action, token))
+
+        buttons = tuple(pair for pair in request.actions if pair[0] != "default")
+        default = "default" if len(buttons) != len(request.actions) else ""
+        portal._add_notification(key, request.summary, request.body, request.icon, _PRIORITY[request.urgency], default, buttons, request.transient, clicked)
+        note._portal = True
+        with self._lock:
+            self._shown[key] = note
+        if isinstance(replace, Notification) and replace._portal and replace.key != key:  # an explicit `key` as well as `replace`
+            portal._remove_notification(replace.key)
+            with self._lock:
+                self._shown.pop(replace.key, None)
+
+    def _notify_service(self, note: Notification, replace: Notification | int | None) -> None:
         self._subscribe()
         request = note._request
         # The markup of a server that reads it is switched off: the text of a notification is plain text.
@@ -564,6 +656,7 @@ class Notifier:
         flat = [part for pair in request.actions for part in pair]
         (new_id,) = self.connection.call(SERVICE, PATH, SERVICE, "Notify", "susssasa{sv}i",
                                          (self.app_name, replaces, request.icon, request.summary, body, flat, hints, request.timeout_ms))
+        note._portal = False
         with self._lock:
             if note._id and self._live.get(note._id) is note:
                 del self._live[note._id]
@@ -571,7 +664,13 @@ class Notifier:
             self._live[new_id] = note
 
     def _close(self, note: Notification) -> None:
-        if note._id:
+        if note._portal and self.portal is not None:
+            self.portal._remove_notification(note.key)
+            with self._lock:
+                shown = self._shown.pop(note.key, None)
+            if shown is not None:  # the portal has no signal for this: the app's own `close()` is the one thing known
+                self._deliver(lambda: self._closed_by_app(shown))
+        elif note._id:
             self.connection.call(SERVICE, PATH, SERVICE, "CloseNotification", "u", (note._id,))
 
     # -- the server's signals ----------------------------------------------------------------------------------------------------------------------
@@ -587,6 +686,27 @@ class Notifier:
 
     def _closed_signal(self, notification_id: int, reason: int) -> None:
         self._deliver(lambda: self._gone(notification_id, reason))
+
+    def _closed_by_app(self, note: Notification) -> None:
+        if note._reason is not None:
+            return
+        note._reason = "closed"
+        note.closed.set(True)
+        if note.on_close is not None:
+            note.on_close("closed")
+
+    def _portal_action(self, key: str, action: str, token: str | None) -> None:
+        with self._lock:
+            note = self._shown.get(key)
+        if note is None:
+            return
+        if action == "default" and self.activate is not None:
+            try:
+                self.activate(token)
+            except Exception as exc:  # the click is still the app's to hear
+                logger.debug("the window could not be activated: {!r}", exc)
+        if note.on_action is not None:
+            note.on_action(action)
 
     def _action(self, notification_id: int, key: str) -> None:
         with self._lock:

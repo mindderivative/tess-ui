@@ -266,6 +266,10 @@ class App:
     `native_dialogs` says which file dialog `choose_file`, `save_file_dialog` and `choose_folder` open: `"auto"` (the default) the desktop portal's when the app runs in a Flatpak
     or a Snap and the in-framework `FileDialog` otherwise, `True` always the portal's, `False` always the in-framework one. It can be changed later (`app.native_dialogs = False`).
     See `tess_ui.portal`.
+
+    `native_notifications` says which service `notify` talks to: `"auto"` (the default) the desktop's Notification portal when the app runs in a Flatpak or a Snap and the
+    portal answers, `org.freedesktop.Notifications` otherwise; `True` always the portal, `False` always the freedesktop service. It can be changed later, and applies to the
+    notifications shown from then on. See `tess_ui.notify`.
     """
 
     def __init__(
@@ -317,6 +321,7 @@ class App:
         single_instance: str | None = None,
         runtime_dir: str | Path | None = None,
         native_dialogs: bool | str = "auto",
+        native_notifications: bool | str = "auto",
     ) -> None:
         #: The app's shared state (M65): any object, typically a class of
         #: `Signal`s every screen reads. A ViewModel reaches it as
@@ -531,6 +536,7 @@ class App:
         self._portal: Portal | None = None
         self._dialogs: Dialogs | None = None
         self.native_dialogs = native_dialogs
+        self.native_notifications = native_notifications
         self._trays: list[Tray] = []
         #: `App(single_instance=)`: the id, where its two files go, the lock while `run()` holds it, whether this is the first instance, and the two callbacks.
         self._single_id = _single.check_id(single_instance) if single_instance is not None else None
@@ -1492,25 +1498,47 @@ class App:
             from tess_ui.notify import Notifier
 
             handle = self.thread_handle()  # taken here, on the event-loop thread
-            self._notifier = Notifier(app_name=self._title or "", post=handle.call_soon, background=True)
+            self._notifier = Notifier(app_name=self._title or "", post=handle.call_soon, background=True, portal=self.portal, native=self._native_notifications,
+                                      activate=self._activate_window)
         return self._notifier
 
     def notify(self, summary: str, body: str = "", *, icon: str = "", urgency: str = "normal", timeout_ms: int = -1, actions: Any = (),
                replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None,
-               transient: bool = False) -> Notification:
-        """Shows a desktop notification through the freedesktop.org notification service and returns its handle (`id`, `update`, `close`, the `closed`
+               transient: bool = False, key: str = "") -> Notification:
+        """Shows a desktop notification through the freedesktop.org notification service or the Notification portal (`native_notifications` says which) and returns its handle (`id`, `update`, `close`, the `closed`
         signal). `body` is plain text; `icon` an icon name or a file path; `urgency` is `"low"`, `"normal"` or `"critical"`; `timeout_ms` is -1 for the
         server's default and 0 for never; `actions` are `(key, label)` pairs, and a click calls `on_action(key)` (the key `"default"` is a click on the
         notification itself); `on_close(reason)` gets `"expired"`, `"dismissed"`, `"closed"` or `"undefined"`; `replace` is a notification (or id) to
-        show this one in place of. Both callbacks run on the event-loop thread. Needs the extra `tesserae-ui[desktop]` (`ImportError` without it); with
-        no notification service the handle does nothing and one debug line is logged."""
+        show this one in place of. `key` is its id with the portal: give a stable one to replace it in a later run. With the portal `timeout_ms` is ignored and
+        `on_close` only follows `close()`. An action key that starts with `app.` is a `ValueError`. Both callbacks run on the event-loop thread. Needs the extra
+        `tesserae-ui[desktop]` (`ImportError` without it); with no notification service the handle does nothing and one debug line is logged."""
         return self.notifier.notify(summary, body, icon=icon, urgency=urgency, timeout_ms=timeout_ms, actions=actions, replace=replace, on_action=on_action,
-                                    on_close=on_close, transient=transient)
+                                    on_close=on_close, transient=transient, key=key)
 
     def notification_capabilities(self) -> frozenset[str]:
         """What the notification service can do, as its names (`"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), so an app can leave out
         what the desktop does not show; an empty set when there is no service. It asks the service and waits for the answer (once; it is kept)."""
         return self.notifier.get_capabilities()
+
+    @property
+    def native_notifications(self) -> bool | str:
+        """Which service `notify` talks to: `"auto"` (the portal inside a Flatpak or a Snap when it answers, `org.freedesktop.Notifications` otherwise), `True` (always
+        the portal) or `False` (always the freedesktop service)."""
+        return self._native_notifications
+
+    @native_notifications.setter
+    def native_notifications(self, mode: bool | str) -> None:
+        if mode not in (True, False, "auto"):
+            raise ValueError(f'App: native_notifications must be True, False or "auto", got {mode!r}')
+        self._native_notifications = mode
+        if self._notifier is not None:
+            self._notifier.native = mode
+
+    def _activate_window(self, token: str | None) -> None:
+        """Focuses the window after a click on a notification, where the engine can (`Window.activate`, not in the pinned engine)."""
+        activate = getattr(self._window, "activate", None)
+        if callable(activate):
+            activate(token)
 
     @property
     def native_dialogs(self) -> bool | str:
