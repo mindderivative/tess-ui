@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import tess_dl
 from tess_dl import Block, Document, For, If, Property
 
+from tess_ui.i18n import T
+
 __all__ = ["IndexPath", "OrdPath", "ordinals", "from_ordinals", "is_node", "dedented_source", "Node", "Mark", "Parsed", "parse_text", "child_entries", "properties_of", "child_named", "node_type", "node_source", "walk"]
 
 type IndexPath = tuple[int, ...]
@@ -51,7 +53,7 @@ def parse_text(text: str, path: str | None = None) -> Parsed:
     except tess_dl.TDLError as error:  # a limit stops the file before any tree exists
         return Parsed(text, None, (_mark(error),))
     if result.errors or result.document is None:
-        return Parsed(text, None, tuple(_mark(e) for e in result.errors) or (Mark(1, 1, "tdl-no-tree", "The file has no metadata block or root block.", ""),))
+        return Parsed(text, None, tuple(_mark(e) for e in result.errors) or (Mark(1, 1, "tdl-no-tree", T("The file has no metadata block or root block."), ""),))
     return Parsed(text, result.document, ())
 
 

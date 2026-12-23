@@ -1,8 +1,7 @@
 """The words of the Configuration Application go through `T`; a module that is routed keeps it so.
 
-The plan is in `docs/design/shell-config-i18n.md`. A module or view that is not yet routed is named in `UNROUTED_*`; each slice deletes the names it routes, and from then on this scan fails
-when that module hands a plain word to a label, a message or an error, builds a sentence from parts, or writes `T(f"...")`. A module that is in neither the list nor the package is an error, so a
-new module is routed from its first line. Built on the toolkit's `tests/test_shipped_words_are_translated.py`.
+The plan was in `docs/design/shell-config-i18n.md`. Every module and view of the package is routed, so this scan fails when one of them hands a plain word to a label, a message or an error,
+builds a sentence from parts, or writes `T(f"...")`; a new module or view is held to it from its first line. Built on the toolkit's `tests/test_shipped_words_are_translated.py`.
 """
 
 import ast
@@ -21,15 +20,7 @@ from tess_ui.tel import Parts
 
 PACKAGE = Path(tess_shell_config.__file__).parent
 
-#: The Python modules whose words are not yet routed (slice 0 listed all 33; slice 2 routed `actions.py`, `commands.py`, `shortcuts.py` and `viewfocus.py`; slice 3 the status line and the files; slice 4 the Properties form). Slice 5 deletes the names it routes.
-UNROUTED_PYTHON = {
-    "__init__.py", "__main__.py", "app.py", "cli.py", "model.py", "preview_source.py", "preview_view.py", "problems.py", "schema.py",
-    "selector.py", "structure.py", "tdl.py", "usermodules.py", "viewshells.py",
-}
-#: The views whose words are not yet routed. Slice 1 routed `Main_View.tdl`; a new view is routed from its first line.
-UNROUTED_VIEWS: set[str] = set()
-
-#: Plain text a routed module or view may keep: (file, text) to why it is not a word (a name from the system, TDL language text). Nothing is allowed yet.
+#: Plain text a module or view may keep: (file, text) to why it is not a word (a name from the system, TDL language text). Nothing is allowed yet.
 ALLOWED_PYTHON: dict[tuple[str, str], str] = {}
 ALLOWED_LITERALS: dict[tuple[str, str, str], str] = {}
 
@@ -143,30 +134,22 @@ def view_findings(view: Path) -> list[str]:
     return found
 
 
-# -- the lists --------------------------------------------------------------------------------------------------------------------------------
+# -- the package ------------------------------------------------------------------------------------------------------------------------------
 
 
-def test_the_unrouted_lists_name_files_that_exist():
-    on_disk = {path.name for path in PACKAGE.glob("*.py")}
-    assert UNROUTED_PYTHON <= on_disk, f"delete from UNROUTED_PYTHON: {sorted(UNROUTED_PYTHON - on_disk)}"
-    views = {path.name for path in (PACKAGE / "Views").glob("*_View.tdl")}
-    assert UNROUTED_VIEWS <= views, f"delete from UNROUTED_VIEWS: {sorted(UNROUTED_VIEWS - views)}"
-
-
-def test_every_module_not_in_the_unrouted_list_has_no_plain_word():
-    """The routed modules (every module not listed): those of slices 2 to 4 and, later, each slice's."""
-    routed = sorted(path for path in PACKAGE.glob("*.py") if path.name not in UNROUTED_PYTHON)
-    plain = [line for path in routed for line in python_findings(path.read_text(encoding="utf-8"), path.name)]
+def test_no_module_has_a_plain_word():
+    plain = [line for path in sorted(PACKAGE.glob("*.py")) for line in python_findings(path.read_text(encoding="utf-8"), path.name)]
     assert not plain, "words that cannot be translated:\n" + "\n".join(plain)
 
 
-def test_every_view_not_in_the_unrouted_list_writes_no_word_as_plain_text():
-    routed = sorted(path for path in (PACKAGE / "Views").glob("*_View.tdl") if path.name not in UNROUTED_VIEWS)
-    plain = [f"{path.name}: {line}" for path in routed for line in view_findings(path)]
+def test_no_view_writes_a_word_as_plain_text():
+    views = sorted((PACKAGE / "Views").glob("*_View.tdl"))
+    assert views
+    plain = [f"{path.name}: {line}" for path in views for line in view_findings(path)]
     assert not plain, "words that cannot be translated:\n" + "\n".join(plain)
 
 
-# -- the scan finds what it must (so an empty list of routed modules is not a scan that sees nothing) ------------------------------------------
+# -- the scan finds what it must (so a clean package is not a scan that sees nothing) ------------------------------------------
 
 
 def test_the_python_scan_finds_a_plain_word():

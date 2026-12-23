@@ -14,11 +14,13 @@ from tess_dl import Block, Document, For, If, Property
 
 from tess_shell_config.shell import CheckResult
 from tess_shell_config.tdl import IndexPath, Node
+from tess_ui.i18n import T
 
 __all__ = ["Place", "locate", "relative_to_folder", "rows_for", "failure_rows", "SEVERITY_ICONS", "title_for"]
 
-#: The icon and the word for a severity: a row says it in both (an icon alone is not enough).
-SEVERITY_ICONS = {"error": ("error", "Error"), "warning": ("alert", "Warning"), "info": ("information", "Note")}
+#: The icon and the word for a severity: a row says it in both (an icon alone is not enough). The word is made when the row is, so it follows `set_locale`.
+SEVERITY_ICONS = {"error": ("error", lambda: T("Error", context="severity")), "warning": ("alert", lambda: T("Warning", context="severity")),
+                  "info": ("information", lambda: T("Note", context="severity"))}
 
 
 @dataclass(frozen=True)
@@ -90,29 +92,36 @@ def rows_for(result: CheckResult) -> list[dict[str, Any]]:
     """The findings as the window's rows: an icon and a word, the place, the message and its hint. A row with a `file` can be clicked."""
     rows = []
     for index, finding in enumerate(result.findings):
-        icon, word = SEVERITY_ICONS.get(finding.severity, SEVERITY_ICONS["error"] if not finding.severity else ("information", finding.severity.capitalize()))
+        known = SEVERITY_ICONS.get(finding.severity or "error")
+        icon, word = (known[0], known[1]()) if known else ("information", finding.severity.capitalize())  # a severity the application does not know is the shell's word
         place = f"{finding.file}:{finding.line}:{finding.column}" if finding.line else finding.file
         rows.append({"id": f"p:{index}", "index": index, "icon": icon, "severity": word, "where": place, "message": finding.message, "hint": finding.hint, "rule": finding.rule,
                      "clickable": bool(finding.file)})
     if result.omitted:
-        rows.append({"id": "p:omitted", "index": -1, "icon": "information", "severity": "Note", "where": "", "message": f"{result.omitted} more finding(s) were left out by check.", "hint": "", "rule": "", "clickable": False})
+        rows.append({"id": "p:omitted", "index": -1, "icon": "information", "severity": T("Note", context="severity"), "where": "",
+                     "message": T("{n} more finding was left out by check.", "{n} more findings were left out by check.", result.omitted), "hint": "", "rule": "", "clickable": False})
     return rows
 
 
 def failure_rows(message: str) -> list[dict[str, Any]]:
     """The one row of a check that could not give an answer (it did not run, or timed out): editing goes on."""
-    return [{"id": "p:failed", "index": -1, "icon": "error", "severity": "Check", "where": "", "message": message, "hint": "", "rule": "", "clickable": False}]
+    return [{"id": "p:failed", "index": -1, "icon": "error", "severity": T("Check", context="severity"), "where": "", "message": message, "hint": "", "rule": "", "clickable": False}]
 
 
 def title_for(result: CheckResult | None, failed: bool, running: bool) -> str:
     """The heading of the list."""
     if running:
-        return "Problems: checking..."
+        return T("Problems: checking...")
     if failed:
-        return "Problems: the check did not run"
+        return T("Problems: the check did not run")
     if result is None:
-        return "Problems: not checked yet"
+        return T("Problems: not checked yet")
     if not result.findings:
-        return f"Problems: none ({result.files} file{'s' if result.files != 1 else ''} checked)"
+        return T("Problems: none ({files} checked)", files=_files(result.files))
     count = len(result.findings) + result.omitted
-    return f"Problems: {count} finding{'s' if count != 1 else ''} in {result.files} file{'s' if result.files != 1 else ''}"
+    return T("Problems: {findings} in {files}", findings=T("{n} finding", "{n} findings", count), files=_files(result.files))
+
+
+def _files(count: int) -> str:
+    """A counted noun of its own, so that the sentence that holds it has no second number to choose a plural form by."""
+    return T("{n} file", "{n} files", count)

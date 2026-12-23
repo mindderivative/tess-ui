@@ -12,6 +12,7 @@ from typing import Any
 from tess_dl import Block, Document, For, If, String
 
 from tess_shell_config.tdl import IndexPath, Node, properties_of
+from tess_ui.i18n import T
 
 __all__ = ["ROOT", "value_of", "path_of", "label_of", "nodes_for", "ancestors"]
 
@@ -30,7 +31,7 @@ def path_of(value: str) -> IndexPath:
     head = value.removesuffix(ELSE)
     parts = head.split(".")
     if parts[0] != ROOT:
-        raise ValueError(f"{value!r} is not a place in the structure tree")
+        raise ValueError(T("{value} is not a place in the structure tree", value=repr(value)))
     return tuple(int(p) for p in parts[1:])
 
 

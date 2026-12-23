@@ -50,6 +50,7 @@ GROUP_LABELS: dict[str, Callable[[], str]] = {
     VALUES: lambda: T("Values", context="group"),
     ACTION: lambda: T("Action", context="group"),
     OTHER: lambda: T("Other", context="group"),
+    "Selector builder": lambda: T("Selector builder", context="group"),
 }
 
 

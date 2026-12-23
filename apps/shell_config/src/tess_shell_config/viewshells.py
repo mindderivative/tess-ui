@@ -13,9 +13,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from tess_ui import Signal
-
 from tess_shell_config.folder import FileType
+from tess_ui import Signal
+from tess_ui.i18n import T
 
 __all__ = ["ALL", "OPEN", "ViewShells", "label_of"]
 
@@ -26,8 +26,8 @@ ALL, OPEN = "@all", "@open"
 def label_of(chosen: list[str], total: int) -> str:
     """What the dropdown's button says: the file's name, or how many of the files are drawn."""
     if len(chosen) == 1:
-        return f"Shells: {chosen[0].rsplit('/', 1)[-1]}"
-    return f"Shells: {len(chosen)} of {total}"
+        return T("Shells: {name}", name=chosen[0].rsplit("/", 1)[-1])
+    return T("Shells: {chosen} of {total}", chosen=len(chosen), total=total)
 
 
 class ViewShells:
@@ -38,10 +38,11 @@ class ViewShells:
         self.vm = services.vm
         self.available = Signal(False)
         self.items = Signal([])
-        self.label = Signal("Shells")
+        self.label = Signal(T("Shells", context="button"))
         self.menu_open = Signal(False)
         self.chosen = Signal("")
         self.tab_shown = Signal(False)  # the View tab is the one the middle dock shows: the control is on the toolbar only then
+        self._shells: list[dict[str, Any]] = []  # the model's last list of shell files, kept so the menu can be said again in another language
         self._files: list[str] = []  # every shell file the model listed, in its order
         self._drawn: list[str] = []  # the ones it drew
         self._explicit: list[str] | None = None
@@ -75,15 +76,26 @@ class ViewShells:
             return
         self._files = [str(s["file"]) for s in shells]
         self._drawn = [str(s["file"]) for s in shells if s.get("selected")]
-        rows: list[dict[str, Any]] = [{"value": OPEN, "label": "Only the open file"}, {"value": ALL, "label": "All shell files"}, {"divider": True}]
-        for entry in shells:
+        self._shells = shells
+        self._say()
+        self.available.set(True)
+
+    def reword(self) -> None:
+        """Say the button and the menu again in the language now (`set_locale` changed it)."""
+        if self._shells:
+            self._say()
+        else:
+            self.label.set(T("Shells", context="button"))
+
+    def _say(self) -> None:
+        rows: list[dict[str, Any]] = [{"value": OPEN, "label": T("Only the open file", context="menu")}, {"value": ALL, "label": T("All shell files", context="menu")}, {"divider": True}]
+        for entry in self._shells:
             row = {"value": str(entry["file"]), "label": str(entry["file"]).rsplit("/", 1)[-1], "checked": bool(entry.get("selected"))}
             if entry.get("main"):
-                row["shortcut"] = "main"
+                row["shortcut"] = T("main", context="menu")
             rows.append(row)
         self.items.set(rows)
         self.label.set(label_of(self._drawn, len(self._files)))
-        self.available.set(True)
 
     # -- the person's choice -----------------------------------------------------------------------------------------------------
 

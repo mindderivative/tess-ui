@@ -412,6 +412,10 @@ msgstr ""
 msgid "An If or For cannot be moved into another block or copied from the structure; use the text view."
 msgstr ""
 
+#: app.py:80
+msgid "Tesserae Shell Configuration"
+msgstr ""
+
 #: blocks.py:121
 msgid "The {group} tokens of the theme."
 msgstr ""
@@ -424,8 +428,28 @@ msgstr ""
 msgid "What the {mode} mode overrides: a column of its own in every token form."
 msgstr ""
 
-#: blocks.py:129 form.py:542
+#: blocks.py:129 form.py:543
 msgid "The {section} section of settings.tdl."
+msgstr ""
+
+#: cli.py:48
+msgid "Edit the configuration of Tesserae Shell."
+msgstr ""
+
+#: cli.py:49
+msgid "the configuration folder to open (default: the one the shell names, else the shell's own default place)"
+msgstr ""
+
+#: cli.py:50
+msgid "the shell command to run (default: {command})"
+msgstr ""
+
+#: cli.py:51
+msgid "the application's own state folder, for backups and settings (default: under XDG_STATE_HOME)"
+msgstr ""
+
+#: cli.py:52
+msgid "light or dark for this run (default: what the Theme button last chose, else follow the desktop)"
 msgstr ""
 
 #: commands.py:34
@@ -862,227 +886,232 @@ msgctxt "group"
 msgid "Other"
 msgstr ""
 
-#: form.py:236
-msgid "{key} is there already: open it in the structure."
+#: form.py:53
+msgctxt "group"
+msgid "Selector builder"
 msgstr ""
 
 #: form.py:237
+msgid "{key} is there already: open it in the structure."
+msgstr ""
+
+#: form.py:238
 msgid "{key} is there already: reset it first to add the block."
 msgstr ""
 
-#: form.py:327
+#: form.py:328
 msgid "A If cannot be without its condition."
 msgstr ""
 
-#: form.py:329
+#: form.py:330
 msgid "A For cannot be without its items."
 msgstr ""
 
-#: form.py:331
+#: form.py:332
 msgid "A For cannot be without its key."
 msgstr ""
 
-#: form.py:332
+#: form.py:333
 msgid "A For cannot be without its variable."
 msgstr ""
 
-#: form.py:362
+#: form.py:363
 msgctxt "token column"
 msgid "base"
 msgstr ""
 
-#: form.py:371
+#: form.py:372
 msgid "<| expression |>"
 msgstr ""
 
-#: form.py:474
+#: form.py:475
 msgid "This file has syntax errors: fix them in the text view and the form returns."
 msgstr ""
 
-#: form.py:478
+#: form.py:479
 msgid "Select a block in the structure to edit its keys."
-msgstr ""
-
-#: form.py:491
-msgctxt "key label"
-msgid "Condition"
 msgstr ""
 
 #: form.py:492
 msgctxt "key label"
-msgid "In"
+msgid "Condition"
 msgstr ""
 
 #: form.py:493
 msgctxt "key label"
-msgid "Key"
+msgid "In"
 msgstr ""
 
 #: form.py:494
 msgctxt "key label"
+msgid "Key"
+msgstr ""
+
+#: form.py:495
+msgctxt "key label"
 msgid "Variables"
 msgstr ""
 
-#: form.py:497
+#: form.py:498
 msgid "The expression that decides whether the body is built, written <| ... |>."
 msgstr ""
 
-#: form.py:498
+#: form.py:499
 msgid "The list the For repeats over, written <| ... |>."
 msgstr ""
 
-#: form.py:499
+#: form.py:500
 msgid "What tells one repeat from another, written <| ... |>; the body is kept for an item as long as its key stays."
 msgstr ""
 
-#: form.py:500
+#: form.py:501
 msgid "The name the body uses for one item, or several names separated by commas when the list holds pairs (`i, item` for `enumerate(items)`). Only these words change: their uses inside the <| |> slots below are not renamed."
 msgstr ""
 
-#: form.py:522
+#: form.py:523
 msgid "Renaming the variables does not rename their uses inside the <| |> slots of the body: change those yourself."
 msgstr ""
 
-#: form.py:523
+#: form.py:524
 msgid "A For repeats its body for each item of the list."
 msgstr ""
 
-#: form.py:523
+#: form.py:524
 msgid "An If holds blocks; its Else body, if it has one, is under the Else node of the structure."
 msgstr ""
 
-#: form.py:559
+#: form.py:560
 msgid "A theme: choose one of its token groups ({groups}) to edit the tokens."
 msgstr ""
 
-#: form.py:561
+#: form.py:562
 msgid "The schema has no entry for a {block} block, so there are no keys to show. Its text is in the text view."
 msgstr ""
 
-#: form.py:578
+#: form.py:579
 msgid "Needs one of: {choices}."
 msgstr ""
 
-#: form.py:588
+#: form.py:589
 msgid "The selector builder cannot read {selector}, so the form shows the selector as written and the style keys of every block type."
 msgstr ""
 
-#: form.py:591
+#: form.py:592
 msgid "Rules apply in the order they are written; of two rules that match equally the later one wins. Move a rule with {up} and {down}."
 msgstr ""
 
-#: form.py:597
+#: form.py:598
 msgid "Showing the {n} style key a {target} takes (a key this rule already has stays shown)."
 msgid_plural "Showing the {n} style keys a {target} takes (a key this rule already has stays shown)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: form.py:623
+#: form.py:624
 msgid "The popups the modules open by default: {popups}. A Popup with one of these names replaces it whole."
 msgstr ""
 
-#: form.py:625
+#: form.py:626
 msgid "The default {popup} popup of the {module} module: {doc} This block replaces it whole; the placeholders are its values."
 msgstr ""
 
-#: form.py:666
+#: form.py:667
 msgid "What the event does."
 msgstr ""
 
-#: form.py:700
+#: form.py:701
 msgid "Not named in the schema of this shell version."
 msgstr ""
 
-#: form.py:711
+#: form.py:712
 msgid "not built in this shell version"
 msgstr ""
 
-#: form.py:713
+#: form.py:714
 msgid "the shell refuses this key"
 msgstr ""
 
-#: form.py:716
+#: form.py:717
 msgid "set by a module"
 msgstr ""
 
-#: form.py:718
+#: form.py:719
 msgid "written in a module's file, not here"
 msgstr ""
 
-#: form.py:719
+#: form.py:720
 msgid "Set by a module: it is written in the module's own file, not in a shell, stylesheet or style file."
 msgstr ""
 
-#: form.py:722
+#: form.py:723
 msgid "type not given"
 msgstr ""
 
-#: form.py:722
+#: form.py:723
 msgid "type {type}"
 msgstr ""
 
-#: form.py:725
+#: form.py:726
 msgid "cannot be written here"
 msgstr ""
 
-#: form.py:726
+#: form.py:727
 msgid "tess_dl: {problem}. Write it in the text view."
 msgstr ""
 
-#: form.py:740
+#: form.py:741
 msgid "an expression"
 msgstr ""
 
-#: form.py:740
+#: form.py:741
 msgid "shown as TDL text: this widget cannot show it"
 msgstr ""
 
-#: form.py:747
+#: form.py:748
 msgctxt "button"
 msgid "Open {name}"
 msgstr ""
 
-#: form.py:750
+#: form.py:751
 msgid "a block: edit it in the structure"
 msgstr ""
 
-#: form.py:795
+#: form.py:796
 msgid "The {group} tokens: one column for the base and one for each mode this theme defines."
 msgstr ""
 
-#: form.py:796
+#: form.py:797
 msgid "The {group} tokens: one column for the base."
 msgstr ""
 
-#: form.py:861
+#: form.py:862
 msgid "A value the module sends: help for an expression, not something to write here."
 msgstr ""
 
-#: form.py:877
+#: form.py:878
 msgid "The form has no cell {cell}."
 msgstr ""
 
-#: form.py:900
+#: form.py:901
 msgid "This value cannot be edited here."
 msgstr ""
 
-#: form.py:906
+#: form.py:907
 msgid "An expression is written <| ... |>."
 msgstr ""
 
-#: form.py:953
+#: form.py:954
 msgid "This key does not take an expression."
 msgstr ""
 
-#: form.py:991
+#: form.py:992
 msgid "This key takes no theme token."
 msgstr ""
 
-#: form.py:999
+#: form.py:1000
 msgid "This key is not a path."
 msgstr ""
 
-#: form.py:1023
+#: form.py:1024
 msgctxt "list"
 msgid "{first} and {second}"
 msgstr ""
@@ -1101,6 +1130,419 @@ msgstr ""
 
 #: formcontrol.py:374
 msgid "Choose {name}"
+msgstr ""
+
+#: model.py:176
+msgid "{file} holds bytes that are not UTF-8, so it cannot be edited here."
+msgstr ""
+
+#: model.py:177
+msgid "This file holds bytes that are not UTF-8, so it cannot be edited here."
+msgstr ""
+
+#: model.py:222
+msgid "There is no {name} block to remove {key} from."
+msgstr ""
+
+#: model.py:237
+msgid "A {kind} has no {part} to edit."
+msgstr ""
+
+#: model.py:251
+msgid "The root block cannot be duplicated."
+msgstr ""
+
+#: model.py:255
+msgid "A block inside an If or For cannot be copied from the structure; copy it in the text view."
+msgstr ""
+
+#: model.py:258
+msgid "An If or For cannot be copied from the structure; copy it in the text view."
+msgstr ""
+
+#: model.py:291
+msgid "The root block cannot be removed."
+msgstr ""
+
+#: model.py:295
+msgid "A block inside an If or For is removed in the text view; the structure edits work on the blocks of a block."
+msgstr ""
+
+#: model.py:324
+msgid "The root block cannot be moved."
+msgstr ""
+
+#: model.py:338
+msgid "There is no place {place} in {parent} to move it to."
+msgstr ""
+
+#: model.py:339
+msgid "There is no place {place} in the root block to move it to."
+msgstr ""
+
+#: model.py:351
+msgid "A block cannot be moved into itself."
+msgstr ""
+
+#: model.py:353
+msgid "An If or For can be moved only inside its own block."
+msgstr ""
+
+#: model.py:430
+msgid "{file} has syntax errors, so only the text view can change it until it parses."
+msgstr ""
+
+#: model.py:431
+msgid "The file has syntax errors, so only the text view can change it until it parses."
+msgstr ""
+
+#: model.py:433
+msgid "{file} has syntax errors, so only the text view can change it until it parses. Line {line}: {message}"
+msgstr ""
+
+#: model.py:434
+msgid "The file has syntax errors, so only the text view can change it until it parses. Line {line}: {message}"
+msgstr ""
+
+#: model.py:450
+msgid "There is no block at {place}."
+msgstr ""
+
+#: model.py:456
+msgid "That is an If or For, which holds blocks but has no keys of its own."
+msgstr ""
+
+#: model.py:558
+msgid "The moved block was not found after the move."
+msgstr ""
+
+#: model.py:567
+msgid "{message} (line {line} of the new block)"
+msgstr ""
+
+#: model.py:569
+msgid "{message} (column {column} of what you wrote)"
+msgstr ""
+
+#: preview_source.py:22
+msgid "The View needs a newer tesserae-shell (one with the preview model)."
+msgstr ""
+
+#: preview_view.py:82 preview_view.py:129
+msgctxt "preview"
+msgid "module"
+msgstr ""
+
+#: preview_view.py:235
+msgid "Output {number}"
+msgstr ""
+
+#: preview_view.py:236
+msgctxt "output"
+msgid "Preview"
+msgstr ""
+
+#: preview_view.py:316
+msgid "No preview yet."
+msgstr ""
+
+#: preview_view.py:319
+msgid "Make the pane larger to see the preview"
+msgstr ""
+
+#: preview_view.py:325 preview_view.py:316
+msgid "Preview unavailable: see Problems"
+msgstr ""
+
+#: preview_view.py:353
+msgid "Desktop"
+msgstr ""
+
+#: preview_view.py:372
+msgid "no density"
+msgstr ""
+
+#: preview_view.py:374
+msgid "{block}: {density}, {width} x {height} at {x}, {y}"
+msgstr ""
+
+#: preview_view.py:377
+msgid "{block}: {density}, not measured"
+msgstr ""
+
+#: preview_view.py:380
+msgid "{note}. Opens {popup} ({attach}, {alignment}, gap {gap}; flip and slide are not drawn)"
+msgstr ""
+
+#: preview_view.py:552
+msgid "Shell preview: no picture yet"
+msgstr ""
+
+#: preview_view.py:557
+msgid "{kind} {name} not shown ({status})"
+msgstr ""
+
+#: preview_view.py:559
+msgid "frame {name}"
+msgstr ""
+
+#: preview_view.py:562
+msgid "{kind} {name}, {width} by {height} at {x}, {y}"
+msgstr ""
+
+#: preview_view.py:563
+msgid "no surfaces"
+msgstr ""
+
+#: preview_view.py:565
+msgid "Shell preview: {text}. Unavailable now: showing the last good picture"
+msgstr ""
+
+#: preview_view.py:566
+msgid "Shell preview: {text}"
+msgstr ""
+
+#: problems.py:22
+msgctxt "severity"
+msgid "Error"
+msgstr ""
+
+#: problems.py:22
+msgctxt "severity"
+msgid "Warning"
+msgstr ""
+
+#: problems.py:23 problems.py:101
+msgctxt "severity"
+msgid "Note"
+msgstr ""
+
+#: problems.py:102
+msgid "{n} more finding was left out by check."
+msgid_plural "{n} more findings were left out by check."
+msgstr[0] ""
+msgstr[1] ""
+
+#: problems.py:108
+msgctxt "severity"
+msgid "Check"
+msgstr ""
+
+#: problems.py:114
+msgid "Problems: checking..."
+msgstr ""
+
+#: problems.py:116
+msgid "Problems: the check did not run"
+msgstr ""
+
+#: problems.py:118
+msgid "Problems: not checked yet"
+msgstr ""
+
+#: problems.py:120
+msgid "Problems: none ({files} checked)"
+msgstr ""
+
+#: problems.py:122
+msgid "Problems: {findings} in {files}"
+msgstr ""
+
+#: problems.py:122
+msgid "{n} finding"
+msgid_plural "{n} findings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: problems.py:127
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: schema.py:33
+msgid "The schema's document is not a table."
+msgstr ""
+
+#: schema.py:34
+msgid "The schema's key {name} is not a table."
+msgstr ""
+
+#: schema.py:35
+msgid "The schema's param {name} is not a table."
+msgstr ""
+
+#: schema.py:36
+msgid "The schema's block {name} is not a table."
+msgstr ""
+
+#: schema.py:37
+msgid "The schema's {name} keys is not a table."
+msgstr ""
+
+#: schema.py:38
+msgid "The schema's {name} style is not a table."
+msgstr ""
+
+#: schema.py:39
+msgid "The schema's token {name} is not a table."
+msgstr ""
+
+#: schema.py:40
+msgid "The schema's popup {name} is not a table."
+msgstr ""
+
+#: schema.py:41
+msgid "The schema's module {name} is not a table."
+msgstr ""
+
+#: schema.py:42
+msgid "The schema's {name} params is not a table."
+msgstr ""
+
+#: schema.py:43
+msgid "The schema's {name} values is not a table."
+msgstr ""
+
+#: schema.py:44
+msgid "The schema's event {name} is not a table."
+msgstr ""
+
+#: schema.py:45
+msgid "The schema's settings is not a table."
+msgstr ""
+
+#: schema.py:46
+msgid "The schema's settings {name} is not a table."
+msgstr ""
+
+#: schema.py:47
+msgid "The schema's tokens is not a table."
+msgstr ""
+
+#: schema.py:48
+msgid "The schema's tokens {name} is not a table."
+msgstr ""
+
+#: schema.py:49
+msgid "The schema's popups is not a table."
+msgstr ""
+
+#: schema.py:50
+msgid "The schema's popups list is not a table."
+msgstr ""
+
+#: schema.py:51
+msgid "The schema's kinds is not a table."
+msgstr ""
+
+#: schema.py:52
+msgid "The schema's roots is not a table."
+msgstr ""
+
+#: schema.py:53
+msgid "The schema's blocks is not a table."
+msgstr ""
+
+#: schema.py:54
+msgid "The schema's events is not a table."
+msgstr ""
+
+#: schema.py:55
+msgid "The schema's enums is not a table."
+msgstr ""
+
+#: schema.py:56
+msgid "The schema's modules is not a table."
+msgstr ""
+
+#: schema.py:57
+msgid "The schema's action is not a table."
+msgstr ""
+
+#: schema.py:71
+msgid "The shell exports schema {found}; this application reads schema {major}.x. Update the application or use a shell that exports schema {major}.x."
+msgstr ""
+
+#: schema.py:81
+msgid "The schema's version {version} is not major.minor."
+msgstr ""
+
+#: schema.py:408
+msgid "The shell's answer has no schema_version, so it is not a schema."
+msgstr ""
+
+#: schema.py:414
+msgid "The schema lacks {names}."
+msgstr ""
+
+#: schema.py:442
+msgid "The shell's schema is not JSON: {error}"
+msgstr ""
+
+#: selector.py:35
+msgctxt "key label"
+msgid "Applies to"
+msgstr ""
+
+#: selector.py:35
+msgctxt "key label"
+msgid "Target"
+msgstr ""
+
+#: selector.py:36
+msgctxt "key label"
+msgid "Part"
+msgstr ""
+
+#: selector.py:36
+msgctxt "key label"
+msgid "State"
+msgstr ""
+
+#: selector.py:37
+msgid "A class"
+msgstr ""
+
+#: selector.py:37
+msgid "A name"
+msgstr ""
+
+#: selector.py:37
+msgid "Block or module"
+msgstr ""
+
+#: selector.py:86
+msgid "Write the Target first: the selector has none yet."
+msgstr ""
+
+#: selector.py:94
+msgid "A part goes with a module name (Slider::track): .class::part and #name::part are not built."
+msgstr ""
+
+#: selector.py:120
+msgid "{name} is one word of letters, digits and _, starting with a letter; {text} is not."
+msgstr ""
+
+#: selector.py:138
+msgid "What the rule styles: a block or module name, a class set with Class:, or one unique Name:."
+msgstr ""
+
+#: selector.py:139
+msgid "The block or module name, the class or the name (without the . or #)."
+msgstr ""
+
+#: selector.py:140
+msgid "A named part of a module (Module::part), set with Part: on a block of its layout. Only for a module name."
+msgstr ""
+
+#: selector.py:141
+msgid "The state the rule applies in."
+msgstr ""
+
+#: selector.py:153 widgets.py:167
+msgctxt "placeholder"
+msgid "choose"
 msgstr ""
 
 #: services.py:43
@@ -1131,145 +1573,145 @@ msgstr ""
 msgid "Shell: not asked yet"
 msgstr ""
 
-#: services.py:146
+#: services.py:154
 msgid "The check failed: {error}"
 msgstr ""
 
-#: services.py:172
+#: services.py:180
 msgid "{rel} is not a file of {folder}."
 msgstr ""
 
-#: services.py:180
+#: services.py:188
 msgid "{rel} has syntax errors, so there is no structure to select in: line {line}, column {column}: {message}"
 msgstr ""
 
-#: services.py:186
+#: services.py:194
 msgid "{rel}:{line}:{column} is not inside a block: {message}"
 msgstr ""
 
-#: services.py:196
+#: services.py:204
 msgid "{finding} The file has unsaved changes, so the place may have moved."
 msgstr ""
 
-#: services.py:204
+#: services.py:212
 msgid "Shell: unknown (no command)"
 msgstr ""
 
-#: services.py:214
+#: services.py:222
 msgid "Shell: running ({names} shown)"
 msgstr ""
 
-#: services.py:216
+#: services.py:224
 msgid "Shell: running"
 msgstr ""
 
-#: services.py:218
+#: services.py:226
 msgid "Shell: not running (editing and checking still work)"
 msgstr ""
 
-#: services.py:220
+#: services.py:228
 msgid "Shell: unknown (status did not say)"
 msgstr ""
 
-#: services.py:234
+#: services.py:242
 msgid "Shell: unknown ({error})"
 msgstr ""
 
-#: services.py:240
+#: services.py:248
 msgid "There is no shell command to ask."
 msgstr ""
 
-#: services.py:243
+#: services.py:251
 msgid "No shell is running, so there is nothing to reload."
 msgstr ""
 
-#: services.py:247
+#: services.py:255
 msgid "Unsaved changes are not in the files the shell reads: save {files} first."
 msgstr ""
 
-#: services.py:249
+#: services.py:257
 msgid "Asking the shell to reload..."
 msgstr ""
 
-#: services.py:253
+#: services.py:261
 msgid "Reloaded: {message}"
 msgstr ""
 
-#: services.py:253
+#: services.py:261
 msgid "The shell did not reload: {message}"
 msgstr ""
 
-#: services.py:264 session.py:123
+#: services.py:272 session.py:128
 msgid "There is no open file to save."
 msgstr ""
 
-#: services.py:268
+#: services.py:276
 msgid "{rel} has no unsaved changes"
 msgstr ""
 
-#: services.py:280
+#: services.py:288
 msgid "Saved {rel}"
 msgstr ""
 
-#: services.py:328
+#: services.py:343
 msgid "The preview failed: {error}"
 msgstr ""
 
-#: services.py:384 services.py:398 services.py:372
+#: services.py:398 services.py:412 services.py:386
 msgid "{error} The choice holds for this session only."
 msgstr ""
 
-#: services.py:386
+#: services.py:400
 msgid "Word wrap is off."
 msgstr ""
 
-#: services.py:386
+#: services.py:400
 msgid "Word wrap is on."
 msgstr ""
 
-#: services.py:400
+#: services.py:414
 msgid "Apply as I edit is on: each change is written to the file and the running shell is asked to reload."
 msgstr ""
 
-#: services.py:403
+#: services.py:417
 msgid "Apply as I edit is off: nothing is written until you save."
 msgstr ""
 
-#: services.py:426
+#: services.py:440
 msgid "{message} Changes made by other programs will not be noticed; a save still checks the file before it writes."
 msgstr ""
 
-#: services.py:442
+#: services.py:456
 msgid "{rel} was changed on disk by another program (and {n} more)."
 msgid_plural "{rel} was changed on disk by another program (and {n} more)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: services.py:443
+#: services.py:457
 msgid "{rel} was changed on disk by another program."
 msgstr ""
 
-#: services.py:444
+#: services.py:458
 msgid "Reload takes the disk's version and drops your unsaved changes; Keep leaves your version, and a save then replaces the disk's."
 msgstr ""
 
-#: services.py:445
+#: services.py:459
 msgid "Reload takes the disk's version; Keep leaves what is shown here, and a save then replaces the disk's."
 msgstr ""
 
-#: services.py:458
+#: services.py:472
 msgid "Cannot read {rel}: {error}"
 msgstr ""
 
-#: services.py:465
+#: services.py:479
 msgid "Reloaded {rel} from disk"
 msgstr ""
 
-#: services.py:478
+#: services.py:492
 msgid "Kept your version of {rel}; the next save replaces the file on disk."
 msgstr ""
 
-#: session.py:70
+#: session.py:75
 msgid "{rel} is not a file of {folder}"
 msgstr ""
 
@@ -1319,56 +1761,96 @@ msgstr ""
 msgid "{command} {what} exited with {code} and gave no JSON"
 msgstr ""
 
-#: viewmodel.py:60 viewmodel.py:170 viewmodel.py:101
+#: structure.py:34
+msgid "{value} is not a place in the structure tree"
+msgstr ""
+
+#: tdl.py:56
+msgid "The file has no metadata block or root block."
+msgstr ""
+
+#: usermodules.py:84
+msgid "Your module, from {rel}."
+msgstr ""
+
+#: viewmodel.py:60 viewmodel.py:174 viewmodel.py:105
 msgid "No file open"
 msgstr ""
 
-#: viewmodel.py:107
+#: viewmodel.py:111
 msgid "{rel}  (read only: not UTF-8)"
 msgstr ""
 
-#: viewmodel.py:110
+#: viewmodel.py:114
 msgid "line {line}, column {column}: {message}"
 msgstr ""
 
-#: viewmodel.py:114 viewmodel.py:335
+#: viewmodel.py:118 viewmodel.py:339
 msgid "Selected: {label}"
 msgstr ""
 
-#: viewmodel.py:182
+#: viewmodel.py:186
 msgid "Cannot open {rel}: {error}"
 msgstr ""
 
-#: viewmodel.py:187
+#: viewmodel.py:191
 msgid "Opened {rel}"
 msgstr ""
 
-#: viewmodel.py:189
+#: viewmodel.py:193
 msgid "{rel} has syntax errors: the structure view is off until it parses. Fix it in the text view."
 msgstr ""
 
-#: viewmodel.py:258
+#: viewmodel.py:262
 msgid "Undone"
 msgstr ""
 
-#: viewmodel.py:265
+#: viewmodel.py:269
 msgid "Redone"
 msgstr ""
 
-#: viewmodel.py:279
+#: viewmodel.py:283
 msgid "Formatted"
 msgstr ""
 
-#: viewmodel.py:353
+#: viewmodel.py:357
 msgid "{name} (unsaved, syntax errors)"
 msgstr ""
 
-#: viewmodel.py:355
+#: viewmodel.py:359
 msgid "{name} (unsaved)"
 msgstr ""
 
-#: viewmodel.py:356
+#: viewmodel.py:360
 msgid "{name} (syntax errors)"
+msgstr ""
+
+#: viewshells.py:29
+msgid "Shells: {name}"
+msgstr ""
+
+#: viewshells.py:30
+msgid "Shells: {chosen} of {total}"
+msgstr ""
+
+#: viewshells.py:41 viewshells.py:88
+msgctxt "button"
+msgid "Shells"
+msgstr ""
+
+#: viewshells.py:91
+msgctxt "menu"
+msgid "All shell files"
+msgstr ""
+
+#: viewshells.py:91
+msgctxt "menu"
+msgid "Only the open file"
+msgstr ""
+
+#: viewshells.py:95
+msgctxt "menu"
+msgid "main"
 msgstr ""
 
 #: watcher.py:76
@@ -1378,11 +1860,6 @@ msgstr ""
 #: widgets.py:62
 msgctxt "key label"
 msgid "Disabled Tooltip"
-msgstr ""
-
-#: widgets.py:167
-msgctxt "placeholder"
-msgid "choose"
 msgstr ""
 
 #: widgets.py:177 widgets.py:745

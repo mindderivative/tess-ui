@@ -114,7 +114,7 @@ def test_a_clean_check_says_so_and_a_warning_has_its_own_icon_and_word(rig):
     rig.fake.answer("check", check_answer(finding(1, 1, severity="warning"), finding(2, 1, severity="info"), omitted=3), fails=True)
     rig.services.request_check()
     assert [(r["icon"], r["severity"]) for r in rig.vm.problems.get()] == [("alert", "Warning"), ("information", "Note"), ("information", "Note")]
-    assert rig.vm.problems.get()[-1]["message"] == "3 more finding(s) were left out by check." and not rig.vm.problems.get()[-1]["clickable"]
+    assert rig.vm.problems.get()[-1]["message"] == "3 more findings were left out by check." and not rig.vm.problems.get()[-1]["clickable"]
 
 
 def test_a_check_that_fails_to_run_is_one_message_and_editing_goes_on(rig):

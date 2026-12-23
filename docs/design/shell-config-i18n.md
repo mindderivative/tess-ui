@@ -112,6 +112,8 @@ A test lists the modules not yet routed, and each slice removes names from it, s
 
 Each slice updates the guide's "Not yet routed through `T`" list and the app's `CHANGELOG.md`; the last one removes the bullet.
 
+**Settled in slice 5 (the count is a snapshot; the committed template is the number to trust):** the rest was smaller than its estimate, 114 new messages in one PR, and the lists of unrouted modules and views are gone from the pinned scan. The estimate counted identifiers, TDL words and diagnostic text that never reaches the screen (a widget's `reason`). The English selector words stay the values that are compared and written, and only their labels are translated. The command reads the environment's language itself; an error raised on a worker thread is worded when it is read on the loop.
+
 ## Tests, one set per slice
 All run in CI (the `shell-config` job collects `apps/shell_config/tests`); locally only static checks.
 1. **The pinned scan** (`test_shell_config_words_are_translated.py`), built on the toolkit's `tests/test_shipped_words_are_translated.py`: the same word properties, the same slot scan, the same `ast` walk of calls with `label=`, `text=`, `message=`, `announce=`. It fails for a plain word in a property a person reads, for a plain f-string or concatenation passed to `_say`, to `raise ...Error(` and to a word keyword, and for `T(` with an f-string. It has an unrouted-modules list (slice 0 lists all 33) and each slice deletes its modules. Allowed plain texts are named in a table with the reason (a name from the system, TDL language text).
