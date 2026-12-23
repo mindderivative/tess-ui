@@ -16,11 +16,14 @@ from tess_shell_config.session import ConfigSession
 from tess_shell_config.shortcuts import Shortcuts
 from tess_shell_config.viewmodel import ShellConfigViewModel
 
-__all__ = ["ROOT", "Built", "build"]
+__all__ = ["DOMAIN", "LOCALE_DIR", "ROOT", "Built", "build"]
 
 #: The application's own project folder: its `Views/` are found here by name.
 ROOT = Path(__file__).resolve().parent
 TITLE = "Tesserae Shell Configuration"
+#: The app's gettext domain (its import name) and the folder of its catalogs, `locale/<language>/LC_MESSAGES/tess_shell_config.mo`; no language ships, so the words read as written until one does.
+DOMAIN = "tess_shell_config"
+LOCALE_DIR = ROOT / "locale"
 
 
 @dataclass
@@ -61,6 +64,8 @@ def build(session: ConfigSession, *, width: int = 1280, height: int = 800, dark:
     # kept the engine's light roles whatever `dark` said, which is why the window was white on a dark desktop.
     options.setdefault("theme_seed", THEME_SEED)
     remembered = Settings(session.state_dir).theme
+    options.setdefault("domain", DOMAIN)  # a test may name another folder of catalogs (`locale_dir=`), never one without the other
+    options.setdefault("locale_dir", LOCALE_DIR)
     options.setdefault("density", "compact")  # a configuration tool: the spec's compact level (rows 32, 8 px in, 16 per level), which replaces the tree override the window had
     app = App(root=ROOT, width=width, height=height, title=TITLE, dark=_DARK[remembered] if dark is None else dark, stylesheet=ROOT / "Views" / "Main_Stylesheet.tdl", **options)
     viewmodel = ShellConfigViewModel(session, app.actions)  # every command is an action of the app: the menu, the toolbar and the keys of the table read and run the same ones

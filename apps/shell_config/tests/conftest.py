@@ -125,3 +125,50 @@ def _keep_the_density_of_the_app_to_this_test():
     before = tel._app_density.get()
     yield
     tel._app_density.set(before)
+
+
+@pytest.fixture(autouse=True)
+def _the_translator_does_not_outlive_its_test():
+    """`T(...)` reads the shared translator (module state: the catalog folders and the locale). A test starts and ends with the toolkit's own domain and the locale of the environment, so a test that
+    set `xx` cannot change the English of a later one."""
+    from tess_ui import i18n
+
+    i18n.translator.reset()
+    yield
+    i18n.translator.reset()
+
+
+def pseudo_entries(catalog, forms: int = 2) -> dict[str, str]:
+    """The `.mo` entries of the pseudo-locale of `catalog` (a parsed `.pot`): every message is its text between brackets (`[Save]`), and a plural message has one marker per form (`[{n} file]`,
+    `[{n} files]`, then `[{n} files #2]`, ...). A test that routes a string reads the marker to prove the string went through `T`."""
+    entries: dict[str, str] = {}
+    for entry in catalog.entries:
+        if entry.obsolete:
+            continue
+        key = entry.msgid if entry.plural is None else f"{entry.msgid}\0{entry.plural}"
+        if entry.context is not None:
+            key = f"{entry.context}\x04{key}"
+        if entry.plural is None:
+            entries[key] = f"[{entry.msgid}]"
+        else:
+            texts = [entry.msgid, entry.plural] + [f"{entry.plural} #{index}" for index in range(2, forms)]
+            entries[key] = "\0".join(f"[{text}]" for text in texts[:forms])
+    return entries
+
+
+@pytest.fixture
+def pseudo_locale(tmp_path):
+    """`pseudo_locale(language="xx", pot=None, forms=2)` writes a catalog of the domain `tess_shell_config` for `language` from the committed template (or `pot`, a parsed catalog) and returns its
+    folder: pass it as `build(..., locale_dir=folder)` (the domain is the app's), then `built.app.set_locale("xx")`. Every message the template holds reads as `[message]`; text that shows no
+    brackets in that locale did not go through `T`."""
+    from tess_shell_config.app import DOMAIN, LOCALE_DIR
+    from tess_ui.i18n_tools import load_po, write_mo
+
+    def make(language="xx", pot=None, forms=2):
+        catalog = pot if pot is not None else load_po(LOCALE_DIR / f"{DOMAIN}.pot")
+        folder = tmp_path / "pseudo_locale"
+        plural = "nplurals=2; plural=(n != 1);" if forms == 2 else f"nplurals={forms}; plural=(n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2);"
+        write_mo(folder / language / "LC_MESSAGES" / f"{DOMAIN}.mo", pseudo_entries(catalog, forms), plural)
+        return folder
+
+    return make
