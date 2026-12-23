@@ -70,7 +70,7 @@ window.advance(16)
 assert dock.half_of("root.body.dock.outline") == after
 assert dock.halves()[after] == {"panels": ["root.body.dock.outline"], "shown": "root.body.dock.outline"}
 saved = dock.layout()  # plain data: it could be written to a file
-assert saved["halves"][after] == {"panels": ["Outline"], "shown": "Outline"}
+assert saved["halves"][after]["ids"] == ["root.body.dock.outline"] and saved["halves"][after]["panels"] == ["Outline"]
 dock.move("root.body.dock.outline", "left")  # back in its zone...
 dock.restore(saved)  # ...and into the half again
 window.advance(16)
