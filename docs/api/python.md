@@ -3906,26 +3906,30 @@ class Dock(window: Any, *, theme: Optional[Theme] = None) -> None
 The docking of one window (see the module doc). `add_zone(side, size)` returns the zone's node to place in the layout (the caller places them); `add_panel(side, node, title)` docks a panel; `show`, `move`, `side_of`, `panels`, `shown`, `titles`, `shown_title`, `panel(title)`; `on_move(fn)` hears a panel moving, `fn(node, side)`; `set_theme(theme)` re-colours it.
 
 - `add_half(name: str, body: Any, title: Optional[str] = None) -> Any`: Makes `body`, a half of a split, a zone of the dock (key `HALF + name`): a column of a tab strip over `body`, put in `body`'s place in its parent with `body`'s size (`body` then fills the column).
-- `add_panel(side: str, panel: Any, title: str, closable: bool = False) -> Any`: Docks `panel` (a node, or a widget's `.node`) in `side`'s zone (or a half: `HALF + name`), titled `title` on its tab, and shows it.
+- `add_panel(side: str, panel: Any, title: str, closable: bool = False, panel_id: Optional[str] = None) -> Any`: Docks `panel` (a node, or a widget's `.node`) in `side`'s zone (or a half: `HALF + name`), titled `title` on its tab, and shows it.
 - `add_zone(side: str, size: float) -> Any`: Creates `side`'s zone -- a tab strip over the area that shows its selected panel -- `size` px wide (left, right) or tall (top, bottom), or filling what's left (center).
 - `close(panel: Any) -> Any`: Closes `panel` as its tab's close button does: it is undocked (see `remove_panel`) and `on_close` is told.
 - `dispose() -> None`: Stops the dock: its window events, its tabs' listeners.
 - `half_slot(name: str) -> Any`: The column `add_half` made for the half `name`: what stands in the half's place in its parent.
 - `half_state(name: str) -> tuple[list[Any], Optional[Any]]`: `(panels, shown)` of the half `name`: the panels docked in it, in tab order, and the one showing (`None`: its own content).
+- `ids(side: str) -> list[str]`: `side`'s panel ids, in their tabs' order.
 - `move(panel: Any, side: str) -> None`: Moves `panel` to `side`'s zone and shows it there, as a drag would, moving it between zones.
 - `on_close(fn: Callable[[Any], Any]) -> Callable[[], None]`: Calls `fn(node)` when a panel's close button closes it.
 - `on_half_drop(fn: Optional[Callable[[Any, str, str], Any]]) -> None`: Lets a dragged panel be dropped onto a half: `fn(panel_node, name, band)` is called with the panel already out of its zone or half, `band` being `left`, `right`, `top`, `bottom` (an edge: split the half there) or `middle` (the host docks it in the half, as a tab).
 - `on_half_empty(fn: Optional[Callable[[str], Any]]) -> None`: Calls `fn(name)` when a half with no content of its own has lost its last panel: the host collapses it.
 - `on_move(fn: Callable[[Any, str], Any]) -> Callable[[], None]`: Calls `fn(node, side)` when a panel moves zone.
 - `on_shown(fn: Callable[[], Any]) -> Callable[[], None]`: Calls `fn()` after the panel a zone or half shows changes (a tab pressed, `show`, a panel closed, moved or dropped): ask `shown(side)` for what shows now.
-- `panel(title: str) -> Optional[Any]`: The docked panel titled `title`, or `None` (for putting a saved layout back).
+- `panel(title: str) -> Optional[Any]`: The docked panel with the id `title`, else the one titled so now, else the one whose English title it is; or `None`.
+- `panel_id(panel: Any) -> Optional[str]`: The id of `panel`, or `None` if it isn't docked.
 - `panels(side: str) -> list[Any]`: `side`'s panels, in their tabs' order (not a half's own content).
 - `remove_half(name: str) -> None`: Stops the half being a zone: its tabs and strip go (the column and the body are the caller's; a panel docked in it is not moved).
 - `remove_panel(panel: Any) -> Any`: Undocks `panel`: its tab goes, and if it was shown the zone shows the next panel, else the previous.
 - `rename(panel: Any, title: str) -> None`: Gives `panel` a new title, on its tab.
+- `reveal(key: str) -> bool`: Shows the tab of the panel (or of a half's own content) that `key` names: its id, its title, or its English title.
 - `set_theme(theme: Theme) -> None`: Re-colours the zones, tabs and highlight for `theme`, at once.
 - `show(panel: Any) -> None`: Shows `panel` in its zone.
 - `shown(side: str) -> Optional[Any]`: The panel `side`'s zone is showing, or `None` if it has none.
+- `shown_id(side: str) -> Optional[str]`: The id of the panel showing in the `side` zone, or `None` if none is.
 - `shown_title(side: str) -> Optional[str]`: The title of the panel showing in the `side` zone, or `None` if none is.
 - `side_of(panel: Any) -> Optional[str]`: The side `panel` is docked on, or `None` if it isn't docked.
 - `titles(side: str) -> list[str]`: `side`'s panel titles, in their tabs' order.
@@ -4145,6 +4149,7 @@ class Translator(locale: str | None = None) -> None
 Gettext catalogs per domain, and the locale they are read for.
 
 - `add_catalog_dir(domain: str, path: str | Path) -> None`: Reads the catalogs of `domain` from `path` (`<path>/<lang>/LC_MESSAGES/<domain>.mo`).
+- `original(text: str) -> str`: The message `text` is the translation of, as the source writes it, if `translate` has given `text` out (the last message that did); else `text`.
 - `reset() -> None`: Back to the toolkit's own domain and the locale of the environment (what a fresh process has).
 - `set_locale(name: str) -> None`: Changes the locale (`de`, `de_AT`, `de_AT.UTF-8`); everything that read `locale` runs again.
 - `translate(msgid: str, plural: str | None = None, n: int | float | None = None, context: str | None = None, params: Mapping[str, Any] | None = None) -> str`: `msgid` in the locale (`plural` when `n` is not 1 in a language with no catalog), with `{name}` filled from `params` and `{n}` from `n`.

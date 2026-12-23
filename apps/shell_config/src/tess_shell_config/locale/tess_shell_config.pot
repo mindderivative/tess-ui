@@ -19,7 +19,7 @@ msgstr ""
 msgid "Choose which shell files of the folder the View draws; by default the shell file that is open. Shown while the View tab is."
 msgstr ""
 
-#: Views/Main_View.tdl:86 Views/Main_View.tdl:94 Views/Main_View.tdl:172 shortcuts.py:57
+#: Views/Main_View.tdl:86 Views/Main_View.tdl:94 Views/Main_View.tdl:172
 msgctxt "panel"
 msgid "Files"
 msgstr ""
@@ -68,7 +68,7 @@ msgstr ""
 msgid "Delete the file: it goes to the trash folder"
 msgstr ""
 
-#: Views/Main_View.tdl:186 Views/Main_View.tdl:194 Views/Main_View.tdl:311 shortcuts.py:57
+#: Views/Main_View.tdl:186 Views/Main_View.tdl:194 Views/Main_View.tdl:311
 msgctxt "panel"
 msgid "Structure"
 msgstr ""
@@ -145,7 +145,7 @@ msgstr ""
 msgid "The structure is off: this file has syntax errors. It follows when the text parses."
 msgstr ""
 
-#: Views/Main_View.tdl:326 Views/Main_View.tdl:338 shortcuts.py:58
+#: Views/Main_View.tdl:326 Views/Main_View.tdl:338
 msgctxt "panel"
 msgid "Properties"
 msgstr ""
@@ -223,7 +223,7 @@ msgstr ""
 msgid "What the focused property is: its description, and whether a module sets it."
 msgstr ""
 
-#: Views/Main_View.tdl:942 Views/Main_View.tdl:947 shortcuts.py:58
+#: Views/Main_View.tdl:942 Views/Main_View.tdl:947
 msgctxt "panel"
 msgid "Editor"
 msgstr ""
@@ -246,7 +246,7 @@ msgid_plural "{n} syntax errors: the structure is off until the text parses"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Views/Main_View.tdl:1010 shortcuts.py:57
+#: Views/Main_View.tdl:1010
 msgctxt "panel"
 msgid "View"
 msgstr ""
@@ -259,7 +259,7 @@ msgstr ""
 msgid "Shell preview"
 msgstr ""
 
-#: Views/Main_View.tdl:1029 Views/Main_View.tdl:1034 shortcuts.py:58
+#: Views/Main_View.tdl:1029 Views/Main_View.tdl:1034
 msgctxt "panel"
 msgid "Problems"
 msgstr ""

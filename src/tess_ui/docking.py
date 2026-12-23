@@ -35,20 +35,26 @@ A panel is dropped onto a half, and dragged between halves and zones, like this:
   with the pointer captured on the tab, and finds the zone or half under it the same way;
 - a half whose last panel leaves, and has no content of its own, is empty (`on_half_empty`):
   the host collapses it into its neighbour.
+
+Every panel has an id that does not change with its title or the app's language (`add_panel(panel_id=)`, else the
+English original of the title it was docked with); layouts are saved and put back by it.
 """
 
 from __future__ import annotations
 
+import contextlib
 import math
+import weakref
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from tess_ui import a11y, tokens
 from tess_ui.follow import initial_theme
-from tess_ui.i18n import N_, T, translate
+from tess_ui.i18n import N_, T, translate, translator
 from tess_ui.icons import icon_path, icon_view_box
 from tess_ui.interaction import Interaction
 from tess_ui.listeners import Listeners, handled
+from tess_ui.reactive import Effect, untrack
 from tess_ui.theme import Theme
 
 __all__ = ["DRAG_THRESHOLD", "HALF", "HALF_EDGE", "SIDES", "TAB_HEIGHT", "Dock"]
@@ -100,6 +106,8 @@ class _Panel:
     side: str
     closable: bool = False
     own: Optional[list[Any]] = None  # a half's own content (its nodes; `node` is the half): a tab that cannot be moved or closed
+    id: str = ""  # stays when the title changes
+    original: str = ""  # the title as the source writes it, before translation
 
 
 @dataclass
@@ -109,6 +117,7 @@ class _Tab:
     indicator: Any
     interaction: Interaction
     undo: list[Callable[[], None]] = field(default_factory=list)
+    close: Any = None  # the close button, if it has one
 
 
 @dataclass
@@ -157,6 +166,15 @@ class Dock:
         window.on("dock_drop", self._on_drop)
         window.on("dock_cancel", self._on_cancel)
         self._paint_highlight()
+        me = weakref.ref(self)  # the translator's locale must not keep a dock alive
+
+        def follow_locale() -> None:
+            translator.locale.get()
+            dock = me()
+            if dock is not None:
+                untrack(dock._relabel)
+
+        self._locale_effect = Effect(follow_locale)
 
     # -- zones and panels ----------------------------------------------------
 
@@ -176,7 +194,7 @@ class Dock:
             outer.update({across: float(size), "flex_shrink": 0.0})
         node = self.window.create("box", **outer)
         strip = self.window.create("box", height=tab_height(), flex_direction="horizontal", flex_shrink=0.0,
-                                   role="tablist", label=translate(_PANELS_LABEL[side]) if side in _PANELS_LABEL else T("{name} panels", name=side.capitalize()))
+                                   role="tablist", label=translate(_PANELS_LABEL[side]))
         divider = self.window.create("box", height=1.0, flex_shrink=0.0, a11y_hidden=True)
         body = self.window.create("box", flex_grow=1.0, clip_children=True)
         for child in (strip, divider, body):
@@ -187,18 +205,28 @@ class Dock:
         self._paint_zone(zone)
         return node
 
-    def add_panel(self, side: str, panel: Any, title: str, closable: bool = False) -> Any:
+    def add_panel(self, side: str, panel: Any, title: str, closable: bool = False, panel_id: Optional[str] = None) -> Any:
         """Docks `panel` (a node, or a widget's `.node`) in `side`'s zone (or a half: `HALF + name`),
-        titled `title` on its tab, and shows it. A `closable` panel's tab has a close button (`on_close`). Returns the node."""
+        titled `title` on its tab, and shows it. A `closable` panel's tab has a close button (`on_close`). `panel_id` names the panel
+        in saved layouts; without it the id is the English original of `title` (`#2`, `#3`, ... if a docked panel has it). A `panel_id` another docked panel has is a `ValueError`. Returns the node."""
         zone = self._zone(side)
         node = getattr(panel, "node", panel)
         if self._find(node) is not None:
             raise ValueError(f"{title!r} is already docked; use move() to move it")
+        original = translator.original(title)
+        taken = {p.id for z in self._zones.values() for p in z.panels if p.own is None}
+        if panel_id is None:
+            panel_id, number = original, 1
+            while panel_id in taken:
+                number += 1
+                panel_id = f"{original}#{number}"
+        elif panel_id in taken:
+            raise ValueError(f"a docked panel already has the id {panel_id!r}")
         if zone.half:
             zone.body.add_child(node)
         else:
             self.window.dock_panel(side, node)
-        entry = _Panel(node, title, side, closable)
+        entry = _Panel(node, title, side, closable, id=panel_id, original=original)
         zone.panels.append(entry)
         if node.get("role") is None:
             a11y.describe(node, role="tabpanel", label=title)
@@ -229,8 +257,46 @@ class Dock:
         return entry.title if entry else None
 
     def panel(self, title: str) -> Optional[Any]:
-        """The docked panel titled `title`, or `None` (for putting a saved layout back)."""
-        return next((p.node for z in self._zones.values() for p in z.panels if p.title == title and p.own is None), None)
+        """The docked panel with the id `title`, else the one titled so now, else the one whose English title it is; or `None`."""
+        found = self._by_id(title)
+        return found if found is not None else self._by_title(title)
+
+    def panel_id(self, panel: Any) -> Optional[str]:
+        """The id of `panel`, or `None` if it isn't docked."""
+        entry = self._find(getattr(panel, "node", panel))
+        return entry.id if entry else None
+
+    def ids(self, side: str) -> list[str]:
+        """`side`'s panel ids, in their tabs' order."""
+        return [p.id for p in self._zone(side).panels]
+
+    def shown_id(self, side: str) -> Optional[str]:
+        """The id of the panel showing in the `side` zone, or `None` if none is."""
+        shown = self.shown(side)
+        entry = self._find(shown) if shown is not None else None
+        return entry.id if entry else None
+
+    def reveal(self, key: str) -> bool:
+        """Shows the tab of the panel (or of a half's own content) that `key` names: its id, its title, or its English title. `False` if none is docked."""
+        node = self.panel(key)
+        if node is None:
+            own = [p for z in self._zones.values() for p in z.panels if p.own is not None]
+            node = next((p.node for p in own if key == p.id), None) or next((p.node for p in own if key and key in (p.title, p.original)), None)
+        if node is None:
+            return False
+        self.show(node)
+        return True
+
+    def _by_id(self, panel_id: str) -> Optional[Any]:
+        return next((p.node for z in self._zones.values() for p in z.panels if p.own is None and p.id == panel_id), None)
+
+    def _by_title(self, title: str, side: Optional[str] = None, exclude: Any = ()) -> Optional[Any]:
+        """The panel titled `title` now, else the one whose English title is `title`; of several, one that is in `side` first. None of those in `exclude`."""
+        entries = [p for z in self._zones.values() for p in z.panels if p.own is None and not any(p.node == n for n in exclude)]
+        for found in ([p for p in entries if p.title == title], [p for p in entries if p.original == title]):
+            if found:
+                return next((p for p in found if p.side == side), found[0]).node
+        return None
 
     def side_of(self, panel: Any) -> Optional[str]:
         """The side `panel` is docked on, or `None` if it isn't docked."""
@@ -304,7 +370,7 @@ class Dock:
     def rename(self, panel: Any, title: str) -> None:
         """Gives `panel` a new title, on its tab."""
         entry = self._require(panel)
-        entry.title = title
+        entry.title, entry.original = title, translator.original(title)
         a11y.describe(entry.node, label=title)
         self._rebuild(self._zones[entry.side])
 
@@ -314,12 +380,29 @@ class Dock:
         entry = next((p for p in zone.panels if p.own is not None), None)
         if entry is None or entry.title == title:
             return
-        entry.title = title
-        zone.strip.set(label=T("{name} panels", name=title or name))
+        entry.title, entry.original = title, translator.original(title)
+        zone.strip.set(label=self._strip_label(zone))
         self._rebuild(zone)
+
+    def _strip_label(self, zone: _Zone) -> str:
+        """What a screen reader calls `zone`'s tab strip, in the app's language now."""
+        if not zone.half:
+            return translate(_PANELS_LABEL[zone.side])
+        own = next((p for p in zone.panels if p.own is not None), None)
+        return T("{name} panels", name=(own.title if own else "") or zone.side[len(HALF):])
+
+    def _relabel(self) -> None:
+        """The locale changed: the strips and the close buttons take their words again, in place (the focus stays). A tab's title is its owner's to give (`rename`)."""
+        with contextlib.suppress(ValueError):  # a window that is gone
+            for zone in self._zones.values():
+                zone.strip.set(label=self._strip_label(zone))
+                for entry, tab in zip(zone.panels, zone.tabs):
+                    if tab.close is not None:
+                        tab.close.set(label=T("Close {title}", title=entry.title))
 
     def dispose(self) -> None:
         """Stops the dock: its window events, its tabs' listeners. The zones' nodes are the caller's to destroy."""
+        self._locale_effect.dispose()
         self.window.off("dock_target")
         self.window.off("dock_drop")
         self.window.off("dock_cancel")
@@ -361,7 +444,7 @@ class Dock:
         zone = _Zone(key, node, strip, divider, body, half=True)
         self._zones[key] = zone
         if title is not None:
-            entry = _Panel(body, title, key, own=list(body.children()))
+            entry = _Panel(body, title, key, own=list(body.children()), id=name, original=translator.original(title))
             zone.panels.append(entry)
             zone.active = entry
         self._rebuild(zone)
@@ -458,7 +541,7 @@ class Dock:
         zone.strip.add_child(node)
         interaction = Interaction(self.window, node, self._color("on_surface"), self._events.listen,
                                   self._color("secondary"))
-        tab = _Tab(node, label, indicator, interaction)
+        tab = _Tab(node, label, indicator, interaction, close=close)
         listen = self._events.listen
         tab.undo = [
             listen(node, "click", handled(lambda e: self.show(entry.node))),

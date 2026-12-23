@@ -22,22 +22,30 @@ A dragged panel can be dropped onto a half (`tess_ui.docking.Dock` finds the hal
 it joins the half as another tab (`halves()`, `show_in_half`), on an edge it splits the half there, the panel taking the new half
 beside it with a handle of its own. A half a split made that loses its last panel collapses into its neighbour.
 
+A saved layout names each panel by its id, the `DockPanel`'s node id, so it is put back in any language (see `layout`).
+
 Nothing here uses the app shell or the shell file.
 """
 
 from __future__ import annotations
 
+import contextlib
+import weakref
 from typing import Any, Callable, Optional
 
 from tess_ui import a11y, direction, tokens
 from tess_ui.docking import HALF, Dock
 from tess_ui.follow import initial_theme
-from tess_ui.i18n import N_, T, translate
+from tess_ui.i18n import N_, T, translate, translator
 from tess_ui.interaction import Interaction
 from tess_ui.listeners import Listeners
+from tess_ui.reactive import Effect, untrack
 from tess_ui.theme import Theme
 
-__all__ = ["DockHost", "MIN_SPLIT", "MIN_ZONE"]
+__all__ = ["LAYOUT_VERSION", "DockHost", "MIN_SPLIT", "MIN_ZONE"]
+
+#: The version `layout()` writes. 1 (no `version` key) named tabs by their titles only; 2 adds their ids beside the titles.
+LAYOUT_VERSION = 2
 
 #: A resize handle: a 4 px gutter that is also the target (the desktop's 4, 6 or 8 px; the owner chose 4, a deviation from AC-DCK-2's 24 px that the keyboard path makes
 #: acceptable: the arrow keys, Home and End on the focused handle) holding a 2x48 grip that is dimmed while the pointer is not over the gutter and the handle has no focus.
@@ -61,17 +69,18 @@ class _Handle:
     """A resize handle: pointer capture while dragging, the arrow keys, Home and End. `get`/`put` read and set the size it
     resizes, `bounds` says how far, `grows` is +1 when moving right or down makes it bigger."""
 
-    def __init__(self, host: "DockHost", node: Any, axis: str, label: str, grows: float, get: Callable[[], float],
+    def __init__(self, host: "DockHost", node: Any, axis: str, label: Callable[[], str], grows: float, get: Callable[[], float],
                  put: Callable[[float], None], bounds: Callable[[], tuple[float, float]]) -> None:
         self.host, self.node, self.axis, self.grows = host, node, axis, grows
         self.get, self.put, self.bounds = get, put, bounds
+        self.label = label
         horizontal = axis == "x"
         node.set(focusable=True, cursor="ew_resize" if horizontal else "ns_resize", align_items="center",
                  justify_content="center", z_index=HANDLE_Z)  # above the content next to it: a panel scrolled sideways must not cover the handle
         grip_w, grip_h = GRIP if horizontal else GRIP[::-1]
         self.grip = host.window.create("box", width=grip_w, height=grip_h, corner_radius=2.0, hit_testable=False, a11y_hidden=True)
         node.add_child(self.grip)
-        a11y.describe(node, role="separator", label=label, value_step=STEP)
+        a11y.describe(node, role="separator", label=label(), value_step=STEP)
         self.interaction = Interaction(host.window, node, host._color("on_surface"), host._events.listen, host._color("secondary"))
         self._drag: Optional[tuple[float, float]] = None
         self._limits: Optional[tuple[float, float]] = None  # the room the handle may use, asked once when a drag starts
@@ -190,6 +199,21 @@ class DockHost:
         self.dock.on_half_drop(self._drop_on_half)
         self.dock.on_half_empty(self._collapse)
         self._build(spec)
+        me = weakref.ref(self)  # the translator's locale must not keep a dock alive
+
+        def follow_locale() -> None:
+            translator.locale.get()
+            host = me()
+            if host is not None:
+                untrack(host._relabel)
+
+        self._locale_effect = Effect(follow_locale)
+
+    def _relabel(self) -> None:
+        """The locale changed: the resize handles take their names again."""
+        with contextlib.suppress(ValueError):  # a window that is gone
+            for handle in (*self._handles.values(), *self._splits.values(), *self._made_splits):
+                handle.node.set(label=handle.label())
 
     # -- laying out ------------------------------------------------------------------
 
@@ -222,7 +246,7 @@ class DockHost:
         self.centre.add_child(self._zones["center"])
         self._place("bottom", self.centre)
         for panel in panels:
-            self.dock.add_panel(panel["zone"], nodes[panel["id"]], panel["title"], bool(panel.get("closable")))
+            self.dock.add_panel(panel["zone"], nodes[panel["id"]], panel["title"], bool(panel.get("closable")), panel["id"])
             self.panels[panel["id"]] = {"title": panel["title"], "zone": panel["zone"], "closable": bool(panel.get("closable"))}
         for side in self.dock._zones:  # the first panel of each zone shows, as the file lists them
             first = next((p for p in panels if p["zone"] == side), None)
@@ -243,7 +267,7 @@ class DockHost:
         horizontal = side in ("left", "right")
         node = self.window.create("box", flex_shrink=0.0, align_self="stretch",
                                  **({"width": HANDLE_SPAN, "height": "100%"} if horizontal else {"height": HANDLE_SPAN, "width": "100%"}))
-        return _Handle(self, node, "x" if horizontal else "y", translate(_RESIZE_SIDE[side]),
+        return _Handle(self, node, "x" if horizontal else "y", lambda: translate(_RESIZE_SIDE[side]),
                        1.0 if side in ("left", "top") else -1.0, lambda: self.size(side), lambda v: self._put(side, v),
                        lambda: self._bounds(side))
 
@@ -270,64 +294,67 @@ class DockHost:
         return self._handles[side].set(size)
 
     def layout(self) -> dict[str, Any]:
-        """Where each panel is (by title), which one shows, each zone's size (`None` for the center), the sizes of the view's splits, and
-        the halves, as plain data. `halves` has, for each half, the titles of the panels dropped in it and the one it shows (`None`: its own
+        """Where each panel is, which one shows, each zone's size (`None` for the center), the sizes of the view's splits, and
+        the halves, as plain data. A zone and a half say their panels twice, `ids` (what `restore` goes by) and `panels` (their titles in the
+        language of now, for a reader and for a program from before `version` 2), and the shown one as `shown_id` and `shown`. `halves` has, for each half, the panels dropped in it and the one it shows (`None`: its own
         content); `made` has, for each half of the view that the user split by a drop, the tree of the splits: `{"half": name}` for a half,
         `{"axis": "x" or "y", "size": px, "first": ..., "second": ...}` for a split (`size` is the first part's)."""
         sides = [*self._handles, *(["center"] if "center" in self.dock._zones else [])]
         halves = {}
         for name in self._halves:
             panels, shown = self.dock.half_state(name)
-            halves[name] = {"panels": [self._title_of(n) for n in panels], "shown": self._title_of(shown) if shown is not None else None}
+            halves[name] = {"panels": [self._title_of(n) for n in panels], "ids": [self._id_of(n) for n in panels],
+                            "shown": self._title_of(shown) if shown is not None else None, "shown_id": self._id_of(shown) if shown is not None else None}
         trees = {name: self._tree(name) for name in self._halves if name not in self._made_halves}
-        return {"zones": {side: {"panels": self.dock.titles(side), "shown": self.dock.shown_title(side),
-                                 "size": self.sizes.get(side)} for side in sides},
+        return {"version": LAYOUT_VERSION,
+                "zones": {side: {"panels": self.dock.titles(side), "ids": self.dock.ids(side), "shown": self.dock.shown_title(side),
+                                 "shown_id": self.dock.shown_id(side), "size": self.sizes.get(side)} for side in sides},
                 "splits": {k: v for k, v in self._split_sizes.items() if k not in self._made_halves},
                 "halves": halves, "made": {name: tree for name, tree in trees.items() if tree is not None}}
 
     def restore(self, layout: dict[str, Any]) -> None:
-        """Puts back a `layout()`: moves each titled panel into its zone or half, makes the splits the user made, shows the tab that was
-        shown, sizes the zones and the splits. Titles no panel has, and zones and halves this dock hasn't, are skipped. A layout from before
+        """Puts back a `layout()`: moves each panel into its zone or half, makes the splits the user made, shows the tab that was
+        shown, sizes the zones and the splits. A panel is found by its id; where the layout has no id for it, or none this dock knows, by
+        its title, the current one and then the English one. Panels, zones and halves this dock hasn't are skipped. A layout from before
         halves were recorded (no `halves` or `made`) leaves the halves as they are."""
         layout = layout or {}
         zones = layout.get("zones") or {}
+        halves = layout.get("halves") or {}
         known = [*self._handles, *(["center"] if "center" in self.dock._zones else [])]
         has_halves = "halves" in layout or "made" in layout
         if has_halves:
             self._dissolve()
-        for side, saved in zones.items():
-            if side not in known:
-                continue
-            for title in saved.get("panels") or []:
-                panel = self.dock.panel(title)
-                if panel is not None and self.dock.side_of(panel) != side:
-                    self.dock.move(panel, side)
-        if has_halves:
             for name, tree in (layout.get("made") or {}).items():
                 if name in self._halves and name not in self._made_halves:
                     self._grow(name, tree)
-            halves = layout.get("halves") or {}
-            for name, saved in halves.items():
+        # only what this dock has is matched, so an entry for a zone or half it has not takes no panel by its title
+        found = self._match({**{side: saved for side, saved in zones.items() if side in known},
+                             **{HALF + name: saved for name, saved in halves.items() if name in self._halves}})
+        for side in [s for s in zones if s in known]:
+            for panel in found[side][0]:
+                if self.dock.side_of(panel) != side:
+                    self.dock.move(panel, side)
+        if has_halves:
+            for name in halves:
                 if name not in self._halves:
                     continue
-                for title in saved.get("panels") or []:
-                    panel = self.dock.panel(title)
-                    if panel is not None and self.dock.side_of(panel) != HALF + name:
+                for panel in found[HALF + name][0]:
+                    if self.dock.side_of(panel) != HALF + name:
                         self.dock.move(panel, HALF + name)
             for name in [n for n in self._made_halves if not self.dock.half_state(n)[0]]:
                 self._collapse(name)  # a half the layout made that none of its panels came back to
             for name, saved in halves.items():
                 if name not in self._halves:
                     continue
-                panel = self.dock.panel(saved["shown"]) if saved.get("shown") is not None else None
+                panel = found[HALF + name][1]
                 if panel is not None and self.dock.side_of(panel) == HALF + name:
                     self.dock.show(panel)
-                elif saved.get("shown") is None and name not in self._made_halves:
+                elif saved.get("shown") is None and saved.get("shown_id") is None and name not in self._made_halves:
                     self.dock.show(self._halves[name])
         for side, saved in zones.items():
             if side not in known:
                 continue
-            shown = self.dock.panel(saved["shown"]) if saved.get("shown") is not None else None
+            shown = found[side][1]
             if shown is not None and self.dock.side_of(shown) == side:
                 self.dock.show(shown)
             if saved.get("size") is not None and side in self.sizes:
@@ -336,6 +363,41 @@ class DockHost:
             handle = next((h for h in self._splits.values() if h.before == node_id), None)
             if handle is not None:
                 handle.set(size)
+
+    def _match(self, sections: dict[str, dict[str, Any]]) -> dict[str, tuple[list[Any], Any]]:
+        """For each saved zone and half (keyed as the dock keys them), the docked panels it names, in its order, and the one it shows
+        (`None` if it shows none, or one that is not here). Every id is matched before any title, so a title never takes a panel another
+        entry names; each panel is matched once."""
+        rows = {where: (list(saved.get("panels") or []), list(saved.get("ids") or [])) for where, saved in sections.items()}
+        matched: dict[str, list[Any]] = {where: [None] * max(len(titles), len(ids)) for where, (titles, ids) in rows.items()}
+        used: list[Any] = []
+        for where, (_, ids) in rows.items():
+            for k, panel_id in enumerate(ids):
+                node = self.dock._by_id(panel_id)
+                if node is not None and node not in used:
+                    matched[where][k] = node
+                    used.append(node)
+        for where, (titles, ids) in rows.items():
+            for k, title in enumerate(titles):
+                if matched[where][k] is None and not (k < len(ids) and ids[k] in self._closed):  # a shut panel is not another one with its title
+                    node = self.dock._by_title(title, where, used)
+                    if node is not None:
+                        matched[where][k] = node
+                        used.append(node)
+        out = {}
+        for where, saved in sections.items():
+            titles, ids = rows[where]
+            index = None
+            if saved.get("shown_id") in ids and saved.get("shown_id") is not None:
+                index = ids.index(saved["shown_id"])
+            elif saved.get("shown") in titles:
+                index = titles.index(saved["shown"])
+            out[where] = ([n for n in matched[where] if n is not None], matched[where][index] if index is not None else None)
+        return out
+
+    def reveal(self, key: str) -> bool:
+        """Shows the tab that `key` names: a panel's or a half's id, its title or its English title. `False` if no docked tab is named so (a shut panel is not opened)."""
+        return self.dock.reveal(key)
 
     def _title_of(self, node: Any) -> Optional[str]:
         panel_id = self._id_of(node)
@@ -420,7 +482,7 @@ class DockHost:
                 continue
             node = self.view.node(node_id)
             before_id = info["before"]
-            handle = self._split_handle(node, info["axis"], T("Resize {name}", name=before_id), lambda before_id=before_id: self._top(self._slot(before_id)),
+            handle = self._split_handle(node, info["axis"], lambda before_id=before_id: T("Resize {name}", name=before_id), lambda before_id=before_id: self._top(self._slot(before_id)),
                                         node.parent(), before_id)
             self._splits[node_id] = handle
             if before_id in self._split_sizes:
@@ -432,7 +494,7 @@ class DockHost:
             node = node.parent()
         return node
 
-    def _split_handle(self, node: Any, axis: str, label: str, before: Callable[[], Any], parent: Any, key: str) -> _Handle:
+    def _split_handle(self, node: Any, axis: str, label: Callable[[], str], before: Callable[[], Any], parent: Any, key: str) -> _Handle:
         """A handle on `node` that resizes what `before()` gives, the part in front of it, within `parent`; its size is kept under `key`.
         (`before` is asked each time: splitting a half puts a container where it stood.)"""
         extent = "layout_width" if axis == "x" else "layout_height"
@@ -525,7 +587,7 @@ class DockHost:
             return
         info = self.panels[panel_id]
         if band == "middle":
-            self.dock.add_panel(HALF + half, node, info["title"], bool(info.get("closable")))
+            self.dock.add_panel(HALF + half, node, info["title"], bool(info.get("closable")), panel_id)
         else:
             self._split_half(half, band, panel_id)
 
@@ -533,7 +595,7 @@ class DockHost:
         """Splits `half` on `band`'s side with a new half holding the panel (see `_make_half`)."""
         name = self._make_half(half, band)
         info = self.panels[panel_id]
-        self.dock.add_panel(HALF + name, self.view.node(panel_id), info["title"], bool(info.get("closable")))
+        self.dock.add_panel(HALF + name, self.view.node(panel_id), info["title"], bool(info.get("closable")), panel_id)
 
     def _make_half(self, half: str, band: str, name: Optional[str] = None, size: Optional[float] = None) -> str:
         """Replaces `half`'s column in its parent with a container holding it and a new, empty half beside it (on `band`'s side), with
@@ -564,7 +626,7 @@ class DockHost:
         first, second = (new, old) if band in ("left", "top") else (old, new)
         for child in (first, grip, second):
             both.add_child(child)
-        handle = self._split_handle(grip, "x" if horizontal else "y", T("Resize {name}", name=name), lambda both=both: both.children()[0], both, name)
+        handle = self._split_handle(grip, "x" if horizontal else "y", lambda: T("Resize {name}", name=name), lambda both=both: both.children()[0], both, name)
         self._made_splits.append(handle)
         if size is not None:
             handle.set(size)
@@ -626,7 +688,7 @@ class DockHost:
         node = self.view.node(panel_id)
         if node.parent() is not None:
             node.remove()
-        self.dock.add_panel(zone, node, title, closable)
+        self.dock.add_panel(zone, node, title, closable, panel_id)
         self.panels[panel_id] = {"title": title, "zone": zone, "closable": closable}
 
     def move(self, panel_id: str, where: str) -> None:
@@ -703,6 +765,10 @@ class DockHost:
         self._closed.pop(panel_id, None)
 
     def retitle(self, panel_id: str, title: str) -> None:
+        """Gives the panel a new title; a shut one has it when it is opened again."""
+        if panel_id in self._closed:
+            self._closed[panel_id]["title"] = title
+            return
         if self.dock.side_of(self.view.node(panel_id)) is not None:
             self.dock.rename(self.view.node(panel_id), title)
         self.panels[panel_id]["title"] = title
@@ -729,6 +795,7 @@ class DockHost:
 
     def dispose(self) -> None:
         """Stops the dock (the window's dock events, its tabs' and handles' listeners); the view destroys the nodes."""
+        self._locale_effect.dispose()
         self.dock.dispose()
         for handle in (*self._handles.values(), *self._splits.values(), *self._made_splits):
             handle.interaction.detach()

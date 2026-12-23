@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Dock tabs have stable ids, so a saved layout survives a language switch (fix):** `DockHost.layout()` and `restore()` named tabs by the title shown, so a layout saved in one language, and the configuration app's Reset layout after a switch, did not find the tabs. See [Tab ids and saved layouts](guide/windows-and-docks.md#tab-ids-and-saved-layouts). New: `Dock.add_panel(panel_id=)`, `Dock.panel_id`, `ids`, `shown_id`, `reveal`, `DockHost.reveal`, `translator.original`.
+
+  **Behavior change.** `layout()` now has `version: 2`, and `ids` and `shown_id` in each zone and half (a test that compares the whole dictionary sees them); the titles are still there, and layouts from before load. `Dock.panel(title)` also takes an id or the English title. The accessible names of the tab strips, close buttons and resize handles follow the locale, and a panel that is shut during a switch or a reload has its new title when it is opened.
 - **The extracted toolkit catalog lists table words with their context (fix):** `python -m tess_ui.i18n extract --toolkit` listed the words the toolkit keeps in tables without the context it looks them up with, so a translation made from the template never showed: the key and modifier names (`key name`), the short month and weekday names, the weekday initials, the file size units and date format, and the color channel letters. `N_` takes an optional `context`, and the toolkit's tables pass it.
 
   **Behavior change.** `N_(msgid, context=None)` still returns `msgid`. In a toolkit template made again these messages have a `msgctxt`; `update` on a `.po` made from the old one marks the entries without a context obsolete (they were never shown) and adds the ones with it, untranslated.
