@@ -112,7 +112,7 @@ def rig(tmp_path):
 
 def test_the_view_is_a_toolbar_and_a_text_input_showing_the_document(rig):
     assert rig.field.get("text") == "hello world" and rig.field.get("multiline") is True
-    assert [i for i in rig.view._built.nodes if i.startswith("root.notes.")][:2] == ["root.notes.toolbar", "root.notes.toolbar.bold"]
+    assert [i for i in rig.view._built.nodes if i.startswith("root.notes.")][:2] == ["root.notes.toolbar", "root.notes.toolbar.heading"]
     assert rig.styles() == []
 
 

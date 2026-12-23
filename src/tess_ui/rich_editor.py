@@ -1,4 +1,4 @@
-"""The rich-text editor's behavior on one `TextInput`: a `RichDoc` kept in step with what is typed, its marks shown as the input's `style_spans`, and the format commands (Bold, Italic, Underline, Strikethrough, a link, a color).
+"""The rich-text editor's behavior on one `TextInput`: a `RichDoc` kept in step with what is typed, its marks shown as the input's `style_spans`, and the format commands (Bold, Italic, Underline, Strikethrough, a link, a color, lists, headings).
 
 `RichBinding` is made by `ComposedView` for an input that has `Rich_Doc` (the `RichEditor` view puts one there). It listens to the input: an edit is read from the input's new text (`RichDoc.edit_from`, with
 the caret to settle a doubled letter), so the marks stay with their words; a caret move or a selection is read to say what the format is there (`state`: what the toolbar shows pressed). A format command
@@ -19,15 +19,19 @@ from tess_ui import tokens
 from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.reactive import Effect, untrack
-from tess_ui.richtext_model import LIST_KINDS, Marks, RichDoc
+from tess_ui.richtext_model import HEADING_LEVELS, LIST_KINDS, Marks, RichDoc
 from tess_ui.spec import richtext
 
-__all__ = ["FLAGS", "LINK_SCHEMES", "RichBinding", "check_link"]
+__all__ = ["COLOR_PALETTE", "FLAGS", "LINK_SCHEMES", "LOW_CONTRAST", "RichBinding", "check_link", "contrast_ratio"]
 
 #: The flags the toolbar and the keys toggle: Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X.
 FLAGS = ("bold", "italic", "underline", "strike")
 _KEYS = {("b", False): "bold", ("i", False): "italic", ("u", False): "underline", ("x", True): "strike"}
 _LIST_KEYS = {"7": "number", "&": "number", "8": "bullet", "*": "bullet"}  # Ctrl+Shift+7 and Ctrl+Shift+8: the key's name is the digit or what Shift makes of it
+_HEADING_KEYS = {"1": 1, "2": 2, "3": 3, "0": 0}  # Ctrl+Alt+1 to 3: a heading of that level; Ctrl+Alt+0: a plain paragraph. Alt makes no other character of these keys
+#: The theme roles of the color palette (what the palette's swatches set as a mark's `color`: a role follows the theme, light or dark) and the contrast ratio below which a color against the field's surface is flagged.
+COLOR_PALETTE = ("primary", "secondary", "tertiary", "error", "on_surface_variant")
+LOW_CONTRAST = 4.5
 #: The ways a link typed in the link dialog may start: nothing else is taken (the editor only stores the text; it never opens or runs it).
 LINK_SCHEMES = ("http", "https", "mailto")
 _LINK_MAX = 2048
@@ -69,6 +73,16 @@ def check_link(raw: Any) -> tuple[str | None, str]:
     return href, ""
 
 
+def contrast_ratio(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
+    """The WCAG contrast ratio (1 to 21) of two colors, as `(r, g, b, a)` tuples; the alpha is ignored."""
+    def light(color: tuple[int, int, int, int]) -> float:
+        parts = [c / 255 for c in color[:3]]
+        r, g, b_ = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b_
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
 def _rtl(text: str) -> bool:
     """Whether the first letter of `text` that has a direction is a right-to-left one (the paragraph's base direction: an empty one or one with no letter is left to right)."""
     for char in text:
@@ -106,6 +120,7 @@ class RichBinding:
         self._gone = False
         self._kept: tuple[int, int, str] | None = None  # the last selection that was not a caret, and the text it was in: the link dialog takes the focus (and the selection) away from the input
         self._link_error = ""
+        self._asked: tuple[int, int, str] | None = None  # the selection the color palette was opened on (the palette takes the focus away from the input), and its text
         self._back: tuple[str, int] | None = None  # the text and caret of a Backspace at the start of a list item, until the engine's own deletion of the line feed has been put back
         self._markers: dict[str, Any] = {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
         self._soon = False  # the markers are asked for and not yet made
@@ -262,12 +277,15 @@ class RichBinding:
         self._edited(None)
 
     def _key(self, event: Any) -> None:
-        """Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X, Ctrl+K (the link dialog), Ctrl+Shift+7 and Ctrl+Shift+8 (the lists), and Backspace at the start of a list item."""
+        """Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X, Ctrl+K (the link dialog), Ctrl+Shift+7 and Ctrl+Shift+8 (the lists), Ctrl+Alt+1 to 3 (headings; 0 a plain paragraph), and Backspace at the start of a list item."""
         self._back = None
         key = str(getattr(event, "key", "")).lower()
         ctrl, alt, shift = bool(getattr(event, "ctrl", False)), bool(getattr(event, "alt", False)), bool(getattr(event, "shift", False))
         if not ctrl and not alt and not shift and key == "backspace":
             self._backspace()
+            return
+        if ctrl and alt and not shift and key in _HEADING_KEYS:
+            self.set_heading(_HEADING_KEYS[key], toggle=True)
             return
         if not ctrl or alt:
             return
@@ -425,26 +443,47 @@ class RichBinding:
         start, end = self.selection()
         first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
         target = None if all(self.doc.lists[i] == kind for i in range(first, last + 1)) else kind
-        before = self.doc.lists[first:last + 1]
+        self._paragraphs(T("Bulleted list") if kind == "bullet" else T("Numbered list"), target)
+        return True
+
+    def set_heading(self, level: int, toggle: bool = False) -> bool:
+        """Makes the paragraphs of the selection (or the caret's) headings of `level` (1 to 3), or plain paragraphs for 0. With `toggle` (the keys) paragraphs that all are such headings already become plain
+        ones. Returns whether there was anything to do (nothing in a read-only editor)."""
+        if isinstance(level, bool) or level not in (0, *HEADING_LEVELS):
+            raise ValueError(f"rich_set_heading: the level is 0 (a plain paragraph) or {', '.join(map(str, HEADING_LEVELS))}, got {level!r}")
+        if self.read_only:
+            return False
+        start, end = self.selection()
+        first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
+        same = all(self.doc.headings[i] == level for i in range(first, last + 1))
+        target = None if level == 0 or (toggle and same) else f"h{level}"
+        if not toggle and same:
+            return False
+        self._paragraphs(T("Paragraph") if target is None else T("Heading {level}", level=level), target)
+        return True
+
+    def _paragraphs(self, label: str, target: str | None) -> None:
+        """Sets the format of the paragraphs of the selection as one step of the undo stack, which gives each paragraph the format it had (done and undone only while the text is the one it was made on)."""
+        start, end = self.selection()
+        first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
+        before = self.doc.formats[first:last + 1]
         text = self.doc.text
 
         def do() -> None:
             if self.doc.text == text:
-                self.doc.set_list(start, end, target)
+                self.doc.set_format(start, end, target)
 
         def undo() -> None:
             if self.doc.text != text:
                 return
             for index, old in enumerate(before):
                 a, b = self.doc.paragraph_range(first + index)
-                self.doc.set_list(a, a, old)
+                self.doc.set_format(a, a, old)
 
-        label = T("Bulleted list") if kind == "bullet" else T("Numbered list")
         if self.stack is not None:
             self.stack.run(label, do, undo)
         else:
             do()
-        return True
 
     def set_color(self, color: str | None) -> bool:
         """Colors the selection (a theme role or a CSS color; `None` takes the color off). No selection: nothing changes."""
@@ -452,6 +491,31 @@ class RichBinding:
             raise ValueError(f"rich_set_color: the color is a non-empty text or None, got {color!r}")
         start, end = self.selection()
         return False if self.read_only or start == end else self._change(start, end, {"color": color}, T("Color"))
+
+    def ask_color(self) -> bool:
+        """Gets ready for the color palette (the toolbar's color button): keeps the selection, which the palette's buttons take the focus away from. Returns whether the palette may open (not in a read-only
+        editor). With no selection the color chosen is the one of the text typed next."""
+        if self.read_only:
+            return False
+        start, end = self.selection()
+        self._asked = (start, end, self.doc.text) if start != end else None
+        return True
+
+    def apply_color(self, color: str | None) -> bool:
+        """Colors what the palette was opened on (`ask_color`), or the selection when it was not: `color` is a theme role or a CSS color, `None` takes the color off. With no selection the color is the one
+        of the text typed next. The range is forgotten. Returns whether anything changed (nothing in a read-only editor)."""
+        if color is not None and (not isinstance(color, str) or not color):
+            raise ValueError(f"rich_apply_color: the color is a non-empty text or None, got {color!r}")
+        asked, self._asked = self._asked, None
+        if self.read_only:
+            return False
+        start, end = (asked[0], asked[1]) if asked is not None and asked[2] == self.doc.text else self.selection()
+        if start == end:
+            base = self._pending if self._pending is not None else self.doc.marks_at(start)
+            self._pending = base.with_(color=color)
+            self._publish()
+            return True
+        return self._change(start, end, {"color": color}, T("Color"))
 
     def set_size(self, size: float | None) -> bool:
         """Sets the font size (pixels, above 0) of the selection (`None` takes it off). No selection: nothing changes. An engine whose text input takes no size in its spans keeps it in the doc and does not draw it."""
@@ -589,9 +653,19 @@ class RichBinding:
             return f"{T('Numbered list item')} {self.doc.list_numbers()[self.doc.paragraph_at(start)]}"
         return ""
 
+    def _low_contrast(self, color: str | None) -> bool:
+        """Whether `color` is below `LOW_CONTRAST` against the surface the text is on, in the theme in use."""
+        if color is None:
+            return False
+        scheme = self._scheme() or tokens.baseline_scheme()
+        try:
+            return contrast_ratio(tokens.resolve_color(color, scheme), tokens.resolve_color("surface", scheme)) < LOW_CONTRAST
+        except (ValueError, KeyError, TypeError):
+            return False
+
     def _publish(self, force: bool = False) -> None:
-        """The state the view shows: the flags of the format at the caret or in the selection, its link and color, a description for assistive technology, the selection, the list format of the caret's
-        paragraph, whether there is something to make a link of, the link dialog's refusal, and the list markers with the width of their gutters."""
+        """The state the view shows: the flags of the format at the caret or in the selection, its link and color, a description for assistive technology, the selection, the list format and the heading level of the
+        caret's paragraph, whether its color is of low contrast, whether there is something to make a link of, the link dialog's refusal, and the list markers with the width of their gutters."""
         start, end = self.selection()
         if start != end:
             self._kept = (start, end, self.doc.text)
@@ -601,9 +675,12 @@ class RichBinding:
         if marks.link:
             described.append(T("Link"))
         item = self._describe_list(start)
+        level = self.doc.heading_at(start)
+        if level:
+            item = T("Heading level {level}", level=level)
         if item:
             described.insert(0, item)
-        state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "size": marks.size or 0.0, "family": marks.family or "",
+        state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "color_low_contrast": self._low_contrast(marks.color), "heading": level, "size": marks.size or 0.0, "family": marks.family or "",
                  "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "can_link": not self.read_only and self._range_to_link() is not None,
                  "link_error": self._link_error, **self._markers}
         if force or state != self.state:

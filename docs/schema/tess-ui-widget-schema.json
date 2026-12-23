@@ -26935,6 +26935,18 @@
           "link_url": {
             "type": "string",
             "doc": ""
+          },
+          "heading_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "heading_pick": {
+            "type": "number",
+            "doc": ""
+          },
+          "color_open": {
+            "type": "boolean",
+            "doc": ""
           }
         }
       }

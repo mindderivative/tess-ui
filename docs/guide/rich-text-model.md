@@ -83,7 +83,7 @@ line feed, so each line of a marked paragraph is marked on its own. Backslash, `
 and a space in an href is written `%20`.
 
 `RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`), backslash escapes and list items. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
-href has a space or is empty. Anything else in Markdown (headings, quotes, code, images, nested lists) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
+href has a space or is empty. Headings of level 1 to 3 and list items are paragraph formats (below). Anything else in Markdown (deeper headings, quotes, code, images, nested lists) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
 italic, strike and links, apart from the edge spaces above. Ranges that cross (bold "one two" and italic "two three") are written with markers that close and open again.
 
 ## Paragraphs and lists
@@ -93,10 +93,14 @@ each one, `doc.list_at(pos)` and `doc.paragraph_at(pos)` read it at a caret, `do
 without a list. `replace` keeps the format with its paragraph (new paragraphs from a line feed in an item are items, a paragraph joined by a deleted line feed is gone, a pasted `RichDoc` brings its own), `slice`, `copy`, `assign` and `==` carry it, and a call that changes only a format raises
 `version`. `RichDoc("a\nb", lists=[(0, "bullet")])` builds one.
 
+A paragraph can instead be a heading of level 1 to 3: `doc.set_heading(start, end, 2)` (0 or `None` takes it off), `doc.headings` (the level of each paragraph, 0 for none), `doc.heading_at(pos)`, `doc.heading_items`, and `RichDoc("a\nb", headings=[(0, 1)])`. A paragraph is a heading or a list item, never both; `doc.formats` is the whole format of each
+(`None`, `"bullet"`, `"number"`, `"h1"` to `"h3"`) and `doc.set_format(start, end, kind)` sets one whatever it was; `lists` and `list_items` still say only the list formats. A heading is bold and sized by its level (`HEADING_SIZES`) in `runs()`, `spans()` and `style_spans()`. Enter at the end of a heading starts a plain paragraph. JSON gets an optional `"headings": [[0, 1]]`;
+Markdown writes `# `, `## ` and `### ` lines and reads them back (four or more `#` stay text; a plain paragraph that starts `# ` is written `\# `). See [Rich Text Editor](rich-text-editor.md#the-spec-headings-and-text-color).
+
 JSON gets an optional `"lists": [[0, "bullet"], [2, "number"]]` (left out when there are no items). Markdown writes an item as `- text` or `1. text` (numbers from `list_numbers()`) and escapes a plain paragraph that starts like one (`\- x`, `1\. x`); `from_markdown` reads a line that
 starts `- `, `+ `, `* ` or `1. `, up to three spaces in, as an item and counts the numbers again.
 
 ## Not here
 
-Headings, quotes, nested lists, images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
+Headings of level 4 and up, quotes, nested lists, images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
 is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.
