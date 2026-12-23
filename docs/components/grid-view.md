@@ -40,8 +40,10 @@ A collection of tiles that wraps to the width it has (the WAI-ARIA grid pattern 
 | `Selected` | `list` | `[]` | The keys of the chosen tiles. Two-way. A key no tile has now stays in it. Two-way: give it a bare reference and the view writes it back. |
 | `Virtual` | `any` |  | Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile. |
 | `Empty_Text` | `str` |  | Shown when there are no tiles. Left out, it reads No items, in the app's language. |
+| `Reorderable` | `bool` | `false` | The user can move a tile: drag it (also to another row), or Alt with an arrow on the current tile (Left and Right one place, Up and Down a whole row of tiles; Left and Right are swapped in right to left). The grid never changes `Items`: it calls `On_Reorder`, and the ViewModel moves the tile. With `Group_By` a tile stays in its group. |
 | `Disabled` | `bool` | `false` | The grid is dimmed to 38 percent and takes no focus. |
 | `On_Selection_Change` | `handler` |  | Called when the user changes the chosen tiles, with `{Selection, Count, reason, Detail, Anchor}` as `event`; `reason` is `pointer` or `keyboard`, `Detail` is `select`, `Toggle`, `range`, `all` or `clear`. |
+| `On_Reorder` | `handler` |  | Called when a tile is moved, with `{from_index, to_index, reason}` as `event` (places in `Items`, never rows; `to_index` is where the tile ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: "move_photo(event.from_index, event.to_index)"`. |
 | `On_Activate` | `handler` |  | Called when the user activates a tile (Enter, or a double press), with `{Key, Index, Item}` as `event`. |
 
 Children go in the `header` slot, the `tile` slot.

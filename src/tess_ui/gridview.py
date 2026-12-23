@@ -10,13 +10,14 @@ from __future__ import annotations
 import bisect
 import math
 import operator
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, NamedTuple, Optional
 
 from tess_ui import datatable
 from tess_ui.datatable import Grid, Outcome
 from tess_ui.i18n import T
+from tess_ui.reorder import announcement
 
-__all__ = ["ACTIONS", "HEADER", "OVERSCAN_ROWS", "Layout", "act", "caption_of", "columns_of", "label_of", "move", "rows_of", "tile_width", "wire"]
+__all__ = ["ACTIONS", "HEADER", "OVERSCAN_ROWS", "Drop", "Layout", "act", "caption_of", "columns_of", "drop_at", "gap_x", "label_of", "move", "reorder", "rows_of", "tile_at", "tile_width", "wire"]
 
 #: The built-in actions the view's handlers call (`act`).
 ACTIONS = ("grid_key", "grid_click")
@@ -54,7 +55,7 @@ def caption_of(item: Any) -> str:
 
 _PAIRS: list[Any] = [None, [], []]  # the list, the pairs cut from it, the items as they were then
 _ROWS: list[Any] = [None, 0, [], []]  # the list, the count, the rows, the items as they were then
-_GROUPED: list[Any] = [None, 0, "", [], [], [], ([], [], [])]  # the list, the count, the field, the rows, the items as they were then, their fields as they were, the lines (`Layout`)
+_GROUPED: list[Any] = [None, 0, "", [], [], [], ([], [], [], [], [])]  # the list, the count, the field, the rows, the items as they were then, their fields as they were, the lines (`Layout`)
 
 
 def _held(items: Any, was: list[Any]) -> bool:
@@ -106,6 +107,7 @@ def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
         return _GROUPED
     groups = [datatable._text(value) for value in raw]
     rows: list[list[tuple[int, Any]]] = []
+    lines: tuple[list[int], list[int], list[int], list[int], list[int]] = ([], [], [], [], [])  # for each row of tiles: where it starts and stops, where it is in the rows, and where its group starts and stops
     start = 0
     while start < len(pairs):
         stop = start + 1
@@ -113,14 +115,15 @@ def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
             stop += 1
         if groups[start]:
             rows.append([(HEADER, groups[start])])
-        rows.extend(pairs[at:min(at + count, stop)] for at in range(start, stop, count))
+        for at in range(start, stop, count):
+            end = min(at + count, stop)
+            lines[0].append(at)
+            lines[1].append(end)
+            lines[2].append(len(rows))
+            lines[3].append(start)
+            lines[4].append(stop)
+            rows.append(pairs[at:end])
         start = stop
-    lines: tuple[list[int], list[int], list[int]] = ([], [], [])
-    for at, row in enumerate(rows):
-        if row[0][0] != HEADER:
-            lines[0].append(row[0][0])
-            lines[1].append(row[-1][0] + 1)
-            lines[2].append(at)
     _GROUPED[:] = [items, count, field, rows, listed, raw, lines]
     return _GROUPED
 
@@ -129,9 +132,9 @@ class Layout:
     """Where the tiles are: which row of the list each is in, and the row of tiles it is in (what the arrows move by). Without groups it is plain arithmetic on the count (nothing is built for 100000 tiles);
     with groups it reads the cut `rows_of` made, where a heading row is a row of the list that no tile is in, and a row of tiles ends where its group does."""
 
-    def __init__(self, total: int, count: int, lines: Optional[tuple[list[int], list[int], list[int]]] = None) -> None:
+    def __init__(self, total: int, count: int, lines: Optional[tuple[list[int], ...]] = None) -> None:
         self.total, self.count, self.grouped = total, max(1, count), lines is not None
-        self.starts, self.ends, self.at = lines or ([], [], [])  # for each row of tiles: the place of its first tile, the place after its last, and where it is in the list
+        self.starts, self.ends, self.at, self.group_starts, self.group_ends = lines or ([], [], [], [], [])  # for each row of tiles: the place of its first tile, the place after its last, where it is in the list, and where its group starts and stops
 
     @classmethod
     def of(cls, items: Any, count: int, group_by: Any = "") -> "Layout":
@@ -143,6 +146,65 @@ class Layout:
         if index < 0 or index >= self.total:
             return -1
         return self.at[bisect.bisect_right(self.starts, index) - 1] if self.grouped else index // self.count
+
+    @property
+    def lines(self) -> int:
+        """How many rows of tiles there are."""
+        return len(self.starts) if self.grouped else -(-self.total // self.count)
+
+    def bounds(self, line: int) -> tuple[int, int]:
+        """The place of the first tile of row of tiles `line` and the place after its last."""
+        if self.grouped:
+            return self.starts[line], self.ends[line]
+        return line * self.count, min(line * self.count + self.count, self.total)
+
+    def line_row(self, line: int) -> int:
+        """Where row of tiles `line` is in the list (a heading row is a row of the list that is no row of tiles)."""
+        return self.at[line] if self.grouped else line
+
+    def line_of(self, index: int) -> int:
+        """The row of tiles the tile at `index` is in."""
+        return bisect.bisect_right(self.starts, index) - 1 if self.grouped else index // self.count
+
+    def line_at_row(self, row: int) -> int:
+        """The row of tiles the row `row` of the list stands for: its own, the first of the group for a heading, the first or last for a row before or past the lists."""
+        last = self.lines - 1
+        return max(0, min(bisect.bisect_left(self.at, row) if self.grouped else row, last))
+
+    def span_of(self, index: int) -> tuple[int, int]:
+        """The places of the first tile of the group the tile at `index` is in and the one after its last (the whole list without groups)."""
+        if not self.grouped:
+            return 0, self.total
+        line = self.line_of(index)
+        return self.group_starts[line], self.group_ends[line]
+
+    def slot_in(self, line: int, col: int) -> int:
+        """The gap (the place of the tile after it) at column `col` of row of tiles `line`: the end of the row when `col` is past its last tile."""
+        first, stop = self.bounds(line)
+        return first + min(max(col, 0), stop - first)
+
+    def place_of(self, slot: int, at_end: bool = False) -> tuple[int, int]:
+        """The row of tiles and the column the gap `slot` is shown at: the start of the row of tiles its next tile is in, or with `at_end` (or at the end of the list) the end of the row before."""
+        if self.total <= 0:
+            return 0, 0
+        line = self.line_of(slot - 1) if (at_end or slot >= self.total) and slot > 0 else self.line_of(min(slot, self.total - 1))
+        return line, slot - self.bounds(line)[0]
+
+    def shift(self, index: int, key: str) -> Optional[int]:
+        """Where the tile at `index` goes for Alt with `key` (a key as the row runs: Left is the previous place): one place for Left and Right, a whole row of tiles for Up and Down (the same column, or the
+        last tile of a short last row). None where it would not move: at the ends, or past the group it is in (a tile never leaves its group)."""
+        if not 0 <= index < self.total:
+            return None
+        if key == "arrow_left":
+            to = index - 1
+        elif key == "arrow_right":
+            to = index + 1
+        elif key in ("arrow_up", "arrow_down"):
+            to = self.move(index, key)
+        else:
+            return None
+        first, stop = self.span_of(index)
+        return to if first <= to < stop and to != index else None
 
     def move(self, index: int, key: str, page: int = 1, ctrl: bool = False) -> int:
         """The place of the current tile after `key` (see `move`). The arrows go from tile to tile through the groups and never land on a heading; Up and Down keep the column and stop at the last tile of a row that is short;
@@ -214,6 +276,58 @@ def move(index: int, key: str, count: int, total: int, page: int = 1, ctrl: bool
     return index
 
 
+class Drop(NamedTuple):
+    """Where a tile dropped at a point goes: the gap `slot` (the place of the tile it comes before, `total` for the end of the list) and where to show it, the row of tiles `line` and the column `col` (0 the gap before the first tile)."""
+
+    slot: int
+    line: int
+    col: int
+
+
+def drop_at(layout: Layout, source: int, pos: tuple[float, float], body: tuple[float, float, float], offset: float, row_h: float, tile_w: float, gap: float, rtl: bool = False) -> Optional[Drop]:
+    """The gap the pointer at `pos` (window coordinates) is nearest, for the tile at `source` being moved, in the grid's rows of the list. `body` is the left, top and width of the rows' viewport, `offset` how far
+    they are scrolled, `row_h` the height of a row of the list and `tile_w` the width of a tile. The row is the one under the pointer's height (a heading row stands for the first row of tiles of its group; above the first and
+    below the last, those rows), and the column counts the tiles whose middle the pointer is past, from the start edge (`rtl`: the right). With groups a gap outside the group of `source` is the nearest end of that group.
+    `drop_at(...).slot` goes to `drag.move_target` for the place the tile has afterwards. None for no tiles."""
+    if layout.total <= 0 or row_h <= 0 or not 0 <= source < layout.total:
+        return None
+    left, top, width = body
+    line = layout.line_at_row(int(math.floor((pos[1] - top + offset) / row_h)))
+    across = left + width - pos[0] if rtl else pos[0] - left
+    col = max(0, math.ceil((across - tile_w / 2) / max(tile_w + gap, 1.0)))
+    slot = layout.slot_in(line, col)
+    first, stop = layout.span_of(source)
+    if first <= slot <= stop:
+        return Drop(slot, line, slot - layout.bounds(line)[0])
+    slot = min(max(slot, first), stop)
+    return Drop(slot, *layout.place_of(slot, at_end=slot == stop))
+
+
+def tile_at(layout: Layout, pos: tuple[float, float], body: tuple[float, float, float], offset: float, row_h: float, tile_w: float, tile_h: float, gap: float, rtl: bool = False) -> Optional[int]:
+    """The place of the tile under the pointer at `pos` (same arguments as `drop_at`, and the tile's height), None for a heading, the room between tiles or past them."""
+    if layout.total <= 0 or row_h <= 0:
+        return None
+    left, top, width = body
+    y = pos[1] - top + offset
+    row = int(math.floor(y / row_h))
+    line = layout.line_at_row(row)
+    if y < 0 or layout.line_row(line) != row or y - row * row_h >= tile_h:
+        return None
+    across = left + width - pos[0] if rtl else pos[0] - left
+    pitch = max(tile_w + gap, 1.0)
+    col = int(math.floor(across / pitch))
+    first, stop = layout.bounds(line)
+    if across < 0 or col >= stop - first or across - col * pitch >= tile_w:
+        return None
+    return first + col
+
+
+def gap_x(col: int, columns: int, left: float, width: float, tile_w: float, gap: float, rtl: bool = False) -> float:
+    """Where the line that shows the gap before column `col` of a row of `columns` tiles is across (window coordinates): the middle of the gap between two tiles, the edge of the tile at either end of the row."""
+    run = col * (tile_w + gap) - (gap / 2 if 0 < col < columns else (gap if col >= columns > 0 else 0.0))
+    return left + width - run if rtl else left + run
+
+
 # -- the view's side ------------------------------------------------------------------------------------------------------------
 
 _read, _assign, _call = datatable._read, datatable._assign, datatable._call
@@ -232,6 +346,13 @@ def _state(scope: Any) -> tuple[Grid, Layout, float]:
     return g, Layout.of(items, count, _read(scope, "group_by", "")), row_h
 
 
+def _tell(view: Any, scope: Any, text: str) -> None:
+    """Says `text` once through the grid's live region."""
+    name = view.timer_name(scope, "grid_told")
+    _assign(scope, "told", "")  # a text that is the same as the last is not said again: clear it first
+    view.timers.after(datatable.ANNOUNCE_MS, lambda: _assign(scope, "told", text), name)
+
+
 def _apply(view: Any, scope: Any, g: Grid, layout: Layout, row_h: float, out: Outcome, source: str) -> None:
     """Writes an `Outcome` into the view: the current item and the scroll that shows its row, the chosen items (told to the host and announced once, as in a table) and an activation."""
     _assign(scope, "cur", out.row)
@@ -244,14 +365,43 @@ def _apply(view: Any, scope: Any, g: Grid, layout: Layout, row_h: float, out: Ou
     if out.selected is not None and out.selected != g.selected:
         _assign(scope, "selected", out.selected)
         _call(scope, "on_selection_change", {"selection": out.selected, "count": len(out.selected), "reason": source, "detail": out.detail, "anchor": out.anchor if out.anchor is not _KEEP else g.anchor})
-        total = len(out.selected)
-        name = view.timer_name(scope, "grid_told")
-        _assign(scope, "told", "")  # a text that is the same as the last is not said again: clear it first
-        view.timers.after(datatable.ANNOUNCE_MS, lambda: _assign(scope, "told", T("{count} selected", count=total)), name)
+        _tell(view, scope, T("{count} selected", count=len(out.selected)))
     if out.activate is not None:
         items = _read(scope, "items") or []
         if 0 <= out.activate < len(items):
             _call(scope, "on_activate", {"key": g.keys[out.activate], "index": out.activate, "item": items[out.activate]})
+
+
+def _first_index(items: Any, key: Any, field: Any) -> int:
+    """The place of the tile with key `key` in `items` (-1 for none)."""
+    for place, item in enumerate(items or []):
+        if datatable.row_key_of(item, place, field) == key:
+            return place
+    return -1
+
+
+def reorder(view: Any, scope: Any, source: int, to: int, reason: str) -> bool:
+    """Tells the app (`On_Reorder`) that the tile at `source` goes to place `to` (the place it has once it is taken out and put back, `{from_index, to_index, reason}`), then says where it went: the
+    live region hears `Moved to position N of M`, and if the app moved the tile (its list now has it at `to`) the current tile is that one and its row is shown. The grid never changes `items`. False, and no call,
+    where nothing moves: not reorderable or disabled, no handler, a place out of the list, or `source` is `to`."""
+    items = _read(scope, "items") or []
+    total = len(items) if hasattr(items, "__len__") else 0
+    if not _read(scope, "reorderable") or _read(scope, "disabled") or getattr(_read(scope, "on_reorder"), "handler", None) is None or source == to or not (0 <= source < total and 0 <= to < total):
+        return False
+    field = _read(scope, "item_key", "id")
+    key = datatable.row_key_of(items[source], source, field)
+    _call(scope, "on_reorder", {"from_index": source, "to_index": to, "reason": reason})
+    _tell(view, scope, announcement(to + 1, total))
+    now = _read(scope, "items") or []
+    if 0 <= to < len(now) and datatable.row_key_of(now[to], to, field) == key:  # the app moved it: the current tile and the scroll follow it
+        _assign(scope, "cur", to)
+        count = columns_of(_read(scope, "view_w", 0), _read(scope, "min_tile_width", 120), _read(scope, "gap", 8), _read(scope, "columns", 0))
+        row_h = float(_read(scope, "tile_height", 120) or 0) + float(_read(scope, "gap", 8) or 0)
+        offset = float(_read(scope, "scroll_y", 0.0) or 0.0)
+        new = datatable.scroll_y_for(Layout.of(now, count, _read(scope, "group_by", "")).row_of(to), row_h, float(_read(scope, "body_h", 0.0) or 0.0), offset)
+        if new != offset:
+            _assign(scope, "scroll_y", new)
+    return True
 
 
 def _key(g: Grid, layout: Layout, key: str, ctrl: bool, shift: bool) -> Optional[Outcome]:
@@ -288,11 +438,18 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
     time activates it."""
     g, layout, row_h = _state(scope)
     if kind == "grid_key":
+        if len(args) > 3 and args[3] and not args[1] and not args[2] and _read(scope, "reorderable"):  # Alt with an arrow moves the current tile
+            to = layout.shift(g.row, str(args[0]).lower())
+            if to is not None:
+                reorder(view, scope, g.row, to, "keyboard")
+            return
         out = _key(g, layout, args[0], bool(args[1]), bool(args[2]))
         if out is not None:
             _apply(view, scope, g, layout, row_h, out, "keyboard")
     elif kind == "grid_click":
         index, ctrl, shift = int(args[0]), bool(args[1]), bool(args[2])
+        if view.__dict__.pop("_grid_dragged", False):  # the release that ended a drag is not a press on a tile
+            return
         out = datatable.click(g, index, 0, ctrl, shift)
         _apply(view, scope, g, layout, row_h, out, "pointer")
         if 0 <= index < len(g.keys):
@@ -303,7 +460,7 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
 
 
 def wire(view: Any) -> None:
-    """After each build, for every Grid View in the view: the grid's `active_descendant` is the node of the tile with the keyboard focus (none while its row is not built)."""
+    """After each build, for every Grid View in the view: the grid's `active_descendant` is the node of the tile with the keyboard focus (none while its row is not built), and the pointer of one that is `reorderable` is wired."""
     for inst in view.handle.composition.walk():
         if inst.id not in view._built.outer or not any(i.widget == "GridView" and i.part is None for i in inst.identities):
             continue
@@ -319,3 +476,6 @@ def wire(view: Any) -> None:
             target = view._built.nodes.get(f"{inst.id}.body.row[{row}].tile[{key}]")
         if grid.get("active_descendant") != target:
             grid.set(active_descendant=target)
+    from tess_ui import gridreorder  # the pointer of the grids that are `reorderable`
+
+    gridreorder.wire(view)
