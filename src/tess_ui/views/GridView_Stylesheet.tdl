@@ -11,5 +11,6 @@ Styles {
   Rule { Widget: GridView, Part: label, Style { Foreground: on_surface } }
   Rule { Widget: GridView, Part: caption, Style { Foreground: on_surface_variant } }
   Rule { Widget: GridView, Part: ring, Style { Corner_Radius: 12, Border_Width: 2, Border_Color: secondary, Background: 'on_surface@10%' } }
+  Rule { Widget: GridView, Part: heading_text, Style { Foreground: on_surface_variant } }
   Rule { Widget: GridView, Part: empty_text, Style { Foreground: on_surface_variant } }
 }

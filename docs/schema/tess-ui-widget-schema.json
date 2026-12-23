@@ -234,7 +234,7 @@
     },
     "grid_rows": {
       "type": "function",
-      "signature": "grid_rows(items, count)",
+      "signature": "grid_rows(items, count, group_by='')",
       "doc": "The items in rows of `count`: each row a list of `(place, item)`."
     },
     "grid_tile_width": {
@@ -15494,6 +15494,18 @@
             ],
             "description": "The tiles in a row; 0 fits as many as the width allows."
           },
+          "group_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups."
+          },
           "selection_mode": {
             "anyOf": [
               {
@@ -15608,6 +15620,7 @@
             "tile_height",
             "gap",
             "columns",
+            "group_by",
             "selection_mode",
             "selected",
             "virtual",
@@ -15651,6 +15664,11 @@
             "type": "number",
             "doc": "The tiles in a row; 0 fits as many as the width allows.",
             "default": 0
+          },
+          "group_by": {
+            "type": "string",
+            "doc": "The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups.",
+            "default": ""
           },
           "selection_mode": {
             "type": "string",
@@ -29659,6 +29677,24 @@
               "string"
             ],
             "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "give": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Names this view has where the slot is (a `for:`'s variables), which the caller's children for the slot can read, as if the caller wrote them inside the loop: `Slot { Name: tile, Give: [item, index] }`. Read-only, and as reactive as the loop."
           }
         },
         "required": [
@@ -29686,7 +29722,9 @@
             "tooltip",
             "params",
             "expects",
-            "tesserae"
+            "tesserae",
+            "children",
+            "give"
           ]
         }
       }

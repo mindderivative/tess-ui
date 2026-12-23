@@ -26,9 +26,20 @@ def old_tree_rows(nodes, expanded, tree_column):
     return out
 
 
-def old_grid_rows(items, count):
+def old_grid_rows(items, count, group_by=""):
     count = max(1, int(count or 1))
     listed = list(items) if hasattr(items, "__iter__") and not isinstance(items, (str, bytes)) else []
+    if group_by:  # a heading row, then the tiles of the run `count` to a row, cut from scratch every time
+        rows, start = [], 0
+        while start < len(listed):
+            stop = start + 1
+            while stop < len(listed) and str(listed[stop].get(group_by) or "") == str(listed[start].get(group_by) or ""):
+                stop += 1
+            if listed[start].get(group_by):
+                rows.append([(-1, str(listed[start][group_by]))])
+            rows.extend([(i, listed[i]) for i in range(at, min(at + count, stop))] for at in range(start, stop, count))
+            start = stop
+        return rows
     return [[(i, listed[i]) for i in range(start, min(start + count, len(listed)))] for start in range(0, len(listed), count)]
 
 
@@ -225,6 +236,33 @@ def test_a_tile_replaced_in_place_shows_as_it_is_at_the_same_and_at_another_widt
     assert gridview.rows_of(items, 3) == old_grid_rows(items, 3)
 
 
+@pytest.mark.parametrize("seed", range(8))
+def test_the_remembered_groups_are_the_groups_cut_from_scratch(seed):
+    rng = random.Random(seed)
+    items = [{"id": i, "day": rng.choice("ab")} for i in range(rng.randint(0, 40))]
+    for step in range(120):
+        what = rng.choice(["width", "replace", "field", "insert", "remove", "same"])
+        if what == "replace" and items:
+            items = list(items)
+            items[rng.randrange(len(items))] = {"id": f"u{step}", "day": rng.choice("abc")}
+        elif what == "field" and items:
+            items[rng.randrange(len(items))]["day"] = rng.choice("abc")  # the same dict in the same list: only its field says it moved
+        elif what == "insert":
+            items = [*items, {"id": f"i{step}", "day": rng.choice("ab")}]
+        elif what == "remove" and items:
+            items = items[:-1]
+        count = rng.randint(1, 7)
+        assert gridview.rows_of(items, count, "day") == old_grid_rows(items, count, "day"), (seed, step, what)
+
+
+def test_a_group_changed_in_place_is_not_the_stale_group_the_cache_held():
+    items = [{"id": i, "day": "a" if i < 5 else "b"} for i in range(10)]
+    assert gridview.rows_of(items, 3, "day") == old_grid_rows(items, 3, "day")
+    items[2]["day"] = "b"  # the item and the list are the ones remembered; only the field differs
+    assert gridview.rows_of(items, 3, "day") == old_grid_rows(items, 3, "day") != gridview.rows_of(items, 3)
+    assert [r[0][1] for r in gridview.rows_of(items, 3, "day") if r[0][0] < 0] == ["a", "b", "a", "b"]
+
+
 # -- the work of one edit ---------------------------------------------------------------------------------------------------------
 
 
@@ -326,7 +364,7 @@ Container {
   Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Height: 100% }
   Children {
     TreeTable { Name: t, Label: Files, Columns: <| cols |>, Nodes: <| tree |>, Expanded: <| open |>, Opened: <| opening |>, Style { Height: 200 } }
-    GridView { Name: g, Label: Photos, Items: <| items |>, Style { Height: 200, Width: 100% } }
+    GridView { Name: g, Label: Photos, Items: <| items |>, Group_By: day, Style { Height: 200, Width: 100% } }
   }
 }
 """)
@@ -342,7 +380,7 @@ def run_view(tmp_path, seed):
     app, view, vm = opened_view(tmp_path)
     rng = random.Random(seed)
     forest = Forest(rng)
-    opened, items = [], [{"id": f"i{i}", "label": f"Photo {i}"} for i in range(30)]
+    opened, items = [], [{"id": f"i{i}", "label": f"Photo {i}", "day": f"D{i // 7}"} for i in range(30)]
     vm.items.set(items)
     seen = []
     for step in range(25):
@@ -351,7 +389,11 @@ def run_view(tmp_path, seed):
             vm.tree.set(list(forest.nodes))
             vm.open.set(list(opened))
         else:
-            items = [*items[:-1]] if rng.random() < 0.3 and items else [*items, {"id": f"x{step}", "label": f"New {step}"}]
+            if rng.random() < 0.25 and items:  # a record replaced by one in another group, as a host does it: a new list holding the new record
+                items = list(items)
+                items[rng.randrange(len(items))] = {"id": f"r{step}", "label": f"Moved {step}", "day": f"D{rng.randint(0, 5)}"}
+            else:
+                items = [*items[:-1]] if rng.random() < 0.3 and items else [*items, {"id": f"x{step}", "label": f"New {step}", "day": f"D{step // 9}"}]
             vm.items.set(items)
             view.window.simulate("resize", width=float(rng.choice([300, 420, 600])), height=460.0)
         for _ in range(3):
