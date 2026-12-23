@@ -22,9 +22,9 @@ def spans_of(doc):
 
 def test_marks_are_plain_until_one_is_set():
     assert not Marks()
-    assert Marks(bold=True) and Marks(color="primary") and Marks(link="x")
+    assert Marks(bold=True) and Marks(color="primary") and Marks(link="http://x.test")
     assert Marks(bold=True).to_dict() == {"bold": True}
-    assert Marks(link="terms", underline=True).to_dict() == {"underline": True, "link": "terms"}
+    assert Marks(link="https://example.org/terms", underline=True).to_dict() == {"underline": True, "link": "https://example.org/terms"}
 
 
 @pytest.mark.parametrize("kwargs, word", [({"bold": 1}, "bold must be true or false"), ({"italic": "yes"}, "italic must be true or false"),
@@ -35,14 +35,14 @@ def test_marks_refuse_a_value_of_the_wrong_type(kwargs, word):
 
 
 def test_with_changes_marks_and_refuses_an_unknown_one():
-    assert Marks().with_(bold=True, link="x") == Marks(bold=True, link="x")
+    assert Marks().with_(bold=True, link="http://x.test") == Marks(bold=True, link="http://x.test")
     assert Marks(bold=True).with_(bold=False) == Marks()
     with pytest.raises(ValueError, match="unknown mark.*'bald'"):
         Marks().with_(bald=True)
 
 
 def test_marks_from_dict_round_trips_and_names_the_fault():
-    marks = Marks(bold=True, color="error", link="a")
+    marks = Marks(bold=True, color="error", link="http://a.test")
     assert Marks.from_dict(marks.to_dict()) == marks
     with pytest.raises(ValueError, match="unknown mark"):
         Marks.from_dict({"bolt": True})
@@ -119,7 +119,7 @@ def test_marks_at_is_the_character_before_the_caret():
 
 
 def test_marks_in_keeps_what_every_character_shares():
-    doc = RichDoc("abcd", [(0, 2, Marks(bold=True, italic=True, color="error")), (2, 4, Marks(bold=True, color="error", link="x"))])
+    doc = RichDoc("abcd", [(0, 2, Marks(bold=True, italic=True, color="error")), (2, 4, Marks(bold=True, color="error", link="http://x.test"))])
     assert doc.marks_in(0, 4) == Marks(bold=True, color="error")
     assert doc.marks_in(0, 2) == Marks(bold=True, italic=True, color="error")
     assert doc.marks_in(1, 3) == Marks(bold=True, color="error")
@@ -128,7 +128,7 @@ def test_marks_in_keeps_what_every_character_shares():
 
 
 def test_has():
-    doc = RichDoc("abcd", [(0, 2, BOLD), (3, 4, Marks(link="x"))])
+    doc = RichDoc("abcd", [(0, 2, BOLD), (3, 4, Marks(link="http://x.test"))])
     assert doc.has(0, 2, "bold") and doc.has(1, 2, "bold")
     assert not doc.has(0, 3, "bold") and not doc.has(2, 2, "bold")
     assert doc.has(3, 4, "link") and not doc.has(2, 4, "link") and not doc.has(0, 2, "color")
@@ -163,9 +163,9 @@ def test_toggle_over_a_mixed_range_sets_it_on_all():
 
 
 def test_toggle_keeps_the_other_marks():
-    doc = RichDoc("abc", [(0, 3, Marks(italic=True, link="x"))])
+    doc = RichDoc("abc", [(0, 3, Marks(italic=True, link="http://x.test"))])
     doc.toggle(1, 2, "bold")
-    assert doc.marks == ((0, 1, Marks(italic=True, link="x")), (1, 2, Marks(bold=True, italic=True, link="x")), (2, 3, Marks(italic=True, link="x")))
+    assert doc.marks == ((0, 1, Marks(italic=True, link="http://x.test")), (1, 2, Marks(bold=True, italic=True, link="http://x.test")), (2, 3, Marks(italic=True, link="http://x.test")))
 
 
 def test_toggle_on_an_empty_range_does_nothing_and_a_non_flag_is_refused():
@@ -179,8 +179,8 @@ def test_toggle_on_an_empty_range_does_nothing_and_a_non_flag_is_refused():
 
 def test_set_marks_sets_and_takes_off():
     doc = RichDoc("abcd")
-    assert doc.set_marks(1, 3, color="error", link="x", underline=True) is True
-    assert doc.marks == ((1, 3, Marks(underline=True, color="error", link="x")),)
+    assert doc.set_marks(1, 3, color="error", link="http://x.test", underline=True) is True
+    assert doc.marks == ((1, 3, Marks(underline=True, color="error", link="http://x.test")),)
     assert doc.set_marks(1, 3, color=None, link=None) is True
     assert doc.marks == ((1, 3, Marks(underline=True)),)
     assert doc.set_marks(1, 3, underline=True) is False  # already so
@@ -249,19 +249,19 @@ def test_the_text_that_stays_keeps_its_marks_when_text_is_added_before_it():
 
 
 def test_a_link_is_inherited_only_when_typing_inside_it():
-    doc = RichDoc("link!", [(0, 4, Marks(link="x", bold=True))])
+    doc = RichDoc("link!", [(0, 4, Marks(link="http://x.test", bold=True))])
     doc.replace(2, 2, "..")  # inside
-    assert doc.marks == ((0, 6, Marks(link="x", bold=True)),)
+    assert doc.marks == ((0, 6, Marks(link="http://x.test", bold=True)),)
     doc.replace(6, 6, "!")  # at its end: bold continues, the link does not
-    assert doc.marks == ((0, 6, Marks(link="x", bold=True)), (6, 7, BOLD))
+    assert doc.marks == ((0, 6, Marks(link="http://x.test", bold=True)), (6, 7, BOLD))
     doc.replace(0, 0, "a")  # at its start: the first character's marks, no link
     assert doc.marks[0] == (0, 1, BOLD)
 
 
 def test_a_replaced_range_inside_a_link_keeps_the_link():
-    doc = RichDoc("abcde", [(0, 5, Marks(link="x"))])
+    doc = RichDoc("abcde", [(0, 5, Marks(link="http://x.test"))])
     doc.replace(1, 4, "Z")
-    assert doc.text == "aZe" and doc.marks == ((0, 3, Marks(link="x")),)
+    assert doc.text == "aZe" and doc.marks == ((0, 3, Marks(link="http://x.test")),)
 
 
 def test_a_rich_doc_brings_its_own_marks():
@@ -363,24 +363,24 @@ def test_version_is_a_signal_that_steps_once_per_change():
 
 
 def test_runs_cover_the_text_with_plain_pieces_as_strings():
-    doc = RichDoc("Sale: was now", [(6, 9, Marks(strike=True, color="on_surface_variant")), (10, 13, Marks(bold=True, italic=True, underline=True)), (0, 5, Marks(link="terms"))])
-    assert doc.runs() == [{"text": "Sale:", "link": "terms"}, " ", {"text": "was", "strikethrough": True, "color": "on_surface_variant"}, " ",
+    doc = RichDoc("Sale: was now", [(6, 9, Marks(strike=True, color="on_surface_variant")), (10, 13, Marks(bold=True, italic=True, underline=True)), (0, 5, Marks(link="https://example.org/terms"))])
+    assert doc.runs() == [{"text": "Sale:", "link": "https://example.org/terms"}, " ", {"text": "was", "strikethrough": True, "color": "on_surface_variant"}, " ",
                           {"text": "now", "weight": 700, "italic": True, "underline": True}]
     assert "".join(r if isinstance(r, str) else r["text"] for r in doc.runs()) == doc.text
     assert RichDoc().runs() == [] and RichDoc("plain").runs() == ["plain"]
 
 
 def test_runs_are_what_the_text_node_builds_from():
-    doc = RichDoc("a b c", [(0, 1, BOLD), (2, 3, Marks(link="x", italic=True))])
+    doc = RichDoc("a b c", [(0, 1, BOLD), (2, 3, Marks(link="http://x.test", italic=True))])
     content, spans, pieces = richtext.build(doc.runs(), "t", lambda c: (1, 2, 3, 255), (9, 9, 9, 255))
     assert content == "a b c"
     assert [(a, b) for a, b, _ in spans] == [(0, 1), (2, 3)]
-    assert spans[0][2] == {"weight": 700.0} and spans[1][2]["link"] == "x" and spans[1][2]["italic"] is True
+    assert spans[0][2] == {"weight": 700.0} and spans[1][2]["link"] == "http://x.test" and spans[1][2]["italic"] is True
 
 
 def test_spans_are_in_characters_with_the_keys_of_a_run():
-    doc = RichDoc("é😀bc", [(1, 3, Marks(bold=True, strike=True)), (3, 4, Marks(color="error", link="a"))])
-    assert doc.spans() == [[1, 3, {"weight": 700, "strikethrough": True}], [3, 4, {"color": "error", "link": "a"}]]
+    doc = RichDoc("é😀bc", [(1, 3, Marks(bold=True, strike=True)), (3, 4, Marks(color="error", link="http://a.test"))])
+    assert doc.spans() == [[1, 3, {"weight": 700, "strikethrough": True}], [3, 4, {"color": "error", "link": "http://a.test"}]]
     assert RichDoc("plain").spans() == []
 
 
@@ -397,22 +397,22 @@ def test_style_spans_are_ordered_never_empty_and_never_overlap():
 
 
 def test_style_spans_need_a_color_function_for_a_color_and_give_a_link_its_color():
-    doc = RichDoc("abc", [(0, 1, Marks(color="error")), (1, 3, Marks(link="x"))])
+    doc = RichDoc("abc", [(0, 1, Marks(color="error")), (1, 3, Marks(link="http://x.test"))])
     with pytest.raises(ValueError, match="range 0-1 has the color 'error': pass `color`"):
         doc.style_spans()
     spans = doc.style_spans(color=lambda name: (255, 0, 0, 255), link_color=(0, 0, 255, 255))
-    assert spans == [(0, 1, {"color": (255, 0, 0, 255)}), (1, 3, {"link": "x", "color": (0, 0, 255, 255), "underline": True})]
-    assert doc.style_spans(color=lambda name: (1, 1, 1, 255))[1] == (1, 3, {"link": "x"})  # no link_color: the engine styles no link, the caller chose none
-    assert RichDoc("ab", [(0, 2, Marks(link="x", color="error"))]).style_spans(color=lambda n: (5, 5, 5, 255), link_color=(0, 0, 255, 255))[0][2]["color"] == (5, 5, 5, 255)
+    assert spans == [(0, 1, {"color": (255, 0, 0, 255)}), (1, 3, {"link": "http://x.test", "color": (0, 0, 255, 255), "underline": True})]
+    assert doc.style_spans(color=lambda name: (1, 1, 1, 255))[1] == (1, 3, {"link": "http://x.test"})  # no link_color: the engine styles no link, the caller chose none
+    assert RichDoc("ab", [(0, 2, Marks(link="http://x.test", color="error"))]).style_spans(color=lambda n: (5, 5, 5, 255), link_color=(0, 0, 255, 255))[0][2]["color"] == (5, 5, 5, 255)
 
 
 # -- JSON ----------------------------------------------------------------------------------------------------------------------
 
 
 def test_to_dict_and_back():
-    doc = RichDoc("héllo wörld", [(0, 5, Marks(bold=True, link="x")), (6, 11, Marks(color="error", underline=True))])
+    doc = RichDoc("héllo wörld", [(0, 5, Marks(bold=True, link="http://x.test")), (6, 11, Marks(color="error", underline=True))])
     data = doc.to_dict()
-    assert data == {"version": 1, "text": "héllo wörld", "marks": [[0, 5, {"bold": True, "link": "x"}], [6, 11, {"underline": True, "color": "error"}]]}
+    assert data == {"version": 1, "text": "héllo wörld", "marks": [[0, 5, {"bold": True, "link": "http://x.test"}], [6, 11, {"underline": True, "color": "error"}]]}
     assert RichDoc.from_dict(data) == doc
     assert RichDoc.from_json(doc.to_json()) == doc
     assert json.loads(doc.to_json(indent=2)) == data
@@ -474,7 +474,7 @@ def test_markdown_nests_marks_and_keeps_the_markers_balanced():
     assert doc.to_markdown() == "**one *two*** *three*"  # the space between cannot hold the italic marker open
     assert RichDoc.from_markdown(doc.to_markdown()) == crossing("one two three", (0, 7, "bold"), (4, 7, "italic"), (8, 13, "italic"))
     assert crossing("bold and both", (0, 13, "bold"), (9, 13, "italic")).to_markdown() == "**bold and *both***"
-    assert md("x y", (0, 3, Marks(link="u", bold=True))) == "[**x y**](u)"
+    assert md("x y", (0, 3, Marks(link="http://u.test", bold=True))) == "[**x y**](http://u.test)"
 
 
 def test_markdown_puts_the_space_at_the_edge_of_a_piece_outside_the_markers():
@@ -493,8 +493,8 @@ def test_markdown_escapes_what_it_would_read_as_a_marker():
     assert md("a*b", (0, 3, BOLD)) == r"**a\*b**"
 
 
-def test_markdown_writes_an_href_with_spaces_and_brackets_safely():
-    assert md("t", (0, 1, Marks(link="a b)c\\"))) == r"[t](a%20b\)c\\)"
+def test_markdown_writes_an_href_with_brackets_safely():
+    assert md("t", (0, 1, Marks(link="http://x.org/a)c\\"))) == r"[t](http://x.org/a\)c\\)"
 
 
 # -- Markdown in ---------------------------------------------------------------------------------------------------------------
@@ -520,9 +520,9 @@ def test_markdown_reads_nesting_and_crossing():
 
 
 def test_markdown_reads_links_with_marks_inside():
-    doc = from_md("[a **b**](u)")
-    assert doc.text == "a b" and doc.has(0, 3, "link") and doc.has(2, 3, "bold") and doc.marks_at(1).link == "u"
-    assert doc.marks_in(0, 3).link == "u"
+    doc = from_md("[a **b**](http://u.test)")
+    assert doc.text == "a b" and doc.has(0, 3, "link") and doc.has(2, 3, "bold") and doc.marks_at(1).link == "http://u.test"
+    assert doc.marks_in(0, 3).link == "http://u.test"
 
 
 def test_a_marker_without_a_partner_is_text():
@@ -568,10 +568,10 @@ def test_a_doc_made_from_markdown_starts_at_version_zero():
     RichDoc("one two three", [(0, 3, BOLD), (4, 7, ITALIC), (8, 13, Marks(strike=True))]),
     crossing("one two three", (0, 7, "bold"), (4, 7, "italic"), (8, 13, "italic")),
     RichDoc("a link and more", [(2, 6, Marks(link="http://x.org/a_b?c=(d)")), (11, 15, Marks(bold=True, italic=True))]),
-    RichDoc("a link", [(2, 6, Marks(link="u", bold=True))]),
+    RichDoc("a link", [(2, 6, Marks(link="http://u.test", bold=True))]),
     RichDoc("1*2 _x_ ~y~ [z] (w) `c` <t> \\", [(0, 3, BOLD), (4, 7, ITALIC)]),
     RichDoc("line one\nline two\n\nthree", [(5, 8, BOLD), (9, 17, ITALIC)]),
-    RichDoc("é😀 wörd", [(0, 2, BOLD), (3, 7, Marks(link="é"))]),
+    RichDoc("é😀 wörd", [(0, 2, BOLD), (3, 7, Marks(link="http://é.test"))]),
     RichDoc("plain only"),
     RichDoc(""),
 ])

@@ -527,7 +527,7 @@ class Marks(
 ) -> None
 ```
 
-The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link` and `family` a font family; each is a non-empty text or `None`.
+The marks of a piece of text. `color` is a theme role or a CSS color, `link` an `http`, `https` or `mailto` address (`link_check`; the edges are trimmed, anything else is a `ValueError`) and `family` a font family; each is a non-empty text or `None`.
 
 - `from_dict(data: Any) -> Marks`: The marks of `to_dict`.
 - `to_dict() -> dict[str, Any]`: Only the marks that are set: `{"bold": True, "link": "terms"}`.
@@ -572,7 +572,7 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `set_format(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was.
 - `set_heading(start: int, end: int, level: int | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a heading of `level` (1 to 3; a list item becomes a heading), or, for 0 or `None`, a plain paragraph when it is a heading (a list item is left as it is).
 - `set_list(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a `kind` item (a heading becomes an item), or, for `None`, a plain paragraph when it is a list item (a heading is left as it is).
-- `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color`, `link` and `family` a text, `size` a number of pixels, or `None` to take them off.
+- `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color` and `family` a text, `link` an http, https or mailto address (`ValueError` for any other), `size` a number of pixels, or `None` to take them off.
 - `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`).
 - `spans() -> list[list[Any]]`: `[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`).
 - `style_spans(color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]`: The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping.

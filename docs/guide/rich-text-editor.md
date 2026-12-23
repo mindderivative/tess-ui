@@ -52,11 +52,11 @@ This is what the editor does with a link and with a list. Each line is a promise
 
 **API.** A `RichDoc` has paragraph formats: `doc.lists` (the format of each paragraph: `None`, `"bullet"` or `"number"`), `doc.set_list(start, end, kind)`, `doc.list_at(pos)`, `doc.list_numbers()`, `doc.paragraph_at(pos)` and
 `doc.paragraph_range(index)`; `RichDoc(text, marks, lists)` takes `lists` as `(paragraph, kind)` pairs. The commands are `rich_toggle_list(name, kind)`, `rich_ask_link(name)`, `rich_apply_link(name, url)` and `rich_remove_link(name)` (below).
-`rich_set_link(name, href)` is as it was: it stores any name an app chooses (`terms`), unchecked. The toolbar has a Link button, a Bulleted list button and a Numbered list button after Strikethrough.
+`rich_set_link(name, href)` takes an `http`, `https` or `mailto` address too (the model's [link rule](rich-text-model.md#links-the-rule)); any other text raises `ValueError`. The toolbar has a Link button, a Bulleted list button and a Numbered list button after Strikethrough.
 
 **Model.** A paragraph is a line of the text, ended by a line feed. Its list format lives beside the text, not in it: the markers are not characters, so the text, the offsets, the selection, `Text` and what goes to the clipboard are the same with a list or
 without. The format stays with its paragraph as the text is edited: a line feed typed in an item starts an item (Enter goes on in the list), a paragraph that a deleted line feed joins to the one above is gone with its format, and a pasted `RichDoc` brings its paragraphs' formats (the first paragraph of the paste
-takes the pasted format only when it lands at the start of a paragraph). A link is a mark, `link`, as before; the model stores any text, the editor's dialog accepts only some (below). `slice`, `copy`, `assign`, `==`, JSON and Markdown carry both.
+takes the pasted format only when it lands at the start of a paragraph). A link is a mark, `link`; the model keeps only an `http`, `https` or `mailto` address ([the rule](rich-text-model.md#links-the-rule)), and the dialog gives the reason when it refuses one (below). `slice`, `copy`, `assign`, `==`, JSON and Markdown carry both.
 
 **Link dialog.** The Link button and Ctrl+K open a small dialog (a `Dialog` with a `TextField`: Remove link, Cancel and Apply, Enter applies) when there is a selection; with only a caret nothing opens. It starts with the link the caret is in. Only `http:` and `https:` (with a host)
 and `mailto:` (with an address) are taken, in any letter case, with the edges trimmed; `javascript:`, `data:`, `file:`, a bare `example.org`, a space or control character inside, or more than 2048 characters are refused and the reason shows under the field, with the dialog still open.
@@ -137,7 +137,7 @@ From a handler, these commands act on an editor by the `Name` it has where it is
 | Command | What it does |
 | --- | --- |
 | `rich_toggle(name, mark)` | Flips `bold`, `italic`, `underline` or `strike` as a button would. Returns whether anything changed. |
-| `rich_set_link(name, href)` | Makes the selection a link (`None` takes the link off). A link is drawn in the theme's `primary` and underlined; what a click on it does is the app's. |
+| `rich_set_link(name, href)` | Makes the selection a link to an `http`, `https` or `mailto` address, else `ValueError` (`None` takes the link off). A link is drawn in the theme's `primary` and underlined; what a click on it does is the app's. |
 | `rich_set_color(name, color)` | Colors the selection with a theme role or a color (`None` takes the color off). |
 | `rich_set_heading(name, level)` | Makes the selection's paragraphs headings of `level` (1 to 3), or plain paragraphs for 0. |
 | `rich_ask_color(name)` | Gets the editor ready for its color palette (the Text color button calls it): keeps the selection. |

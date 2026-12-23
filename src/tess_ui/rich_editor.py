@@ -13,13 +13,12 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urlsplit
 
 from tess_ui import tokens
 from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.reactive import Effect, untrack
-from tess_ui.richtext_model import HEADING_LEVELS, LIST_KINDS, Marks, RichDoc
+from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, Marks, RichDoc, link_check
 from tess_ui.spec import richtext
 
 __all__ = ["COLOR_PALETTE", "FLAGS", "LINK_SCHEMES", "LOW_CONTRAST", "RichBinding", "check_link", "contrast_ratio"]
@@ -32,9 +31,6 @@ _HEADING_KEYS = {"1": 1, "2": 2, "3": 3, "0": 0}  # Ctrl+Alt+1 to 3: a heading o
 #: The theme roles of the color palette (what the palette's swatches set as a mark's `color`: a role follows the theme, light or dark) and the contrast ratio below which a color against the field's surface is flagged.
 COLOR_PALETTE = ("primary", "secondary", "tertiary", "error", "on_surface_variant")
 LOW_CONTRAST = 4.5
-#: The ways a link typed in the link dialog may start: nothing else is taken (the editor only stores the text; it never opens or runs it).
-LINK_SCHEMES = ("http", "https", "mailto")
-_LINK_MAX = 2048
 _MARKER_WIDTH = 8.0  # pixels a marker's character takes in the gutter, and what is added to them
 _MARKER_PAD = 16.0
 _ALL = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
@@ -46,31 +42,13 @@ def _names() -> dict[str, str]:
 
 def check_link(raw: Any) -> tuple[str | None, str]:
     """`(href, "")` for the text typed in the link dialog, or `(None, why)` when it is not a link the editor takes: `http:` and `https:` with a host, and `mailto:` with an address; nothing else
-    (`javascript:`, `data:`, `file:`, a bare word). The edges are trimmed; a space, a control character or more than 2048 characters inside it is refused. The text is data: it is only stored."""
-    if not isinstance(raw, str) or not raw.strip():
-        return None, T("Type a web address or an email address.")
-    href = raw.strip()
-    if len(href) > _LINK_MAX or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in href):
-        return None, T("A link has no spaces or control characters.")
-    try:
-        parts = urlsplit(href)
-    except ValueError:
-        return None, T("That is not a link.")
-    scheme = parts.scheme.lower()
-    if scheme not in LINK_SCHEMES:
-        return None, T("A link starts with http://, https:// or mailto:.")
-    if scheme == "mailto":
-        if not parts.path.strip() or parts.netloc:
-            return None, T("Add the email address after mailto:.")
-    else:
-        try:
-            host = parts.hostname
-            parts.port  # a port that is not a number is refused here
-        except ValueError:
-            host = None
-        if not host:
-            return None, T("Add the site's name after the slashes.")
-    return href, ""
+    (`javascript:`, `data:`, `file:`, a bare word). The edges are trimmed; a space, a control character or more than 2048 characters inside it is refused. The text is data: it is only stored.
+    The rule is the model's (`link_check`); this gives its refusal in words for the dialog."""
+    href, why = link_check(raw)
+    if href is not None:
+        return href, ""
+    return None, {"empty": T("Type a web address or an email address."), "chars": T("A link has no spaces or control characters."), "invalid": T("That is not a link."),
+                  "scheme": T("A link starts with http://, https:// or mailto:."), "mailto": T("Add the email address after mailto:."), "host": T("Add the site's name after the slashes.")}[why]
 
 
 def contrast_ratio(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
@@ -382,9 +360,11 @@ class RichBinding:
         return self._change(start, end, {name: not self.doc.has(start, end, name)}, _names()[name])
 
     def set_link(self, href: str | None) -> bool:
-        """Makes the selection a link to `href` (`None` takes the link off). No selection: nothing changes."""
-        if href is not None and (not isinstance(href, str) or not href):
-            raise ValueError(f"rich_set_link: the link is a non-empty text or None, got {href!r}")
+        """Makes the selection a link to `href`, an http, https or mailto address (`None` takes the link off). No selection: nothing changes. Any other text is a `ValueError`: the model takes no other link."""
+        if href is not None and link_check(href)[0] is None:
+            raise ValueError(f"rich_set_link: the link is an http, https or mailto address or None, got {href!r}")
+        if href is not None:
+            href = link_check(href)[0]
         start, end = self.selection()
         return False if self.read_only or start == end else self._change(start, end, {"link": href}, T("Link"))
 

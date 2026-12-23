@@ -9,17 +9,37 @@ from tess_ui.richtext_model import Marks, RichDoc
 
 doc = RichDoc("Sale: now")
 doc.toggle(6, 9, "bold")                 # "now" is bold
-doc.set_marks(0, 5, link="terms")        # "Sale:" is the link `terms`
-doc.runs()                               # [{"text": "Sale:", "link": "terms"}, " ", {"text": "now", "weight": 700}]
+doc.set_marks(0, 5, link="https://example.org/terms")   # "Sale:" is a link
+doc.runs()                               # [{"text": "Sale:", "link": "https://example.org/terms"}, " ", {"text": "now", "weight": 700}]
 ```
+
+## Links: the rule
+
+A link in a doc is an `http:`, `https:` or `mailto:` address, and nothing else. The model enforces this in one place, `richtext_model.link_check(raw)`, which `Marks` calls when it is made, so there is no way
+to put another link in a doc.
+
+- **Accepted.** `http://` and `https://` with a host (a port, if any, a number), and `mailto:` with an address. The scheme is read in any case (`HTTPS://Example.org` is kept as typed). Space at either end is trimmed.
+- **Refused.** Any other scheme (`javascript:`, `data:`, `vbscript:`, `file:`, `tel:`, `ftp:`); a link that has no scheme, which is every relative or scheme-less text (`terms`, `/docs`, `#top`, `//host`, `www.example.org`):
+  a doc has no base address to read it against, so it is not a link; a space, a control character, a newline, a tab, or a zero-width or bidirectional character anywhere inside (`java\nscript:`); a scheme spelled with
+  an entity or percent escapes (`&#106;avascript:`, `%6Aavascript:`), which is no scheme at all; more than 2048 characters; an `http:` link with no host and a `mailto:` with no address.
+- **Where it applies.** `Marks(link=...)`, `Marks.with_`, `RichDoc(text, marks)`, `set_marks`, `replace` with marks, `Marks.from_dict` and `RichDoc.from_dict` (so `from_json` and every stored doc), `RichDoc.from_markdown`,
+  and the editor's `rich_set_link`, `rich_apply_link` and link dialog.
+- **A call you make** (`Marks`, `set_marks`, `with_`, `rich_set_link`) raises `ValueError` for a bad link and changes nothing. **A doc you read** (`from_dict`, `from_json`, `from_markdown`) never raises for one: the text is kept
+  with its other marks and only the link is dropped.
+
+**What changed.** A link used to be any non-empty text, `terms` as well as an address, and `from_markdown`, `from_dict` and `rich_set_link` kept `javascript:`, `data:` and relative links. Now such links are not kept: a stored doc
+or a Markdown text that has one opens without the link (its text stays), and a program that sets a link by name (`link="terms"`) gets a `ValueError`. Use an address, and keep a list of names in the app if you need names.
+
+**Security.** The `On_Link` event hands the stored address to the app as `event.href`. An app that passes it to `webbrowser.open`, `xdg-open` or a shell would have run a `javascript:` or `data:` link from an imported
+doc. A doc can no longer hold one, so a handler only sees `http`, `https` or `mailto` text. The editor still never opens or runs a link itself; use `tess_ui.urls.open_url` when you open one.
 
 A position is an index into the text in characters (code points; a letter with an accent made of two code points counts as two). `start` and `end` are whole numbers with
 `0 <= start <= end <= len(doc)`; anything else raises `ValueError` naming the call and the length of the text.
 
 ## Marks
 
-`Marks` is a frozen dataclass: `bold`, `italic`, `underline`, `strike` (flags, `True` or `False`), `color` (a theme role such as `error`, or a CSS color) `link` (a name; a `Text`'s
-`on_link` handler gets it as `event.href`). `color` and `link` are a non-empty text or `None`; `size` is a font size in pixels (a number above 0) and `family` a font family, each `None` for the field's own. `Marks()` is plain and false; `bool(marks)` is true when anything is set.
+`Marks` is a frozen dataclass: `bold`, `italic`, `underline`, `strike` (flags, `True` or `False`), `color` (a theme role such as `error`, or a CSS color) `link` (an `http`, `https` or `mailto` address, see [Links: the rule](#links-the-rule); a `Text`'s
+`on_link` handler gets it as `event.href`). `color` and `family` are a non-empty text or `None`, `link` an address or `None`; `size` is a font size in pixels (a number above 0) and `family` a font family, each `None` for the field's own. `Marks()` is plain and false; `bool(marks)` is true when anything is set.
 `marks.with_(bold=True)` makes a changed copy, `marks.to_dict()` gives only what is set (`{"bold": True}`), and `Marks.from_dict(d)` is its strict inverse. `MARK_NAMES` lists the six names.
 
 ## The doc
@@ -44,7 +64,7 @@ Reading the marks:
 Changing marks (each returns whether anything changed; an empty range changes nothing):
 
 - `toggle(start, end, name)` for a flag: clears it when every character has it, else sets it on all.
-- `set_marks(start, end, bold=True, color="error", link=None, ...)`: `None` takes a color or a link off. Nothing is changed if one value is wrong.
+- `set_marks(start, end, bold=True, color="error", link=None, ...)`: `None` takes a color or a link off. Nothing is changed if one value is wrong (a `link` that is not an `http`, `https` or `mailto` address is wrong).
 - `clear_marks(start, end)`.
 
 ## Changing the text
@@ -72,10 +92,11 @@ with the caret at 1 is the character before the caret). `slice(start, end)` is a
 JSON keeps everything: `doc.to_json()` and `RichDoc.from_json(text)` (or `to_dict` and `from_dict`) give and read
 
 ```json
-{"version": 1, "text": "Sale: now", "marks": [[0, 5, {"link": "terms"}], [6, 9, {"bold": true}]]}
+{"version": 1, "text": "Sale: now", "marks": [[0, 5, {"link": "https://example.org/terms"}], [6, 9, {"bold": true}]]}
 ```
 
-and read it strictly: an unknown key, a version that is not 1, a value of the wrong type or a range outside the text is a `ValueError` that names where (`marks[2][1]`).
+and read it strictly: an unknown key, a version that is not 1, a value of the wrong type or a range outside the text is a `ValueError` that names where (`marks[2][1]`). The one exception is a link
+that is text but not an `http`, `https` or `mailto` address: it is dropped, with the rest of that range's marks kept, and nothing is raised.
 
 Markdown keeps the part it can say. `to_markdown()` writes `**bold**`, `*italic*`, `~~strike~~` and `[text](href)`, and leaves out underline, color, size and family. A marker sits against its
 words, so a space at the edge of a marked piece is written outside the markers (and a marked space between two marked words keeps the marks only when both words have them); no marker spans a
@@ -83,7 +104,7 @@ line feed, so each line of a marked paragraph is marked on its own. Backslash, `
 and a space in an href is written `%20`.
 
 `RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`), backslash escapes and list items. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
-href has a space or is empty. Headings of level 1 to 3 and list items are paragraph formats (below). Anything else in Markdown (deeper headings, quotes, code, images, nested lists) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
+href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). Anything else in Markdown (deeper headings, quotes, code, images, nested lists) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
 italic, strike and links, apart from the edge spaces above. Ranges that cross (bold "one two" and italic "two three") are written with markers that close and open again.
 
 ## Paragraphs and lists
