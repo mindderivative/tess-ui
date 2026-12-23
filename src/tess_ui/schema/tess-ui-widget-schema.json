@@ -9134,6 +9134,42 @@
             ],
             "description": "The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table."
           },
+          "movable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key."
+          },
+          "tree_nodes": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "For `TreeTable` with `Movable`: the nodes the rows were made from, read when a row is moved."
+          },
+          "on_move": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `Movable`: called when the user moves a row. `TreeTable` passes its own `On_Move` here."
+          },
           "loading": {
             "anyOf": [
               {
@@ -9257,6 +9293,9 @@
             "virtual",
             "empty_text",
             "tree_column",
+            "movable",
+            "tree_nodes",
+            "on_move",
             "loading",
             "disabled",
             "on_sort",
@@ -9318,6 +9357,20 @@
             "type": "string",
             "doc": "The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table.",
             "default": ""
+          },
+          "movable": {
+            "type": "boolean",
+            "doc": "With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key.",
+            "default": false
+          },
+          "tree_nodes": {
+            "type": "array",
+            "doc": "For `TreeTable` with `Movable`: the nodes the rows were made from, read when a row is moved.",
+            "default": []
+          },
+          "on_move": {
+            "type": "any",
+            "doc": "With `Movable`: called when the user moves a row. `TreeTable` passes its own `On_Move` here."
           },
           "loading": {
             "type": "boolean",
@@ -9390,6 +9443,10 @@
             "doc": ""
           },
           "drag": {
+            "type": "any",
+            "doc": ""
+          },
+          "drag_row": {
             "type": "any",
             "doc": ""
           },
@@ -38599,6 +38656,30 @@
             ],
             "description": "The table is dimmed to 38 percent and takes no focus."
           },
+          "movable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it)."
+          },
+          "on_move": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the user moves a row, with `{source, source_path, parent, parent_path, index, from_parent, from_index, position, reason}` as `event`. The app owns the data and changes `Nodes`; `event.refuse(text)` says why it did not."
+          },
           "on_load": {
             "anyOf": [
               {
@@ -38701,6 +38782,8 @@
             "empty_text",
             "loading",
             "disabled",
+            "movable",
+            "on_move",
             "on_load",
             "on_sort",
             "on_selection_change",
@@ -38775,6 +38858,15 @@
             "type": "boolean",
             "doc": "The table is dimmed to 38 percent and takes no focus.",
             "default": false
+          },
+          "movable": {
+            "type": "boolean",
+            "doc": "Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it).",
+            "default": false
+          },
+          "on_move": {
+            "type": "any",
+            "doc": "Called when the user moves a row, with `{source, source_path, parent, parent_path, index, from_parent, from_index, position, reason}` as `event`. The app owns the data and changes `Nodes`; `event.refuse(text)` says why it did not."
           },
           "on_load": {
             "type": "any",

@@ -65,6 +65,8 @@ A tree with columns (the WAI-ARIA treegrid pattern, drawn by the same code as `D
 | `Empty_Text` | `str` |  | Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language. |
 | `Loading` | `bool` | `false` | The nodes are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |
 | `Disabled` | `bool` | `false` | The table is dimmed to 38 percent and takes no focus. |
+| `Movable` | `bool` | `false` | Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `Movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it). |
+| `On_Move` | `handler` |  | Called when the user moves a row, with `{source, source_path, parent, parent_path, Index, from_parent, from_index, Position, reason}` as `event`. The app owns the data and changes `Nodes`; `event.refuse(text)` says why it did not. |
 | `On_Load` | `handler` |  | Called when the user opens a lazy branch, with its value in `Opened`. The app sets the node's `Loading: true`, loads, then gives the node `children` (or clears `lazy`) and clears `Loading`. |
 | `On_Sort` | `handler` |  | Called when the user changes the sort, once, with `event.column` and `event.direction`. The host supplies the nodes with each level in the new order. |
 | `On_Selection_Change` | `handler` |  | Called when the user changes the chosen rows, with `{Selection, Count, reason, Detail, Anchor}` as `event`. |
