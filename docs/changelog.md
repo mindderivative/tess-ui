@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Two dock tabs with one default id are refused (fix):** in a `Dock` made in Python, two panels docked without `panel_id` could get ids by dock order, or the wrong one when two messages translate to the same word, so a saved layout could move the wrong tab.
+
+  **Behavior change.** `Dock.add_panel` without `panel_id` raises `ValueError`, naming both tabs, when a docked panel already has the id the title would give (before, two panels could share a title). Give each its own `panel_id`. Docks in a view are not affected: their ids are the node ids.
 - **Dock tabs have stable ids, so a saved layout survives a language switch (fix):** `DockHost.layout()` and `restore()` named tabs by the title shown, so a layout saved in one language, and the configuration app's Reset layout after a switch, did not find the tabs. See [Tab ids and saved layouts](guide/windows-and-docks.md#tab-ids-and-saved-layouts). New: `Dock.add_panel(panel_id=)`, `Dock.panel_id`, `ids`, `shown_id`, `reveal`, `DockHost.reveal`, `translator.original`.
 
   **Behavior change.** `layout()` now has `version: 2`, and `ids` and `shown_id` in each zone and half (a test that compares the whole dictionary sees them); the titles are still there, and layouts from before load. `Dock.panel(title)` also takes an id or the English title. The accessible names of the tab strips, close buttons and resize handles follow the locale, and a panel that is shut during a switch or a reload has its new title when it is opened.
