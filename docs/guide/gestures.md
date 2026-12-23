@@ -59,6 +59,7 @@ Container {
   change. A row that reveals its actions at the end edge reads `toward == 'start'`. From Python, `direction.swipe_side(event.direction, event.target)`.
 - **Scrolling.** A node with only `on_swipe` does not take the pan: a scroll view under it scrolls as a finger drags and the swipe is heard as well. A node with an `on_pan` takes the pan from the scroll view (the swipe is still
   heard). The development engine lets a node claim one axis only, which [Swipe actions](swipe-actions.md) uses with `Follow_Finger`; `On_Pan` in a view takes both.
+- **A long press on a clickable node.** The `click` still comes when the finger lifts, unless a modal layer opened during the hold (a `SwipeActions` row's context menu is one, with no scrim: `Overlay { Modal: true, Scrim: false }`). An `On_Long_Press` that opens a menu needs the same.
 - **Press.** A flick is not a tap or a long press (`on_tap` and `on_long_press` are not called for it). The first finger is also the pointer; whether a flick ends in a click on the node is UNVERIFIED.
 - **Not by swipe alone.** A swipe is a shortcut and never the only way: whatever it does (delete, archive, reveal actions) must also be done by a keyboard or assistive technology route, a context menu entry (`On_Context`) or
   a button, since a gesture of this kind cannot be made by everyone (WCAG 2.5.1).

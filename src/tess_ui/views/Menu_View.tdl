@@ -4,7 +4,7 @@ Name: Menu
 Tesserae: "0.6"
 ---
 # The Material 3 menu: a list of choices on a temporary surface next to the node it comes from (`anchor`, the name of a node in the view that has the menu). `items` is
-# a list of {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing
+# a list of {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing
 # an item sets `chosen` to its `value` and closes the menu; `mode: check` makes pressing an item flip its check (kept in `checks`, the list of checked values) and
 # `mode: radio` keeps one checked (`selected`). An item with a `submenu` list opens another menu beside it (with Right, Enter or Space, or a press; opened from the keyboard its first
 # row has the focus). Escape and a press outside close it (writing false to `open`); in a submenu Left and Escape close only that submenu and the focus goes back to its parent row. The arrows
@@ -18,7 +18,7 @@ Overlay {
     Items {
       Type: list
       Default: []
-      Doc: "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}."
+      Doc: "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; {divider: true}; {heading: Text}."
     }
     Chosen { Type: any, Default: "", Model: true, Doc: "The value of the item last pressed." }
     Mode {
@@ -34,6 +34,7 @@ Overlay {
     Focus_First { Type: bool, Default: false, Doc: "When it opens, the focus moves to its first row (a menu opened with the keyboard)." }
     Focus_Checked { Type: bool, Default: false, Doc: "When it opens, the focus moves to its checked row (the selected one of a radio menu) before `focus_first` applies; with no checked row it goes where `focus_first` says." }
     Focus_Last { Type: bool, Default: false, Doc: "When it opens, the focus moves to its last row (a menu opened with the up arrow). Focus_First wins when both are set." }
+    Modal { Type: bool, Default: false, Doc: "The menu blocks input beneath it and keeps focus inside, with no scrim: the lift after a long press that opened it is then no click." }
     On_Pick { Type: handler, Doc: "Called after an item has been chosen (a submenu uses it to close the menu it came from)." }
   }
   Open: <| open |>
@@ -41,6 +42,8 @@ Overlay {
   Focus_Last: <| focus_last |>
   Focus_Checked: <| focus_checked |>
   Anchor: <| anchor |>
+  Modal: <| modal |>
+  Scrim: false
   Placement: <| placement |>
   Children {
     If <| open |> {
@@ -75,6 +78,7 @@ Overlay {
                     Icon: <| it.get('icon', '') |>
                     Trailing_Text: <| it.get('shortcut', '') |>
                     Hint: <| it.get('hint', '') |>
+                    Destructive: <| it.get('destructive', False) |>
                     Checked: <| ((it['value'] in checks) if mode == 'check' else (it['value'] == selected)) if mode != 'plain' else it.get('checked') |>
                     Disabled: <| it.get('disabled', False) |>
                     Handlers {
@@ -98,6 +102,7 @@ Overlay {
                     Label: <| it['label'] |>
                     Icon: <| it.get('icon', '') |>
                     Submenu: true
+                    Destructive: <| it.get('destructive', False) |>
                     Expanded: <| open and subrow == i |>
                     Disabled: <| it.get('disabled', False) |>
                     Handlers {

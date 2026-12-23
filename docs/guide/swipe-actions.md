@@ -43,15 +43,34 @@ scroll under a finger that starts on that row; one that starts elsewhere scrolls
 **Closing.** Escape, a press anywhere outside the row, the scroll of a list that holds it, a press on the open row itself, a flick back, and another row opening (one is open at a time in a view).
 
 **Keyboard and screen reader.** A swipe is never the only way. Every action is a real `button` in the accessibility tree, named by its label, in the order of the Tab key, whether or not the row is open. Focusing one shows its side
-(so the focus ring is on something that can be seen), Enter or Space does it, and Escape closes the row. A screen reader hears the buttons as it moves through the row. A row that has actions should offer them in a context menu
-as well (`On_Context`) for a mouse. The tree of a row: the row's own content, then a `button` for each start action, then each end action.
+(so the focus ring is on something that can be seen), Enter or Space does it, and Escape closes the row. A screen reader hears the buttons as it moves through the row. A mouse user has the context menu (below). The tree of a row: the row's own content, then a `button` for each start action, then each end action.
+
+**Context menu (`Context_Menu`, on by default).** The row also offers its actions as a menu, so a mouse user can reach them without a swipe (WCAG 2.5.1, a single-pointer way).
+
+| Ask | Where the menu opens |
+| --- | --- |
+| Right-click anywhere on the row | at the pointer |
+| Long press (touch) | at the finger |
+| Menu key or Shift+F10, with the focus in the row | below the row, at its start edge |
+
+- *The rows* are the start actions, a divider when both sides have actions, then the end actions: the order of the Tab key, the same in right to left. Each has the action's `label` (else its `key`) and `icon`; a `disabled` one is dimmed and does nothing, a `destructive` one is drawn in `error`. A row whose actions are all disabled still opens.
+- *Choosing* a row does what its button does: `On_Action` gets the same `{key, side, action}` and the row closes. There is no confirmation, as for a swipe or a button: offer an undo.
+- *The name* of the menu is `Menu_Label`; empty reads `T('Actions')`.
+- *It is modal, with no scrim,* so the lift after a long press is not a click on the content. The arrows, Home, End, typing a label, Escape and an outside press work as in every menu; closing puts the focus back where it was.
+- *It closes* on Escape, an outside press, the scroll of a list that holds the row and when the row is removed, and then no action is done. Opening it closes another row that is open.
+- *The app's own menu wins.* Where `On_Context` is on the `SwipeActions` or on a node inside the row, that runs instead, and a text input in the row keeps its own right-click and long press.
+- *No menu, and the event goes on,* when the row is `Disabled`, has no actions or has `Context_Menu: false`. While a finger drags the row a request is ignored.
+- *No new Tab stop.* The keyboard needs a focus already in the row (its content, or an action button).
+- Content with its own `On_Long_Press` (a selection mode, say) runs as well as the menu: such a row sets `Context_Menu: false`. A tooltip in the row also listens to the long press and may show under the menu.
+
+**Behavior change.** `Context_Menu` is on by default, so a right-click or a long press on a `SwipeActions` row that did nothing now opens a menu, and the Menu key and Shift+F10 do while the focus is in it. Set `Context_Menu: false` to keep a row as it was. The Tab order is unchanged.
 
 **Reduced motion.** The slide is a 200 ms transition and takes no time when the system asks to reduce motion.
 
-**Translation.** None: the labels are the app's.
+**Translation.** One built-in word, `Actions` (the menu's default name). The labels are the app's.
 
 **Testing.** The engine has no `swipe` event to simulate; a flick is touches with the window's clock between the moves (see [Gestures](gestures.md#swipes)). The rules of the drag (`axis_of`, `drag_shift`, `release`) are plain functions tested without a
-window (`tests/test_swipe_drag.py`), and the view is tested with simulated touches, so the tests need no display. A real touch screen, how it feels under a finger and how a scroll conflict plays out on the glass are UNVERIFIED.
+window (`tests/test_swipe_drag.py`), and the view is tested with simulated touches, so the tests need no display (the menu: `tests/test_swipe_context_menu.py`). A real touch screen, how it feels under a finger and how a scroll conflict plays out on the glass are UNVERIFIED. For the menu also UNVERIFIED: whether a real touch screen sends `secondary_click` with a long press and whether the lift clicks past the modal layer, what a screen reader says when it opens and closes, and whether each desktop delivers the Menu key and Shift+F10 to the app.
 
 **Changes in behavior.** `Follow_Finger` is off by default, and a `SwipeActions` without it is the same as before (the flick, and a list that scrolls under it). On an engine with the pan axis claim a row that has it on no longer keeps a
 vertical drag from the list: the list scrolls.
@@ -76,6 +95,6 @@ class Inbox(ViewModel):
 
 ## Not built
 
-Following the finger as the default (the pinned engine has no pan axis claim), a context menu made from the actions ([designed](../design/swipe-context-menu.md), not built), and swipe to dismiss for a snackbar.
+Following the finger as the default (the pinned engine has no pan axis claim), swipe to dismiss for a snackbar, and the actions in a screen reader's action list (the engine has no custom accessibility actions; see the [design note](../design/swipe-context-menu.md)).
 
 **UNVERIFIED.** A real touch screen, how following the finger and the scroll of the list feel under one, where the engine's slop puts the line between sideways and up and down there, and a screen reader on a real desktop.

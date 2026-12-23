@@ -1,6 +1,6 @@
 # MenuItem_Stylesheet.tdl
 
-The look of MenuItem (Material 3): 12 pixels each side and between the parts, the label in on_surface, the icon and the trailing text in on_surface_variant.
+The look of MenuItem (Material 3): 12 pixels each side and between the parts, the label in on_surface, the icon and the trailing text in on_surface_variant; a destructive item's label and icon are in error.
 
 The look of [`MenuItem`](../../components/menus.md) (in [Menus](../../components/menus.md)). [How component stylesheets work](../index.md).
 
@@ -12,7 +12,7 @@ TDL: 0.2
 Name: MenuItem
 Tesserae: "0.6"
 ---
-# The look of MenuItem (Material 3): 12 pixels each side and between the parts, the label in on_surface, the icon and the trailing text in on_surface_variant.
+# The look of MenuItem (Material 3): 12 pixels each side and between the parts, the label in on_surface, the icon and the trailing text in on_surface_variant; a destructive item's label and icon are in error.
 Styles {
   Rule {
     Widget: MenuItem
@@ -21,8 +21,8 @@ Styles {
       Gap: <| 12 if density == '' else density_token(density, 'icon_label_gap') |>
     }
   }
-  Rule { Widget: MenuItem, Part: label, Style { Foreground: on_surface } }
-  Rule { Widget: MenuItem, Part: lead, Style { Width: 24, Height: 24, Foreground: on_surface_variant } }
+  Rule { Widget: MenuItem, Part: label, Style { Foreground: <| 'error' if destructive else 'on_surface' |> } }
+  Rule { Widget: MenuItem, Part: lead, Style { Width: 24, Height: 24, Foreground: <| 'error' if destructive else 'on_surface_variant' |> } }
   Rule { Widget: MenuItem, Part: trailing, Style { Foreground: on_surface_variant } }
   Rule { Widget: MenuItem, Part: chevron, Style { Width: 24, Height: 24, Foreground: on_surface_variant } }
 }
@@ -45,7 +45,7 @@ Each rule names `Widget: MenuItem` and may add the properties the view declares 
 
 | When | Field | Value | What it does |
 | --- | --- | --- | --- |
-| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| always | `Foreground` | `<\| 'error' if destructive else 'on_surface' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `lead` (Icon)
 
@@ -53,7 +53,7 @@ Each rule names `Widget: MenuItem` and may add the properties the view declares 
 | --- | --- | --- | --- |
 | always | `Width` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 | always | `Height` | `24` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
-| always | `Foreground` | `on_surface_variant` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| always | `Foreground` | `<\| 'error' if destructive else 'on_surface_variant' \|>` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
 
 ### `trailing` (Text)
 

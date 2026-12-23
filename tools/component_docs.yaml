@@ -3117,9 +3117,10 @@ components:
       `{key, label}` with optionally `icon`, `destructive` and `disabled`. A flick toward the start edge slides the row and shows the end actions, a flick toward the end edge shows the start actions, a flick back closes
       (mirrored in right to left); it uses `on_swipe`, so it takes no pan and a list holding it still scrolls. A flick that lifts in the last quarter of the row is a full swipe and does the first action of that side
       (`Full_Swipe`). `On_Action` gets `{key, side, action}`. The row closes on Escape, a press outside it, the scroll of its list and another row opening; `Open` (`start`, `end`, empty) is two-way. Each action is a button in the
-      accessibility tree and focusing it shows its side, so the keyboard and a screen reader reach every action without a swipe. The full spec is in the guide page.
+      accessibility tree and focusing it shows its side, so the keyboard and a screen reader reach every action without a swipe. A right-click, a long press, the Menu key or Shift+F10 opens the same actions as a menu
+      (`Context_Menu`, on by default; `Menu_Label` names it). The full spec is in the guide page.
 
-      Not built: dragging the row with the finger, a context menu made from the actions, swipe to dismiss.
+      Not built: swipe to dismiss, and the actions in a screen reader's action list.
     usage_view: |
       SwipeActions {
         End_Actions: <| actions |>

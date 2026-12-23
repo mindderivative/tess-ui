@@ -635,7 +635,7 @@ class ComposedView(View):
                     if inst.id not in self._disabled_on:
                         inst.fire("on_context", event_obj)
 
-                def context_key(event_obj: Any, context: Callable[[Any], None] = context) -> None:
+                def context_key(event_obj: Any, context: Callable[[Any], None] = handled(context)) -> None:  # the innermost node's menu wins, as with a right-click
                     if event_obj.key == "context_menu" or (event_obj.key == "f10" and getattr(event_obj, "shift", False)):
                         context(event_obj)
 
@@ -1342,7 +1342,7 @@ class ComposedView(View):
             elif wanted:
                 self._fit_layer(inst, layer)  # a patch put the layer's own size back
             self._overlay_undos.append(self._listen(layer, "dismiss", lambda event, inst=inst: self._dismiss_layer(inst)))
-            if inst.value("modal") and inst.value("dismissible") is not False:  # the scrim is the layer, so a press on it is not "outside"
+            if self._scrimmed(inst) and inst.value("dismissible") is not False:  # the scrim is the layer, so a press on it is not "outside"
                 self._overlay_undos.append(self._listen(layer, "pointer_down", lambda event, inst=inst, layer=layer: (
                     self._dismiss_layer(inst) if getattr(event, "target", None) == layer else None)))
         for gone in set(self._shown_layers) - live:
@@ -1480,14 +1480,20 @@ class ComposedView(View):
         self._anchor_hidden.discard(inst.id)
         self._anchored.pop(inst.id, None)
 
+    @staticmethod
+    def _scrimmed(inst: Instance) -> bool:
+        """Whether an `Overlay` is modal with a scrim: its layer is then the dimmed cover of the window. A modal one with `scrim: false` is placed and sized like any other."""
+        return bool(inst.value("modal")) and inst.value("scrim") is not False
+
     def _fit_layer(self, inst: Instance, layer: Any) -> None:
-        if inst.value("modal"):  # the scrim fills the window
+        if self._scrimmed(inst):  # the scrim fills the window
             root = self.window.root
             layer.set(width=float(root.get("layout_width") or 0.0), height=float(root.get("layout_height") or 0.0), position="absolute", x=0.0, y=0.0)
 
     def _show_layer(self, inst: Instance, layer: Any) -> None:
         self._fit_layer(inst, layer)
-        anchor = None if inst.value("modal") else self._anchor_node(inst)
+        scrimmed = self._scrimmed(inst)
+        anchor = None if scrimmed else self._anchor_node(inst)
         extra: dict[str, Any] = {}
         if inst.value("offset") is not None:
             extra["offset"] = offset_pair(inst.value("offset"), f"Overlay {inst.id!r}")
@@ -1497,7 +1503,7 @@ class ComposedView(View):
         self.window.show_layer(layer, anchor=anchor, placement=direction.place(inst.value("placement") or "below", anchor), modal=bool(inst.value("modal")),
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
-        if inst.value("modal"):
+        if scrimmed:
             fade = inst.value("fade_in_ms")
             fade_ms = int(fade) if isinstance(fade, (int, float)) and not isinstance(fade, bool) and fade >= 0 else FADE_IN_MS
             scrim = self._scrims.get(inst.id)
@@ -1515,7 +1521,7 @@ class ComposedView(View):
             if not self._focus_into(inst, last, named, checked) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
                 self._focus_when_ready(inst, 8, last, named, checked)
         self._start_layer_timeout(inst, layer)
-        if inst.value("modal"):  # the scrim follows the window's size while it is up
+        if scrimmed:  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
 
     def _fade_sheet(self, inst: Instance, fade_ms: int) -> None:
@@ -1609,13 +1615,14 @@ class ComposedView(View):
         """The user closed the layer: hide it, and write false to the Signal `open` is bound to (else keep it closed until `open` goes false)."""
         if inst.id not in self._shown_layers:
             return
+        # closed before the layer is hidden: hiding gives the focus back, and a focus handler that syncs the view would otherwise find `open` still true and show it again
+        self._dismissed_open.add(inst.id)
         self._hide_layer(inst.id)
         bound = inst.models.get("open")
         if bound is not None:
             name, scope = bound
             scope.assign(name, False)
-        else:
-            self._dismissed_open.add(inst.id)
+            self._dismissed_open.discard(inst.id)
         if "on_dismiss" in inst.handlers and inst.id not in self._disabled_on:
             inst.fire("on_dismiss")
 
