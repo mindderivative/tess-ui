@@ -77,4 +77,4 @@ class Files(ViewModel):
 
 ## Not built
 
-Dragging a row to another parent, a `treegrid` role (the engine's), and the tile grid view (the next step of UI-16).
+Dragging a row to another parent (there is a [spec](../design/tree-table-reparent.md)), a `treegrid` role (the engine's), and the tile grid view (the next step of UI-16).
