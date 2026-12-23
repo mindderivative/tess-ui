@@ -10,6 +10,7 @@ from __future__ import annotations
 import bisect
 import math
 import operator
+from collections import OrderedDict
 from typing import Any, Iterable, Mapping, NamedTuple, Optional
 
 from tess_ui import datatable
@@ -53,9 +54,18 @@ def caption_of(item: Any) -> str:
     return datatable.cell_text(item, "caption")
 
 
-_PAIRS: list[Any] = [None, [], []]  # the list, the pairs cut from it, the items as they were then
-_ROWS: list[Any] = [None, 0, [], []]  # the list, the count, the rows, the items as they were then
-_GROUPED: list[Any] = [None, 0, "", [], [], [], ([], [], [], [], [])]  # the list, the count, the field, the rows, the items as they were then, their fields as they were, the lines (`Layout`)
+class _Held:
+    """What is remembered of one list of items: the items as they were then (`listed`), the `(place, item)` pairs cut from it, and what was made from the pairs: the rows by count, and the groups by count and field."""
+
+    __slots__ = ("items", "listed", "pairs", "rows", "grouped")
+
+    def __init__(self, items: Any, listed: list[Any]) -> None:
+        self.items, self.listed, self.pairs = items, listed, list(enumerate(listed))
+        self.rows: dict[int, list[list[tuple[int, Any]]]] = {}
+        self.grouped: dict[tuple[int, str], list[Any]] = {}  # (count, field) -> [the rows, the items' fields as they were, the lines (`Layout`)]
+
+
+_HELD: "OrderedDict[int, _Held]" = OrderedDict()  # id(items) -> what is remembered of it (the entry keeps the list, so the id is not reused); the last `datatable.KEPT` lists, so grids side by side do not push each other out
 
 
 def _held(items: Any, was: list[Any]) -> bool:
@@ -63,12 +73,16 @@ def _held(items: Any, was: list[Any]) -> bool:
     return len(was) == len(items) and all(map(operator.is_, was, items))
 
 
-def _pairs_of(items: Any, sized: bool) -> list[Any]:
-    """The `(place, item)` pairs of `items`, remembered while it is the same list holding the same items."""
-    if _PAIRS[0] is not items or not sized or not _held(items, _PAIRS[2]):
-        listed = list(items) if isinstance(items, Iterable) and not isinstance(items, (str, bytes)) else []
-        _PAIRS[:] = [items, list(enumerate(listed)), listed]
-    return _PAIRS[1]
+def _held_of(items: Any, sized: bool) -> _Held:
+    """What is remembered of `items`, while it is the same list holding the same items (made again, with nothing made from it, when not)."""
+    entry = _HELD.get(id(items)) if sized else None
+    if entry is not None and entry.items is items and _held(items, entry.listed):
+        _HELD.move_to_end(id(items))
+        return entry
+    entry = _Held(items, list(items) if isinstance(items, Iterable) and not isinstance(items, (str, bytes)) else [])
+    if sized:
+        datatable.remember(_HELD, id(items), entry)
+    return entry
 
 
 def group_of(item: Any, field: str) -> str:
@@ -79,6 +93,7 @@ def group_of(item: Any, field: str) -> str:
 def rows_of(items: Any, count: Any, group_by: Any = "") -> list[list[tuple[int, Any]]]:
     """The items in rows of `count`: each row a list of `(place, item)`. The `(place, item)` pairs are remembered while the list is the same one with the same items, and the rows while the count is too, as the
     view asks once for each use: a change of width that leaves the tiles in a row as they were does nothing, and one that changes them cuts the pairs again, not the items. An item replaced in place is seen.
+    The last few lists asked for are remembered each (`datatable.KEPT`), so views side by side do not make each other's rows again.
 
     With `group_by` (a field name) the items are in groups, each run of items with the same text in that field one group: a group with a heading starts with a heading row `[(HEADER, text)]`, and its tiles
     are cut into rows of their own, so the last row of a group may be short. Items with no text in the field have no heading (the ones at the start of the list sit before the first). The places stay the
@@ -86,25 +101,33 @@ def rows_of(items: Any, count: Any, group_by: Any = "") -> list[list[tuple[int, 
     count = max(1, int(count or 1))
     sized = hasattr(items, "__len__")
     if group_by:
-        return _grouped(items, count, str(group_by), sized)[3]
-    if _ROWS[0] is not items or _ROWS[1] != count or not sized or not _held(items, _ROWS[3]):
-        pairs = _pairs_of(items, sized)
-        _ROWS[:] = [items, count, [pairs[start:start + count] for start in range(0, len(pairs), count)], _PAIRS[2]]
-    return _ROWS[2]
+        return _grouped(items, count, str(group_by), sized)[0]
+    entry = _held_of(items, sized)
+    rows = entry.rows.get(count)
+    if rows is None:
+        pairs = entry.pairs
+        if len(entry.rows) >= KEPT_COUNTS:
+            entry.rows.clear()
+        rows = entry.rows[count] = [pairs[start:start + count] for start in range(0, len(pairs), count)]
+    return rows
 
 
 def _raw_group(item: Any, field: str) -> Any:
     return item.get(field) if type(item) is dict else (item.get(field) if isinstance(item, Mapping) else None)
 
 
+KEPT_COUNTS = 4  # how many counts (or counts and fields) are remembered for one list
+
+
 def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
-    """The remembered cut of `items` into groups of rows (`_GROUPED`): the rows, and for each row of tiles where it starts and ends and where it is in the rows. It is the same cut while the list is the
-    same one holding the same items, and each item's field holds the value it held (so a field changed in place, which keeps the item, is seen), and the count and field are the same."""
-    pairs = _pairs_of(items, sized)
-    listed = _PAIRS[2]
+    """The remembered cut of `items` into groups of rows: `[the rows, each item's field as it was, the lines]`, and for each row of tiles where it starts and ends and where it is in the rows. It is the same
+    cut while the list is the same one holding the same items, and each item's field holds the value it held (so a field changed in place, which keeps the item, is seen), and the count and field are the same."""
+    entry = _held_of(items, sized)
+    pairs, listed = entry.pairs, entry.listed
     raw = [_raw_group(item, field) for item in listed]
-    if _GROUPED[0] is items and sized and _GROUPED[1] == count and _GROUPED[2] == field and _GROUPED[5] == raw and _held(items, _GROUPED[4]):
-        return _GROUPED
+    cut = entry.grouped.get((count, field))
+    if cut is not None and cut[1] == raw:
+        return cut
     groups = [datatable._text(value) for value in raw]
     rows: list[list[tuple[int, Any]]] = []
     lines: tuple[list[int], list[int], list[int], list[int], list[int]] = ([], [], [], [], [])  # for each row of tiles: where it starts and stops, where it is in the rows, and where its group starts and stops
@@ -124,8 +147,10 @@ def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
             lines[4].append(stop)
             rows.append(pairs[at:end])
         start = stop
-    _GROUPED[:] = [items, count, field, rows, listed, raw, lines]
-    return _GROUPED
+    if len(entry.grouped) >= KEPT_COUNTS:
+        entry.grouped.clear()
+    cut = entry.grouped[(count, field)] = [rows, raw, lines]
+    return cut
 
 
 class Layout:
@@ -139,7 +164,7 @@ class Layout:
     @classmethod
     def of(cls, items: Any, count: int, group_by: Any = "") -> "Layout":
         total = len(items) if hasattr(items, "__len__") else 0
-        return cls(total, count, _grouped(items, max(1, int(count or 1)), str(group_by), hasattr(items, "__len__"))[6] if group_by else None)
+        return cls(total, count, _grouped(items, max(1, int(count or 1)), str(group_by), hasattr(items, "__len__"))[2] if group_by else None)
 
     def row_of(self, index: int) -> int:
         """The row of the list the tile at `index` is in (-1 for none)."""
