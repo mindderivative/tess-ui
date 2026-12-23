@@ -33112,7 +33112,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the pan, so a list that holds it does not scroll under a finger that starts on the row."
+            "description": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the sideways pan on an engine that can claim one axis (the development engine), and a list that holds it still scrolls; on the pinned engine it takes every pan, so that list does not scroll under a finger that starts on the row."
           },
           "disabled": {
             "anyOf": [
@@ -33204,7 +33204,7 @@
           },
           "follow_finger": {
             "type": "boolean",
-            "doc": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the pan, so a list that holds it does not scroll under a finger that starts on the row.",
+            "doc": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the sideways pan on an engine that can claim one axis (the development engine), and a list that holds it still scrolls; on the pinned engine it takes every pan, so that list does not scroll under a finger that starts on the row.",
             "default": false
           },
           "disabled": {

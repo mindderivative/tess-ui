@@ -2,9 +2,13 @@
 the moves, as `test_swipe.py`): the row is where the finger has taken it while it is down, rests open or closed by distance and by speed when it lifts, mirrors in right to left, a full swipe does the first action, a vertical drag is not
 followed, a row without `Follow_Finger` keeps its flick and does not listen to the pan. No display is needed. A real touch screen is UNVERIFIED."""
 
+from types import SimpleNamespace
+
 import pytest
+import tess_re
 
 from tess_ui import App, Signal, ViewModel, direction, swipeactions
+from tess_ui.listeners import Listeners
 
 # -- the model, without a window ------------------------------------------------------------------------------------------------
 
@@ -241,3 +245,143 @@ def test_opening_one_row_closes_the_other(tmp_path):
     move(view, row, (170, 20))
     lift(view, row, (160, 20))
     assert vm.open_a.get() == "end" and front(view, "b").get("translate_x") == 0
+
+
+# -- the pan axis claim (an engine that has it; fake nodes and events, so these run on the pinned engine too) ----------------------
+
+CLAIMS = "claim_axis" in (tess_re.Node.on.__text_signature__ or "")
+
+
+class FakeNode:
+    """`node.on` of an engine with the claim (`claims`) or without it (0.6.17: an unknown keyword is a `TypeError`)."""
+
+    def __init__(self, claims):
+        self.claims, self.registered = claims, []
+
+    def on(self, event, handler, **kwargs):
+        if kwargs and not self.claims:
+            raise TypeError("on() got an unexpected keyword argument 'claim_axis'")
+        self.registered.append(kwargs.get("claim_axis", "both"))
+
+    def off(self, event):
+        self.registered.append("off")
+
+
+@pytest.mark.parametrize("claims, expected", [(True, ["x"]), (False, ["both"])])
+def test_the_listener_claims_one_axis_only_where_the_engine_can(claims, expected):
+    node = FakeNode(claims)
+    undo = Listeners().listen(node, "pan", print, claim_axis="x")
+    assert node.registered == expected
+    undo()
+    assert node.registered == [*expected, "off"]
+
+
+def test_a_listener_that_wants_every_pan_widens_the_claim_and_a_claim_never_narrows_one():
+    node, listeners = FakeNode(True), Listeners()
+    listeners.listen(node, "pan", print, claim_axis="x")
+    listeners.listen(node, "pan", repr)  # an app's own `On_Pan`
+    listeners.listen(node, "pan", str)
+    assert node.registered == ["x", "both"]
+    other = FakeNode(True)
+    listeners.listen(other, "pan", repr)
+    listeners.listen(other, "pan", print, claim_axis="x")
+    assert other.registered == ["both"]
+
+
+def fake_pan(view, phase, **fields):
+    inst = next(i for i in view.handle.composition.walk() if i.id == "root.a")
+    swipeactions.pan(view, inst, inst.handlers["on_key"][1], SimpleNamespace(phase=phase, **fields))
+
+
+def test_a_lone_cancelled_pan_leaves_the_row_where_it_rests_and_the_next_flick_is_heard(tmp_path):
+    view, vm = opened(tmp_path)
+    vm.open_a.set("end")
+    settle(view)
+    front(view).set(translate_x=-20)  # out of place
+    swipeactions._FOLLOWED.add((id(view), "root.a"))  # left by an earlier drag that ended slowly
+    fake_pan(view, "cancelled", total_x=0, total_y=0)
+    settle(view)
+    assert front(view).get("translate_x") == -160 and vm.open_a.get() == "end" and vm.log == []
+    assert (id(view), "root.a") not in swipeactions._FOLLOWED
+
+
+def test_sideways_pans_with_no_vertical_part_are_followed(tmp_path):
+    view, vm = opened(tmp_path)
+    fake_pan(view, "began", total_x=-10, total_y=0)
+    fake_pan(view, "changed", total_x=-50, total_y=0)
+    assert front(view).get("translate_x") == pytest.approx(-50)
+    fake_pan(view, "cancelled", total_x=-50, total_y=0)
+    settle(view)
+    assert front(view).get("translate_x") == 0 and vm.open_a.get() == ""
+
+
+# -- the claim in the engine (the development engine) ------------------------------------------------------------------------------
+
+needs_claim = pytest.mark.skipif(not CLAIMS, reason="the engine has no pan axis claim")
+
+
+def scrolled_rows(tmp_path, way):
+    """Follow_Finger rows in a list that scrolls `way` (`vertical` or `horizontal`)."""
+    (tmp_path / "Views").mkdir(exist_ok=True)
+    rows = "\n".join(f"""        SwipeActions {{
+          Name: {name}
+          Follow_Finger: true
+          End_Actions: <| [{{'key': 'archive', 'label': 'Archive'}}] |>
+          Open: <| open_{name} |>
+          Children {{ Text {{ Name: {name}_text, Typography_Role: body_large, Text: Row, Style {{ Width: 300, Height: 100, Foreground: on_surface }} }} }}
+        }}""" for name in ("a", "b"))
+    (tmp_path / "Views" / "Main_View.tdl").write_text(f"""---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {{
+  Name: main
+  Style {{ Flex_Direction: vertical, Width: 300, Height: 120 }}
+  Children {{
+    ScrollView {{
+      Name: list
+      Style {{ Flex_Direction: {way}, Width: 300, Height: 120 }}
+      Children {{
+{rows}
+      }}
+    }}
+  }}
+}}
+""")
+    app = App(root=tmp_path, width=340, height=200)
+    app.bind(VM)
+    view = app.open_view("Main")
+    vm = app.bindings.viewmodel_for("main")
+    app.show("main")
+    settle(view)
+    return view, vm
+
+
+def drag(view, node, at, to):
+    start(view, node, at)
+    for step in (1, 2, 3):
+        move(view, node, (at[0] + (to[0] - at[0]) * step / 3, at[1] + (to[1] - at[1]) * step / 3), ms=300)
+    lift(view, node, to, ms=300)
+
+
+@needs_claim
+def test_a_list_scrolls_under_a_row_that_follows_the_finger(tmp_path):
+    view, vm = scrolled_rows(tmp_path, "vertical")
+    drag(view, view.node("root.list.a"), (150, 90), (148, 30))
+    assert view._built.outer["root.list"].get("scroll_offset") > 0
+    assert vm.open_a.get() == "" and view.node("root.list.a.front").get("translate_x") == 0
+
+
+@needs_claim
+def test_a_sideways_drag_on_a_row_in_a_list_follows_and_does_not_scroll_it(tmp_path):
+    view, vm = scrolled_rows(tmp_path, "vertical")
+    drag(view, view.node("root.list.a"), (250, 40), (150, 30))
+    assert view._built.outer["root.list"].get("scroll_offset") == 0 and vm.open_a.get() == "end"
+
+
+@needs_claim
+def test_in_a_sideways_list_the_row_keeps_the_sideways_drag(tmp_path):
+    view, vm = scrolled_rows(tmp_path, "horizontal")
+    drag(view, view.node("root.list.a"), (250, 40), (150, 40))
+    assert view._built.outer["root.list"].get("scroll_offset") == 0 and vm.open_a.get() == "end"

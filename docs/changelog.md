@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A list scrolls under a `SwipeActions` row that follows the finger, on an engine that can (UI-18):** with `Follow_Finger` the row claims the sideways pan only (`claim_axis="x"`), so a vertical drag that starts on it scrolls the list. The row in a sideways scroller still takes the sideways drag. See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen.
+
+  **Behavior change.** Only with `Follow_Finger: true` and an engine with the claim (the development engine, 0.6.18.dev14): a vertical drag on the row scrolls the list, which before it did not. With the pinned engine nothing changes.
 - **A `!` before a link is no longer written as an image (fix):** `RichDoc.to_markdown` wrote the text `wow!` followed by a link as `wow![here](…)`, which Markdown reads as an image. The `!` is now written `\!`; `from_markdown` reads the same text and link.
 
   **Behavior change.** A stored web image such as `![x](https://…)`, which `from_markdown` reads as `!` and a link, is written back as `\![x](https://…)`: other readers then show an exclamation mark and a link.
