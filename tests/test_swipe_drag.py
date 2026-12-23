@@ -247,6 +247,58 @@ def test_opening_one_row_closes_the_other(tmp_path):
     assert vm.open_a.get() == "end" and front(view, "b").get("translate_x") == 0
 
 
+class RemovingVM(ViewModel):
+    views = "main"
+
+    def __init__(self):
+        super().__init__()
+        self.rows = Signal([{"id": "r0"}, {"id": "r1"}])
+        self.removed = []
+
+    def remove(self, row):
+        self.removed.append(row)
+        self.rows.set([r for r in self.rows.get() if r["id"] != row])
+
+
+@pytest.mark.parametrize("ms", [16, 300], ids=["fast", "slow"])
+def test_a_dragged_full_swipe_whose_action_removes_the_row(tmp_path, ms):
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Main_View.tdl").write_text("""---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {
+  Name: main
+  Style { Flex_Direction: vertical, Width: 300, Height: 200 }
+  Children {
+    For row In <| rows |> Key <| row.id |> {
+      SwipeActions {
+        Name: swipe_row
+        Follow_Finger: true
+        End_Actions: <| [{'key': 'delete', 'label': 'Delete', 'destructive': True}] |>
+        On_Action: "remove(row.id)"
+        Children { Text { Typography_Role: body_large, Text: <| row.id |>, Style { Height: 56, Foreground: on_surface } } }
+      }
+    }
+  }
+}
+""")
+    app = App(root=tmp_path, width=340, height=240)
+    app.bind(RemovingVM)
+    view = app.open_view("Main")
+    vm = app.bindings.viewmodel_for("main")
+    app.show("main")
+    settle(view)
+    first = next(i for i in view.handle.composition.walk() if any(x.widget == "SwipeActions" and x.part is None for x in i.identities))
+    row = view._built.outer[first.id]
+    start(view, row, (280, 20))
+    for x in (220, 120, 20):
+        move(view, row, (x, 20), ms=ms)
+    lift(view, row, (20, 20), ms=ms)  # it used to panic here: the row the action removed was animated back
+    assert vm.removed == ["r0"] and [r["id"] for r in vm.rows.get()] == ["r1"]
+
+
 # -- the pan axis claim (an engine that has it; fake nodes and events, so these run on the pinned engine too) ----------------------
 
 CLAIMS = "claim_axis" in (tess_re.Node.on.__text_signature__ or "")
