@@ -59,20 +59,34 @@ def test_a_converted_doc_has_the_marks_of_each_pair_with_nesting_and_a_later_lin
     assert not doc.has(5, 6, "bold") and not doc.has(6, 7, "bold")
 
 
-def test_a_long_document_converts_in_well_under_the_quadratic_time():
-    paragraphs = 4000
+def _long_marked_doc(paragraphs: int) -> RichDoc:
     text = "\n".join(f"word {i} of the paragraph" for i in range(paragraphs))
     marks, at = [], 0
     for i in range(paragraphs):
         if i % 3 == 0:
             marks.append((at, at + 4, Marks(bold=True)))  # the word `word`: a space inside a mark would be written outside it
         at += len(f"word {i} of the paragraph") + 1
-    doc = RichDoc(text, marks, [(i, "bullet") for i in range(0, paragraphs, 4)])
-    begun = time.perf_counter()
-    back = RichDoc.from_markdown(doc.to_markdown())
-    spent = time.perf_counter() - begun
-    assert back == doc
-    assert spent < 2.0  # about 0.1 s here; the paragraph-by-paragraph build took over a second at this size
+    return RichDoc(text, marks, [(i, "bullet") for i in range(0, paragraphs, 4)])
+
+
+def _best_round_trip(doc: RichDoc, runs: int = 3) -> float:
+    best = float("inf")
+    for _ in range(runs):
+        begun = time.perf_counter()
+        back = RichDoc.from_markdown(doc.to_markdown())
+        best = min(best, time.perf_counter() - begun)
+        assert back == doc
+    return best
+
+
+def test_a_long_document_converts_in_well_under_the_quadratic_time():
+    """Proves growth, not speed: four times the paragraphs costs about four times as much (linear), far from sixteen (quadratic).
+    No absolute seconds, so a loaded runner slows both timings alike; each is the best of three runs after a warm-up, and a floor keeps a tiny base timing from inflating the ratio."""
+    small, large = _long_marked_doc(1000), _long_marked_doc(4000)
+    _best_round_trip(small, 1)  # warm-up
+    base = max(_best_round_trip(small), 0.005)
+    grown = _best_round_trip(large)
+    assert grown / base < 8, (base, grown)  # linear is about 4, quadratic about 16
 
 
 def test_two_links_over_the_same_text_keep_the_one_that_opened_later():
