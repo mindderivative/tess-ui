@@ -1,7 +1,7 @@
 """The rules of the Swipe Actions view (`views/SwipeActions_View.tdl`): a row that reveals actions behind it at its start edge, its end edge or both.
 
-There is no gesture model of its own. The row listens to the engine's flick (`on_swipe`, see the Gestures guide): a flick toward the start edge slides the row that way and shows the actions at the END edge, a flick toward
-the end edge shows the START actions, and a flick back closes. Which way is which comes from the reading direction (`event.toward`), so it is mirrored in right to left. The row never takes the pan, so a list that holds
+With `Follow_Finger` the row also follows the finger (`pan`, `release`: the rules are pure functions) and rests by distance and speed when it lifts; without it, which is the default, there is no gesture model of its own. The row listens to the engine's flick (`on_swipe`, see the Gestures guide): a flick toward the start edge slides the row that way and shows the actions at the END edge, a flick toward
+the end edge shows the START actions, and a flick back closes. Which way is which comes from the reading direction (`event.toward`), so it is mirrored in right to left. The row never takes the pan (unless it follows the finger), so a list that holds
 it still scrolls under a finger. A flick that lifts in the far quarter of the row is a full swipe: it does the first action of the side it revealed. Every action is also a real button in the accessibility tree, so a
 keyboard or a screen reader reaches it without a swipe (focusing one reveals its side).
 
@@ -13,14 +13,21 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from tess_ui import datatable, direction
+from tess_ui import datatable, direction, motion
+from tess_ui.theme import Theme
 
-__all__ = ["ACTIONS", "FULL_FRACTION", "act", "full_swipe", "label_of", "reveal", "shift_of", "total_of", "wire"]
+__all__ = ["ACTIONS", "AXIS_SLOP", "FULL_FRACTION", "SNAP_FRACTION", "SNAP_SPEED", "act", "axis_of", "drag_shift", "full_swipe", "label_of", "pan", "release", "reveal", "shift_of", "total_of", "wire"]
 
 #: The built-in actions the view's handlers call (`act`).
 ACTIONS = ("swipe_swipe", "swipe_press", "swipe_key", "swipe_focus", "swipe_close")
 #: A flick that lifts within this fraction of the row's width from the far edge is a full swipe.
 FULL_FRACTION = 0.25
+#: A drag that is released going faster than this (px/s along the row) goes on to the next place the row rests, whatever the distance; the same speed as the engine's flick.
+SNAP_SPEED = 600.0
+#: A slower drag rests open when it is released past this fraction of the width of the side it is revealing, and closed before it.
+SNAP_FRACTION = 0.5
+#: How far a finger must move (px) before its drag is read as sideways or not.
+AXIS_SLOP = 8.0
 
 _read, _assign, _call = datatable._read, datatable._assign, datatable._call
 
@@ -65,10 +72,54 @@ def full_swipe(way: str, x: Any, width: Any) -> bool:
     return (way == "left" and float(x) <= edge) or (way == "right" and float(x) >= float(width) - edge)
 
 
+# -- following the finger (opt in with `Follow_Finger`): the pure model ----------------------------------------------------------
+
+
+def axis_of(total_x: Any, total_y: Any) -> str:
+    """Which way a drag goes once it has moved `AXIS_SLOP` px: `horizontal` or `vertical` (the larger of the two), or `` while it has not moved enough. A vertical drag is not followed."""
+    dx, dy = abs(float(total_x or 0)), abs(float(total_y or 0))
+    if max(dx, dy) < AXIS_SLOP:
+        return ""
+    return "horizontal" if dx >= dy else "vertical"
+
+
+def drag_shift(base: float, total_x: Any, start_total: Any, end_total: Any, rtl: Any) -> float:
+    """Where the row is while the finger is down, in dp to the right: the shift it rested at (`base`) plus how far the finger has gone, held between the two sides that can be shown (the START actions to the end edge, the
+    END actions to the start edge, swapped in right to left). A side with no actions is a limit of 0."""
+    low = -float(start_total if rtl else end_total)
+    high = float(end_total if rtl else start_total)
+    return max(low, min(high, float(base) + float(total_x or 0)))
+
+
+def release(opened: Any, shift: float, velocity_x: Any, x: Any, width: Any, start_total: Any, end_total: Any, rtl: Any, full: bool = True) -> tuple[str, bool]:
+    """What a drag does when the finger lifts: `(the side the row was taken to, whether that is a full swipe: the row then closes and the first action of the side is done)`. `opened` is the side the row was resting at when the drag began, `shift` where it is now (`drag_shift`),
+    `velocity_x` the speed the finger lifted at (px/s, right is positive) and `x` the lift point in the row.
+
+    A drag faster than `SNAP_SPEED` takes the row to the next place in the way it goes, as a flick does (`reveal`): a side opens, the other closes. A slower one rests at the side it is past half of (`SNAP_FRACTION` of that
+    side's width), else closed. A drag that lifts in the last quarter of the row it is heading for is a full swipe (`full_swipe`) when `full` is on and the side it opens has actions: the caller closes the row and does the action."""
+    starts, ends = float(start_total or 0), float(end_total or 0)
+    speed = float(velocity_x or 0)
+    if abs(speed) >= SNAP_SPEED:
+        to_start = (speed < 0) != bool(rtl)  # left is the start edge unless the row reads right to left
+        side = reveal(opened, "start" if to_start else "end", starts > 0, ends > 0)
+    else:
+        reach_start_side = shift < 0 if rtl else shift > 0  # the START actions are shown by sliding toward the end edge
+        total = starts if reach_start_side else ends
+        side = ("start" if reach_start_side else "end") if total > 0 and abs(shift) >= SNAP_FRACTION * total else ""
+        if shift == 0:
+            side = ""
+    shown_way = ("left" if rtl else "right") if side == "start" else ("right" if rtl else "left")  # the screen edge the side's drag heads for
+    return side, bool(side and full and full_swipe(shown_way, x, width))
+
+
 # -- the view's side ------------------------------------------------------------------------------------------------------------
 
 #: The row that is open in each view, `(scope, instance id)`: one at a time.
 _OPEN: dict[int, tuple[Any, str]] = {}
+#: The drags in progress, `(id of the view, instance id)`: the side the row rested at when the finger came down, and which way the drag went.
+_DRAGS: dict[tuple[int, str], dict[str, str]] = {}
+#: The rows whose last pan was followed: the flick that ends such a pan has been decided by `pan` already, so `swipe_swipe` ignores it.
+_FOLLOWED: set[tuple[int, str]] = set()
 
 
 def _inst_id(scope: Any) -> str:
@@ -112,6 +163,9 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
         return
     if kind == "swipe_swipe":
         event = args[0]
+        if (id(view), inst_id) in _FOLLOWED:  # the drag that ended in this flick has already been decided
+            _FOLLOWED.discard((id(view), inst_id))
+            return
         starts, ends = _side_actions(scope, "start"), _side_actions(scope, "end")
         opened = reveal(_read(scope, "open", ""), str(getattr(event, "toward", "")), bool(starts), bool(ends))
         held = _read(scope, "open", "")
@@ -144,6 +198,56 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
             _set_open(view, scope, inst_id, "")
 
 
+def _totals(scope: Any) -> tuple[float, float]:
+    width = _read(scope, "action_width", 80)
+    return total_of(_read(scope, "start_actions", []), width), total_of(_read(scope, "end_actions", []), width)
+
+
+def pan(view: Any, inst: Any, scope: Any, event: Any) -> None:
+    """A pan on a row that follows the finger (`Follow_Finger`). While the finger is down and the drag is sideways the row is put where the finger has taken it (`drag_shift`, set on the node at once, with no
+    transition); when it lifts, `release` decides where the row rests and the row slides there. A drag that goes up or down is not followed, and a cancelled one puts the row back."""
+    key, phase = (id(view), inst.id), str(getattr(event, "phase", ""))
+    front = view._built.nodes.get(f"{inst.id}.front")
+    if front is None or _read(scope, "disabled", False):
+        return
+    if phase == "began":
+        _FOLLOWED.discard(key)
+        _DRAGS[key] = {"opened": str(_read(scope, "open", "")), "axis": ""}
+        return
+    drag = _DRAGS.get(key)
+    if drag is None:
+        return
+    if not drag["axis"]:
+        drag["axis"] = axis_of(getattr(event, "total_x", 0), getattr(event, "total_y", 0))
+    if drag["axis"] != "horizontal":
+        if phase in ("ended", "cancelled"):
+            del _DRAGS[key]
+        return
+    starts, ends = _totals(scope)
+    rtl = bool(direction.is_rtl(view._built.outer[inst.id]))  # read now: the state follows only after a build
+    base = shift_of(drag["opened"], starts, ends, rtl)
+    shift = drag_shift(base, getattr(event, "total_x", 0), starts, ends, rtl)
+    if phase == "changed":
+        front.set(translate_x=shift)
+        return
+    if phase not in ("ended", "cancelled"):
+        return
+    del _DRAGS[key]
+    _FOLLOWED.add(key)
+    opened = drag["opened"]
+    if phase == "ended":
+        opened, done = release(opened, shift, getattr(event, "velocity_x", 0), getattr(event, "x", None), _read(scope, "view_w", 0), starts, ends, rtl, bool(_read(scope, "full_swipe", True)))
+        if done:
+            items = _side_actions(scope, opened)
+            if items:
+                _trigger(scope, opened, items[0])
+            _set_open(view, scope, inst.id, "")
+            opened = ""
+        else:
+            _set_open(view, scope, inst.id, opened)
+    front.animate("translate_x", shift_of(opened, starts, ends, rtl), motion.duration(view.window, 200), easing=Theme.easing("standard"))
+
+
 def _inside(node: Any, ancestor: Any) -> bool:
     while node is not None:
         if node == ancestor:
@@ -173,6 +277,19 @@ def wire(view: Any) -> None:
         hooks["press"] = view._listen(view.window.root, "pointer_down", pressed)
     for inst in rows:
         node = view._built.outer[inst.id]
+        follow = bool(_read(inst.handlers["on_key"][1], "follow_finger", False))
+        if follow and f"{inst.id}|pan" not in hooks:  # only a row that asks for it listens to the pan: a listener takes the pan from a list under the finger
+            def panned(event: Any, inst_id: str = inst.id) -> None:
+                current = next((i for i in view.handle.composition.walk() if i.id == inst_id), None)  # the row as it is now: a rebuild (a new reading direction) makes a new one
+                if current is not None and "on_key" in current.handlers:
+                    pan(view, current, current.handlers["on_key"][1], event)
+
+            try:
+                hooks[f"{inst.id}|pan"] = view._listen(node, "pan", panned)
+            except (TypeError, ValueError):  # an engine with no pan on a node: the flick still works
+                pass
+        elif not follow and f"{inst.id}|pan" in hooks:
+            hooks.pop(f"{inst.id}|pan")()
         rtl = bool(direction.is_rtl(node))
         if inst.state["rtl"].get() != rtl:
             inst.state["rtl"].set(rtl)

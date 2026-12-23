@@ -33022,6 +33022,18 @@
             ],
             "description": "Which side is shown: start, end or empty (closed). Two-way: set it to show or close the actions from code."
           },
+          "follow_finger": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the pan, so a list that holds it does not scroll under a finger that starts on the row."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -33079,6 +33091,7 @@
             "action_width",
             "full_swipe",
             "open",
+            "follow_finger",
             "disabled",
             "on_action"
           ]
@@ -33108,6 +33121,11 @@
             "type": "string",
             "doc": "Which side is shown: start, end or empty (closed). Two-way: set it to show or close the actions from code.",
             "default": ""
+          },
+          "follow_finger": {
+            "type": "boolean",
+            "doc": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the pan, so a list that holds it does not scroll under a finger that starts on the row.",
+            "default": false
           },
           "disabled": {
             "type": "boolean",
