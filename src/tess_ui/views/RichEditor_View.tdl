@@ -176,7 +176,6 @@ Container {
             TextField {
               Name: link_address
               Label: <| T('Web or email address') |>
-              Placeholder: https://
               Text: <| link_url |>
               Error: <| (format or {}).get('link_error', '') |>
               Handlers {
