@@ -649,16 +649,24 @@ def resize(scope: Any, cols: list[dict[str, Any]], key: str, width: float, final
 
 
 def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
-    """The built-in actions of the view's handlers. `table_key(key, ctrl, shift)`: a key at the grid. `table_click(row, x, ctrl, shift)`: a press on body row `row` at `x` dp from the left of the row (none:
+    """The built-in actions of the view's handlers. `table_key(key, ctrl, shift[, alt])`: a key at the grid. `table_click(row, x, ctrl, shift)`: a press on body row `row` at `x` dp from the left of the row (none:
     from the keyboard or assistive technology). `table_header(col)`: a press on header cell `col`. `table_drag(phase, col, x)`: a drag of the edge of column `col`: `start`, `move` and `end`, `x` in the window."""
     g, cols = _grid(scope)
     if kind == "table_key":
         key, ctrl, shift = args[0], bool(args[1]), bool(args[2])
+        alt = len(args) > 3 and bool(args[3])
+        if alt and not (ctrl or shift) and g.row >= 0 and g.tree_col >= 0 and str(key).lower() in ("arrow_up", "arrow_down", "arrow_left", "arrow_right") and _read(scope, "movable"):
+            from tess_ui import treedrag  # Alt with an arrow moves the row (`treedrag` imports this module)
+
+            treedrag.key(view, scope, g.row, str(key).lower())
+            return
         out = press(g, key, ctrl, shift)
         if out is not None:
             _apply(view, scope, g, cols, out, "keyboard")
     elif kind == "table_click":
         row, x, ctrl, shift = int(args[0]), args[1], bool(args[2]), bool(args[3])
+        if view.__dict__.pop("_tree_dragged", False):  # the release that ended a drag is not a press on a row
+            return
         col = col_at(cols, x, g.col)
         if g.tree_col >= 0 and 0 <= row < len(g.keys) and chevron_hit(x, g.rows[row], cols[g.tree_col], _read(scope, "tree_column", ""), _read(scope, "density", "")):
             meta = tree_meta(g.rows[row]) or {}
@@ -694,13 +702,15 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
 
 def wire(view: Any) -> None:
     """After each build, for every Data Table in the view: the grid's `active_descendant` is the node of the cell with the keyboard focus (none while that row is not built), and the progress bar of a loading
-    table is wanted 200 ms after `loading` went true (and not at all when it went false before)."""
+    table is wanted 200 ms after `loading` went true (and not at all when it went false before). The pointer of a `movable` one is `treedrag`'s."""
+    movable = False
     for inst in view.handle.composition.walk():
         if inst.id not in view._built.outer or not any(i.widget == "DataTable" and i.part is None for i in inst.identities):
             continue
         grid = view._built.outer[inst.id]
         row, col = int(inst.state["cur_row"].get()), int(inst.state["cur_col"].get())
         scope = inst.handlers["on_key"][1]  # the scope the view's own names are read in
+        movable = movable or bool(_read(scope, "movable"))
         rows = _read(scope, "rows") or []
         if row < 0:
             target = view._built.nodes.get(f"{inst.id}.hscroll.sheet.header.hcell[{col}]")
@@ -718,3 +728,7 @@ def wire(view: Any) -> None:
             view.timers.cancel(name)
             if slow.get():
                 slow.set(False)
+    if movable or "_tree_drag" in view.__dict__:
+        from tess_ui import treedrag  # the pointer of the tables that are `movable`
+
+        treedrag.wire(view)

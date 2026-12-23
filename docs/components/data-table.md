@@ -59,6 +59,9 @@ Records as rows and fields as columns under a header row (the WAI-ARIA grid patt
 | `Virtual` | `any` |  | Build only the rows in view and 10 more past each edge; rows are one line tall either way. `true` or `false`, or left out: a table of more than 100 rows is virtual and a shorter one builds every row. |
 | `Empty_Text` | `str` |  | Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language. |
 | `Tree_Column` | `str` |  | The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table. |
+| `Movable` | `bool` | `false` | With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key. |
+| `Tree_Nodes` | `list` | `[]` | For `TreeTable` with `Movable`: the nodes the rows were made from, read when a row is moved. |
+| `On_Move` | `handler` |  | With `Movable`: called when the user moves a row. `TreeTable` passes its own `On_Move` here. |
 | `Loading` | `bool` | `false` | The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |
 | `Disabled` | `bool` | `false` | The table is dimmed to 38 percent and takes no focus. |
 | `On_Sort` | `handler` |  | Called when the user changes the sort, once, with `event.column` and `event.direction`: `On_Sort: "sort_by(event)"`. The host supplies the rows in the new order. |
