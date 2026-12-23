@@ -424,15 +424,27 @@ def _long_doc(count: int) -> RichDoc:
     return RichDoc("\n".join(f"item {i}" for i in range(count)), lists=[(i, "number" if i % 3 else "bullet", levels[i % 6]) for i in range(count)])
 
 
+def _best_of(run, runs: int = 3) -> float:
+    best = float("inf")
+    for _ in range(runs):
+        start = time.perf_counter()
+        run()
+        best = min(best, time.perf_counter() - start)
+    return best
+
+
 def test_numbers_and_markdown_of_a_long_nested_list_take_time_in_proportion_to_its_size():
-    doc = _long_doc(20000)
-    start = time.perf_counter()
-    numbers = doc.list_numbers()
-    markdown = doc.to_markdown()
-    back = RichDoc.from_markdown(markdown)
-    elapsed = time.perf_counter() - start
-    assert len(numbers) == 20000 and back.levels == doc.levels
-    assert elapsed < 5.0, elapsed
+    """Growth, not seconds: four times the items costs about four times as much (linear), far from sixteen (quadratic). Best of three after a warm-up, with a floor on the base timing."""
+    def convert(doc: RichDoc) -> None:
+        numbers = doc.list_numbers()
+        back = RichDoc.from_markdown(doc.to_markdown())
+        assert len(numbers) == doc.text.count("\n") + 1 and back.levels == doc.levels
+
+    small, large = _long_doc(5000), _long_doc(20000)
+    convert(small)  # warm-up
+    base = max(_best_of(lambda: convert(small)), 0.01)
+    grown = _best_of(lambda: convert(large))
+    assert grown / base < 8, (base, grown)
 
 
 def test_an_edit_in_a_long_nested_list_makes_right_only_the_paragraphs_it_touched(monkeypatch):
@@ -451,8 +463,16 @@ def test_an_edit_in_a_long_nested_list_makes_right_only_the_paragraphs_it_touche
     for _ in range(50):
         doc.replace(at, at, "x")
     assert visited and max(visited) <= 1  # a character typed touches the one paragraph it is in
-    began = time.perf_counter()
-    for _ in range(200):
-        doc.replace(at, at, "y")
-    assert time.perf_counter() - began < 3.0
+    monkeypatch.undo()  # the counting wrapper is not part of the timing
+
+    def edits(target: RichDoc) -> None:
+        mid = len(target.text) // 2
+        for _ in range(200):
+            target.replace(mid, mid, "y")
+
+    small = _long_doc(5000)
+    edits(small)  # warm-up
+    base = max(_best_of(lambda: edits(small)), 0.01)
+    grown = _best_of(lambda: edits(doc))  # four times the paragraphs: an edit costs the same, not four times as much
+    assert grown / base < 8, (base, grown)
     assert valid(doc)
