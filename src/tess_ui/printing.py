@@ -431,17 +431,17 @@ def export_window(window: Any, path: str | os.PathLike[str], setup: PageSetup | 
 
 
 def print_pdf(portal: Portal, path: str | os.PathLike[str], title: str = "", *, setup: PageSetup | None = None, on_done: Callable[[], Any] | None = None,
-              on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> Any:
+              on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, parent: str = "") -> Any:
     """Sends the PDF at `path` to the desktop's print dialog: the person chooses the printer and the settings (`setup` seeds the page setup), then the job is handed to the desktop.
     `on_done()` says the job was handed over (not that it printed), `on_cancel()` that the person closed the dialog, `on_error(reason)` that there is no portal (`"unavailable"`) or
-    it failed (`"failed"`). Returns the request of the dialog (`.cancel()` closes it)."""
+    it failed (`"failed"`). `parent` is the window the dialogs belong to (`App.portal_parent()`). Returns the request of the dialog (`.cancel()` closes it)."""
     title = title or T("Print")
     seed = setup.portal_page_setup() if setup is not None else None
 
     def prepared(chosen: Any) -> None:
-        portal.print_file(path, title, token=chosen.token, on_result=lambda _result: on_done() if on_done else None, on_cancel=on_cancel, on_error=on_error)
+        portal.print_file(path, title, token=chosen.token, on_result=lambda _result: on_done() if on_done else None, on_cancel=on_cancel, on_error=on_error, parent=parent)
 
-    return portal.prepare_print(title, page_setup=seed, on_result=prepared, on_cancel=on_cancel, on_error=on_error)
+    return portal.prepare_print(title, page_setup=seed, on_result=prepared, on_cancel=on_cancel, on_error=on_error, parent=parent)
 
 
 def print_window(app: App, setup: PageSetup | None = None, *, title: str = "", nodes: Iterable[Any] | None = None, dpi: int = 150, scale: float = 2.0, font: str | None = None,
@@ -466,4 +466,5 @@ def print_window(app: App, setup: PageSetup | None = None, *, title: str = "", n
         logger.warning("print_window: {}", exc)
         finished(on_error)("failed")
         return None
-    return print_pdf(app.portal, path, title, setup=setup, on_done=finished(on_done), on_cancel=finished(on_cancel), on_error=finished(on_error))
+    return print_pdf(app.portal, path, title, setup=setup, on_done=finished(on_done), on_cancel=finished(on_cancel), on_error=finished(on_error),
+                     parent=app.portal_parent())

@@ -1,7 +1,9 @@
 # Design: the portal tails (UI-7), a parent window and the Notification portal
 
-Status: part 2 is built (see [Notifications](../guide/notifications.md#the-two-services)); parts 1 and 3 are not. The facts and the text below are as written before part 2 was
-built. It covers what [Desktop Portals](../guide/portals.md#what-it-does-not-do) left out:
+Status: parts 1 and 2 are built (see [the parent window](../guide/portals.md#the-parent-window) and [Notifications](../guide/notifications.md#the-two-services)); part 3 is not.
+The facts and the text below are as written before they were built. The engine's calls differ from the requests here (0.6.18.dev14): `Window.export_handle() -> str | None`
+answers at once, so there is no callback, 500 ms wait or late answer, and `app.portal_parent(window=None)` returns the string; `Window.activate(token: str) -> bool`
+is called only when the click carries a token. It covers what [Desktop Portals](../guide/portals.md#what-it-does-not-do) left out:
 a parent window for the portal dialogs (part 1) and the Notification portal (part 2). Inhibit and Documents are later (part 3).
 
 Three kinds of statement are marked:

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Portal dialogs have a parent window, and a notification click focuses the app (UI-7), on an engine that can:** the file chooser, print and the other portal calls take `parent=`; `choose_file`, `save_file_dialog` and `choose_folder` take `window=`; new `app.portal_parent(window=None)`. See [the parent window](guide/portals.md#the-parent-window). Not tried on a real desktop.
+
+  **Behavior change.** Only with an engine that has `Window.export_handle` and `Window.activate` (the development engine, 0.6.18.dev14): the portal's file and print dialogs now belong to the app's window (a desktop may make them modal to it), and a click on a portal notification that carries an activation token asks the compositor to focus the main window. With the pinned engine nothing changes.
 - **Notifications through the desktop's Notification portal (UI-7):** `App(native_notifications="auto")`, also `app.native_notifications`, picks the service `app.notify` uses; `notify` takes `key=`, the notification's id with the portal, and `Notification.key` reads it; `app.portal` has `add_notification` and `remove_notification`. See [the two services](guide/notifications.md#the-two-services). Not tried on a real desktop.
 
   **Behavior change.** A sandboxed app (Flatpak or Snap) now sends notifications to the portal when it answers: `timeout_ms` is ignored, `on_close` and `closed` only follow the app's own `close()` (never `"dismissed"` or `"expired"`), `Notification.id` stays 0 and `notification_capabilities()` is `{"body", "actions"}`. `native_notifications=False` keeps the old service. With either service, an action key that starts with `app.` is now a `ValueError`. Apps outside a sandbox are otherwise unchanged.

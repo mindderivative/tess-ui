@@ -91,8 +91,9 @@ replace each other's notification. `note.id` stays 0 with the portal, and `app.n
 ## A click on a portal notification
 
 While the app runs, a click reaches it as `on_action`, over the toolkit's own bus connection; no second process starts. A click does not raise the window by
-itself: call `app.restore()` in the handler to restore a minimized window. Focusing the window needs an engine call (`Window.activate`) that the pinned engine does
-not have; when an engine has it, the toolkit passes it the click's activation token before `on_action("default")`.
+itself: call `app.restore()` in the handler to restore a minimized window. With an engine that has `Window.activate` (the development engine; the pinned release
+does not) a click on the notification itself that comes with an activation token also asks the compositor to focus the main window, before `on_action("default")`.
+The compositor may refuse. A click on a button does not, and neither does a desktop that sends no token.
 
 After the app has ended its `on_action` is gone with it, and a click cannot start it again (that needs D-Bus activation, which is not built). Before the app
 exits, `close()` a notification whose action makes no sense without it.
@@ -140,12 +141,12 @@ Put it on the app with `app._notifier = Notifier(fake, "name")`, or use `Notifie
 
 ## Not tried on a real desktop
 
-The portal path is tested against a fake bus only. Not checked: that a click reaches the app on GNOME and KDE, how a portal shows an icon file, a built
+The portal path is tested against a fake bus only. Not checked: that a click reaches the app on GNOME and KDE, that the activation token focuses the window, how a portal shows an icon file, a built
 Flatpak or Snap (which may need its own permission), an app outside a sandbox with `native_notifications=True` (the portal may not know which app it is, which is
 why `"auto"` leaves it on the freedesktop service), and what a desktop does with a click after the app has ended.
 
 ## What it does not do
 
-* Start the app for a click (D-Bus activation), focus its window (an engine request), or use the portal's markup body, sounds, categories and button targets.
+* Start the app for a click (D-Bus activation), focus its window with the freedesktop service (its `ActivationToken` signal is not read), or use the portal's markup body, sounds, categories and button targets.
 * Inline reply, images and sounds (the `image-data`, `sound-file` and similar hints), progress bars.
 * An in-app fallback when there is no service. Use a `Snackbar` or a `Banner` for what the person must see.

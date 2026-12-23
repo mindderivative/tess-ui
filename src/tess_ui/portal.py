@@ -18,7 +18,8 @@ the answer reaches `on_result`, `on_cancel` or `on_error` on the event-loop thre
 (`Request.Close`) and drops the answer. The client subscribes to the `Response` signal of the Request path it predicts (from its own bus name and a `handle_token` that is unique
 per call) before it makes the call, so an answer that comes at once is not missed.
 
-The portal takes the window it belongs to as a `parent_window` string (`x11:<xid>` or `wayland:<handle>`); the engine exposes neither, so every dialog is unparented. Paths the
+Every dialog call takes `parent`, the portal's `parent_window` string (`x11:<xid>` or `wayland:<handle>`; `""`, the default, for none). `App.choose_file` and its siblings and
+`print_window` fill it in from the engine's `Window.export_handle` where the engine has it, and `App.portal_parent()` gives it for a direct call (`window_handle`). Paths the
 portal returns inside a Flatpak (`/run/user/.../doc/...`, the Documents portal) are ordinary files and are used as they are; no host path is mapped back.
 
 `add_notification` and `remove_notification` (the Notification portal) are not dialogs: they have no `Request` object and no `Response`, so they return nothing, and only
@@ -50,7 +51,7 @@ from tess_ui.notify import ServiceUnavailable, _check_action_names, _pairs
 if TYPE_CHECKING:
     from tess_ui.app import App
 
-__all__ = ["DialogHandle", "Dialogs", "Filter", "Portal", "PortalConnection", "PortalRequest", "PrintSetup", "Result", "path_to_uri", "sandboxed", "uri_to_path"]
+__all__ = ["DialogHandle", "Dialogs", "Filter", "Portal", "PortalConnection", "PortalRequest", "PrintSetup", "Result", "path_to_uri", "sandboxed", "uri_to_path", "window_handle"]
 
 DESTINATION = "org.freedesktop.portal.Desktop"
 OBJECT_PATH = "/org/freedesktop/portal/desktop"
@@ -64,6 +65,9 @@ NOTIFICATION_INTERFACE = INTERFACE_PREFIX + "Notification"
 #: have `os.memfd_create` and leave these out of `fcntl`.
 _F_ADD_SEALS, _F_GET_SEALS, _F_SEAL_WRITE = 1033, 1034, 8
 _ICON_SEALS = 2 | 4 | _F_SEAL_WRITE
+
+#: How a `parent_window` string starts.
+_PARENT_PREFIXES = ("x11:", "wayland:")
 
 #: The priorities of a portal notification.
 PRIORITIES = ("low", "normal", "high", "urgent")
@@ -191,6 +195,28 @@ def sandboxed(environ: Mapping[str, str] | None = None, exists: Callable[[str], 
     outside the sandbox. `environ` and `exists` are for a test."""
     env = os.environ if environ is None else environ
     return exists("/.flatpak-info") or bool(env.get("FLATPAK_ID")) or bool(env.get("SNAP") and env.get("SNAP_NAME"))
+
+
+def window_handle(window: Any) -> str:
+    """The `parent_window` string of an engine window (`Window.export_handle`), or `""` when the dialog gets no parent: an engine without the call, a window that is not open,
+    a compositor that cannot export it, or a call that fails. Call it on the thread that runs the app."""
+    if not hasattr(window, "export_handle"):
+        return ""
+    try:
+        handle = window.export_handle()
+    except Exception as exc:  # the dialog is not lost for want of a parent
+        logger.debug("the window has no handle for a portal dialog: {!r}", exc)
+        return ""
+    if isinstance(handle, str) and handle.startswith(_PARENT_PREFIXES):
+        return handle
+    logger.debug("the window has no handle for a portal dialog: {!r}", handle)
+    return ""
+
+
+def _check_parent(parent: str) -> str:
+    if parent and not parent.startswith(_PARENT_PREFIXES):
+        raise ValueError(f"parent must be '', 'x11:<id>' or 'wayland:<handle>', not {parent!r}")
+    return parent
 
 
 @dataclass(frozen=True)
@@ -349,74 +375,85 @@ class Portal:
 
     def open_file(self, title: str = "", *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
                   current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any],
-                  on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                  on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Asks the portal for a file to open (`FileChooser.OpenFile`); `on_result(Result)` gets the chosen files, `on_cancel()` is called when the person closes the dialog and
-        `on_error(reason)` (`"unavailable"` or `"failed"`) when there is no answer."""
+        `on_error(reason)` (`"unavailable"` or `"failed"`) when there is no answer. `parent` is the window the dialog belongs to (`App.portal_parent()`)."""
+        _check_parent(parent)
         options = self._chooser_options(filters, accept_label, current_folder)
         if multiple:
             options["multiple"] = ("b", True)
-        return self._begin(_chooser_result, "FileChooser", "OpenFile", ("", str(title)), options, on_result, on_cancel, on_error)
+        return self._begin(_chooser_result, "FileChooser", "OpenFile", (parent, str(title)), options, on_result, on_cancel, on_error)
 
     def save_file(self, title: str = "", *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
                   current_folder: str | os.PathLike[str] | None = None, current_name: str = "", on_result: Callable[[Result], Any],
-                  on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                  on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Asks the portal for a file name to save under (`FileChooser.SaveFile`); the answer is as `open_file`'s, with one path. `current_name` is the name it starts with."""
+        _check_parent(parent)
         options = self._chooser_options(filters, accept_label, current_folder)
         if current_name:
             options["current_name"] = ("s", str(current_name))
-        return self._begin(_chooser_result, "FileChooser", "SaveFile", ("", str(title)), options, on_result, on_cancel, on_error)
+        return self._begin(_chooser_result, "FileChooser", "SaveFile", (parent, str(title)), options, on_result, on_cancel, on_error)
 
     def select_folder(self, title: str = "", *, multiple: bool = False, accept_label: str = "", current_folder: str | os.PathLike[str] | None = None,
-                      on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                      on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None,
+                      parent: str = "") -> PortalRequest:
         """Asks the portal for a folder (`FileChooser.OpenFile` with `directory`); the answer is as `open_file`'s."""
+        _check_parent(parent)
         options = self._chooser_options((), accept_label, current_folder)
         options["directory"] = ("b", True)
         if multiple:
             options["multiple"] = ("b", True)
-        return self._begin(_chooser_result, "FileChooser", "OpenFile", ("", str(title)), options, on_result, on_cancel, on_error)
+        return self._begin(_chooser_result, "FileChooser", "OpenFile", (parent, str(title)), options, on_result, on_cancel, on_error)
 
     def open_uri(self, uri: str, *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None,
-                 on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                 on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Asks the desktop to open `uri` in the program the person has for it (`OpenURI.OpenURI`); `on_result(Result)` says it was handed over (`uris` is the URI)."""
+        _check_parent(parent)
         done = Result(_paths((uri,)), (str(uri),))
-        return self._begin(lambda results: done, "OpenURI", "OpenURI", ("", str(uri)), {}, on_result, on_cancel, on_error)
+        return self._begin(lambda results: done, "OpenURI", "OpenURI", (parent, str(uri)), {}, on_result, on_cancel, on_error)
 
     def open_directory(self, path: str | os.PathLike[str], *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None,
-                       on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                       on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Asks the desktop to show `path` in the file manager (`OpenURI.OpenDirectory`, which takes the file descriptor of the item to show); `on_result` says it was handed
         over (`paths` and `uris` hold it). `on_error("failed")` when the path cannot be opened."""
+        _check_parent(parent)
         full = os.path.abspath(path)
         done = Result((full,), (path_to_uri(full),))
-        return self._begin(lambda results: done, "OpenURI", "OpenDirectory", ("", _FD), {}, on_result, on_cancel, on_error, fd_path=full)
+        return self._begin(lambda results: done, "OpenURI", "OpenDirectory", (parent, _FD), {}, on_result, on_cancel, on_error, fd_path=full)
 
-    def pick_color(self, on_result: Callable[[str], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+    def pick_color(self, on_result: Callable[[str], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, *,
+                   parent: str = "") -> PortalRequest:
         """Lets the person pick a color anywhere on the screen (`Screenshot.PickColor`); `on_result(color)` gets it as the toolkit's color text, `"#rrggbb"`."""
-        return self._begin(_color_result, "Screenshot", "PickColor", ("",), {}, on_result, on_cancel, on_error)
+        _check_parent(parent)
+        return self._begin(_color_result, "Screenshot", "PickColor", (parent,), {}, on_result, on_cancel, on_error)
 
     def screenshot(self, on_result: Callable[[Result], Any], *, interactive: bool = False, on_cancel: Callable[[], Any] | None = None,
-                   on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                   on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Takes a screenshot (`Screenshot.Screenshot`); `on_result(Result)` gets the picture's file (`uris` and `paths`). With `interactive` the person chooses what to capture
         (the portal may ask in any case)."""
+        _check_parent(parent)
         options: dict[str, Any] = {"interactive": ("b", True)} if interactive else {}
-        return self._begin(_uri_result, "Screenshot", "Screenshot", ("",), options, on_result, on_cancel, on_error)
+        return self._begin(_uri_result, "Screenshot", "Screenshot", (parent,), options, on_result, on_cancel, on_error)
 
     def prepare_print(self, title: str = "", *, page_setup: Mapping[str, Any] | None = None, on_result: Callable[[PrintSetup], Any] | None = None,
-                      on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                      on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Opens the desktop's print dialog (`Print.PreparePrint`): the printer, the settings and the page setup are the person's to choose. `on_result(PrintSetup)` gets the answer,
         whose `token` `print_file` takes. `page_setup` seeds the dialog (see `tess_ui.printing.PageSetup.portal_page_setup`; `Width` and `Height` in millimeters, `Orientation` a string)."""
+        _check_parent(parent)
         seed = {name: (_signature_of(value), value) for name, value in (page_setup or {}).items()}
-        return self._begin(_print_setup, "Print", "PreparePrint", ("", title, {}, seed), {}, on_result, on_cancel, on_error, signature="ssa{sv}a{sv}a{sv}")
+        return self._begin(_print_setup, "Print", "PreparePrint", (parent, title, {}, seed), {}, on_result, on_cancel, on_error, signature="ssa{sv}a{sv}a{sv}")
 
     def print_file(self, path: str | os.PathLike[str], title: str = "", *, token: int | None = None, modal: bool = True, on_result: Callable[[Result], Any] | None = None,
-                   on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest:
+                   on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, parent: str = "") -> PortalRequest:
         """Sends the file `path` (a PDF, a PostScript or a plain text file) to the print job the desktop makes (`Print.Print`, which takes the file's descriptor). With the `token` of a
         `prepare_print` the dialog is not shown again; without one the desktop asks. `on_result` says the job was handed over (not that it printed). The file is opened for the call and
         closed after it, so the caller may remove it once `on_result`, `on_cancel` or `on_error` has been called."""
+        _check_parent(parent)
         options: dict[str, Any] = {"modal": ("b", bool(modal))}
         if token is not None:
             options["token"] = ("u", int(token))
         full = os.path.abspath(path)
-        return self._begin(_printed, "Print", "Print", ("", title, _FD), options, on_result, on_cancel, on_error, fd_path=full)
+        return self._begin(_printed, "Print", "Print", (parent, title, _FD), options, on_result, on_cancel, on_error, fd_path=full)
 
     def add_notification(self, id: str, title: str, body: str = "", *, icon: str = "", priority: str = "normal", default_action: str = "",
                          buttons: Iterable[tuple[str, str]] | Mapping[str, str] = (), on_action: Callable[[str], Any] | None = None,
@@ -733,7 +770,7 @@ class Dialogs:
 
     def run(self, kind: str, title: str, *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
             current_folder: str | os.PathLike[str] | None = None, current_name: str = "", on_result: Callable[[Result], Any],
-            on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+            on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, window: Any = None) -> DialogHandle:
         """Opens the dialog for `kind` (`"open"`, `"save"` or `"folder"`) that `App.native_dialogs` picks and returns its `DialogHandle`; the arguments are those of
         `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`."""
         found = _filters(filters)
@@ -772,15 +809,16 @@ class Dialogs:
                 answered(on_error)(reason)
 
         handle.native = True
+        parent = self.app.portal_parent(window)
         if kind == "open":
             request = portal.open_file(title, multiple=multiple, filters=found, accept_label=accept_label, current_folder=current_folder,
-                                       on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed)
+                                       on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed, parent=parent)
         elif kind == "save":
             request = portal.save_file(title, filters=found, accept_label=accept_label, current_folder=current_folder, current_name=current_name,
-                                       on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed)
+                                       on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed, parent=parent)
         else:
             request = portal.select_folder(title, multiple=multiple, accept_label=accept_label, current_folder=current_folder,
-                                           on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed)
+                                           on_result=answered(on_result), on_cancel=answered(on_cancel), on_error=failed, parent=parent)
         handle._cancel = request.cancel
         return handle
 
