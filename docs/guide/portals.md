@@ -118,6 +118,8 @@ bus is touched. A variant in the arguments or the results is a `(signature, valu
 
 ## What it does not do
 
+The first and third points have a [spec](../design/portal-tails.md), not built.
+
 * Give the dialog a parent window. The portals take an `x11:<id>` or `wayland:<handle>` string for the window a dialog belongs to; the engine offers neither, so the portal's
   dialog is not tied to the app's window (a desktop may show it behind, or not centered over it).
 * Handle the Documents portal. A file chosen inside a Flatpak may come back as `/run/user/.../doc/...`; that is an ordinary path and it works as one, but it is not mapped back to

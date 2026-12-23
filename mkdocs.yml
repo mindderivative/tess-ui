@@ -338,6 +338,7 @@ nav:
       - Drag and drop: design/drag-and-drop.md
       - Translation: design/i18n.md
       - Global menu: design/global-menu.md
+      - Portal tails: design/portal-tails.md
       - Translating the configuration app: design/shell-config-i18n.md
       - Inspector: design/inspector.md
       - Settings store: design/settings-store.md
