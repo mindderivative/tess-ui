@@ -61,6 +61,7 @@ scroll under a finger that starts on that row; one that starts elsewhere scrolls
 - *The app's own menu wins.* Where `On_Context` is on the `SwipeActions` or on a node inside the row, that runs instead, and a text input in the row keeps its own right-click and long press.
 - *No menu, and the event goes on,* when the row is `Disabled`, has no actions or has `Context_Menu: false`. While a finger drags the row a request is ignored.
 - *No new Tab stop.* The keyboard needs a focus already in the row (its content, or an action button).
+- A drag that stays within the engine's slop for 500 ms before it moves on is a long press: the menu opens and the row is not dragged.
 - Content with its own `On_Long_Press` (a selection mode, say) runs as well as the menu: such a row sets `Context_Menu: false`. A tooltip in the row also listens to the long press and may show under the menu.
 
 **Behavior change.** `Context_Menu` is on by default, so a right-click or a long press on a `SwipeActions` row that did nothing now opens a menu, and the Menu key and Shift+F10 do while the focus is in it. Set `Context_Menu: false` to keep a row as it was. The Tab order is unchanged.

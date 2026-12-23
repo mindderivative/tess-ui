@@ -154,8 +154,8 @@ def test_a_slow_drag_past_half_rests_open_and_before_half_snaps_back(tmp_path):
     lift(view, row, (150, 20), ms=300)
     assert vm.open_a.get() == "end" and front(view).get("translate_x") == -160
     start(view, row, (100, 20))
-    move(view, row, (110, 20), ms=300)
-    move(view, row, (140, 20), ms=300)
+    move(view, row, (110, 20), ms=200)  # (10 px is inside the engine's slop: held there past 500 ms it is a long press, which opens the row's menu)
+    move(view, row, (140, 20), ms=200)
     lift(view, row, (140, 20), ms=300)  # dragged back 40 of 160: still past neither half
     assert vm.open_a.get() == "end" and front(view).get("translate_x") == -160
     start(view, row, (100, 20))

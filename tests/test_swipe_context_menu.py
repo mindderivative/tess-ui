@@ -261,7 +261,7 @@ def test_a_held_mouse_button_opens_nothing(tmp_path):
 
 def test_choosing_calls_on_action_closes_the_row_and_the_menu_and_a_disabled_row_does_nothing(tmp_path):
     view, vm = opened(tmp_path, setup=lambda vm: vm.open_a.set("end"))
-    right_click(view)
+    right_click(view, x=200)  # the row is open, its content slid 160 to the start: a point of it that still shows
     view.window.simulate("click", node=items(view)[1])  # Archive is disabled
     settle(view)
     assert vm.log == [] and surface(view) is not None
