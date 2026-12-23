@@ -18,7 +18,7 @@ from tess_ui import tokens
 from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.reactive import Effect, untrack
-from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, Marks, RichDoc, link_check
+from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, Marks, RichDoc, app_link_name, link_check
 from tess_ui.spec import richtext
 
 __all__ = ["COLOR_PALETTE", "FLAGS", "LINK_SCHEMES", "LOW_CONTRAST", "RichBinding", "check_link", "contrast_ratio"]
@@ -42,13 +42,15 @@ def _names() -> dict[str, str]:
 
 def check_link(raw: Any) -> tuple[str | None, str]:
     """`(href, "")` for the text typed in the link dialog, or `(None, why)` when it is not a link the editor takes: `http:` and `https:` with a host, and `mailto:` with an address; nothing else
-    (`javascript:`, `data:`, `file:`, a bare word). The edges are trimmed; a space, a control character or more than 2048 characters inside it is refused. The text is data: it is only stored.
+    (`javascript:`, `data:`, `file:`, a bare word, and not `app:` either: the dialog is for web and mail addresses, an app makes an `app:` link with `rich_set_link`). The edges are trimmed; a space, a control character or more than 2048 characters inside it is refused. The text is data: it is only stored.
     The rule is the model's (`link_check`); this gives its refusal in words for the dialog."""
     href, why = link_check(raw)
+    if href is not None and app_link_name(href) is not None:
+        href, why = None, "scheme"
     if href is not None:
         return href, ""
     return None, {"empty": T("Type a web address or an email address."), "chars": T("A link has no spaces or control characters."), "invalid": T("That is not a link."),
-                  "scheme": T("A link starts with http://, https:// or mailto:."), "mailto": T("Add the email address after mailto:."), "host": T("Add the site's name after the slashes.")}[why]
+                  "scheme": T("A link starts with http://, https:// or mailto:."), "mailto": T("Add the email address after mailto:."), "host": T("Add the site's name after the slashes."), "app": T("A link starts with http://, https:// or mailto:."), "app_name": T("A link starts with http://, https:// or mailto:.")}[why]
 
 
 def contrast_ratio(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
@@ -429,9 +431,9 @@ class RichBinding:
         return self._change(start, end, {name: not self.doc.has(start, end, name)}, _names()[name])
 
     def set_link(self, href: str | None) -> bool:
-        """Makes the selection a link to `href`, an http, https or mailto address (`None` takes the link off). No selection: nothing changes. Any other text is a `ValueError`: the model takes no other link."""
+        """Makes the selection a link to `href`, an http, https or mailto address or an `app:name` link (`None` takes the link off; this is how an app makes an `app:` link, the dialog does not). No selection: nothing changes. Any other text is a `ValueError`: the model takes no other link."""
         if href is not None and link_check(href)[0] is None:
-            raise ValueError(f"rich_set_link: the link is an http, https or mailto address or None, got {href!r}")
+            raise ValueError(f"rich_set_link: the link is an http, https, mailto or app: link, or None, got {href!r}")
         if href is not None:
             href = link_check(href)[0]
         start, end = self.selection()
