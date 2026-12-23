@@ -100,9 +100,15 @@ A picture chosen or dropped from outside `root` is therefore **copied in**; the 
 | File size | 10 MiB | refused |
 | Side | 4096 pixels (`decode_image`) | refused |
 | Images in one editor | 100 | further ones show the placeholder |
-| Decoded pixels kept for one editor | 32 million, after scaling down | further ones show the placeholder |
+| Decoded pixels kept for one editor | 32 million, after scaling down | every picture is held smaller |
 
-A picture is scaled down to its shown size times the window's scale factor (at most 4 million pixels) before it goes to the engine, so a photograph does not stay in memory at full size. See [Loading](#loading). Insertion refuses with a message; a picture that fails while a stored document
+A picture is scaled down to its shown size times the window's scale factor (at most 4 million pixels) before it goes to the engine, so a photograph does not stay in memory at full size. See [Loading](#loading).
+
+**The total.** When the pictures of one editor would be over 32 million pixels together, each side of every picture is multiplied by the same share, the square root of 32 million over the total, rounded down to a step of 1/50 (so that one more picture seldom means decoding them all again). No picture is a box for this. 100 pictures of 4000x3000 at the default width: full size at scale factor 1.0, about 0.9 per side at 2.25, 0.68 at 3.0. (Before, the further ones were boxes: 18 at 2.25, 54 at 3.0. The per-picture limit of 4 million was already on the scaled-down size; the boxes came from this total.)
+
+**Decode safety.** The file size and side limits are checked from the header and are separate from the pixel totals: at most 4096 x 4096, 16.8 million source pixels, are ever decoded for one picture, whatever it is shown at, so a small file cannot make the decoder allocate without bound.
+
+Insertion refuses with a message; a picture that fails while a stored document
 is shown (missing, broken, over a limit) gets a placeholder box of the theme's colors, keeps its `alt`, and logs one warning. The document is not changed.
 
 ## The editor
@@ -119,6 +125,8 @@ The first version decoded on the event loop. Measured: 100 pictures of 4000x3000
 
 - On the app's thread: `store.load` and the header (`read_header`), which applies the caps and gives the size of the box. At most `WORKERS` pictures a turn. The store stays on that thread, so an app's store needs no
   thread safety.
+- While the pictures could be over the total (each unknown one counted as 4 million), every header is read before any picture is decoded, because the share depends on all of them. Up to 64 MiB of the files read are kept for the decode; the others are read from the store again.
+- When the share goes down (a picture put in, a larger scale factor), pictures held larger are read and decoded again. They stay shown until then; a new one is a box until there is room.
 - On a worker thread (`decode_scaled`): a JPEG is decoded in Pillow's draft mode (a half, a quarter or an eighth), then scaled to `target_size` with `reducing_gap`.
 - The turns are `window.after` timers on the app's thread, which run only while something is to come. What has arrived is sent when the queue is empty, or about every half second in a long load, because each send
   uploads all the pictures again.
