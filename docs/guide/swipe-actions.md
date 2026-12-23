@@ -27,7 +27,7 @@ flick lifted and not how far it came, so the quarter is measured at the lift poi
 - *Keyboard and screen reader.* Unchanged: the buttons, Tab, focus showing the side, Enter or Space and Escape work the same, and a drag is never the only way.
 - *One at a time.* Opening a row by a drag closes the one that was open, and a press elsewhere or the scroll of a list closes it, as before.
 
-**A list under the row (the pan axis claim; needs the development engine).** With an engine that lets a node claim the pan of one axis (`claim_axis` of `node.on`: the development engine, 0.6.18.dev14) a row with `Follow_Finger` asks for
+**A list under the row (the pan axis claim).** With an engine that lets a node claim the pan of one axis (`claim_axis` of `node.on`; the development engine has it) a row with `Follow_Finger` asks for
 the sideways pans only. A vertical drag that starts on the row scrolls the list that holds it, and the row does not move; a sideways drag is followed and nothing scrolls. The engine reads the direction once, when the finger has moved past its
 slop, from the larger part of the travel (a tie is sideways), and the row then keeps the drag however it bends. The axes are the screen's, so right to left changes nothing here (the row mirrors what it does with the drag, as above). The
 flick is heard either way.
@@ -35,7 +35,7 @@ flick is heard either way.
 **A row inside a sideways scroller** (a horizontal `ScrollView` or a carousel) claims the sideways pan too: the row is the inner control, so a sideways drag that starts on it moves the row and not the scroller, and one that starts elsewhere
 scrolls. To give the scroller the drag, leave `Follow_Finger` off: the row then takes no pan.
 
-**What it costs on the pinned engine (0.6.17).** It has no axis claim: a node that listens to the pan takes every pan from a scroll view under it (see [Gestures](gestures.md#swipes)). A list that holds a row with `Follow_Finger` does not
+**What it costs on an engine without the claim.** That is the pinned engine: a node that listens to the pan takes every pan from a scroll view under it (see [Gestures](gestures.md#swipes)). A list that holds a row with `Follow_Finger` does not
 scroll under a finger that starts on that row; one that starts elsewhere scrolls. That is why `Follow_Finger` is a choice and not the default.
 
 **Doing an action.** A press on an action (or Enter or Space on it) calls `On_Action` with `{key, side, action}` and closes the row. A `disabled` action is dimmed and does nothing; a `destructive` one is `error` colored.
