@@ -11,7 +11,9 @@ it. Both use the one table below, so what is recorded and what is typed come out
 
 from __future__ import annotations
 
-__all__ = ["MODIFIERS", "canonical_key", "from_event", "is_modifier_key", "modifier_of", "normalise"]
+from tess_ui.i18n import N_, translate
+
+__all__ = ["MODIFIERS", "canonical_key", "display", "from_event", "is_modifier_key", "modifier_of", "normalise", "word"]
 
 #: The modifiers, in the order they are written.
 MODIFIERS = ("Ctrl", "Alt", "Shift", "Meta")
@@ -56,6 +58,36 @@ _NAMED_KEYS = {
 
 #: The names of keys that are only modifiers (or locks), which the engine reports as keys of their own: pressing one does not finish a chord. The `_left` and `_right` forms are the same keys.
 _MODIFIER_KEYS = frozenset({"shift", "control", "ctrl", "alt", "altgr", "altgraph", "meta", "super", "hyper", "os", "capslock", "numlock", "scrolllock", "fn", "fnlock", "symbol", "symbollock"})
+
+
+#: The words a person reads for the modifiers and the named keys (the context is `key name`). A chord is stored and compared in the English form above; only what is shown, and what is typed
+#: back into the key chord field, is in the language of the app (`display`, `normalise`).
+_KEY_WORDS = (N_("Ctrl"), N_("Alt"), N_("Shift"), N_("Meta"), N_("Escape"), N_("Backspace"), N_("Enter"), N_("Tab"), N_("Space"), N_("Delete"), N_("Insert"), N_("Home"), N_("End"),
+              N_("PageUp"), N_("PageDown"), N_("Left"), N_("Right"), N_("Up"), N_("Down"), N_("Plus"), N_("Minus"), N_("Comma"), N_("Period"), N_("AudioRaiseVolume"),
+              N_("AudioLowerVolume"), N_("AudioMute"), N_("AudioMicMute"), N_("AudioPlay"), N_("AudioPause"), N_("AudioStop"), N_("AudioNext"), N_("AudioPrev"),
+              N_("MonBrightnessUp"), N_("MonBrightnessDown"))
+
+
+def word(name: str) -> str:
+    """One part of a chord (a modifier on its own, or a named key) in the app's language; a letter, a digit or an F key is as it is."""
+    return translate(name, context="key name") if name in _KEY_WORDS else name
+
+
+def display(chord: str) -> str:
+    """The canonical `chord` as it is shown in the app's language (`Ctrl+Shift+F1`, with `Strg` for `Ctrl` in a language that has it); text that is not a canonical chord is returned as it is.
+    With no catalog the result is `chord` itself. `normalise` reads the shown form back."""
+    if normalise(chord) != chord:
+        return chord
+    return "+".join(word(part) for part in chord.split("+"))
+
+
+def _from_shown(part: str) -> str | None:
+    """The English name of `part` when it is the word an app's language has for a modifier or named key (any case), else `None`."""
+    wanted = part.lower()
+    for name in _KEY_WORDS:
+        if word(name).lower() == wanted:
+            return name
+    return None
 
 
 def _squash(name: str) -> str:
@@ -132,12 +164,16 @@ def normalise(text: str) -> str | None:
         if not part:
             return None
         modifier = _MODIFIER_NAMES.get(part.lower())
+        if modifier is None and index < len(parts) - 1 and canonical_key(part) is None:
+            modifier = _MODIFIER_NAMES.get((_from_shown(part) or "").lower())  # the word of the app's language for a modifier
         if modifier is not None and index < len(parts) - 1:
             if modifier in modifiers:
                 return None
             modifiers.add(modifier)
         elif index == len(parts) - 1:
             key = canonical_key(part)
+            if key is None and (shown := _from_shown(part)) is not None:  # the word of the app's language for a named key
+                key = canonical_key(shown)
             if key is None:
                 return None
         else:

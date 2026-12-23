@@ -67,12 +67,22 @@ To contribute a language, collect the toolkit's words with `python -m tess_ui.i1
 below, then compile it to `tess_ui/locale/<language>/LC_MESSAGES/tess_ui.mo` (the folder the toolkit's domain is read from, so a catalog placed there ships in the wheel). The `.po` file is the source that is kept in the
 repository; the `.mo` is built from it.
 
+### Also in the app's language
+
+| Words | How they are translated |
+| --- | --- |
+| The names of modifiers and keys in a key chord field (`Ctrl`, `Shift`, `Escape`, `PageUp`, ...) | Each has the context `key name`. A chord is stored, compared and kept in an action in its English form (`Ctrl+Escape`): only the text the field shows and the modifiers it previews while a chord is recorded are in the language, and the field reads that text back (`key_chords.display` writes it, `key_chords.normalise` reads it, the English names too). A letter, a digit and an F key are not words. |
+| The unit of a file's size in the file dialog (`B`, `KB`, `MB`, `GB`, `TB`) | The context `file size unit`. |
+| The year-month-day form of a file's date | `%Y-%m-%d %H:%M` with the context `file date format`. Only the numeric directives (`%Y %m %d %H %M`) are for a translator: the names of months and weekdays are `format_date`'s. |
+| The default title of a window (`Tesserae App`) | A window that was given no title has it in the app's language, and follows `set_locale`. A title that was given is shown as written. |
+| The label a Fab takes from its icon's name when it has none (`music note`) | The context `icon name`, with the name written with spaces. The icons are many, so the names are not collected by `extract`: add the ones you use to the catalog by hand. |
+| The output of the `tesserae` command (`new`, `add screen`, `build`, `schema`): its messages and the help of its options | In the language of the environment (`LC_ALL`, `LC_MESSAGES`, `LANG`), from the toolkit's domain. The `usage:` line and the headings of `--help` are Python's own and are not translated here. |
+| The words of a new project (`tesserae new`, `tesserae add screen`) | The templates write each word of the app inside `T(...)` (`Click me`, `Clicked {n} times`, `Back`, `Main`, `Settings`, `Hello from {name}`), so a project reads in English and is ready for its own catalog. |
+
 ### Not yet routed through `T`
 
-- The names of keys and modifiers in a shortcut or a key chord field (`Ctrl`, `Escape`, `PageUp`), which are also the text a chord is stored in.
-- The unit of a file's size in the file dialog (`B`, `KB`) and the year-month-day form of a file's date.
-- The default title of a window (`Tesserae App`), the label a Fab takes from its icon's name when it has none, and the output of the `tesserae` command line.
-- The words of the app-owned configuration app (`apps/shell_config`) and of the project templates, which belong to the apps that use them.
+- The words of the app-owned configuration app (`apps/shell_config`): its view and its commands, messages and tooltips are written in English, and it has no catalog domain of its own yet.
+- The names of keys in a shortcut that a caller writes as text for a tooltip, a menu row or the command palette (`shortcut="Ctrl+S"`) are shown as written: the caller owns that text (pass it through `key_chords.display` to write it in the language).
 
 ## Translating
 

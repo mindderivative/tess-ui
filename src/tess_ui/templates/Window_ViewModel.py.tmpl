@@ -2,6 +2,7 @@
 `self.app` and `self.state` are the app and its shared state."""
 
 from tess_ui import Computed, Signal, ViewModel
+from tess_ui.i18n import T
 
 
 class WindowViewModel(ViewModel):
@@ -10,7 +11,7 @@ class WindowViewModel(ViewModel):
     def __init__(self):
         super().__init__()
         self.clicks = Signal(0)  # Main
-        self.label = Computed(lambda: f"Clicked {self.clicks.get()} times")
+        self.label = Computed(lambda: T("Clicked {n} times", n=self.clicks.get()))
 
     def increment(self):
         self.clicks.update(lambda n: n + 1)

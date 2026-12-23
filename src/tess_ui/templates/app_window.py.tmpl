@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from tess_ui import App, Signal, configure_logging
+from tess_ui.i18n import T
 
 configure_logging()
 
@@ -28,7 +29,7 @@ class AppState:
     """What every screen shares: `self.state` in a ViewModel, `app.state` in a view."""
 
     def __init__(self):
-        self.greeting = Signal("Hello from ${title}")
+        self.greeting = Signal(T("Hello from {name}", name="${title}"))
 
 
 app = App(title="${title}", root=HERE, theme_seed=(0x67, 0x50, 0xA4, 0xFF), state=AppState())
