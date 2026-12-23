@@ -279,8 +279,12 @@ def wire(view: Any) -> None:
         node = view._built.outer[inst.id]
         follow = bool(_read(inst.handlers["on_key"][1], "follow_finger", False))
         if follow and f"{inst.id}|pan" not in hooks:  # only a row that asks for it listens to the pan: a listener takes the pan from a list under the finger
-            def panned(event: Any, inst_id: str = inst.id) -> None:
-                current = next((i for i in view.handle.composition.walk() if i.id == inst_id), None)  # the row as it is now: a rebuild (a new reading direction) makes a new one
+            held: list[Any] = [None, None]  # (the build, the row) found at the last look: the composition is walked again only after a rebuild
+
+            def panned(event: Any, inst_id: str = inst.id, held: list[Any] = held) -> None:
+                if held[0] is not view._built or held[1] is None:  # the row as it is now: a rebuild (a new reading direction) makes a new one
+                    held[0], held[1] = view._built, next((i for i in view.handle.composition.walk() if i.id == inst_id), None)
+                current = held[1]
                 if current is not None and "on_key" in current.handlers:
                     pan(view, current, current.handlers["on_key"][1], event)
 

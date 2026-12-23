@@ -640,17 +640,17 @@ class RichBinding:
 
     def _markers_soon(self) -> None:
         """The markers are made once for all that came before the next frame (a scroll sends an event for each pointer move)."""
-        if not self._soon and not self._gone and (self.doc.list_items or self._markers["markers_left"] or self._markers["markers_right"]):
+        if not self._soon and not self._gone and (self.doc.has_list_items or self._markers["markers_left"] or self._markers["markers_right"]):
             self._soon = True
             self.window.after(0, self._flush_markers)
 
     def _moved(self, _event: Any) -> None:
-        if self.doc.list_items:
+        if self.doc.has_list_items:
             self._markers_soon()
 
     def _frame(self, _event: Any) -> None:
         """What no event of the input tells: the input has another size (the window was resized, a wrapped line broke elsewhere)."""
-        if self._gone or not self.doc.list_items:
+        if self._gone or not self.doc.has_list_items:
             return
         try:
             size = (self.node.get("layout_width"), self.node.get("layout_height"))
@@ -675,7 +675,7 @@ class RichBinding:
         left: list[dict[str, Any]] = []
         right: list[dict[str, Any]] = []
         find = getattr(self.node, "line_rect", None)
-        if callable(find) and self.doc.list_items:
+        if callable(find) and self.doc.has_list_items:
             numbers = self.doc.list_numbers()
             try:
                 shown = float(self.node.get("layout_height") or 0.0)

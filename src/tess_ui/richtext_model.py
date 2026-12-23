@@ -205,6 +205,30 @@ def _is_pos(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _common_prefix(a: str, b: str, hint: int) -> int:
+    """How many characters `a` and `b` start with in common, found with slice comparisons (C speed) and no per-character loop. `hint` is where the difference is expected (the caret): the first test is
+    there, then the distance is doubled for each step on, and the rest is a bisection."""
+    low = min(len(a), len(b))
+    q = min(hint, low)
+    if a[:q] == b[:q]:
+        lo, hi, step = q, low, 1
+        while lo < hi:
+            end = min(lo + step, hi)
+            if a[lo:end] != b[lo:end]:
+                hi = end - 1
+                break
+            lo, step = end, step * 2
+    else:
+        lo, hi = 0, q - 1
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if a[lo:mid] == b[lo:mid]:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
 class RichDoc:
     """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped.
     `lists` are `(paragraph, kind)`: the paragraphs (counted from 0) that are list items, `kind` one of `LIST_KINDS`. `headings` are `(paragraph, level)`, `level` one of `HEADING_LEVELS`; a paragraph
@@ -214,6 +238,7 @@ class RichDoc:
         if not isinstance(text, str):
             raise ValueError(f"RichDoc: text is a str, got {text!r}")
         self._text = text
+        self._starts_of: tuple[str, list[int]] | None = None  # (the text the starts were found for, where each paragraph starts): found again whenever the text is another object
         self._lists: list[str | None] = [None] * (text.count("\n") + 1)
         for entry in lists:
             try:
@@ -434,9 +459,7 @@ class RichDoc:
         if caret is not None and (not _is_pos(caret) or not 0 <= caret <= len(new_text)):
             raise ValueError(f"RichDoc.edit_from: the caret {caret!r} is not inside the new text (0 to {len(new_text)})")
         low = min(len(old), len(new_text))
-        prefix = 0
-        while prefix < low and old[prefix] == new_text[prefix]:
-            prefix += 1
+        prefix = _common_prefix(old, new_text, low if caret is None else max(caret - 1, 0))
         tail = None if caret is None else len(new_text) - caret
         if tail is not None and tail <= len(old) and new_text[len(new_text) - tail:] == old[len(old) - tail:]:
             suffix = tail
@@ -485,6 +508,11 @@ class RichDoc:
         """`(paragraph, kind)` of each paragraph that is a list item (the `lists` argument of the constructor)."""
         return tuple((index, kind) for index, kind in enumerate(self._lists) if kind in LIST_KINDS)
 
+    @property
+    def has_list_items(self) -> bool:
+        """Whether any paragraph is a list item (what `list_items` says, without building the tuple)."""
+        return any(kind in LIST_KINDS for kind in self._lists)
+
     def paragraph_at(self, pos: int) -> int:
         """The paragraph (from 0) a caret at `pos` is in: a position right after a line feed is in the paragraph that line feed starts."""
         self._pos("paragraph_at", pos)
@@ -494,11 +522,24 @@ class RichDoc:
         """`(start, end)` of paragraph `index` in characters, its line feed left out."""
         if not _is_pos(index) or not 0 <= index < len(self._lists):
             raise ValueError(f"RichDoc.paragraph_range: the paragraph {index!r} is not in the text (0 to {len(self._lists) - 1})")
-        start = 0
-        for _ in range(index):
-            start = self._text.index("\n", start) + 1
-        end = self._text.find("\n", start)
-        return start, len(self._text) if end < 0 else end
+        starts = self._paragraph_starts()
+        start = starts[index]
+        return start, starts[index + 1] - 1 if index + 1 < len(starts) else len(self._text)
+
+    def _paragraph_starts(self) -> list[int]:
+        """Where each paragraph starts, found once for a text (one pass of `find`) and kept until the text is replaced: `_set` is the only place that gives the doc another text object."""
+        held = self._starts_of
+        if held is not None and held[0] is self._text:
+            return held[1]
+        text, starts, at = self._text, [0], 0
+        while True:
+            at = text.find("\n", at)
+            if at < 0:
+                break
+            at += 1
+            starts.append(at)
+        self._starts_of = (text, starts)
+        return starts
 
     def list_at(self, pos: int) -> str | None:
         """The list format of the paragraph a caret at `pos` is in."""
@@ -507,7 +548,7 @@ class RichDoc:
 
     def heading_at(self, pos: int) -> int:
         """The heading level (1 to 3) of the paragraph a caret at `pos` is in, 0 when it is no heading."""
-        return self.headings[self.paragraph_at(pos)]
+        return _HEADS.get(self._lists[self.paragraph_at(pos)] or "", 0)
 
     def list_numbers(self) -> list[int]:
         """The number each paragraph shows: its place in a run of numbered paragraphs that follow each other (1 for the first), 0 for a paragraph that is not numbered."""
