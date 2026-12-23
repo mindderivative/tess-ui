@@ -516,6 +516,22 @@ Writes `pages` (the pictures of `render_pages`) as a PDF at `path`, one picture 
 
 `tess_ui.richtext_model`: A text with marks (bold, italic, underline, strikethrough, color, link) on ranges of it: edits that move the marks, runs and spans for a view, JSON and Markdown.
 
+### `Image`
+
+```python
+class Image(
+    source: str,
+    alt: str,
+    width: float | None = None,
+    height: float | None = None
+) -> None
+```
+
+A picture in a doc. `source` is a relative path or an `app:name` (`image_source_check`); `alt` describes it for people who cannot see it (not blank, no line break, no U+FFFC); `width` and `height` are logical pixels, numbers above 0, or `None` (the picture's own width, and a height that follows its shape).
+
+- `from_dict(data: Any) -> Image`: The image of `to_dict`.
+- `to_dict() -> dict[str, Any]`: `{"source": ..., "alt": ...}`, with `width` and `height` when they are set.
+
 ### `Marks`
 
 ```python
@@ -544,7 +560,8 @@ class RichDoc(
     text: str = '',
     marks: Iterable[tuple[int, int, Marks]] = (),
     lists: Iterable[tuple[int, str] | tuple[int, str, int]] = (),
-    headings: Iterable[tuple[int, int]] = ()
+    headings: Iterable[tuple[int, int]] = (),
+    images: Iterable[tuple[int, Image]] = ()
 ) -> None
 ```
 
@@ -552,18 +569,21 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 
 - `assign(other: RichDoc) -> bool`: Makes this doc the same as `other`: one step of `version`, none when it already is.
 - `clear_marks(start: int, end: int) -> bool`: Takes every mark off the range.
-- `copy() -> RichDoc`: A doc with the same text and marks (and a `version` of its own).
+- `copy() -> RichDoc`: A doc with the same text, marks and images (and a `version` of its own).
 - `edit_from(new_text: str, *, caret: int | None = None, marks: Marks | None = None) -> tuple[int, int, int]`: Makes the doc's text `new_text`, for a field that reports only its new text: the edit is what lies between the common start and the common end of the two texts.
 - `formats` *(property)*: The whole format of each paragraph: `lists` and the headings as `"h1"`, `"h2"` and `"h3"` (what `set_format` takes back).
 - `from_dict(data: Any) -> RichDoc`: The doc of `to_dict`.
 - `from_json(text: str) -> RichDoc`: The doc of `to_json`; bad JSON is a `ValueError` too.
-- `from_markdown(text: str) -> RichDoc`: The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1.
+- `from_markdown(text: str) -> RichDoc`: The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, `![alt](source)` (an image, when the alt is not blank and `image_source_check` takes the source; `%20` and `%25` in it are read as a space and `%`), backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1.
 - `has(start: int, end: int, name: str) -> bool`: Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set.
 - `has_list_items` *(property)*: Whether any paragraph is a list item (what `list_items` says, without building the tuple).
 - `heading_at(pos: int) -> int`: The heading level (1 to 3) of the paragraph a caret at `pos` is in, 0 when it is no heading.
 - `heading_items` *(property)*: `(paragraph, level)` of each heading (the `headings` argument of the constructor).
 - `headings` *(property)*: The heading level of each paragraph, in order: 0 for a paragraph that is no heading, else 1 to 3.
+- `image_at(pos: int) -> Image | None`: The image of the character at `pos`, or `None`.
+- `images` *(property)*: `(position, Image)` of each image, in order (the `images` argument of the constructor).
 - `indent(start: int, end: int, delta: int) -> bool`: Moves every list item the range touches `delta` levels (1 deeper, -1 shallower; a paragraph that is no item is left alone).
+- `insert_image(pos: int, image: Image) -> bool`: Inserts U+FFFC with `image` at `pos`, as one step of `version`; it takes the marks typed text would (`replace`).
 - `level_at(pos: int) -> int`: The level of the list item a caret at `pos` is in (0 for a paragraph that is no list item).
 - `levels` *(property)*: The level of each paragraph, in order: 0 to `LIST_LEVEL_MAX` for a list item (0 is the outermost), 0 for any other paragraph.
 - `list_at(pos: int) -> str | None`: The list format of the paragraph a caret at `pos` is in.
@@ -575,21 +595,31 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `marks_in(start: int, end: int) -> Marks`: What every character of the range has in common: a flag is true when it is true everywhere, `color`, `link`, `size` and `family` are kept when they are the same everywhere (else `None`).
 - `paragraph_at(pos: int) -> int`: The paragraph (from 0) a caret at `pos` is in: a position right after a line feed is in the paragraph that line feed starts.
 - `paragraph_range(index: int) -> tuple[int, int]`: `(start, end)` of paragraph `index` in characters, its line feed left out.
+- `plain_text() -> str`: The text with each image's character replaced by its `alt`.
 - `replace(start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool`: Replaces the range with `text`.
 - `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own.
 - `set_format(start: int, end: int, kind: str | None, level: int | None = None) -> bool`: Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was.
 - `set_heading(start: int, end: int, level: int | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a heading of `level` (1 to 3; a list item becomes a heading), or, for 0 or `None`, a plain paragraph when it is a heading (a list item is left as it is).
+- `set_image(pos: int, image: Image) -> bool`: Replaces the image at `pos` (a new description or size).
 - `set_level(start: int, end: int, level: int) -> bool`: Makes every list item the range touches level `level` (0 to `LIST_LEVEL_MAX`), lowered to what the item before it allows.
 - `set_list(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a `kind` item (a heading becomes an item), or, for `None`, a plain paragraph when it is a list item (a heading is left as it is).
 - `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color` and `family` a text, `link` an http, https or mailto address or an `app:name` link (`ValueError` for any other), `size` a number of pixels, or `None` to take them off.
-- `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`).
+- `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks and images (to copy inside the app; the OS clipboard gets `.text`).
 - `spans() -> list[list[Any]]`: `[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`).
 - `style_spans(color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]`: The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping.
 - `text` *(property)*: The text.
 - `to_dict() -> dict[str, Any]`: `{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds.
 - `to_json(indent: int | None = None) -> str`: `to_dict` as JSON text (non-ASCII kept as it is).
-- `to_markdown() -> str`: The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, a list item as a line that starts `- ` or `1.
+- `to_markdown() -> str`: The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, an image as `![alt](source)` (its size has no Markdown), a list item as a line that starts `- ` or `1.
 - `toggle(start: int, end: int, name: str) -> bool`: Sets the flag `name` (`bold`, `italic`, `underline`, `strike`) on the range, or clears it when every character already has it.
+
+### `image_source_check`
+
+```python
+image_source_check(raw: Any) -> tuple[str | None, str]
+```
+
+The one rule for where an image comes from, used by `Image` (so by every way an image gets into a doc): `(source, "")` for an `app:name` source (the name rule of `app:` links; the scheme is folded to lower case) or a relative path with `/` separators, else `(None, why)` with `why` one of `empty`, `long`, `chars` (a control, zero-width or bidirectional character, a space other than the plain one, or a space at an end), `app_name`, `scheme` (`http:`, `data:`, `file:`, `C:` and any other), `absolute` (a leading `/`, so `//host` too), `backslash` or `parent` (a `..` segment). Nothing is opened or fetched.
 
 ### `list_marker`
 
@@ -603,9 +633,11 @@ The marker an item shows. A bullet is `•`, `◦` or `▪` by level (levels 3 t
 
 - `HEADING_LEVELS` = `(1, 2, 3)`
 - `HEADING_SIZES` = `{1: 28.0, 2: 22.0, 3: 18.0}`
+- `IMAGE_SOURCE_MAX` = `2048`
 - `LIST_KINDS` = `('bullet', 'number')`
 - `LIST_LEVEL_MAX` = `5`
 - `MARK_NAMES` = `('bold', 'italic', 'underline', 'strike', 'color', 'link', 'size', 'family')`
+- `OBJECT` = `'￼'`
 
 ## Forms
 
