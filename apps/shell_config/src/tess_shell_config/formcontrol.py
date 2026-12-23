@@ -122,8 +122,13 @@ class FormController:
             self.details(self._details_key)
 
     def reword(self) -> None:
-        """Build the form again in the language now (`set_locale` changed it), and say the Details pane again: a row whose words changed has a new key, so it is found by its id. A refusal already shown
-        under a field stays as it was said."""
+        """Say the form again in the language now (`set_locale` changed it), on the window's next turn. The locale is one per process, so a window that no longer runs hears of it too: building its
+        rows again there would compose a window nobody draws (it took down a test worker); with a turn to wait for, only a running window does it. Before the window exists there is nothing to say again."""
+        if self.timer is not None:
+            self.timer(0, lambda: batch(self._reword_now))
+
+    def _reword_now(self) -> None:
+        """Build the form again and say the Details pane again: a row whose words changed has a new key, so it is found by its id. A refusal already shown under a field stays as it was said."""
         self.refresh()
         if self._details_key is None:
             self.details_text.set(details_hint())

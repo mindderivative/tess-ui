@@ -1099,7 +1099,7 @@ msgstr ""
 msgid "The form needs the shell's schema: none was read, so there are no keys to show."
 msgstr ""
 
-#: formcontrol.py:369
+#: formcontrol.py:374
 msgid "Choose {name}"
 msgstr ""
 
