@@ -256,9 +256,14 @@ def test_a_node_outside_the_window_is_an_error(shown):
         def get(self, key):
             return {"layout_x": 500.0, "layout_y": 0.0, "layout_width": 10.0, "layout_height": 10.0}[key]
 
+    class Picture:  # a window of the pinned kind (a picture of the window only), so a node is cut out of it on any engine
+        def snapshot(self, **kwargs):
+            return window.snapshot(**kwargs)
+
     _, view = shown
+    window = view.window
     with pytest.raises(PrintError, match="outside the window"):
-        snapshot_raster(view.window, Nowhere(), scale=1.0)
+        snapshot_raster(Picture(), Nowhere(), scale=1.0)
 
 
 def test_a_window_that_cannot_draw_is_a_print_error_with_the_engine_s_words():
