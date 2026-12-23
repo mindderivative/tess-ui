@@ -1,7 +1,11 @@
 # Notifications
 
-`App.notify` shows a desktop notification through the freedesktop.org notification service (the one GNOME, KDE, dunst, mako and others provide), and
-tells the app when the person clicks an action or when the notification goes away.
+`App.notify` shows a desktop notification and tells the app when the person clicks an action. It talks to the freedesktop.org notification service (the one
+GNOME, KDE, dunst, mako and others provide), which also says when a notification goes away, or, in a Flatpak or Snap, to the desktop's Notification portal
+(see [The two services](#the-two-services)).
+
+A notification is for what happens while the person may not be looking. For something they just did and are looking at, use a
+[`Snackbar`](../components/snackbars.md): it is drawn inside the app's window, and nothing routes one to the other.
 
 ```python
 note = app.notify(
@@ -42,8 +46,9 @@ its message. The extra was first called `notify`, which still installs the same 
 | `on_action(key)` | Called with the key of the action the person chose. |
 | `on_close(reason)` | Called when it goes away, with `"expired"`, `"dismissed"` (the person closed it), `"closed"` (`close()`) or `"undefined"`. |
 | `transient` | Do not keep it in the desktop's notification history. |
+| `key` | Its id with the portal; see [The two services](#the-two-services). |
 
-An unknown `urgency` or a `timeout_ms` that is not a 32-bit integer is a `ValueError` when `notify` is called. The app's title is sent as the application
+An unknown `urgency`, a `timeout_ms` that is not a 32-bit integer or an action key that starts with `app.` is a `ValueError` when `notify` is called. The app's title is sent as the application
 name. To let the desktop group and silence the app's notifications, set the name of its `.desktop` file (without the extension) once:
 
 ```python
@@ -53,12 +58,51 @@ app.notifier.desktop_entry = "my-app"
 Both callbacks run on the event-loop thread, so they may touch views and signals. An action may be followed by a close: most servers close a notification
 after an action, so `on_close` is called after `on_action`.
 
+## The two services
+
+`App(native_notifications=...)`, also `app.native_notifications = ...` at any time, says which service a notification goes to:
+
+| Value | Service |
+| --- | --- |
+| `"auto"` (the default) | The portal (`org.freedesktop.portal.Notification`) when the app is sandboxed (`tess_ui.portal.sandboxed()`) and the portal answers; the freedesktop service otherwise, or when the portal call fails. |
+| `True` | Always the portal. Without one the handle does nothing and one debug line is logged. |
+| `False` | Always the freedesktop service. |
+
+The app's code is the same with both. A notification keeps the service it was first shown with, so changing the setting affects the ones shown from then on. A
+sandboxed app needs no extra permission for the portal.
+
+| `notify` | With the portal |
+| --- | --- |
+| `summary`, `body` | The title and the body, as plain text. |
+| `icon` | A theme icon name. The path of a PNG, JPEG or SVG file is sent only to a portal that takes files; an older one shows no icon. |
+| `urgency` `low`, `normal`, `critical` | Priority `low`, `normal`, `urgent`. |
+| `actions` | Buttons; the key `"default"` is the click on the notification itself. |
+| `timeout_ms` | Ignored: the desktop decides. |
+| `transient` | Sent as the `transient` display hint to a portal that knows it. |
+| `key` | The notification's id. |
+| `replace` | The new one takes the replaced one's `key`. The integer id of a freedesktop notification cannot be replaced: a new one is shown. |
+| `on_action(key)` | The portal's `ActionInvoked` signal. |
+| `on_close(reason)`, `closed` | Only after the app's own `close()`, with `"closed"`. |
+
+`note.key` is the id: what `key=` gave, the key of the replaced notification, or one made for this run. An app that gives a stable one (`"export-job-7"`) can
+replace the notification in a later run, or withdraw it with `app.portal.remove_notification("export-job-7")`. Two running copies of an app that use the same key
+replace each other's notification. `note.id` stays 0 with the portal, and `app.notification_capabilities()` is `{"body", "actions"}`.
+
+## A click on a portal notification
+
+While the app runs, a click reaches it as `on_action`, over the toolkit's own bus connection; no second process starts. A click does not raise the window by
+itself: call `app.restore()` in the handler to restore a minimized window. Focusing the window needs an engine call (`Window.activate`) that the pinned engine does
+not have; when an engine has it, the toolkit passes it the click's activation token before `on_action("default")`.
+
+After the app has ended its `on_action` is gone with it, and a click cannot start it again (that needs D-Bus activation, which is not built). Before the app
+exits, `close()` a notification whose action makes no sense without it.
+
 ## The handle
 
 `app.notify` returns a `Notification`:
 
-* `id` is the server's number for it. It is 0 until the server has answered (the calls run on a worker thread, so `notify` never waits for the desktop) and
-  stays 0 when there is no service.
+* `id` is the freedesktop server's number for it. It is 0 until the server has answered (the calls run on a worker thread, so `notify` never waits for the
+  desktop) and stays 0 with the portal or when there is no service. `key` is its id with the portal.
 * `update(summary=None, body=None, *, icon=None, urgency=None, timeout_ms=None, actions=None, transient=None)` shows the notification again with what is
   given changed and the rest kept, in place of the one shown (the id is sent as `replaces_id`). If it has already gone away, a new one is shown. The handle
   of a notification that was replaced with `replace=` stops reporting; use the newer handle.
@@ -89,13 +133,19 @@ service that starts later is used by the next call.
 
 ## Testing
 
-`Notifier(connection, app_name)` is the class behind the app. `connection` is anything with `call(destination, path, interface, member, signature, args)` and
+`Notifier(connection, app_name, portal=None, native="auto")` is the class behind the app. `connection` is anything with `call(destination, path, interface, member, signature, args)` and
 `subscribe(signal_name, callback)`; a test passes a fake that records the calls and emits `ActionInvoked` and `NotificationClosed`, so no bus is touched.
-Put it on the app with `app._notifier = Notifier(fake, "name")`, or use `Notifier` directly.
+Put it on the app with `app._notifier = Notifier(fake, "name")`, or use `Notifier` directly. For the portal, pass `portal=Portal(fake_bus)` (see
+[Desktop Portals](portals.md#testing)); without a `portal` a `Notifier` only uses the freedesktop service.
+
+## Not tried on a real desktop
+
+The portal path is tested against a fake bus only. Not checked: that a click reaches the app on GNOME and KDE, how a portal shows an icon file, a built
+Flatpak or Snap (which may need its own permission), an app outside a sandbox with `native_notifications=True` (the portal may not know which app it is, which is
+why `"auto"` leaves it on the freedesktop service), and what a desktop does with a click after the app has ended.
 
 ## What it does not do
 
-* The desktop portal (`org.freedesktop.portal.Notification`) that a Flatpak or Snap app has to use. Such an app can talk to the service only if the sandbox
-  allows it.
+* Start the app for a click (D-Bus activation), focus its window (an engine request), or use the portal's markup body, sounds, categories and button targets.
 * Inline reply, images and sounds (the `image-data`, `sound-file` and similar hints), progress bars.
 * An in-app fallback when there is no service. Use a `Snackbar` or a `Banner` for what the person must see.

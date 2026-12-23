@@ -1,4 +1,4 @@
-"""Desktop portals: the file chooser, opening a URI or a folder, picking a color and taking a screenshot through the `org.freedesktop.portal.*` services,
+"""Desktop portals: the file chooser, opening a URI or a folder, picking a color, taking a screenshot and showing notifications through the `org.freedesktop.portal.*` services,
 and `App.choose_file`, `App.save_file_dialog` and `App.choose_folder`, which use the portal or the in-framework file dialog and answer the same way.
 
 ```python
@@ -21,6 +21,10 @@ per call) before it makes the call, so an answer that comes at once is not misse
 The portal takes the window it belongs to as a `parent_window` string (`x11:<xid>` or `wayland:<handle>`); the engine exposes neither, so every dialog is unparented. Paths the
 portal returns inside a Flatpak (`/run/user/.../doc/...`, the Documents portal) are ordinary files and are used as they are; no host path is mapped back.
 
+`add_notification` and `remove_notification` (the Notification portal) are not dialogs: they have no `Request` object and no `Response`, so they return nothing, and only
+`on_error` (`"unavailable"` or `"failed"`) says a call did not work. A click on a button arrives as the signal `ActionInvoked` and calls that notification's `on_action`.
+`App.notify` uses the same two calls when `App.native_notifications` says so (`tess_ui.notify`).
+
 The `Portal` talks to a small `PortalConnection` (`unique_name`, `request_call`, `watch`), so a test gives it a fake one and never touches a real bus. `JeepneyConnection` (from
 `tess_ui.notify`) is the real one.
 """
@@ -41,7 +45,7 @@ from urllib.parse import quote, unquote_to_bytes, urlsplit
 from loguru import logger
 
 from tess_ui import colour
-from tess_ui.notify import ServiceUnavailable
+from tess_ui.notify import ServiceUnavailable, _check_action_names, _pairs
 
 if TYPE_CHECKING:
     from tess_ui.app import App
@@ -54,6 +58,10 @@ INTERFACE_PREFIX = "org.freedesktop.portal."
 REQUEST_INTERFACE = INTERFACE_PREFIX + "Request"
 REQUEST_PREFIX = OBJECT_PATH + "/request"
 PROPERTIES = "org.freedesktop.DBus.Properties"
+NOTIFICATION_INTERFACE = INTERFACE_PREFIX + "Notification"
+
+#: The priorities of a portal notification.
+PRIORITIES = ("low", "normal", "high", "urgent")
 
 #: What `on_error` is told: there is no bus or no portal (`"unavailable"`), or the portal refused or failed (`"failed"`).
 ERRORS = ("unavailable", "failed")
@@ -325,7 +333,10 @@ class Portal:
         self._background = background
         self._lock = threading.Lock()
         self._tokens = itertools.count(1)
-        self._available: dict[str, bool] = {}
+        self._versions: dict[str, int] = {}  # 0: the portal does not answer
+        self._notifications: dict[str, Callable[[str, str | None], None]] = {}  # id -> what a click on one of its actions calls
+        self._watching_notifications = False
+        self._notification_lock = threading.Lock()
         self._jobs: queue.SimpleQueue[Callable[[], None] | None] | None = None
         self._said = False
 
@@ -402,24 +413,55 @@ class Portal:
         full = os.path.abspath(path)
         return self._begin(_printed, "Print", "Print", ("", title, _FD), options, on_result, on_cancel, on_error, fd_path=full)
 
+    def add_notification(self, id: str, title: str, body: str = "", *, icon: str = "", priority: str = "normal", default_action: str = "",
+                         buttons: Iterable[tuple[str, str]] | Mapping[str, str] = (), on_action: Callable[[str], Any] | None = None,
+                         on_error: Callable[[str], Any] | None = None) -> None:
+        """Shows a notification (`Notification.AddNotification`). `id` is the app's own name for it: the same id again replaces it, in this run or a later one, and
+        `remove_notification(id)` withdraws it. `icon` is a themed icon name, or the path of a PNG, JPEG or SVG file (a portal that is too old for a file shows none).
+        `priority` is `"low"`, `"normal"`, `"high"` or `"urgent"`; `buttons` are `(action, label)` pairs and `default_action` is the action of a click on the notification
+        itself. A click calls `on_action(action)` on the event-loop thread, while the app runs. An action name that starts with `app.` is a `ValueError`: the portal
+        would start the app over D-Bus for it, which is not built. There is no signal for a notification that goes away."""
+        if not id:
+            raise ValueError("add_notification needs an id")
+        if priority not in PRIORITIES:
+            raise ValueError(f"priority must be one of {', '.join(map(repr, PRIORITIES))}, not {priority!r}")
+        pairs = _pairs(buttons)
+        _check_action_names([default_action, *(action for action, _ in pairs)])
+
+        def clicked(action: str, token: str | None) -> None:
+            if on_action is not None:
+                self._deliver(lambda: on_action(action))
+
+        self._submit_notification(lambda: self._add_notification(str(id), str(title), str(body), str(icon), priority, str(default_action), pairs, False, clicked), on_error)
+
+    def remove_notification(self, id: str, on_error: Callable[[str], Any] | None = None) -> None:
+        """Withdraws the notification `id` (`Notification.RemoveNotification`); one that is not shown is not an error."""
+        self._submit_notification(lambda: self._remove_notification(str(id)), on_error)
+
     def available(self, name: str) -> bool:
         """Whether the portal `name` (`"FileChooser"`, `"OpenURI"`, `"Screenshot"`, or a whole interface name) answers on the bus: its `version` is read once and the answer is kept,
         so the call blocks only the first time. False when there is no bus, no portal frontend or the interface is not offered; never raises."""
+        return self._version(name) > 0
+
+    def _version(self, name: str) -> int:
+        """The `version` of the portal `name`, 0 when it does not answer; read once and kept."""
         interface = name if "." in name else INTERFACE_PREFIX + name
         with self._lock:
-            if interface in self._available:
-                return self._available[interface]
+            if interface in self._versions:
+                return self._versions[interface]
+        found = 0
         try:
-            self.connection.request_call(DESTINATION, OBJECT_PATH, PROPERTIES, "Get", "ss", (interface, "version"))
-            found = True
+            reply = self.connection.request_call(DESTINATION, OBJECT_PATH, PROPERTIES, "Get", "ss", (interface, "version"))
+            try:
+                found = max(int(reply[0][1]), 1)
+            except (IndexError, TypeError, ValueError):
+                found = 1
         except ServiceUnavailable as exc:
             self._unavailable(exc)
-            found = False
         except Exception as exc:  # a refused call (no such interface): the same answer
             logger.debug("the portal {} does not answer: {!r}", interface, exc)
-            found = False
         with self._lock:
-            self._available[interface] = found
+            self._versions[interface] = found
         return found
 
     def close(self) -> None:
@@ -495,6 +537,81 @@ class Portal:
         except Exception as exc:  # the dialog may have gone already
             logger.debug("closing the portal request {} failed: {!r}", request.path, exc)
 
+    # -- notifications -------------------------------------------------------------------------------------------------------------------------
+
+    def _submit_notification(self, job: Callable[[], None], on_error: Callable[[str], Any] | None) -> None:
+        def run() -> None:
+            try:
+                job()
+            except ServiceUnavailable as exc:
+                self._unavailable(exc)
+                self._report(on_error, "unavailable")
+            except Exception as exc:  # a refused call must not stop the next one
+                logger.warning("a portal notification call failed: {!r}", exc)
+                self._report(on_error, "failed")
+
+        self._submit(run)
+
+    def _report(self, on_error: Callable[[str], Any] | None, reason: str) -> None:
+        if on_error is not None:
+            self._deliver(lambda: on_error(reason))
+
+    def _add_notification(self, id: str, title: str, body: str, icon: str, priority: str, default_action: str, buttons: tuple[tuple[str, str], ...], transient: bool,
+                          clicked: Callable[[str, str | None], None]) -> None:
+        """Sends `AddNotification` on the calling thread; raises what the connection raises. `clicked(action, activation_token)` runs on the reading thread."""
+        with self._notification_lock:
+            if not self._watching_notifications:  # before the first call, so a click at once is heard
+                self.connection.watch(OBJECT_PATH, "ActionInvoked", self._action_invoked)
+                self._watching_notifications = True
+        entry: dict[str, Any] = {"title": ("s", title), "priority": ("s", priority)}
+        if body:
+            entry["body"] = ("s", body)
+        if default_action:
+            entry["default-action"] = ("s", default_action)
+        if buttons:
+            entry["buttons"] = ("aa{sv}", [{"label": ("s", label), "action": ("s", action)} for action, label in buttons])
+        version = self._version(NOTIFICATION_INTERFACE)
+        if transient and version >= 2:
+            entry["display-hint"] = ("as", ["transient"])
+        fd = None
+        try:
+            if icon:
+                if not (os.sep in icon or icon.startswith("file://")):
+                    entry["icon"] = ("(sv)", ("themed", ("as", [icon])))
+                elif version < 2:
+                    logger.debug("the notification portal is too old for an icon file; {!r} is left out", icon)
+                elif (fd := _icon_fd(icon)) is not None:
+                    entry["icon"] = ("(sv)", ("file-descriptor", ("h", fd)))
+            with self._notification_lock:
+                previous = self._notifications.get(id)
+                self._notifications[id] = clicked
+            try:
+                self.connection.request_call(DESTINATION, OBJECT_PATH, NOTIFICATION_INTERFACE, "AddNotification", "sa{sv}", (id, entry))
+            except BaseException:
+                with self._notification_lock:
+                    if previous is None:
+                        self._notifications.pop(id, None)
+                    else:
+                        self._notifications[id] = previous
+                raise
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def _remove_notification(self, id: str) -> None:
+        self.connection.request_call(DESTINATION, OBJECT_PATH, NOTIFICATION_INTERFACE, "RemoveNotification", "s", (id,))
+        with self._notification_lock:
+            self._notifications.pop(id, None)
+
+    def _action_invoked(self, *args: Any) -> None:
+        """The signal `ActionInvoked(s id, s action, av parameter)`, on the reading thread. Every portal shares one object path, so the arguments are checked."""
+        if len(args) != 3 or not isinstance(args[0], str) or not isinstance(args[1], str) or not isinstance(args[2], (list, tuple)):
+            return
+        with self._notification_lock:
+            clicked = self._notifications.get(args[0])
+        if clicked is not None:
+            clicked(args[1], _activation_token(args[2]))
+
     def _submit(self, job: Callable[[], None]) -> None:
         if not self._background:
             job()
@@ -529,6 +646,38 @@ _FD = object()
 def _signature_of(value: Any) -> str:
     """The D-Bus type of a page-setup value: text is `s`, a number `d` (the portal's sizes and margins are millimeters as doubles)."""
     return "s" if isinstance(value, str) else "d"
+
+
+def _activation_token(parameter: Iterable[Any]) -> str | None:
+    """The `activation-token` of the `platform-data` in an `ActionInvoked` parameter (a list of variants), or `None`."""
+    for item in parameter:
+        if isinstance(item, tuple) and len(item) == 2 and item[0] == "a{sv}" and isinstance(item[1], Mapping):
+            token = item[1].get("activation-token")
+            if isinstance(token, tuple) and len(token) == 2 and isinstance(token[1], str):
+                return token[1]
+    return None
+
+
+def _icon_fd(icon: str) -> int | None:
+    """A sealed memory file holding the picture at `icon` (a path or a `file://` URI), which is what the portal takes; `None`, with a debug line, when it cannot be made."""
+    try:
+        import fcntl
+
+        data = Path(uri_to_path(icon) if icon.startswith("file://") else icon).read_bytes()
+        fd = os.memfd_create("tess_ui-icon", os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
+        try:
+            view = memoryview(data)
+            while view:
+                view = view[os.write(fd, view):]
+            os.lseek(fd, 0, os.SEEK_SET)
+            fcntl.fcntl(fd, fcntl.F_ADD_SEALS, fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_GROW | fcntl.F_SEAL_WRITE)
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
+    except (ImportError, AttributeError, OSError, ValueError) as exc:  # no memfd on this platform, or the file cannot be read
+        logger.debug("the notification icon {!r} is left out: {!r}", icon, exc)
+        return None
 
 
 def _open_fd(path: str) -> int:

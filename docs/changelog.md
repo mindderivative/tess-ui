@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Notifications through the desktop's Notification portal (UI-7):** `App(native_notifications="auto")`, also `app.native_notifications`, picks the service `app.notify` uses; `notify` takes `key=`, the notification's id with the portal, and `Notification.key` reads it; `app.portal` has `add_notification` and `remove_notification`. See [the two services](guide/notifications.md#the-two-services). Not tried on a real desktop.
+
+  **Behavior change.** A sandboxed app (Flatpak or Snap) now sends notifications to the portal when it answers: `timeout_ms` is ignored, `on_close` and `closed` only follow the app's own `close()` (never `"dismissed"` or `"expired"`), `Notification.id` stays 0 and `notification_capabilities()` is `{"body", "actions"}`. `native_notifications=False` keeps the old service. With either service, an action key that starts with `app.` is now a `ValueError`. Apps outside a sandbox are otherwise unchanged.
 - **Two dock tabs with one default id are refused (fix):** in a `Dock` made in Python, two panels docked without `panel_id` could get ids by dock order, or the wrong one when two messages translate to the same word, so a saved layout could move the wrong tab.
 
   **Behavior change.** `Dock.add_panel` without `panel_id` raises `ValueError`, naming both tabs, when a docked panel already has the id the title would give (before, two panels could share a title). Give each its own `panel_id`. Docks in a view are not affected: their ids are the node ids.

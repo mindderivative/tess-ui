@@ -103,7 +103,8 @@ class App(
     focus_ring: str = 'solid',
     single_instance: str | None = None,
     runtime_dir: str | Path | None = None,
-    native_dialogs: bool | str = 'auto'
+    native_dialogs: bool | str = 'auto',
+    native_notifications: bool | str = 'auto'
 ) -> None
 ```
 
@@ -139,12 +140,13 @@ class App(
 - `min_width` *(property)*: The narrowest the user can resize the window to (0 for no limit).
 - `minimize() -> None`: Minimizes the window (before `run()`, it opens minimized).
 - `native_dialogs` *(property)*: Which file dialog `choose_file`, `save_file_dialog` and `choose_folder` open: `"auto"` (the portal's inside a Flatpak or a Snap, the in-framework `FileDialog` elsewhere), `True` (always the portal's) or `False` (always the in-framework one).
+- `native_notifications` *(property)*: Which service `notify` talks to: `"auto"` (the portal inside a Flatpak or a Snap when it answers, `org.freedesktop.Notifications` otherwise), `True` (always the portal) or `False` (always the freedesktop service).
 - `navigate(name: str, **params: Any) -> Window`: Shows the screen registered under `name` as a step in the history : `back()` returns from it.
 - `navigate_to(route: str) -> Window`: Navigates to the screen the first matching route names, with the params it reads from `route` (a deep link, say `"notes/42"`).
 - `navigate_with(name: str, *, transition: str, origin: Any = None, params: dict[str, Any] | None = None) -> Window`: `navigate(name, **params)` with this `transition` instead of the app's.
 - `notification_capabilities() -> frozenset[str]`: What the notification service can do, as its names (`"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), so an app can leave out what the desktop does not show; an empty set when there is no service.
 - `notifier` *(property)*: The app's `tess_ui.notify.Notifier`, made on first use: it sends as the app's title, calls the notification service from a worker thread and runs the callbacks on the event-loop thread.
-- `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Any = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False) -> Notification`: Shows a desktop notification through the freedesktop.org notification service and returns its handle (`id`, `update`, `close`, the `closed` signal).
+- `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Any = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False, key: str = '') -> Notification`: Shows a desktop notification through the freedesktop.org notification service or the Notification portal (`native_notifications` says which) and returns its handle (`id`, `update`, `close`, the `closed` signal).
 - `of(view: Any) -> 'App | None'`: The live app whose window `view` (a view, a component, or a window) is on, or `None`: for a ViewModel's constructor, before `super().__init__(view)` gives it `self.app`.
 - `on_activate(fn: Callable[[list[str]], Any]) -> Callable[[list[str]], Any]`: Sets what happens in this, the first, instance when a later start hands over its command line (`App(single_instance=...)`): `fn(args)` gets that start's `sys.argv[1:]`, on the event-loop thread.
 - `on_file_drop(handler: Any) -> None`: Calls `handler(event)` when files are dropped anywhere on the window (`event.paths`); `None` stops it.
@@ -879,7 +881,8 @@ class Notification(
     notifier: Notifier,
     request: _Request,
     on_action: Callable[[str], None] | None,
-    on_close: Callable[[str], None] | None
+    on_close: Callable[[str], None] | None,
+    key: str
 ) -> None
 ```
 
@@ -888,6 +891,7 @@ One notification shown (or asked for) by `App.notify`.
 - `close() -> None`: Asks the server to remove the notification (`closed_reason` becomes `"closed"` when it has).
 - `closed_reason` *(property)*: Why the notification went away (`"expired"`, `"dismissed"`, `"closed"`, `"undefined"`), or `None` while it is shown.
 - `id` *(property)*: The server's number for the notification; 0 while unknown, or when there is no service.
+- `key` *(property)*: The id the portal knows it by: what `notify(key=)` was given, the key of the notification it replaces, or one made for this run.
 - `update(summary: str | None = None, body: str | None = None, *, icon: str | None = None, urgency: str | None = None, timeout_ms: int | None = None, actions: Iterable[tuple[str, str]] | Mapping[str, str] | None = None, transient: bool | None = None) -> None`: Shows the notification again with the given parts changed (what is left out stays as it was), in place of the one shown: the same id is sent as `replaces_id`.
 
 ### `Notifier`
@@ -899,7 +903,10 @@ class Notifier(
     *,
     desktop_entry: str | None = None,
     post: Callable[[Callable[[], None]], None] | None = None,
-    background: bool = False
+    background: bool = False,
+    portal: Portal | None = None,
+    native: bool | str = 'auto',
+    activate: Callable[[str | None], None] | None = None
 ) -> None
 ```
 
@@ -907,7 +914,7 @@ Sends notifications over a `Connection` (`JeepneyConnection` by default) as the 
 
 - `close() -> None`: Stops the worker thread and closes the connection (when it has a `close`).
 - `get_capabilities() -> frozenset[str]`: What the server can do (`GetCapabilities`: `"body"`, `"actions"`, `"body-markup"`, `"persistence"`, ...), asked once and kept; the call blocks for the server's answer.
-- `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Iterable[tuple[str, str]] | Mapping[str, str] = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False) -> Notification`: Shows a notification and returns its handle; see `App.notify`.
+- `notify(summary: str, body: str = '', *, icon: str = '', urgency: str = 'normal', timeout_ms: int = -1, actions: Iterable[tuple[str, str]] | Mapping[str, str] = (), replace: Notification | int | None = None, on_action: Callable[[str], None] | None = None, on_close: Callable[[str], None] | None = None, transient: bool = False, key: str = '') -> Notification`: Shows a notification and returns its handle; see `App.notify`.
 
 ### `ServiceUnavailable`
 
@@ -1098,6 +1105,7 @@ class Portal(
 
 Calls the desktop portals over a `PortalConnection` (`JeepneyConnection` by default) and hands the answers to callbacks; see the module's note. `App.portal` is one made for the app, with `post` the event loop's `call_soon` and `background` on.
 
+- `add_notification(id: str, title: str, body: str = '', *, icon: str = '', priority: str = 'normal', default_action: str = '', buttons: Iterable[tuple[str, str]] | Mapping[str, str] = (), on_action: Callable[[str], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> None`: Shows a notification (`Notification.AddNotification`).
 - `available(name: str) -> bool`: Whether the portal `name` (`"FileChooser"`, `"OpenURI"`, `"Screenshot"`, or a whole interface name) answers on the bus: its `version` is read once and the answer is kept, so the call blocks only the first time.
 - `close() -> None`: Stops the worker thread and closes the connection (when it has a `close`).
 - `open_directory(path: str | os.PathLike[str], *, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the desktop to show `path` in the file manager (`OpenURI.OpenDirectory`, which takes the file descriptor of the item to show); `on_result` says it was handed over (`paths` and `uris` hold it).
@@ -1106,6 +1114,7 @@ Calls the desktop portals over a `PortalConnection` (`JeepneyConnection` by defa
 - `pick_color(on_result: Callable[[str], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Lets the person pick a color anywhere on the screen (`Screenshot.PickColor`); `on_result(color)` gets it as the toolkit's color text, `"#rrggbb"`.
 - `prepare_print(title: str = '', *, page_setup: Mapping[str, Any] | None = None, on_result: Callable[[PrintSetup], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Opens the desktop's print dialog (`Print.PreparePrint`): the printer, the settings and the page setup are the person's to choose.
 - `print_file(path: str | os.PathLike[str], title: str = '', *, token: int | None = None, modal: bool = True, on_result: Callable[[Result], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Sends the file `path` (a PDF, a PostScript or a plain text file) to the print job the desktop makes (`Print.Print`, which takes the file's descriptor).
+- `remove_notification(id: str, on_error: Callable[[str], Any] | None = None) -> None`: Withdraws the notification `id` (`Notification.RemoveNotification`); one that is not shown is not an error.
 - `save_file(title: str = '', *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, current_name: str = '', on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a file name to save under (`FileChooser.SaveFile`); the answer is as `open_file`'s, with one path.
 - `screenshot(on_result: Callable[[Result], Any], *, interactive: bool = False, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Takes a screenshot (`Screenshot.Screenshot`); `on_result(Result)` gets the picture's file (`uris` and `paths`).
 - `select_folder(title: str = '', *, multiple: bool = False, accept_label: str = '', current_folder: str | os.PathLike[str] | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> PortalRequest`: Asks the portal for a folder (`FileChooser.OpenFile` with `directory`); the answer is as `open_file`'s.

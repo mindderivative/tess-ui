@@ -19,6 +19,7 @@ It is `inverse_surface` at level 3 with 4 pixel corners, 48 pixels tall (68 for 
 as a polite alert. A `SnackbarHost` takes `Messages` (`{Message}` and optionally `{Action, Value, id, Duration}`), shows the first, drops it when it closes
 and shows the next; add to the list from anywhere that can write it; `Chosen` is the `Value` of the action pressed. An `Overlay` has a `Timeout`
 and an `on_dismiss` handler, which is how this is made. Not built: swipe to dismiss, and lifting above a FAB or a bottom bar.
+A snackbar is drawn inside the app's window, for something the person just did; for what happens while they may not be looking, use a [desktop notification](../guide/notifications.md).
 
 ## How it is built
 
