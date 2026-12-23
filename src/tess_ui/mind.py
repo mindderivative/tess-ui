@@ -53,6 +53,11 @@ def _flush_all(key: int) -> None:
     batch(lambda: [control._tell() for control in controls])
 
 
+def forget_window(window: Any) -> None:
+    """Drops the flush a closed window will never run."""
+    _QUEUES.pop(id(window), None)
+
+
 class Mind:
     """See the module's note. Subclasses set `TWO_WAY` and write `_follow` (the edits the view made), `_run` (a command), `_begin` (it has become active) and `_sync`
     (copy what they know to the signals). `values` are the node's properties."""

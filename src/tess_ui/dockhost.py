@@ -208,6 +208,7 @@ class DockHost:
                 untrack(host._relabel)
 
         self._locale_effect = Effect(follow_locale)
+        weakref.finalize(self, self._locale_effect.dispose)  # a dock nobody disposed leaves nothing on the translator
 
     def _relabel(self) -> None:
         """The locale changed: the resize handles take their names again."""

@@ -2551,6 +2551,10 @@ class ComposedView(View):
         self._prune_rich()
         self.handle.close()
 
+    def _release(self) -> None:
+        swipeactions.forget(self)
+        super()._release()
+
 
 def open_composed(doc: ViewDoc, bindings: Bindings, views: Any = None, *, base_dir: Optional[Path] = None, window: Any = None,
                   rules: Any = (), **kwargs: Any) -> ComposedView:

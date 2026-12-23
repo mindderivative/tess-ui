@@ -9,10 +9,11 @@ hear the event.
 
 from __future__ import annotations
 
+import contextlib
 import inspect
 from typing import Any, Callable, Optional
 
-__all__ = ["Listeners", "handled", "listen_window"]
+__all__ = ["Listeners", "forget_window", "handled", "listen_window"]
 
 
 #: What `inspect.signature` is asked for the dispatcher below: `node.on` asks it once for each listener, 27 listeners a table row, and the answer is always this one. The
@@ -101,3 +102,18 @@ def listen_window(window: Any, event: str, fn: Callable[[Any], None]) -> Callabl
         if not entry[1]._slots and _WINDOWS.get(id(window)) is entry:
             del _WINDOWS[id(window)]
     return undo
+
+
+def forget_window(window: Any) -> None:
+    """Drops every `listen_window` listener of `window`, which has closed and hears no more events: what was still listening is held no longer. The functions
+    `listen_window` returned stay safe to call."""
+    entry = _WINDOWS.pop(id(window), None)
+    if entry is None:
+        return
+    slots = entry[1]._slots
+    for _, event in list(slots):
+        with contextlib.suppress(ValueError, RuntimeError):  # a window the engine has let go of
+            window.off(event)
+    for callbacks in slots.values():
+        callbacks.clear()
+    slots.clear()
