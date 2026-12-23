@@ -46,7 +46,8 @@ def engine_keys(window: Any) -> frozenset[str]:
     found: set[str] = set()
     node = None
     try:
-        node = window.create("text_input", text="a")
+        probe = "\u0061"  # one letter, never shown: the node is not in any window
+        node = window.create("text_input", text=probe)
         for key, value in (("font_size", 14.0), ("font_family", "Roboto"), ("link", "probe")):
             try:
                 node.set(style_spans=[(0, 1, {key: value})])
