@@ -175,7 +175,7 @@ def test_a_bad_span_is_an_error_naming_the_node_and_the_span():
 
 def test_a_rich_doc_gives_what_the_property_takes():
     view, vm = rig()
-    doc = RichDoc("héllo wörld", [(0, 5, Marks(bold=True)), (6, 11, Marks(italic=True, link="x"))])
+    doc = RichDoc("héllo wörld", [(0, 5, Marks(bold=True)), (6, 11, Marks(italic=True, link="http://x.test"))])
     vm.text.set(doc.text)
     vm.spans.set(doc.spans())
     view.window.advance(16)

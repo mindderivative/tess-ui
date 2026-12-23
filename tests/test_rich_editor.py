@@ -228,7 +228,7 @@ def test_a_link_is_drawn_underlined_and_its_name_goes_to_an_engine_that_keeps_it
 
 def test_an_engine_with_no_link_span_in_its_input_gets_the_look_only(tmp_path, monkeypatch):
     monkeypatch.setattr(richtext, "engine_keys", lambda window: frozenset())
-    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms", size=30, family="Serif", bold=True))]))
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="https://example.org/terms", size=30, family="Serif", bold=True))]))
     assert rig.styles() == [(0, 5, {"underline": True, "weight": 700.0, "color": rig.styles()[0][2]["color"]})]  # no link, size or family: the field's own line and font
 
 
@@ -279,23 +279,23 @@ def ctrl_click(rig, x=14, y=14, **mods):
 
 
 def test_a_ctrl_click_on_a_link_calls_on_link_with_its_name(tmp_path):
-    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="https://example.org/terms"))]))
     if not engine_takes(rig, "link"):
         pytest.skip("the engine's text input has no link in its spans")
     ctrl_click(rig, ctrl=True)
-    assert rig.vm.links == ["terms"]
+    assert rig.vm.links == ["https://example.org/terms"]
     ctrl_click(rig, x=300, y=100, ctrl=True)  # past the text
-    assert rig.vm.links == ["terms"]
+    assert rig.vm.links == ["https://example.org/terms"]
 
 
 def test_a_plain_click_on_a_link_of_an_editable_editor_only_puts_the_caret_there(tmp_path):
-    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="https://example.org/terms"))]))
     ctrl_click(rig)
     assert rig.vm.links == []
 
 
 def test_a_plain_click_on_a_link_of_a_read_only_editor_calls_on_link(tmp_path):
-    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="https://example.org/terms"))]))
     if not engine_takes(rig, "link"):
         pytest.skip("the engine's text input has no link in its spans")
     rig.vm.read_only.set(True)
@@ -304,7 +304,7 @@ def test_a_plain_click_on_a_link_of_a_read_only_editor_calls_on_link(tmp_path):
     for event in ("pointer_move", "pointer_down", "pointer_up"):
         window.simulate(event, rig.field, x=14, y=14)
         rig.settle(1)
-    assert rig.vm.links == ["terms"]
+    assert rig.vm.links == ["https://example.org/terms"]
     rig.field.focus()
     rig.type("q")
     assert rig.doc.text == "hello world"  # read only still
@@ -312,7 +312,7 @@ def test_a_plain_click_on_a_link_of_a_read_only_editor_calls_on_link(tmp_path):
 
 def test_an_engine_with_no_link_in_its_input_never_calls_on_link(tmp_path, monkeypatch):
     monkeypatch.setattr(richtext, "engine_keys", lambda window: frozenset())
-    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="terms"))]))
+    rig = Rig(tmp_path, RichDoc("hello world", [(0, 5, Marks(link="https://example.org/terms"))]))
     ctrl_click(rig, ctrl=True)
     assert rig.vm.links == []
 

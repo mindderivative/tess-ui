@@ -7,9 +7,11 @@
 ```python
 doc = RichDoc("Sale: now")
 doc.toggle(6, 9, "bold")            # "now" is bold
-doc.set_marks(0, 5, link="terms")
-doc.runs()                          # [{"text": "Sale:", "link": "terms"}, " ", {"text": "now", "weight": 700}]
+doc.set_marks(0, 5, link="https://example.org/terms")
+doc.runs()                          # [{"text": "Sale:", "link": "https://example.org/terms"}, " ", {"text": "now", "weight": 700}]
 ```
+
+A link is a web or mail address: `http:`, `https:` or `mailto:` and nothing else (`link_check` is the one rule, used by `Marks`, so by every way a mark gets in).
 
 A paragraph is a line of the text (the text split at line feeds); each can be a bulleted or a numbered list item (`set_list`) or a heading of level 1 to 3 (`set_heading`), kept with the paragraph as
 text is edited: the markers are not characters of the text, so the text, offsets and copied text are the same with or without a list or a heading. A paragraph is one or the other, never both.
@@ -21,8 +23,11 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, fields, replace as _replace
+from functools import lru_cache
 from typing import Any, Callable, Iterable, Iterator
+from urllib.parse import urlsplit
 
 from tess_ui.reactive import Signal
 
@@ -30,7 +35,7 @@ __all__ = ["HEADING_LEVELS", "HEADING_SIZES", "LIST_KINDS", "MARK_NAMES", "Marks
 
 RGBA = tuple[int, int, int, int]
 
-#: The marks a character can have: four flags, a color (a theme role or a CSS color), a link (the name `on_link` hands out as `event.href`), a font size (pixels) and a font family.
+#: The marks a character can have: four flags, a color (a theme role or a CSS color), a link (an `http`, `https` or `mailto` address, which `on_link` hands out as `event.href`), a font size (pixels) and a font family.
 MARK_NAMES = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 #: The paragraph formats a paragraph (a line of the text, ended by a line feed) can have besides none: a bulleted list item and a numbered one. One level only.
 LIST_KINDS = ("bullet", "number")
@@ -43,10 +48,50 @@ _FLAGS = ("bold", "italic", "underline", "strike")
 _TEXT_MARKS = ("color", "link", "family")
 _PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
+#: The ways a link may start: nothing else is taken (the model only stores the text; it never opens or runs it).
+LINK_SCHEMES = ("http", "https", "mailto")
+LINK_MAX = 2048
+_SCHEME_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.\-]*):")
+
+
+@lru_cache(maxsize=512)
+def _link_check(raw: str) -> tuple[str | None, str]:
+    href = raw.strip()
+    if not href:
+        return None, "empty"
+    if len(href) > LINK_MAX or any(ch.isspace() or unicodedata.category(ch)[0] == "C" for ch in href):
+        return None, "chars"  # a space, a control, a zero-width or bidi character, a newline: a scheme hidden by them (`java\nscript:`) is no scheme
+    found = _SCHEME_RE.match(href)
+    scheme = found.group(1).lower() if found else ""
+    if scheme not in LINK_SCHEMES:
+        return None, "scheme"  # also a relative address, `//host`, `#top`, `&#106;avascript:` and `%6Aavascript:`: only a literal http, https or mailto scheme passes
+    try:
+        parts = urlsplit(href)
+    except ValueError:
+        return None, "invalid"
+    if scheme == "mailto":
+        return (None, "mailto") if not parts.path.strip() or parts.netloc else (href, "")
+    try:
+        host = parts.hostname
+        parts.port  # a port that is not a number is refused here
+    except ValueError:
+        host = None
+    return (href, "") if host else (None, "host")
+
+
+def link_check(raw: Any) -> tuple[str | None, str]:
+    """The one rule for a link, used by `Marks` (so by `set_marks`, `with_`, `from_dict`, `from_markdown`, `RichDoc(...)` and the editor's commands): `(href, "")` when `raw` is an `http:` or `https:`
+    address with a host, or a `mailto:` address; else `(None, why)` with `why` one of `empty`, `chars`, `scheme`, `invalid`, `mailto` or `host`. Leading and trailing whitespace is trimmed (`href` is
+    the trimmed text, its case kept). The scheme is read case-blind, but only a literal one counts: a relative or scheme-less address (`terms`, `/page`, `#top`, `www.example.org`), an entity or percent
+    spelling of a scheme, a space, a control, a zero-width or a bidirectional character anywhere inside it, or more than 2048 characters, is refused."""
+    if not isinstance(raw, str):
+        return None, "empty"
+    return _link_check(raw)
+
 
 @dataclass(frozen=True)
 class Marks:
-    """The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link` and `family` a font family; each is a non-empty text or `None`. `size` is a font size in
+    """The marks of a piece of text. `color` is a theme role or a CSS color, `link` an `http`, `https` or `mailto` address (`link_check`; the edges are trimmed, anything else is a `ValueError`) and `family` a font family; each is a non-empty text or `None`. `size` is a font size in
     pixels (a number above 0) or `None`, the size of the field's text."""
 
     bold: bool = False
@@ -66,6 +111,11 @@ class Marks:
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value):
                 raise ValueError(f"Marks: {name} must be a non-empty text or None, got {value!r}")
+        if self.link is not None:
+            href, why = link_check(self.link)
+            if href is None:
+                raise ValueError(f"Marks: link must be an http, https or mailto address ({why}), got {self.link!r}")
+            object.__setattr__(self, "link", href)
         if self.size is not None:
             if isinstance(self.size, bool) or not isinstance(self.size, (int, float)) or not 0 < self.size < float("inf"):
                 raise ValueError(f"Marks: size must be a number of pixels above 0 or None, got {self.size!r}")
@@ -87,12 +137,15 @@ class Marks:
 
     @classmethod
     def from_dict(cls, data: Any) -> Marks:
-        """The marks of `to_dict`. An unknown key or a value of the wrong type is a `ValueError` naming the key."""
+        """The marks of `to_dict`. An unknown key or a value of the wrong type is a `ValueError` naming the key. A `link` that is text but not a link `link_check` takes (`javascript:`, `data:`, a relative address) is left out,
+        the other marks are kept: untrusted data does not raise for it."""
         if not isinstance(data, dict):
             raise ValueError(f"Marks.from_dict: a mapping of marks, got {data!r}")
         unknown = set(data) - set(MARK_NAMES)
         if unknown:
             raise ValueError(f"Marks.from_dict: unknown mark(s) {sorted(unknown)}, expected {', '.join(MARK_NAMES)}")
+        if isinstance(data.get("link"), str) and data["link"] and link_check(data["link"])[0] is None:
+            data = {name: value for name, value in data.items() if name != "link"}
         return cls(**data)
 
 
@@ -296,7 +349,7 @@ class RichDoc:
         return self._map(start, end, lambda m: m.with_(**{name: value}))
 
     def set_marks(self, start: int, end: int, **changes: Any) -> bool:
-        """Sets marks on the range: a flag takes `True` or `False`, `color`, `link` and `family` a text, `size` a number of pixels, or `None` to take them off. Returns whether anything changed."""
+        """Sets marks on the range: a flag takes `True` or `False`, `color` and `family` a text, `link` an http, https or mailto address (`ValueError` for any other), `size` a number of pixels, or `None` to take them off. Returns whether anything changed."""
         self._range("set_marks", start, end)
         unknown = set(changes) - set(MARK_NAMES)
         if unknown:
@@ -562,7 +615,8 @@ class RichDoc:
 
     @classmethod
     def from_dict(cls, data: Any) -> RichDoc:
-        """The doc of `to_dict`. Anything else (an unknown key, another version, a wrong type, a range outside the text) is a `ValueError` that names where."""
+        """The doc of `to_dict`. Anything else (an unknown key, another version, a wrong type, a range outside the text) is a `ValueError` that names where. A link that is not an http, https or mailto
+        address is not an error: the text keeps its other marks and loses the link (`Marks.from_dict`)."""
         if not isinstance(data, dict):
             raise ValueError(f"RichDoc.from_dict: a mapping, got {data!r}")
         unknown = set(data) - {"version", "text", "marks", "lists", "headings"}
@@ -668,7 +722,8 @@ class RichDoc:
     def from_markdown(cls, text: str) -> RichDoc:
         """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1. `, up to three spaces in; the
         numbers are counted again from the run, not read) and headings (a line that starts `# `, `## ` or `### `, up to three spaces in). A marker that has no partner is text; `_` inside a word is text;
-        everything else (a heading of level 4 or more, `#` with no space after it, code, images, nested lists) stays as it is, as text."""
+        everything else (a heading of level 4 or more, `#` with no space after it, code, images, nested lists) stays as it is, as text. A link to anything but an http, https or mailto address
+        (`javascript:`, `data:`, a relative address) keeps its text and has no link."""
         if not isinstance(text, str):
             raise ValueError(f"RichDoc.from_markdown: text is a str, got {text!r}")
         kinds: list[str | None] = []
@@ -839,7 +894,7 @@ def _parse_markdown(source: str) -> RichDoc:
         start, end = where[index], where[pair[index]]
         if item[0] == "delim":
             doc.set_marks(start, end, **{_DELIM_MARK[item[1]]: True})
-        else:
+        elif link_check(items[pair[index]][1])[0] is not None:  # a link that is not an http, https or mailto address keeps its text and loses the mark
             doc.set_marks(start, end, link=items[pair[index]][1])
     doc._count = 0
     doc.version.set(0)
