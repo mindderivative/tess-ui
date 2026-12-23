@@ -10,7 +10,7 @@ from loguru import logger
 from tess_ui import App
 from tess_ui import portal as portal_module
 from tess_ui.notify import Notifier, ServiceUnavailable
-from tess_ui.portal import DESTINATION, OBJECT_PATH, Portal
+from tess_ui.portal import _F_GET_SEALS, _F_SEAL_WRITE, DESTINATION, OBJECT_PATH, Portal
 
 from test_notify import FakeConnection
 
@@ -56,7 +56,7 @@ class FakeNotificationBus:
             if kind == "file-descriptor":
                 import fcntl
 
-                self.fds.append((value[1], os.pread(value[1], 1 << 16, 0), fcntl.fcntl(value[1], fcntl.F_GET_SEALS)))
+                self.fds.append((value[1], os.pread(value[1], 1 << 16, 0), fcntl.fcntl(value[1], _F_GET_SEALS)))
         return ()
 
     def close(self):
@@ -137,8 +137,6 @@ def test_a_generated_key_is_new_for_each_notification(bus, fake):
 
 @pytest.mark.skipif(not hasattr(os, "memfd_create"), reason="memfd_create is Linux only")
 def test_an_icon_file_goes_as_a_sealed_memory_file_from_version_2(bus, fake, tmp_path):
-    import fcntl
-
     picture = tmp_path / "a b.png"
     picture.write_bytes(b"\x89PNG picture")
     notifier = both(bus, fake, native=True)
@@ -146,7 +144,7 @@ def test_an_icon_file_goes_as_a_sealed_memory_file_from_version_2(bus, fake, tmp
     notifier.notify("t", icon=picture.as_uri())
     assert len(bus.fds) == 2
     for fd, content, seals in bus.fds:
-        assert content == b"\x89PNG picture" and seals & fcntl.F_SEAL_WRITE
+        assert content == b"\x89PNG picture" and seals & _F_SEAL_WRITE
     with pytest.raises(OSError):
         os.fstat(bus.fds[-1][0])  # closed after the call
 

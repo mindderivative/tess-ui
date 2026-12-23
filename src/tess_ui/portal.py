@@ -60,6 +60,11 @@ REQUEST_PREFIX = OBJECT_PATH + "/request"
 PROPERTIES = "org.freedesktop.DBus.Properties"
 NOTIFICATION_INTERFACE = INTERFACE_PREFIX + "Notification"
 
+#: Linux's `fcntl` numbers for sealing a memory file (`F_ADD_SEALS`, `F_GET_SEALS`, `F_SEAL_WRITE`), and the seals an icon gets (shrink, grow, write): some builds of Python
+#: have `os.memfd_create` and leave these out of `fcntl`.
+_F_ADD_SEALS, _F_GET_SEALS, _F_SEAL_WRITE = 1033, 1034, 8
+_ICON_SEALS = 2 | 4 | _F_SEAL_WRITE
+
 #: The priorities of a portal notification.
 PRIORITIES = ("low", "normal", "high", "urgent")
 
@@ -670,7 +675,7 @@ def _icon_fd(icon: str) -> int | None:
             while view:
                 view = view[os.write(fd, view):]
             os.lseek(fd, 0, os.SEEK_SET)
-            fcntl.fcntl(fd, fcntl.F_ADD_SEALS, fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_GROW | fcntl.F_SEAL_WRITE)
+            fcntl.fcntl(fd, _F_ADD_SEALS, _ICON_SEALS)
         except BaseException:
             os.close(fd)
             raise
