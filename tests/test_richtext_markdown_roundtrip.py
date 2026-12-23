@@ -3,11 +3,11 @@ A seeded fuzz over the characters that mean something in Markdown, and the cost 
 
 import random
 import re
-import time
 
 import pytest
 
 from tess_ui.richtext_model import Image, Marks, RichDoc
+from tests.helpers import timed_against_workload
 
 ALPHABET = list("ab 1.-+#*_~[]()\\`<>!|\n\t\u00a0") + ["12. ", "- ", "# ", "1) ", "  ", "**", "\r", "[x](http://a.test)"]
 
@@ -114,24 +114,13 @@ def _long_marked_doc(paragraphs: int) -> RichDoc:
     return RichDoc(text, marks, [(i, "bullet") for i in range(0, paragraphs, 4)])
 
 
-def _best_round_trip(doc: RichDoc, runs: int = 3) -> float:
-    best = float("inf")
-    for _ in range(runs):
-        begun = time.perf_counter()
-        back = RichDoc.from_markdown(doc.to_markdown())
-        best = min(best, time.perf_counter() - begun)
-        assert back == doc
-    return best
-
-
-def test_a_long_document_converts_in_well_under_the_quadratic_time():
-    """Proves growth, not speed: four times the paragraphs costs about four times as much (linear), far from sixteen (quadratic).
-    No absolute seconds, so a loaded runner slows both timings alike; each is the best of three runs after a warm-up, and a floor keeps a tiny base timing from inflating the ratio."""
-    small, large = _long_marked_doc(1000), _long_marked_doc(4000)
-    _best_round_trip(small, 1)  # warm-up
-    base = max(_best_round_trip(small), 0.005)
-    grown = _best_round_trip(large)
-    assert grown / base < 8, (base, grown)  # linear is about 4, quadratic about 16
+def test_a_long_document_converts_within_a_budget_of_workload_units():
+    """20000 paragraphs take about 9 units; a scan of the earlier paragraphs for each line written takes about 55, and the growth is steeper the longer the quadratic part is. A budget against a workload, not
+    seconds or the ratio of two timings, which a loaded runner breaks (tests.helpers.timed_against_workload)."""
+    doc = _long_marked_doc(20000)
+    back, units = timed_against_workload(lambda: RichDoc.from_markdown(doc.to_markdown()))
+    assert back == doc
+    assert units < 35, units
 
 
 def test_two_links_over_the_same_text_keep_the_one_that_opened_later():

@@ -3,11 +3,11 @@ and Markdown (two spaces, four spaces or a tab for nesting; a seeded round trip)
 
 import json
 import random
-import time
 
 import pytest
 
 from tess_ui.richtext_model import LIST_LEVEL_MAX, Marks, RichDoc, list_marker
+from tests.helpers import timed_against_workload
 
 ALPHABET = list("ab 1.-+#*_~[]()\\`<>!|\n\t\u00a0") + ["12. ", "- ", "# ", "    ", "  ", "\n    - ", "\n\t1. ", "**", "\r"]
 
@@ -424,27 +424,17 @@ def _long_doc(count: int) -> RichDoc:
     return RichDoc("\n".join(f"item {i}" for i in range(count)), lists=[(i, "number" if i % 3 else "bullet", levels[i % 6]) for i in range(count)])
 
 
-def _best_of(run, runs: int = 3) -> float:
-    best = float("inf")
-    for _ in range(runs):
-        start = time.perf_counter()
-        run()
-        best = min(best, time.perf_counter() - start)
-    return best
+def test_numbers_and_markdown_of_a_long_nested_list_stay_within_a_budget_of_workload_units():
+    """20000 items take about 4 units (8 on a loaded CI runner); a `list_numbers` that looks back over the earlier items takes about 80. A budget, not a growth ratio: the ratio of 5000 to 20000 items
+    failed on CI at 8.3 and 9.1 of 8, the small timing finding a quiet moment that the long one did not (tests.helpers.timed_against_workload)."""
+    doc = _long_doc(20000)
 
+    def convert() -> tuple[list[int], RichDoc]:
+        return doc.list_numbers(), RichDoc.from_markdown(doc.to_markdown())
 
-def test_numbers_and_markdown_of_a_long_nested_list_take_time_in_proportion_to_its_size():
-    """Growth, not seconds: four times the items costs about four times as much (linear), far from sixteen (quadratic). Best of three after a warm-up, with a floor on the base timing."""
-    def convert(doc: RichDoc) -> None:
-        numbers = doc.list_numbers()
-        back = RichDoc.from_markdown(doc.to_markdown())
-        assert len(numbers) == doc.text.count("\n") + 1 and back.levels == doc.levels
-
-    small, large = _long_doc(5000), _long_doc(20000)
-    convert(small)  # warm-up
-    base = max(_best_of(lambda: convert(small)), 0.01)
-    grown = _best_of(lambda: convert(large))
-    assert grown / base < 8, (base, grown)
+    (numbers, back), units = timed_against_workload(convert)
+    assert len(numbers) == 20000 and back.levels == doc.levels
+    assert units < 30, units
 
 
 def test_an_edit_in_a_long_nested_list_makes_right_only_the_paragraphs_it_touched(monkeypatch):
