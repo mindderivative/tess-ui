@@ -6,6 +6,7 @@
 
   **Behavior change.** Pictures are downscaled and loaded in the background. A document with pictures shows boxes first and each picture a moment later, so a print or snapshot taken at once shows boxes. A picture is held with its shown size times the window's scale factor (it was twice the shown size), and no wider than the field.
 
+- **A dragged full swipe that removes its row no longer crashes (fix):** with `Follow_Finger` on a `SwipeActions` row, a full swipe by drag whose action took the row out of the list raised the engine's `PanicException` ("Node holds a NodeId missing from its own Tree"), because the removed row was then animated back into place.
 - **A list scrolls under a `SwipeActions` row that follows the finger, on an engine that can (UI-18):** with `Follow_Finger` the row claims the sideways pan only (`claim_axis="x"`), so a vertical drag that starts on it scrolls the list. The row in a sideways scroller still takes the sideways drag. See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen.
 
   **Behavior change.** Only with `Follow_Finger: true` and an engine with the claim (the development engine, 0.6.18.dev14): a vertical drag on the row scrolls the list, which before it did not. With the pinned engine nothing changes.
