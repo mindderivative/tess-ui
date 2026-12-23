@@ -266,12 +266,21 @@ def test_a_shortcut_input_is_one_of_the_inputs_not_a_taller_box_with_a_label_of_
 
 def lengthened(catalog_dir):
     """A catalog whose every message of the application is in brackets and about half as long again, as a long translation is."""
-    from conftest import pseudo_entries
     from tess_ui.i18n_tools import load_po, write_mo
 
     from tess_shell_config.app import DOMAIN, LOCALE_DIR
 
-    entries = {key: "\0".join(f"{form} {'~extra ' * (1 + len(form) // 16)}".rstrip() for form in value.split("\0")) for key, value in pseudo_entries(load_po(LOCALE_DIR / f"{DOMAIN}.pot")).items()}
+    def longer(text):
+        return f"[{text}{' ~extra' * (1 + len(text) // 16)}]"
+
+    entries = {}
+    for entry in load_po(LOCALE_DIR / f"{DOMAIN}.pot").entries:
+        if entry.obsolete:
+            continue
+        key = entry.msgid if entry.plural is None else f"{entry.msgid}\0{entry.plural}"
+        if entry.context is not None:
+            key = f"{entry.context}\x04{key}"
+        entries[key] = longer(entry.msgid) if entry.plural is None else f"{longer(entry.msgid)}\0{longer(entry.plural)}"
     write_mo(catalog_dir / "xx" / "LC_MESSAGES" / f"{DOMAIN}.mo", entries, "nplurals=2; plural=(n != 1);")
     return catalog_dir
 
