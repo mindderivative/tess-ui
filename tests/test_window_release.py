@@ -65,10 +65,33 @@ def made(tmp_path: Path) -> App:
     return app
 
 
-def held(app: App) -> tuple[int, ...]:
-    gc.collect()
-    windows = sum(1 for each in gc.get_objects() if type(each) is tess_re.Window)
-    return (len(listeners._WINDOWS), len(i18n.translator.locale._subscribers), len(app._built), len(app._followers), windows)
+def settle() -> None:
+    """Collects until nothing more is found: a finalizer run by one collection can free what only the next one finds."""
+    for _ in range(10):
+        if not gc.collect():
+            return
+
+
+def windows() -> list[tess_re.Window]:
+    return [each for each in gc.get_objects() if type(each) is tess_re.Window]
+
+
+class Already:
+    """What earlier tests of this worker left in the process-wide places, to leave out of the counts. It holds their windows, so that none is freed, and no id used again, while the test counts."""
+
+    def __init__(self) -> None:
+        settle()
+        self.windows = windows()
+        self.listened = set(listeners._WINDOWS)
+        self.heard = list(i18n.translator.locale._subscribers)
+
+
+def held(app: App, already: Already) -> tuple[int, ...]:
+    settle()
+    others = {id(each) for each in already.windows}
+    listened = len(set(listeners._WINDOWS) - already.listened)
+    heard = sum(1 for each in i18n.translator.locale._subscribers if each not in already.heard)
+    return (listened, heard, len(app._built), len(app._followers), sum(1 for each in windows() if id(each) not in others))
 
 
 def open_and_close(app: App) -> tuple[weakref.ref, weakref.ref]:
@@ -81,11 +104,12 @@ def open_and_close(app: App) -> tuple[weakref.ref, weakref.ref]:
 
 
 def test_closed_windows_leave_nothing_behind(tmp_path):
+    already = Already()
     app = made(tmp_path)
     open_and_close(app)  # what the first window of a kind sets up once
-    before = held(app)
+    before = held(app, already)
     refs = [open_and_close(app) for _ in range(4)]
-    assert held(app) == before
+    assert held(app, already) == before
     assert [ref() for pair in refs for ref in pair] == [None] * 8
     assert app.windows == {}
 
@@ -122,11 +146,11 @@ def test_the_function_that_removes_a_listener_is_safe_after_the_window_is_forgot
 
 
 def test_an_undo_stack_that_is_dropped_leaves_the_translator():
-    gc.collect()
+    settle()
     before = len(i18n.translator.locale._subscribers)
     stack = UndoStack()
     stack.install(ActionTable())  # its labels follow the language from here
     ref = weakref.ref(stack)
     del stack
-    gc.collect()
+    settle()
     assert ref() is None and len(i18n.translator.locale._subscribers) == before
