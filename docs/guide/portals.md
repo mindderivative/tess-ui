@@ -61,6 +61,22 @@ at a time; a second call replaces the first, whose callbacks are not called.
 Each returns a handle: `handle.cancel()` closes the dialog and drops its answer (no callback is called afterwards), `handle.done` is true once a callback has been called
 or the dialog was cancelled, and `handle.native` says whether the portal's dialog is the one in use.
 
+### The parent window
+
+A desktop can show a portal's dialog over the window it belongs to, and may otherwise show it behind the app or away from it. With an engine that has
+`Window.export_handle` (the development engine; the pinned release does not) the three calls above and `print_window` tell the portal which window that is: the main
+window, or the `window=` of `choose_file`, `save_file_dialog` and `choose_folder`, an `AppWindow` from `open_window`:
+
+```python
+settings = app.open_window("Settings.tdl", "settings")
+app.choose_file("Open a theme", window=settings, on_result=load)
+app.portal.pick_color(apply, parent=app.portal_parent(settings))     # a direct call takes the string
+```
+
+`app.portal_parent(window=None)` returns `"x11:<id>"`, `"wayland:<handle>"` or `""`. It is `""`, and the dialog has no parent, with an engine without the call, a window
+that is not open yet, a compositor that cannot export a window (no `xdg_foreign`), or a call that fails. The engine keeps the handle until the window closes, so there is
+nothing to release. The toolkit's own `FileDialog` ignores `window` and opens over the main window.
+
 ## What comes back
 
 `on_result(result)` gets a `Result`:
@@ -100,7 +116,8 @@ no pattern is left out there. A `(name, patterns)` pair is accepted in place of 
 | `remove_notification(id, on_error=None)` | Withdraws it. |
 | `available(name)` | Whether a portal answers: `available("FileChooser")`, `"OpenURI"`, `"Screenshot"` (or a whole interface name). It reads the portal's version once, keeps the answer, and returns false with no bus or no such portal; it blocks for that one call, so ask before the first dialog rather than in a frame. |
 
-Every dialog call returns at once with a handle (`path`, `done`, `cancel()`); the answer comes later. The two notification calls return nothing: there is no answer to
+Every dialog call takes `parent=""`, the window the dialog belongs to (see [The parent window](#the-parent-window)); a string that is neither empty nor starts with
+`x11:` or `wayland:` is a `ValueError`. Every dialog call returns at once with a handle (`path`, `done`, `cancel()`); the answer comes later. The two notification calls return nothing: there is no answer to
 wait for. None of them raises when there is no bus or no portal: `on_error("unavailable")` is called instead. An action name that starts with `app.` is a `ValueError`.
 Most apps call [`app.notify`](notifications.md) instead, which picks the portal or the freedesktop service.
 
@@ -121,10 +138,9 @@ bus is touched. A variant in the arguments or the results is a `(signature, valu
 
 ## What it does not do
 
-The first point has a [spec](../design/portal-tails.md), not built.
 
-* Give the dialog a parent window. The portals take an `x11:<id>` or `wayland:<handle>` string for the window a dialog belongs to; the engine offers neither, so the portal's
-  dialog is not tied to the app's window (a desktop may show it behind, or not centered over it).
+* Give a dialog a parent window with the pinned engine: it has no `Window.export_handle` (see [The parent window](#the-parent-window)). That a desktop centers and stacks
+  the dialog over the window has not been tried on a real one.
 * Handle the Documents portal. A file chosen inside a Flatpak may come back as `/run/user/.../doc/...`; that is an ordinary path and it works as one, but it is not mapped back to
   the path outside the sandbox.
 * Inhibit, Camera and Location.

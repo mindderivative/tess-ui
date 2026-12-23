@@ -1535,10 +1535,17 @@ class App:
             self._notifier.native = mode
 
     def _activate_window(self, token: str | None) -> None:
-        """Focuses the window after a click on a notification, where the engine can (`Window.activate`, not in the pinned engine)."""
-        activate = getattr(self._window, "activate", None)
-        if callable(activate):
-            activate(token)
+        """Focuses the window after a click on a notification that came with an activation token, where the engine can (`Window.activate`, not in the pinned engine)."""
+        if token and hasattr(self._window, "activate") and not self._window.activate(token):
+            logger.debug("the window was not activated: the engine sent no request")
+
+    def portal_parent(self, window: Any = None) -> str:
+        """The `parent=` string of a direct `app.portal` call, so that the portal's dialog belongs to a window: the main one, or `window`, an `AppWindow` from `open_window`.
+        `""` (no parent) with an engine without `Window.export_handle` (the pinned one), a window that is not open yet, or a compositor that cannot export it.
+        Call it on the event-loop thread."""
+        from tess_ui.portal import window_handle
+
+        return window_handle(self._window if window is None else getattr(window, "window", window))
 
     @property
     def native_dialogs(self) -> bool | str:
@@ -1573,27 +1580,28 @@ class App:
 
     def choose_file(self, title: str = "", *, multiple: bool = False, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "",
                     current_folder: str | Path | None = None, on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None,
-                    on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+                    on_error: Callable[[str], Any] | None = None, window: Any = None) -> DialogHandle:
         """Asks for a file to open with the dialog `native_dialogs` picks (the desktop portal's, or the in-framework `FileDialog`, opened over the window) and calls
         `on_result(Result)` with the chosen files as `paths` and `uris`, `on_cancel()` when the person closes it, and `on_error(reason)` (`"unavailable"` or `"failed"`) when the
         portal gives no answer; the in-framework dialog is what `"auto"` falls back to when there is no portal. `filters` are `Filter` objects. Returns a handle (`cancel()`,
-        `done`, `native`). One call serves both dialogs, so the app's code is written once; the portal's dialog has no parent window. Needs `tesserae-ui[desktop]` for the
-        portal (`ImportError` when `native_dialogs` is `True` without it)."""
+        `done`, `native`). One call serves both dialogs, so the app's code is written once. The portal's dialog belongs to `window` (the main window, or an `AppWindow`) where
+        `portal_parent` has a handle for it; the in-framework dialog opens over the main window whatever `window` is. Needs `tesserae-ui[desktop]` for the portal (`ImportError` when `native_dialogs` is `True` without it)."""
         return self._native().run("open", title, multiple=multiple, filters=filters, accept_label=accept_label, current_folder=current_folder, on_result=on_result,
-                                  on_cancel=on_cancel, on_error=on_error)
+                                  on_cancel=on_cancel, on_error=on_error, window=window)
 
     def save_file_dialog(self, title: str = "", *, filters: Iterable[Filter | tuple[str, Iterable[str]]] = (), accept_label: str = "", current_folder: str | Path | None = None,
                          current_name: str = "", on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None,
-                         on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+                         on_error: Callable[[str], Any] | None = None, window: Any = None) -> DialogHandle:
         """Asks for a file name to save under, as `choose_file` does; `current_name` is the name it starts with. The answer has one path."""
         return self._native().run("save", title, filters=filters, accept_label=accept_label, current_folder=current_folder, current_name=current_name, on_result=on_result,
-                                  on_cancel=on_cancel, on_error=on_error)
+                                  on_cancel=on_cancel, on_error=on_error, window=window)
 
     def choose_folder(self, title: str = "", *, multiple: bool = False, accept_label: str = "", current_folder: str | Path | None = None,
-                      on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> DialogHandle:
+                      on_result: Callable[[Result], Any], on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None,
+                      window: Any = None) -> DialogHandle:
         """Asks for a folder, as `choose_file` does."""
         return self._native().run("folder", title, multiple=multiple, accept_label=accept_label, current_folder=current_folder, on_result=on_result, on_cancel=on_cancel,
-                                  on_error=on_error)
+                                  on_error=on_error, window=window)
 
     def print_window(self, setup: Any = None, *, title: str = "", nodes: Iterable[Any] | None = None, on_done: Callable[[], Any] | None = None,
                      on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any:
