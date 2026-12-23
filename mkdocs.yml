@@ -345,5 +345,6 @@ nav:
       - Inspector: design/inspector.md
       - Settings store: design/settings-store.md
       - Undo stack: design/undo-stack.md
+      - Swipe actions context menu: design/swipe-context-menu.md
   - Migrating: migration.md
   - Changelog: changelog.md
