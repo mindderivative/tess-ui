@@ -1,7 +1,7 @@
 """The rules of the Swipe Actions view (`views/SwipeActions_View.tdl`): a row that reveals actions behind it at its start edge, its end edge or both.
 
 With `Follow_Finger` the row also follows the finger (`pan`, `release`: the rules are pure functions) and rests by distance and speed when it lifts; without it, which is the default, there is no gesture model of its own. The row listens to the engine's flick (`on_swipe`, see the Gestures guide): a flick toward the start edge slides the row that way and shows the actions at the END edge, a flick toward
-the end edge shows the START actions, and a flick back closes. Which way is which comes from the reading direction (`event.toward`), so it is mirrored in right to left. The row never takes the pan (unless it follows the finger), so a list that holds
+the end edge shows the START actions, and a flick back closes. Which way is which comes from the reading direction (`event.toward`), so it is mirrored in right to left. The row never takes the pan (unless it follows the finger: then the sideways pan only, on an engine with the axis claim), so a list that holds
 it still scrolls under a finger. A flick that lifts in the far quarter of the row is a full swipe: it does the first action of the side it revealed. Every action is also a real button in the accessibility tree, so a
 keyboard or a screen reader reaches it without a swipe (focusing one reveals its side).
 
@@ -205,7 +205,9 @@ def _totals(scope: Any) -> tuple[float, float]:
 
 def pan(view: Any, inst: Any, scope: Any, event: Any) -> None:
     """A pan on a row that follows the finger (`Follow_Finger`). While the finger is down and the drag is sideways the row is put where the finger has taken it (`drag_shift`, set on the node at once, with no
-    transition); when it lifts, `release` decides where the row rests and the row slides there. A drag that goes up or down is not followed, and a cancelled one puts the row back."""
+    transition); when it lifts, `release` decides where the row rests and the row slides there. A drag that goes up or down is not followed, and a cancelled one puts the row back.
+
+    On an engine with the pan axis claim the row asks for sideways pans only (`wire`): a pan it does not get (up or down, so the list under it scrolls) is one `cancelled` with no `began`."""
     key, phase = (id(view), inst.id), str(getattr(event, "phase", ""))
     front = view._built.nodes.get(f"{inst.id}.front")
     if front is None or _read(scope, "disabled", False):
@@ -216,6 +218,11 @@ def pan(view: Any, inst: Any, scope: Any, event: Any) -> None:
         return
     drag = _DRAGS.get(key)
     if drag is None:
+        if phase == "cancelled":  # a pan the row did not get (the engine's axis claim): the row stays where it rests, and the flick of it is still heard
+            _FOLLOWED.discard(key)
+            starts, ends = _totals(scope)
+            rtl = bool(direction.is_rtl(view._built.outer[inst.id]))
+            front.animate("translate_x", shift_of(str(_read(scope, "open", "")), starts, ends, rtl), motion.duration(view.window, 200), easing=Theme.easing("standard"))
         return
     if not drag["axis"]:
         drag["axis"] = axis_of(getattr(event, "total_x", 0), getattr(event, "total_y", 0))
@@ -278,7 +285,7 @@ def wire(view: Any) -> None:
     for inst in rows:
         node = view._built.outer[inst.id]
         follow = bool(_read(inst.handlers["on_key"][1], "follow_finger", False))
-        if follow and f"{inst.id}|pan" not in hooks:  # only a row that asks for it listens to the pan: a listener takes the pan from a list under the finger
+        if follow and f"{inst.id}|pan" not in hooks:  # only a row that asks for it listens to the pan: a listener takes the pan (the sideways one, where the engine can) from a list under the finger
             held: list[Any] = [None, None]  # (the build, the row) found at the last look: the composition is walked again only after a rebuild
 
             def panned(event: Any, inst_id: str = inst.id, held: list[Any] = held) -> None:
@@ -289,7 +296,7 @@ def wire(view: Any) -> None:
                     pan(view, current, current.handlers["on_key"][1], event)
 
             try:
-                hooks[f"{inst.id}|pan"] = view._listen(node, "pan", panned)
+                hooks[f"{inst.id}|pan"] = view._listen(node, "pan", panned, claim_axis="x")
             except (TypeError, ValueError):  # an engine with no pan on a node: the flick still works
                 pass
         elif not follow and f"{inst.id}|pan" in hooks:

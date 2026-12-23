@@ -10,7 +10,7 @@ hear the event.
 from __future__ import annotations
 
 import inspect
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 __all__ = ["Listeners", "handled", "listen_window"]
 
@@ -25,17 +25,32 @@ class Listeners:
 
     def __init__(self) -> None:
         self._slots: dict[tuple[int, str], list[Callable[[Any], None]]] = {}
+        self._claimed: dict[tuple[int, str], Callable[[Any], Any]] = {}  # the dispatchers registered with a `claim_axis`
 
-    def listen(self, node: Any, event: str, fn: Callable[[Any], None]) -> Callable[[], None]:
+    def listen(self, node: Any, event: str, fn: Callable[[Any], None], claim_axis: Optional[str] = None) -> Callable[[], None]:
         """Adds `fn` for `node`'s `event`, after any already there; returns
-        the function that removes it. The last removal calls `node.off`."""
+        the function that removes it. The last removal calls `node.off`.
+
+        `claim_axis` (`pan` only) asks for the pans of one axis, on an engine
+        that has it (`node.on` without it on one that does not). It holds only
+        while every listener of the node asks for it: one that does not, before
+        or after, gets every pan."""
         key = (id(node), event)
         slot = self._slots.get(key)
         if slot is None:
             slot = self._slots[key] = []
             dispatch: Callable[[Any], Any] = lambda event_obj: [cb(event_obj) for cb in list(slot)]
             dispatch.__signature__ = _ONE_ARGUMENT  # type: ignore[attr-defined]
-            node.on(event, dispatch)
+            if claim_axis is None:
+                node.on(event, dispatch)
+            else:
+                try:
+                    node.on(event, dispatch, claim_axis=claim_axis)
+                    self._claimed[key] = dispatch
+                except TypeError:  # an engine with no axis claim (0.6.17): the listener takes every pan
+                    node.on(event, dispatch)
+        elif claim_axis is None and key in self._claimed:
+            node.on(event, self._claimed.pop(key))
         slot.append(fn)
 
         def undo() -> None:
@@ -43,6 +58,7 @@ class Listeners:
                 slot.remove(fn)
             if not slot and self._slots.get(key) is slot:
                 del self._slots[key]
+                self._claimed.pop(key, None)
                 node.off(event)
         return undo
 

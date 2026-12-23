@@ -10,7 +10,7 @@ A `SwipeActions` is a row that shows actions behind it when it is flicked sidewa
 
 **Flick.** A flick toward the start edge slides the row that way and shows the END actions; a flick toward the end edge shows the START actions; a flick back closes. The names follow the reading direction
 (`event.toward` of `on_swipe`), so a right-to-left row slides the other way on the screen and the actions are at the mirrored edges. A side with no actions does not open. `Open` (`start`, `end` or empty, two-way) says
-which side is shown, and setting it from code slides the row. The row never takes the pan, so a list that holds it still scrolls under a finger.
+which side is shown, and setting it from code slides the row. Without `Follow_Finger` the row never takes the pan, so a list that holds it still scrolls under a finger.
 
 **Full swipe.** With `Full_Swipe` on (the default) a flick that lifts in the last quarter of the row it is heading for does the first action of that side at once (`On_Action`), and the row closes. The engine reports where a
 flick lifted and not how far it came, so the quarter is measured at the lift point. Put the action you want a full swipe to do first, and a destructive one never first without a way back (an undo).
@@ -27,9 +27,16 @@ flick lifted and not how far it came, so the quarter is measured at the lift poi
 - *Keyboard and screen reader.* Unchanged: the buttons, Tab, focus showing the side, Enter or Space and Escape work the same, and a drag is never the only way.
 - *One at a time.* Opening a row by a drag closes the one that was open, and a press elsewhere or the scroll of a list closes it, as before.
 
-**What it costs.** The row listens to the engine's `pan`, and a node that listens to the pan takes it from a scroll view under it (see [Gestures](gestures.md#swipes)). A list that holds a row with `Follow_Finger` does not scroll under a finger that
-starts on that row; one that starts elsewhere scrolls. That is why it is a choice and not the default. Whether the engine can take only the sideways part of a pan and leave the vertical to the list is UNVERIFIED and is the engine request
-below.
+**A list under the row (the pan axis claim).** With an engine that lets a node claim the pan of one axis (`claim_axis` of `node.on`; the development engine has it) a row with `Follow_Finger` asks for
+the sideways pans only. A vertical drag that starts on the row scrolls the list that holds it, and the row does not move; a sideways drag is followed and nothing scrolls. The engine reads the direction once, when the finger has moved past its
+slop, from the larger part of the travel (a tie is sideways), and the row then keeps the drag however it bends. The axes are the screen's, so right to left changes nothing here (the row mirrors what it does with the drag, as above). The
+flick is heard either way.
+
+**A row inside a sideways scroller** (a horizontal `ScrollView` or a carousel) claims the sideways pan too: the row is the inner control, so a sideways drag that starts on it moves the row and not the scroller, and one that starts elsewhere
+scrolls. To give the scroller the drag, leave `Follow_Finger` off: the row then takes no pan.
+
+**What it costs on an engine without the claim.** That is the pinned engine: a node that listens to the pan takes every pan from a scroll view under it (see [Gestures](gestures.md#swipes)). A list that holds a row with `Follow_Finger` does not
+scroll under a finger that starts on that row; one that starts elsewhere scrolls. That is why `Follow_Finger` is a choice and not the default.
 
 **Doing an action.** A press on an action (or Enter or Space on it) calls `On_Action` with `{key, side, action}` and closes the row. A `disabled` action is dimmed and does nothing; a `destructive` one is `error` colored.
 
@@ -46,11 +53,8 @@ as well (`On_Context`) for a mouse. The tree of a row: the row's own content, th
 **Testing.** The engine has no `swipe` event to simulate; a flick is touches with the window's clock between the moves (see [Gestures](gestures.md#swipes)). The rules of the drag (`axis_of`, `drag_shift`, `release`) are plain functions tested without a
 window (`tests/test_swipe_drag.py`), and the view is tested with simulated touches, so the tests need no display. A real touch screen, how it feels under a finger and how a scroll conflict plays out on the glass are UNVERIFIED.
 
-**Changes in behavior.** `Follow_Finger` is a new parameter and nothing else changes: a `SwipeActions` without it is the same as before (the flick, and a list that scrolls under it). An app that sets it takes on the cost above.
-
-**Engine request (for tess-re, UNVERIFIED).** The engine gives `pan` with `phase`, `delta_x`, `delta_y`, `total_x`, `total_y` and, when it ends, the velocity, on any node, so the drag is built on it. It has no way to say that a node wants only the
-horizontal part of a pan (a claim for one axis) so that a vertical drag on the row still scrolls the list. With one, `Follow_Finger` could be the default and the list would keep scrolling. Until then the row decides the axis itself and ignores a vertical drag, but
-the list cannot take it back. The wiring installs the pan listener inside a guard, so an engine with no `pan` on a node leaves the flick as it was.
+**Changes in behavior.** `Follow_Finger` is off by default, and a `SwipeActions` without it is the same as before (the flick, and a list that scrolls under it). On an engine with the pan axis claim a row that has it on no longer keeps a
+vertical drag from the list: the list scrolls.
 
 ## Example
 
@@ -72,4 +76,6 @@ class Inbox(ViewModel):
 
 ## Not built
 
-Following the finger as the default, and the vertical scroll of a list under a row that follows it (see the engine request above), a context menu made from the actions, and swipe to dismiss for a snackbar.
+Following the finger as the default (the pinned engine has no pan axis claim), a context menu made from the actions, and swipe to dismiss for a snackbar.
+
+**UNVERIFIED.** A real touch screen, how following the finger and the scroll of the list feel under one, where the engine's slop puts the line between sideways and up and down there, and a screen reader on a real desktop.

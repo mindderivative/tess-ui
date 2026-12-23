@@ -904,10 +904,10 @@ class View:
         """A ViewModel's listener: removed when the view is unwired."""
         self._wiring.append(self._listen(node, event, fn))
 
-    def _listen(self, node: Any, event: str, fn: Callable[[Any], None]) -> Callable[[], None]:
+    def _listen(self, node: Any, event: str, fn: Callable[[Any], None], claim_axis: Optional[str] = None) -> Callable[[], None]:
         """`node.on` keeps one listener per event, so every callback for a
         node and event shares one dispatcher. Returns the undo."""
-        return self._events.listen(node, event, fn)
+        return self._events.listen(node, event, fn, claim_axis)
 
     def _wire_binding(self, node_spec: dict[str, Any], prop: str, raw: str, context: Any = None) -> None:
         context = self._viewmodel if context is None else context  # what the expression's names are looked up on
