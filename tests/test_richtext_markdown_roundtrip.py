@@ -2,6 +2,7 @@
 A seeded fuzz over the characters that mean something in Markdown, and the cost of the two converters on a long document. No display is needed."""
 
 import random
+import re
 import time
 
 import pytest
@@ -26,6 +27,39 @@ def test_a_one_paragraph_doc_is_escaped_as_a_paragraph_of_many_is():
     assert RichDoc("- x").to_markdown() == "\\- x"
     assert RichDoc("# b").to_markdown() == "\\# b"
     assert RichDoc("a\n# b").to_markdown() == "a\n\\# b"
+
+
+_U = "http://a.test"
+_LINK, _BOLD_LINK, _BOLD = Marks(link=_U), Marks(link=_U, bold=True), Marks(bold=True)
+
+
+@pytest.mark.parametrize("text, marks, markdown", [
+    ("wow!x", [(4, 5, _LINK)], f"wow\\![x]({_U})"),
+    ("!x", [(1, 2, _LINK)], f"\\![x]({_U})"),
+    ("!!x", [(2, 3, _LINK)], f"!\\![x]({_U})"),
+    ("a\\!x", [(3, 4, _LINK)], f"a\\\\\\![x]({_U})"),
+    ("a![x", [(2, 4, _LINK)], f"a\\![\\[x]({_U})"),  # the label starts with `[`
+    ("a![x", [], "a!\\[x"),  # an escaped `[` makes no image
+    ("a!x", [(2, 3, _BOLD_LINK)], f"a\\![**x**]({_U})"),
+    ("a!x", [(0, 2, _BOLD), (2, 3, _BOLD_LINK)], f"**a\\![x]({_U})**"),
+    ("a!x", [(0, 2, _BOLD), (2, 3, _LINK)], f"**a!**[x]({_U})"),  # the bold closes between them
+    ("a!x", [(1, 3, _LINK)], f"a[!x]({_U})"),  # the `!` is in the label
+])
+def test_an_exclamation_mark_before_a_link_does_not_make_an_image(text, marks, markdown):
+    doc = RichDoc(text, marks)
+    assert doc.to_markdown() == markdown
+    assert RichDoc.from_markdown(markdown) == doc
+
+
+def test_no_text_and_links_write_an_image_marker():
+    rng = random.Random(20261223)
+    for _ in range(1500):
+        text = "".join(rng.choice("a!![]\\ ") for _ in range(rng.randint(2, 10)))
+        start = rng.randrange(len(text))
+        marks = [(start, rng.randint(start + 1, len(text)), rng.choice([_LINK, _BOLD_LINK]))]
+        markdown = RichDoc(text, marks).to_markdown()
+        assert not re.search(r"(?<!\\)(\\\\)*!\[", markdown), markdown
+        assert RichDoc.from_markdown(markdown).text == text, markdown
 
 
 def _random_doc(rng, marked):

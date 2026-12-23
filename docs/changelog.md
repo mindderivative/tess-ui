@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A `!` before a link is no longer written as an image (fix):** `RichDoc.to_markdown` wrote the text `wow!` followed by a link as `wow![here](…)`, which Markdown reads as an image. The `!` is now written `\!`; `from_markdown` reads the same text and link.
+
+  **Behavior change.** A stored web image such as `![x](https://…)`, which `from_markdown` reads as `!` and a link, is written back as `\![x](https://…)`: other readers then show an exclamation mark and a link.
 - **Tree Table rows can be moved to another parent: `Movable` and `On_Move` (UI-16):** drag a row before, after or into another (the pointer's height picks the row, its x the level; a closed branch opens when the pointer rests on it; the body scrolls at its edges), or press Alt with an arrow on a body row. `On_Move` gets `{source, source_path, parent, parent_path, index, from_parent, from_index, position, reason}`; the app moves the node, or calls `event.refuse(text)`. A node may say `movable` and `accepts_children`. Never into itself or under itself. See [Moving rows](guide/tree-table.md#moving-rows). Not tried with a real pointer, window, touch or screen reader.
 
   **Behavior change.** Only with `Movable: true`: Alt with an arrow on a body row moves the row (it moved the cursor, the Alt being ignored) and no longer reaches the app's Alt+Left and Alt+Right. The built-in action `table_key` takes an optional fourth argument, `alt` (a view of your own that calls it with three keeps working). A table without `Movable` is as before.

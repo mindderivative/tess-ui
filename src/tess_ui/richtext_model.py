@@ -971,6 +971,8 @@ def _markdown_line(text_: str, ranges: list[tuple[int, int, Marks]]) -> str:
             reopen = []
         fresh = sorted(kinds - set(stack) - set(reopen), key=_md_rank)
         for kind in reopen + fresh:
+            if kind[0] == "link" and out and out[-1].endswith("!"):
+                out[-1] = out[-1][:-1] + "\\!"  # `![` would make the link an image
             out.append(_md_open(kind))
             stack.append(kind)
         out.append(_md_escape(text))
