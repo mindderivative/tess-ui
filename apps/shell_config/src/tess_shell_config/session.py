@@ -10,6 +10,8 @@ from __future__ import annotations
 import contextlib
 from pathlib import Path
 
+from tess_ui.i18n import T
+
 from tess_shell_config.files import Backups, ChangedOnDisk, SaveError, read_text, state_dir as default_state_dir, write_atomic
 from tess_shell_config.folder import ConfigFile, FileType, scan
 from tess_shell_config.model import DocumentModel
@@ -65,7 +67,7 @@ class ConfigSession:
     def file(self, rel: str) -> ConfigFile:
         found = next((f for f in self.files if f.rel == rel), None)
         if found is None:
-            raise KeyError(f"{rel} is not a file of {self.folder}")
+            raise KeyError(T("{rel} is not a file of {folder}", rel=rel, folder=self.folder))
         return found
 
     def open(self, rel: str) -> DocumentModel:
@@ -118,7 +120,7 @@ class ConfigSession:
         rel = rel or self.current
         model = self.models.get(rel) if rel else None
         if model is None or model.path is None:
-            raise SaveError("There is no open file to save.")
+            raise SaveError(T("There is no open file to save."))
         if self.changed_on_disk(rel) is not None:  # type: ignore[arg-type]
             raise ChangedOnDisk(rel)  # type: ignore[arg-type]
         self.backups.before_save(model.path, rel or model.path.name)

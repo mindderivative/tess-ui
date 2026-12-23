@@ -8,10 +8,12 @@ and a `.tdl` file is never opened for writing here.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+
+from tess_ui.i18n import T
 
 from tess_shell_config.files import decode
 from tess_shell_config.tdl import parse_text
@@ -37,6 +39,11 @@ class FileType(Enum):
         self.root = root
         self.label = label
 
+    @property
+    def title(self) -> str:
+        """The heading of the type's group in the Files area, in the app's language; `label` is the English that names the group's tree value."""
+        return _TITLES[self.name]()
+
     @classmethod
     def for_root(cls, root: str) -> FileType:
         return next((t for t in cls if t.root and t.root == root), cls.OTHER)
@@ -48,6 +55,18 @@ class FileType(Enum):
             return cls.SETTINGS
         stem = filename.removesuffix(".tdl")
         return next((t for t in cls if t.root and t is not cls.SETTINGS and stem.endswith("_" + t.root)), cls.OTHER)
+
+
+#: Made where it is read, so a heading follows `set_locale`.
+_TITLES: dict[str, Callable[[], str]] = {
+    "SHELL": lambda: T("Shells", context="file type"),
+    "MODULE": lambda: T("Modules", context="file type"),
+    "STYLE": lambda: T("Styles", context="file type"),
+    "STYLESHEET": lambda: T("Stylesheets", context="file type"),
+    "THEME": lambda: T("Themes", context="file type"),
+    "SETTINGS": lambda: T("Settings", context="file type"),
+    "OTHER": lambda: T("Other files", context="file type"),
+}
 
 
 @dataclass(frozen=True)

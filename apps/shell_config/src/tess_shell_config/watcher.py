@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import watchfiles
+from tess_ui.i18n import T
 
 __all__ = ["FileWatch"]
 
@@ -72,5 +73,4 @@ class FileWatch:
                     self._post(lambda found=found: self._on_change(found))  # type: ignore[misc]
         except Exception as error:  # the watch could not start or died (no inotify watches left, the folder is gone): the window is told once and goes on without it
             if not self._stop.is_set():
-                message = f"The file watch stopped: {error}"
-                self._post(lambda: self._on_error(message))
+                self._post(lambda error=error: self._on_error(T("The file watch stopped: {error}", error=error)))  # type: ignore[misc]  # worded on the loop thread
