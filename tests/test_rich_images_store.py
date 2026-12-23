@@ -148,10 +148,10 @@ def test_pictures_are_scaled_to_their_shown_size_times_the_scale_and_counted_per
 
     monkeypatch.setattr(rich_images, "MAX_PIXELS", 100 * 50)
     entries, placeholder = loaded(shown, [(1, small), (2, small)], text, colors)
-    assert placeholder and [pixels[1] for _, pixels, *_ in entries] == [100, 16] and [(e[2], e[3]) for e in entries] == [(50.0, 25.0)] * 2
+    assert not placeholder and [pixels[1:] for _, pixels, *_ in entries] == [(70, 35)] * 2 and [(e[2], e[3]) for e in entries] == [(50.0, 25.0)] * 2  # both count, so both are held smaller
     monkeypatch.setattr(rich_images, "MAX_IMAGES", 0)
     entries, placeholder = loaded(shown, [(0, Image("b.png", "b", height=10))], OBJECT, colors)
-    assert placeholder and (entries[0][2], entries[0][3]) == (10, 10) and Store.loads == 2
+    assert placeholder and (entries[0][2], entries[0][3]) == (10, 10) and Store.loads == 3  # read once more to be scaled down
 
 
 def test_a_picture_that_cannot_be_used_is_a_box_and_is_read_once():
