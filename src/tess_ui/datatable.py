@@ -230,6 +230,12 @@ def measure_with(window: Any) -> None:
         _measured.clear()
 
 
+def forget_window(window: Any, instead: Any) -> None:
+    """`window` has closed: it is not held for measuring any longer, `instead` measures."""
+    if _window is window:
+        measure_with(instead)
+
+
 def _width(text: str, size: float, weight: float) -> float:
     key = (text, size, weight)
     held = _measured.get(key)

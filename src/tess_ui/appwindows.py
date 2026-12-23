@@ -34,6 +34,7 @@ class AppWindow:
         self._on_closed: list[Callable[[], None]] = []
         self._scrim: Any = None
         self._maximized = Signal(False)
+        self._centering: Any = None  # the timer that centers the window once it is open
         self.maximized = self._maximized.get
 
     # -- what a window does ----------------------------------------------------------------------------------------

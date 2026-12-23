@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A closed second window is let go of (fix):** an app that opened and closed windows (`app.open_window`, modal dialogs included) kept every one of them, its view and its controls for as long as it ran: its window listeners, the app's list of views to re-theme, the widgets following the theme, and the language listeners of its docks. `UndoStack`, `Dock` and `DockHost` objects that are dropped without being disposed no longer leave a listener on the language either.
+
+  **Behavior change.** Only for code that keeps the `AppWindow` or its view after the window has closed: the view's bindings and handlers are stopped, so it no longer follows signals, the language or the theme, and `App.of` no longer finds the app from it. `on_close` functions run before this, and `app.check()` still reports on the view.
 - **A dragged full swipe that removes its row no longer crashes (fix):** with `Follow_Finger` on a `SwipeActions` row, a full swipe by drag whose action took the row out of the list raised the engine's `PanicException` ("Node holds a NodeId missing from its own Tree"), because the removed row was then animated back into place.
 - **A list scrolls under a `SwipeActions` row that follows the finger, on an engine that can (UI-18):** with `Follow_Finger` the row claims the sideways pan only (`claim_axis="x"`), so a vertical drag that starts on it scrolls the list. The row in a sideways scroller still takes the sideways drag. See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen.
 

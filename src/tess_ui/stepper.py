@@ -51,6 +51,12 @@ def measure_with(window: Any) -> None:
         _cache.clear()
 
 
+def forget_window(window: Any, instead: Any) -> None:
+    """`window` has closed: it is not held for measuring any longer, `instead` measures."""
+    if _window is window:
+        measure_with(instead)
+
+
 def text_width(text: str, size: float, weight: float) -> float:
     """How wide `text` is in the toolkit's font at `size` and `weight`, in whole dp rounded up."""
     key = (text, size, weight)

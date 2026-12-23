@@ -199,7 +199,7 @@ class View:
         self._extras_set: dict[str, set[str]] = {}  # the accessibility states tess_re may lack that each node was given, to take back one that is dropped
         self._apply_a11y_extras()
         if app is not None:
-            app._followers[self] = None
+            app._followers[self] = window
 
     def _follow_theme(self, theme: Any, view_theme: dict[str, Any]) -> None:
         """Following its app: re-themed with the app's arguments."""
@@ -350,6 +350,12 @@ class View:
             return self._docks[node_id]
         except KeyError:
             raise ValueError(f"no Dock with id {node_id!r} in this view") from None
+
+    def _release(self) -> None:
+        """The window this view is in has closed: stops its bindings, handlers, state layers, controls and docks. The nodes stay."""
+        self._unwire()
+        self._drop_interactions()
+        self._dispose_controls()
 
     def _sync_docks(self) -> None:
         """Makes the docks the view's `kind: Dock` nodes ask for: one into each that has none yet, and takes away one whose node

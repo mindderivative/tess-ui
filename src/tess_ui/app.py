@@ -17,6 +17,7 @@ life of the `App`.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sys
 import time
@@ -31,10 +32,11 @@ from tess_re import App as _TreApp
 from tess_re import Window
 
 from tess_ui.actions import ActionTable
-from tess_ui.follow import alive, app_of, register_app, register_window, retheme
-from tess_ui.listeners import Listeners, listen_window
+from tess_ui.follow import alive, app_of, forget_window as forget_app_window, register_app, register_window, retheme
+from tess_ui.listeners import Listeners, forget_window as forget_listeners, listen_window
 from tess_ui.project import Project, is_name, view_stem
-from tess_ui import direction as _direction, focusring as _focusring, i18n, ripple as _ripple, tel
+from tess_ui import direction as _direction, focusring as _focusring, i18n, mind, ripple as _ripple, tel
+from tess_ui import breadcrumb, datatable, stepper
 from tess_ui.spec.window import window_of
 from tess_ui.window_view import Frame
 from tess_ui import single_instance as _single, tokens, window_keys
@@ -553,6 +555,7 @@ class App:
         #: The ViewModels that serve named views (`bind`) and the views opened against them (`open_view`), by name (0.5.0).
         self.bindings = Bindings()
         self._opened: dict[str, Any] = {}
+        self._closed_views: dict[str, tuple[Any, Any, str | None]] = {}  # second windows' views that were closed: what `check()` reads
         self._inspector: Any = None
         self._inspector_panel: Any = None
         self._watchers: list[Any] = []
@@ -1286,15 +1289,47 @@ class App:
             win.root.add_child(opened.root)
         aw = appwindows.AppWindow(self, key, win, opened, parent=parent, modal=modal)
         self._windows[key] = aw
-        listen_window(win, "closed", lambda event, aw=aw, key=key: (self._windows.pop(key, None), aw._closed()))
+        listen_window(win, "closed", lambda event, aw=aw, key=key: self._window_closed(key, aw))
         listen_window(win, "maximized", lambda event, aw=aw: aw._maximized.set(bool(event.maximized)))
         if modal:
             aw._block_parent()
         if center:
-            win.after(50, aw.center)  # a window can be placed once it is open
+            aw._centering = win.after(50, aw.center)  # a window can be placed once it is open
         if self._tre_app is not None:
             self._tre_app.add_window(win)
         return aw
+
+    def _window_closed(self, key: str, aw: Any) -> None:
+        """A second window has closed: it is told, and then everything the app and the toolkit kept for it is let go of, so a closed window can be collected."""
+        if self._windows.get(key) is aw:
+            del self._windows[key]
+        try:
+            aw._closed()  # the view is closed and the `on_close` functions run while the window is still the app's
+        finally:
+            self._release_window(aw)
+
+    def _release_window(self, aw: Any) -> None:
+        win = aw.window
+        if aw._centering is not None:
+            aw._centering.cancel()
+            aw._centering = None
+        for built in [b for b in self._built if b.view.window is win]:
+            self._built.remove(built)
+            with contextlib.suppress(ValueError, RuntimeError):  # nodes the engine has let go of, as `AppWindow._closed` allows for
+                built.view._release()
+        for name, opened in [(n, o) for n, o in self._opened.items() if o.window is win]:
+            del self._opened[name]
+            self._closed_views[name] = (opened.handle.doc, opened.handle.viewmodel, opened.handle.name)  # `check()` still speaks of it
+        for watcher in [w for w in self._watchers if getattr(getattr(w, "_view", None), "window", None) is win]:
+            watcher.stop()
+            self._watchers.remove(watcher)
+        forget_app_window(self, win)
+        forget_listeners(win)
+        mind.forget_window(win)
+        for measurer in (breadcrumb, datatable, stepper):  # each holds the last window a view was made on
+            measurer.forget_window(win, self._window)
+        _ripple.use_shader(win, False)
+        _focusring.use_gradient(win, False)
 
     def _apply_window_to(self, win: Any, options: dict[str, Any]) -> None:
         """A second window's own options (`_apply_window` is the main window's)."""
@@ -1364,10 +1399,11 @@ class App:
     def check(self) -> list[str]:
         """Problems between the views opened with `open_view` and their ViewModels (names, actions and `expects:`), and ViewModels that
         serve a view none of them has. An empty list is a clean bill."""
+        checked = {**self._closed_views, **{key: (o.handle.doc, o.handle.viewmodel, o.handle.name) for key, o in self._opened.items()}}
         problems: list[str] = []
-        for opened in self._opened.values():
-            problems.extend(check_view(opened.handle.doc, opened.handle.viewmodel))
-        problems.extend(self.bindings.unserved(o.handle.name for o in self._opened.values() if o.handle.name))
+        for doc, viewmodel, _ in checked.values():
+            problems.extend(check_view(doc, viewmodel))
+        problems.extend(self.bindings.unserved(name for _, _, name in checked.values() if name))
         return problems
 
     def register(self, name: str, view: Any, viewmodel: Any) -> None:
