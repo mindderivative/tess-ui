@@ -8,6 +8,7 @@ import pytest
 from tess_ui import filesystem
 from tess_ui.file_browser import FileBrowser, Filter, read_filters, size_text, time_text
 from tess_ui.filesystem import Entry, FileSystemError, LocalFileSystem
+from tests.helpers import timed_against_workload
 
 
 def tree(base):
@@ -138,11 +139,9 @@ def test_a_selected_file_that_a_filter_hides_is_no_longer_selected(tmp_path):
 def test_a_big_folder_is_one_listing_and_every_row_is_there(tmp_path):
     for i in range(10_000):
         (tmp_path / f"file{i:05d}.dat").write_text("")
-    started = time.perf_counter()
-    browser = FileBrowser(start=str(tmp_path))
-    took = time.perf_counter() - started
+    browser, units = timed_against_workload(lambda: FileBrowser(start=str(tmp_path)))
     assert len(browser.rows) == 10_000 and browser.rows[0]["name"] == "file00000.dat" and browser.rows[-1]["name"] == "file09999.dat"
-    assert took < 5  # a generous bound: one scandir and a stat each, not a freeze
+    assert units < 6, units  # one scandir and a stat each is about 1; looking each row up in the list of those before it is about 10
     browser.press("end")
     assert browser.cursor == 9_999
     assert browser.reveal(0.0) == 9_999 * 40 + 40 - 8 * 40
