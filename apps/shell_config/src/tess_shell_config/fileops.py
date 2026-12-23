@@ -10,10 +10,12 @@ from __future__ import annotations
 import contextlib
 import re
 import shutil
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
 import tess_dl
+from tess_ui.i18n import T
 
 from tess_shell_config.files import SaveError, decode, encode, write_atomic
 from tess_shell_config.folder import ConfigFile, FileType
@@ -34,6 +36,17 @@ class FileOpError(Exception):
     """A file operation that cannot be done; `str(error)` says why. Nothing was changed."""
 
 
+#: A whole sentence for each type: the word for the type cannot be spliced into another language.
+_TAKEN: dict[FileType, Callable[[str], str]] = {
+    FileType.SHELL: lambda name: T("A shell called {name} already exists.", name=name),
+    FileType.MODULE: lambda name: T("A module called {name} already exists.", name=name),
+    FileType.STYLE: lambda name: T("A style called {name} already exists.", name=name),
+    FileType.STYLESHEET: lambda name: T("A stylesheet called {name} already exists.", name=name),
+    FileType.THEME: lambda name: T("A theme called {name} already exists.", name=name),
+    FileType.OTHER: lambda name: T("A file called {name} already exists.", name=name),
+}
+
+
 def valid_name(name: str) -> bool:
     return bool(_NAME.match(name))
 
@@ -51,7 +64,7 @@ def rel_for(file_type: FileType, name: str) -> str:
         return SETTINGS_FILE
     folder = _FOLDERS.get(file_type)
     if folder is None:
-        raise FileOpError("A file of no type cannot be made here: choose Shell, Module, Style, Stylesheet, Theme or Settings.")
+        raise FileOpError(T("A file of no type cannot be made here: choose Shell, Module, Style, Stylesheet, Theme or Settings."))
     inner = f"{name}/" if file_type is FileType.MODULE else ""
     return f"{folder}/{inner}{name}_{file_type.root}.tdl"
 
@@ -74,11 +87,11 @@ def unique_name(files: list[ConfigFile], file_type: FileType, base: str) -> str:
 
 def _check_new(folder: Path, files: list[ConfigFile], file_type: FileType, name: str, rel: str) -> None:
     if not valid_name(name):
-        raise FileOpError(f"{name!r} is not a name: use letters, digits and _, starting with a letter.")
+        raise FileOpError(T("{name} is not a name: use letters, digits and _, starting with a letter.", name=repr(name)))
     if (folder / rel).exists() or any(f.rel.casefold() == rel.casefold() for f in files):
-        raise FileOpError(f"{rel} already exists.")
+        raise FileOpError(T("{rel} already exists.", rel=rel))
     if file_type is not FileType.SETTINGS and any(f.type is file_type and name_of(f).casefold() == name.casefold() for f in files):
-        raise FileOpError(f"A {file_type.root.lower()} called {name} already exists.")
+        raise FileOpError(_TAKEN[file_type](name))
 
 
 def _write_new(folder: Path, rel: str, text: str) -> Path:
@@ -120,7 +133,7 @@ def _typed_target(entry: ConfigFile, new_name: str) -> str:
 def duplicate(folder: Path, files: list[ConfigFile], entry: ConfigFile, new_name: str) -> str:
     """Copy `entry` under `new_name` (its metadata `Name` follows); returns the new path from the folder. The settings file has no copy: there is one."""
     if entry.type is FileType.SETTINGS:
-        raise FileOpError("settings.tdl is the one file of its kind: it cannot be copied.")
+        raise FileOpError(T("{name} is the one file of its kind: it cannot be copied.", name=SETTINGS_FILE))
     rel = _typed_target(entry, new_name)
     _check_new(folder, files, entry.type, new_name, rel)
     _write_new(folder, rel, _renamed_text(entry.path.read_bytes(), new_name))
@@ -130,9 +143,9 @@ def duplicate(folder: Path, files: list[ConfigFile], entry: ConfigFile, new_name
 def rename(folder: Path, files: list[ConfigFile], entry: ConfigFile, new_name: str, state_dir: Path) -> str:
     """Give `entry` another name: its file (a module's folder too) and its metadata `Name`; returns the new path from the folder. The old file is moved to the trash folder, not deleted."""
     if entry.type is FileType.SETTINGS:
-        raise FileOpError("settings.tdl keeps its name: the shell looks for that file.")
+        raise FileOpError(T("{name} keeps its name: the shell looks for that file.", name=SETTINGS_FILE))
     if new_name == name_of(entry):
-        raise FileOpError(f"It is called {new_name} already.")
+        raise FileOpError(T("It is called {name} already.", name=new_name))
     rel = _typed_target(entry, new_name)
     _check_new(folder, [f for f in files if f.rel != entry.rel], entry.type, new_name, rel)
     _write_new(folder, rel, _renamed_text(entry.path.read_bytes(), new_name))
@@ -156,5 +169,5 @@ def trash(folder: Path, entry: ConfigFile, state_dir: Path, now: datetime | None
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(entry.path), str(target))
     except OSError as error:
-        raise FileOpError(f"Cannot move {entry.rel} to the trash folder {target.parent}: {error.strerror or error}. The file is where it was.") from error
+        raise FileOpError(T("Cannot move {rel} to the trash folder {folder}: {error}. The file is where it was.", rel=entry.rel, folder=target.parent, error=error.strerror or error)) from error
     return target

@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from tess_ui.i18n import T
+
 from tess_shell_config.files import SaveError, write_atomic
 
 __all__ = ["Settings"]
@@ -84,7 +86,7 @@ class Settings:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         except OSError as error:
-            raise SaveError(f"Cannot keep the setting in {self.path.parent}: {error.strerror or error}.") from error
+            raise SaveError(T("Cannot keep the setting in {folder}: {error}.", folder=self.path.parent, error=error.strerror or error)) from error
         write_atomic(self.path, (json.dumps(self.values, indent=2) + "\n").encode("utf-8"))
 
     def set_apply_as_i_edit(self, on: bool) -> None:

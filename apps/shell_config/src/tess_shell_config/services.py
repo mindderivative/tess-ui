@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from tess_ui import Signal, batch
+from tess_ui.i18n import T
 
 from tess_shell_config.files import ChangedOnDisk, SaveError
 from tess_shell_config.viewshells import ViewShells
@@ -38,7 +39,9 @@ __all__ = ["Services", "TEXT_SAVE_DELAY_MS"]
 TEXT_SAVE_DELAY_MS = 200
 #: How long the edits rest before the View is drawn again (the vault's Preview Pane: 300 ms).
 PREVIEW_DELAY_MS = 300
-THEME_LABELS = {"system": "Theme: System", "light": "Theme: Light", "dark": "Theme: Dark"}
+#: The theme button's label and the line said when the choice is made: functions, so each is in the language of the moment.
+THEME_LABELS: dict[str, Callable[[], str]] = {"system": lambda: T("Theme: System"), "light": lambda: T("Theme: Light"), "dark": lambda: T("Theme: Dark")}
+_THEME_SAID: dict[str, Callable[[], str]] = {"system": lambda: T("Theme: System."), "light": lambda: T("Theme: Light."), "dark": lambda: T("Theme: Dark.")}
 
 
 class Services:
@@ -55,18 +58,20 @@ class Services:
         self.problems_title = Signal(title_for(None, False, False))
         self.has_problems = Signal(False)
         self.checking = Signal(False)
-        self.shell_state = Signal("Shell: not asked yet")
+        self._shell_text: Callable[[], str] = lambda: T("Shell: not asked yet")
+        self.shell_state = Signal(self._shell_text())
         self.shell_running = Signal(False)
         self.apply_on_edit = Signal(self.settings.apply_as_i_edit)
         self.word_wrap = Signal(self.settings.word_wrap)
         self.theme_mode = Signal(self.settings.theme)
-        self.theme_label = Signal(THEME_LABELS[self.settings.theme])
+        self.theme_label = Signal(THEME_LABELS[self.settings.theme]())
         self.theme_setter: Callable[[str], None] | None = None  # set by `build`: tells the App
         self.disk_message = Signal("")
         self.has_disk_change = Signal(False)
         self.last_check: CheckResult | None = None
         self.last_status: Status | None = None
         self._check_failed = False
+        self._failure: BaseException | None = None
         self._check_again = False
         self._text_generation = 0
         self._preview_generation = 0
@@ -82,6 +87,15 @@ class Services:
         for name, handler in {"check_run": self.request_check, "problem_pick": self.pick_problem, "shell_reload": self.reload_shell, "disk_reload": self.disk_reload, "disk_keep": self.disk_keep,
                               "apply_changed": self.apply_changed, "wrap_changed": self.wrap_changed, "theme_cycle": self.theme_cycle}.items():
             setattr(viewmodel, name, handler)
+
+    def reword(self) -> None:
+        """Say again, in the app's language, what stays on the window: the theme label, the shell's state, the banner of a change on disk and the row of a check that did not run."""
+        self.theme_label.set(THEME_LABELS[self.theme_mode.get()]())
+        self.shell_state.set(self._shell_text())
+        if self._pending_disk:
+            self._show_disk_change()
+        if self._failure is not None:
+            self.problems.set(failure_rows(self._failure_text(self._failure)))
 
     # -- starting and stopping ---------------------------------------------------------------------------------------------------
 
@@ -117,13 +131,19 @@ class Services:
 
     def _checked(self, result: CheckResult) -> None:
         self.last_check, self._check_failed = result, False
+        self._failure = None
         self._findings = list(result.findings)
         self._check_done(rows_for(result))
 
     def _check_not_run(self, error: BaseException) -> None:
         self._check_failed = True
+        self._failure = error
         self._findings = []
-        self._check_done(failure_rows(str(error) if isinstance(error, ShellCommandError) else f"The check failed: {error}"))
+        self._check_done(failure_rows(self._failure_text(error)))
+
+    @staticmethod
+    def _failure_text(error: BaseException) -> str:
+        return str(error) if isinstance(error, ShellCommandError) else T("The check failed: {error}", error=error)
 
     def _check_done(self, rows: list[dict[str, Any]]) -> None:
         def apply() -> None:
@@ -149,7 +169,7 @@ class Services:
         vm, session = self.vm, self.session
         rel = relative_to_folder(finding.file, session.folder)
         if not any(f.rel == rel for f in session.files):
-            vm._say(f"{finding.file} is not a file of {session.folder}.", error=True)
+            vm._say(T("{rel} is not a file of {folder}.", rel=finding.file, folder=session.folder), error=True)
             return
         if session.current != rel or rel not in session.models:
             vm.open_file(rel)
@@ -157,13 +177,13 @@ class Services:
         if model is None or model.relative != rel:
             return
         if not model.valid:
-            vm._say(f"{rel} has syntax errors, so there is no structure to select in: line {finding.line}, column {finding.column}: {finding.message}", error=True)
+            vm._say(T("{rel} has syntax errors, so there is no structure to select in: line {line}, column {column}: {message}", rel=rel, line=finding.line, column=finding.column, message=finding.message), error=True)
             return
         document = model.document
         assert document is not None
         place = locate(document, finding.line, finding.column)
         if place is None:
-            vm._say(f"{rel}:{finding.line}:{finding.column} is not inside a block: {finding.message}", error=True)
+            vm._say(T("{rel}:{line}:{column} is not inside a block: {message}", rel=rel, line=finding.line, column=finding.column, message=finding.message), error=True)
             return
         model.select(place.path)
         vm._show(model, new_file=False)
@@ -172,8 +192,8 @@ class Services:
             vm.shortcuts.focus_form_key(place.key)  # type: ignore[union-attr, arg-type]
         else:
             vm.shortcuts.focus_structure_selection()  # type: ignore[union-attr]
-        note = " The file has unsaved changes, so the place may have moved." if model.dirty else ""
-        vm._say(f"{rel}:{finding.line}:{finding.column}: {finding.message}" + (f" ({finding.hint})" if finding.hint else "") + note)
+        said = f"{rel}:{finding.line}:{finding.column}: {finding.message}" + (f" ({finding.hint})" if finding.hint else "")
+        vm._say(T("{finding} The file has unsaved changes, so the place may have moved.", finding=said) if model.dirty else said)
 
     # -- the shell: status, reload -------------------------------------------------------------------------------------------------
 
@@ -181,51 +201,57 @@ class Services:
         """Ask `status --json` and show the answer in the status line: running (with the surfaces it shows), not running, or unknown when the command could not say."""
         shell = self.session.shell
         if shell is None:
-            self.shell_state.set("Shell: unknown (no command)")
+            self._shell_known(lambda: T("Shell: unknown (no command)"), False)
             return
         self.offload.submit(shell.status, self._status_known, self._status_unknown)
 
     def _status_known(self, status: Status) -> None:
         self.last_status = status
         running = status.running
-        if running:
-            surfaces = status.surfaces
-            text = "Shell: running" + (f" ({', '.join(surfaces)} shown)" if surfaces else "")
+        names = ", ".join(status.surfaces)
+        text: Callable[[], str]
+        if running and names:
+            text = lambda: T("Shell: running ({names} shown)", names=names)
+        elif running:
+            text = lambda: T("Shell: running")
         elif running is False:
-            text = "Shell: not running (editing and checking still work)"
+            text = lambda: T("Shell: not running (editing and checking still work)")
         else:
-            text = "Shell: unknown (status did not say)"
+            text = lambda: T("Shell: unknown (status did not say)")
         self._shell_known(text, bool(running))
 
-    def _shell_known(self, text: str, running: bool) -> None:
+    def _shell_known(self, text: Callable[[], str], running: bool) -> None:
+        self._shell_text = text
+
         def apply() -> None:
-            self.shell_state.set(text)
+            self.shell_state.set(text())
             self.shell_running.set(running)
 
         batch(apply)
 
     def _status_unknown(self, error: BaseException) -> None:
         self.last_status = None
-        self._shell_known(f"Shell: unknown ({error})", False)
+        self._shell_known(lambda: T("Shell: unknown ({error})", error=error), False)
 
     def reload_shell(self) -> None:
         """The Reload button: ask the running shell to apply the files now. Saved files only: with unsaved changes it says so."""
         shell = self.session.shell
         if shell is None:
-            self.vm._say("There is no shell command to ask.", error=True)
+            self.vm._say(T("There is no shell command to ask."), error=True)
             return
         if not self.shell_running.get():
-            self.vm._say("No shell is running, so there is nothing to reload.", error=True)
+            self.vm._say(T("No shell is running, so there is nothing to reload."), error=True)
             return
         dirty = self.session.dirty()
         if dirty:
-            self.vm._say("Unsaved changes are not in the files the shell reads: save " + ", ".join(dirty) + " first.", error=True)
+            self.vm._say(T("Unsaved changes are not in the files the shell reads: save {files} first.", files=", ".join(dirty)), error=True)
             return
-        self.vm._say("Asking the shell to reload...")
+        self.vm._say(T("Asking the shell to reload..."))
         self.offload.submit(shell.reload, self._reloaded, lambda error: self.vm._say(str(error), error=True))
 
     def _reloaded(self, result: Any) -> None:
-        self.vm._say(("Reloaded: " if result.ok else "The shell did not reload: ") + result.message, error=not result.ok)
+        said = T("Reloaded: {message}", message=result.message) if result.ok else T("The shell did not reload: {message}", message=result.message)
+        self.vm._say(said, error=not result.ok)
         self.refresh_status()
 
     # -- saving ---------------------------------------------------------------------------------------------------------------------
@@ -235,11 +261,11 @@ class Services:
         vm = self.vm
         model = self.session.model
         if model is None:
-            vm._say("There is no open file to save.", error=True)
+            vm._say(T("There is no open file to save."), error=True)
             return False
         if not model.dirty:
             if not quiet:
-                vm._say(f"{model.relative} has no unsaved changes")
+                vm._say(T("{rel} has no unsaved changes", rel=model.relative))
             return False
         try:
             self.session.save()
@@ -251,7 +277,7 @@ class Services:
         except SaveError as error:
             vm._say(str(error), error=True)
             return False
-        vm._say(f"Saved {model.relative}")
+        vm._say(T("Saved {rel}", rel=model.relative))
         vm._flags(model)
         vm._relabel_files()
         self.request_check()
@@ -299,7 +325,7 @@ class Services:
     def _preview_failed(self, error: BaseException) -> None:
         self._previewing = False
         if self.preview_sink is not None:
-            self.preview_sink(None, str(error) if isinstance(error, PreviewMissing) else f"The preview failed: {error}")
+            self.preview_sink(None, str(error) if isinstance(error, PreviewMissing) else T("The preview failed: {error}", error=error))
         self._preview_next()
 
     def _preview_next(self) -> None:
@@ -336,16 +362,16 @@ class Services:
 
     def set_theme(self, mode: str, *, remember: bool = True) -> None:
         self.theme_mode.set(mode)
-        self.theme_label.set(THEME_LABELS[mode])
+        self.theme_label.set(THEME_LABELS[mode]())
         if self.theme_setter is not None:
             self.theme_setter(mode)
         if remember:
             try:
                 self.settings.set_theme(mode)
             except SaveError as error:
-                self.vm._say(f"{error} The choice holds for this session only.", error=True)
+                self.vm._say(T("{error} The choice holds for this session only.", error=error), error=True)
                 return
-            self.vm._say(f"{THEME_LABELS[mode]}.")
+            self.vm._say(_THEME_SAID[mode]())
 
     def wrap_changed(self, on: Any) -> None:
         """The "Word wrap" switch of the Editor: remembered in the state folder like the other choices."""
@@ -355,9 +381,9 @@ class Services:
         try:
             self.settings.set_word_wrap(on)
         except SaveError as error:
-            self.vm._say(f"{error} The choice holds for this session only.", error=True)
+            self.vm._say(T("{error} The choice holds for this session only.", error=error), error=True)
             return
-        self.vm._say("Word wrap is on." if on else "Word wrap is off.")
+        self.vm._say(T("Word wrap is on.") if on else T("Word wrap is off."))
 
     def apply_changed(self, on: Any) -> None:
         """The "Apply as I edit" switch: remembered in the state folder. Switching it on writes what is unsaved at once."""
@@ -369,12 +395,12 @@ class Services:
         try:
             self.settings.set_apply_as_i_edit(on)
         except SaveError as error:
-            self.vm._say(f"{error} The choice holds for this session only.", error=True)
+            self.vm._say(T("{error} The choice holds for this session only.", error=error), error=True)
         if on:
-            self.vm._say("Apply as I edit is on: each change is written to the file and the running shell is asked to reload.")
+            self.vm._say(T("Apply as I edit is on: each change is written to the file and the running shell is asked to reload."))
             self.edited()
         else:
-            self.vm._say("Apply as I edit is off: nothing is written until you save.")
+            self.vm._say(T("Apply as I edit is off: nothing is written until you save."))
 
     # -- the file watch -------------------------------------------------------------------------------------------------------------
 
@@ -397,7 +423,7 @@ class Services:
             self._show_disk_change()
 
     def _watch_failed(self, message: str) -> None:
-        self.vm._say(message + " Changes made by other programs will not be noticed; a save still checks the file before it writes.", error=True)
+        self.vm._say(T("{message} Changes made by other programs will not be noticed; a save still checks the file before it writes.", message=message), error=True)
 
     def _banner(self, text: str, shown: bool) -> None:
         def apply() -> None:
@@ -413,10 +439,11 @@ class Services:
         rel = next(iter(self._pending_disk))
         more = len(self._pending_disk) - 1
         dirty = self.session.models[rel].dirty
-        text = (f"{rel} was changed on disk by another program" + (f" (and {more} more)" if more else "") + ". "
-                + ("Reload takes the disk's version and drops your unsaved changes; Keep leaves your version, and a save then replaces the disk's." if dirty
-                   else "Reload takes the disk's version; Keep leaves what is shown here, and a save then replaces the disk's."))
-        self._banner(text, True)
+        changed = (T("{rel} was changed on disk by another program (and {n} more).", "{rel} was changed on disk by another program (and {n} more).", more, rel=rel) if more
+                   else T("{rel} was changed on disk by another program.", rel=rel))
+        choice = (T("Reload takes the disk's version and drops your unsaved changes; Keep leaves your version, and a save then replaces the disk's.") if dirty
+                  else T("Reload takes the disk's version; Keep leaves what is shown here, and a save then replaces the disk's."))
+        self._banner(f"{changed} {choice}", True)
 
     def disk_reload(self) -> None:
         """Banner: take the file from disk (the model's history starts over)."""
@@ -428,14 +455,14 @@ class Services:
         try:
             model = self.session.reload(rel)
         except OSError as error:
-            vm._say(f"Cannot read {rel}: {error.strerror or error}", error=True)
+            vm._say(T("Cannot read {rel}: {error}", rel=rel, error=error.strerror or error), error=True)
             self._show_disk_change()
             return
         if self.session.current == rel:
             vm._show(model, new_file=True)
         else:
             vm._relabel_files()
-        vm._say(f"Reloaded {rel} from disk")
+        vm._say(T("Reloaded {rel} from disk", rel=rel))
         self.request_preview(soon=True)
         self._show_disk_change()
         if vm.shortcuts is not None:
@@ -448,7 +475,7 @@ class Services:
         rel = next(iter(self._pending_disk))
         self._pending_disk.pop(rel, None)
         self.session.keep(rel)
-        self.vm._say(f"Kept your version of {rel}; the next save replaces the file on disk.")
+        self.vm._say(T("Kept your version of {rel}; the next save replaces the file on disk.", rel=rel))
         self._show_disk_change()
         if self.vm.shortcuts is not None:
             self.vm.shortcuts.keep_focus()

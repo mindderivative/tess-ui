@@ -21,11 +21,10 @@ from tess_ui.tel import Parts
 
 PACKAGE = Path(tess_shell_config.__file__).parent
 
-#: The Python modules whose words are not yet routed (slice 0 listed all 33; slice 2 routed `actions.py`, `commands.py`, `shortcuts.py` and `viewfocus.py`). Slices 3 to 5 delete the names they route.
+#: The Python modules whose words are not yet routed (slice 0 listed all 33; slice 2 routed `actions.py`, `commands.py`, `shortcuts.py` and `viewfocus.py`; slice 3 the status line and the files). Slices 4 and 5 delete the names they route.
 UNROUTED_PYTHON = {
-    "__init__.py", "__main__.py", "app.py", "blocks.py", "cli.py", "fileactions.py", "fileops.py", "files.py", "folder.py", "form.py", "formcontrol.py", "model.py",
-    "preview_source.py", "preview_view.py", "problems.py", "schema.py", "selector.py", "services.py", "session.py", "settings.py", "shell.py", "structure.py", "tdl.py",
-    "usermodules.py", "values.py", "viewmodel.py", "viewshells.py", "watcher.py", "widgets.py",
+    "__init__.py", "__main__.py", "app.py", "blocks.py", "cli.py", "form.py", "formcontrol.py", "model.py", "preview_source.py", "preview_view.py", "problems.py", "schema.py",
+    "selector.py", "structure.py", "tdl.py", "usermodules.py", "values.py", "viewshells.py", "widgets.py",
 }
 #: The views whose words are not yet routed. Slice 1 routed `Main_View.tdl`; a new view is routed from its first line.
 UNROUTED_VIEWS: set[str] = set()
@@ -155,7 +154,7 @@ def test_the_unrouted_lists_name_files_that_exist():
 
 
 def test_every_module_not_in_the_unrouted_list_has_no_plain_word():
-    """The routed modules (every module not listed): the four of slice 2 and, later, each slice's."""
+    """The routed modules (every module not listed): those of slices 2 and 3 and, later, each slice's."""
     routed = sorted(path for path in PACKAGE.glob("*.py") if path.name not in UNROUTED_PYTHON)
     plain = [line for path in routed for line in python_findings(path.read_text(encoding="utf-8"), path.name)]
     assert not plain, "words that cannot be translated:\n" + "\n".join(plain)

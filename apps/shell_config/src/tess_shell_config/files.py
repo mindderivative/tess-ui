@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from tess_ui.i18n import T
+
 __all__ = ["APP_DIR_NAME", "state_dir", "decode", "encode", "display_text", "is_utf8", "read_text", "write_atomic", "SaveError", "ChangedOnDisk", "Backups"]
 
 APP_DIR_NAME = "tesserae-shell-config"
@@ -66,7 +68,7 @@ class ChangedOnDisk(SaveError):
 
     def __init__(self, relative: str) -> None:
         self.relative = relative
-        super().__init__(f"{relative} was changed on disk by another program since it was opened or saved here. Nothing was written: reload it, or keep your version.")
+        super().__init__(T("{rel} was changed on disk by another program since it was opened or saved here. Nothing was written: reload it, or keep your version.", rel=relative))
 
 
 def write_atomic(path: str | Path, data: bytes) -> None:
@@ -85,7 +87,7 @@ def write_atomic(path: str | Path, data: bytes) -> None:
         temporary = None
     except OSError as error:
         reason = error.strerror or str(error)
-        raise SaveError(f"Cannot save {path.name}: {reason[:1].lower() + reason[1:]}. The old file is unchanged.") from error
+        raise SaveError(T("Cannot save {name}: {reason}. The old file is unchanged.", name=path.name, reason=reason[:1].lower() + reason[1:])) from error
     finally:
         if temporary is not None:
             with contextlib.suppress(OSError):
@@ -122,5 +124,5 @@ class Backups:
             shutil.copy2(path, target)
         except OSError as error:
             self._done.discard(path)  # nothing was kept: try again at the next save, and tell this one
-            raise SaveError(f"Cannot keep a backup of {path.name} in {self.folder}: {error.strerror or error}. The file was not saved.") from error
+            raise SaveError(T("Cannot keep a backup of {name} in {folder}: {error}. The file was not saved.", name=path.name, folder=self.folder, error=error.strerror or error)) from error
         return target

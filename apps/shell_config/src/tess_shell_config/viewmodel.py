@@ -7,12 +7,14 @@ when the text parses. A file with syntax errors shows its errors and no structur
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable
 from typing import Any
 
-from tess_ui import Computed, Effect, Signal, ViewModel, batch, untrack
+from tess_ui import Computed, Effect, Signal, ViewModel, batch, i18n, untrack
 
 from tess_ui.actions import ActionTable
+from tess_ui.i18n import T
 
 from tess_shell_config.commands import Commands
 from tess_shell_config.fileactions import FileActions
@@ -55,7 +57,7 @@ class ShellConfigViewModel(ViewModel):
         self.has_tree = Signal(False)
         self.read_only = Signal(False)
         self.error_rows = Signal([])
-        self.title = Signal("No file open")
+        self.title = Signal(T("No file open"))
         self.folder = Signal(str(session.folder))
         self.status = Signal("")
         self.status_is_error = Signal(False)
@@ -72,6 +74,43 @@ class ShellConfigViewModel(ViewModel):
         self.commands = Commands(self, actions)  # the one table the menu bar, the toolbar and the keyboard map read (`menu_bar`, `tool_items`, `run_command`); its actions are `commands.actions` (`app.actions` when `build` made this)
         self._effects = [Effect(self._file_picked), Effect(self._structure_picked)]
         self.refresh_files()
+        self._effects.append(Effect(self._worded(self)))
+
+    # -- the language ------------------------------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _worded(viewmodel: ShellConfigViewModel) -> Callable[[], None]:
+        """Say again what stays on the window when `set_locale` changes the language (a line of the status bar was said once and stays as it was). The locale is one per process and its subscribers
+        outlive a window: this one holds the ViewModel weakly, and reads the locale no more once it is gone."""
+        held = weakref.ref(viewmodel)
+
+        def say() -> None:
+            target = held()
+            if target is not None:
+                i18n.locale.get()
+                untrack(lambda: batch(target._reword))
+
+        return say
+
+    def _reword(self) -> None:
+        self._relabel_files()
+        self.services.reword()
+        model = self.session.model
+        if model is None or not self.has_file.get():
+            self.title.set(T("No file open"))
+            return
+        self._say_of(model)
+
+    def _say_of(self, model: DocumentModel) -> None:
+        """What is said about the open file: its title, the rows of its syntax errors and the selected block."""
+        self.title.set(model.relative if model.utf8 else T("{rel}  (read only: not UTF-8)", rel=model.relative))
+        rows = []
+        for e in model.errors:
+            where = T("line {line}, column {column}: {message}", line=e.line, column=e.column, message=e.message)
+            rows.append({"text": where + (f" ({e.hint})" if e.hint else ""), "code": e.code})
+        self.error_rows.set(rows)
+        node: Node | None = model.selected
+        self.selected_label.set(T("Selected: {label}", label=label_of(node)) if node is not None else "")
 
     # -- the Files area ----------------------------------------------------------------------------------------------------------
 
@@ -98,11 +137,12 @@ class ShellConfigViewModel(ViewModel):
             rows = []
             for f in (f for f in self.session.files if f.type is file_type):
                 model = self.session.models.get(f.rel)
-                notes = (["unsaved"] if model and model.dirty else []) + ([] if (model.valid if model else f.parses) else ["syntax errors"])
+                unsaved = bool(model and model.dirty)
+                broken = not (model.valid if model else f.parses)
                 short = f.rel.split("/", 1)[1] if "/" in f.rel else f.rel  # the group already says Shells, Modules...
-                rows.append({"value": FILE + f.rel, "label": short + (f" ({', '.join(notes)})" if notes else "")})
+                rows.append({"value": FILE + f.rel, "label": _noted(short, unsaved, broken)})
             if rows:
-                groups.append({"value": GROUP + file_type.label, "label": file_type.label, "children": rows})
+                groups.append({"value": GROUP + file_type.label, "label": file_type.title, "children": rows})
         if groups != self.file_nodes.get():
             self.file_nodes.set(groups)
 
@@ -126,7 +166,7 @@ class ShellConfigViewModel(ViewModel):
         self.structure_nodes.set([])
         self.structure_selected.set("")
         self.selected_label.set("")
-        self.title.set("No file open")
+        self.title.set(T("No file open"))
         self.dirty.set(False)
         self.can_undo.set(False)
         self.can_redo.set(False)
@@ -138,14 +178,14 @@ class ShellConfigViewModel(ViewModel):
         try:
             model = self.session.open(rel)
         except (KeyError, OSError) as error:
-            self._say(f"Cannot open {rel}: {error}", error=True)
+            self._say(T("Cannot open {rel}: {error}", rel=rel, error=error), error=True)
             return
         self._show(model, new_file=True)
         self.services.request_preview(soon=True)
         if model.valid:
-            self._say(f"Opened {rel}")
+            self._say(T("Opened {rel}", rel=rel))
         else:
-            self._say(f"{rel} has syntax errors: the structure view is off until it parses. Fix it in the text view.", error=True)
+            self._say(T("{rel} has syntax errors: the structure view is off until it parses. Fix it in the text view.", rel=rel), error=True)
 
     # -- the Structure area ------------------------------------------------------------------------------------------------------
 
@@ -214,14 +254,14 @@ class ShellConfigViewModel(ViewModel):
         model = self.session.model
         if model is not None and model.undo():
             self._show(model, new_file=False, set_text=True)
-            self._say("Undone")
+            self._say(T("Undone"))
             self.services.edited()
 
     def redo(self) -> None:
         model = self.session.model
         if model is not None and model.redo():
             self._show(model, new_file=False, set_text=True)
-            self._say("Redone")
+            self._say(T("Redone"))
             self.services.edited()
 
     def format_file(self) -> None:
@@ -235,7 +275,7 @@ class ShellConfigViewModel(ViewModel):
             self._say(str(error), error=True)
             return
         self._show(model, new_file=False, set_text=True)
-        self._say("Formatted")
+        self._say(T("Formatted"))
         self.services.edited()
 
     # -- showing the model -------------------------------------------------------------------------------------------------------
@@ -258,9 +298,8 @@ class ShellConfigViewModel(ViewModel):
             self.session.update_modules()
         self.has_file.set(True)
         self.read_only.set(not model.utf8)
-        self.title.set(model.relative + ("  (read only: not UTF-8)" if not model.utf8 else ""))
         self.has_tree.set(model.valid)
-        self.error_rows.set([{"text": f"line {e.line}, column {e.column}: {e.message}" + (f" ({e.hint})" if e.hint else ""), "code": e.code} for e in model.errors])
+        self._say_of(model)
         self._structure(model)
         self._flags(model)
         self._relabel_files()
@@ -292,7 +331,7 @@ class ShellConfigViewModel(ViewModel):
 
     def _describe_selection(self, model: DocumentModel) -> None:
         node: Node | None = model.selected
-        self.selected_label.set(f"Selected: {label_of(node)}" if node is not None else "")
+        self.selected_label.set(T("Selected: {label}", label=label_of(node)) if node is not None else "")
         if self.focus_sink is not None:
             self.focus_sink(focus_of(model.document, model.selection))
 
@@ -305,6 +344,15 @@ class ShellConfigViewModel(ViewModel):
     def _say(self, message: str, *, error: bool = False) -> None:
         self.status.set(message)
         self.status_is_error.set(error)
+
+
+def _noted(name: str, unsaved: bool, broken: bool) -> str:
+    """A file's row in the Files tree: its name, with what is to be said about it."""
+    if unsaved and broken:
+        return T("{name} (unsaved, syntax errors)", name=name)
+    if unsaved:
+        return T("{name} (unsaved)", name=name)
+    return T("{name} (syntax errors)", name=name) if broken else name
 
 
 def _walk_rows(rows: list[dict]):

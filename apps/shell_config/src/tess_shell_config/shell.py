@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from tess_ui.i18n import T
+
 from tess_shell_config.schema import Schema
 
 __all__ = ["DEFAULT_COMMAND", "DEFAULT_TIMEOUT", "ShellCommandError", "ShellNotFound", "ShellTimeout", "ShellFailed", "Finding", "CheckResult", "Status", "ReloadResult",
@@ -28,7 +30,15 @@ DEFAULT_TIMEOUT = 10.0
 
 
 class ShellCommandError(Exception):
-    """The shell command could not give an answer. `str(error)` is the message for the person."""
+    """The shell command could not give an answer. `str(error)` is the message for the person. It is made when it is read, not when the error is raised: a command runs on a worker thread, and the
+    translator is read on the loop thread only."""
+
+    def __init__(self, message: Callable[[], str]) -> None:
+        super().__init__(message)
+        self._message = message
+
+    def __str__(self) -> str:
+        return self._message()
 
 
 class ShellNotFound(ShellCommandError):
@@ -36,12 +46,12 @@ class ShellNotFound(ShellCommandError):
 
     def __init__(self, command: str) -> None:
         self.command = command
-        super().__init__(f"The command {command} was not found. Install Tesserae Shell and put {command} on the PATH; this application edits its configuration through that command and cannot start without it.")
+        super().__init__(lambda: T("The command {command} was not found. Install Tesserae Shell and put {command} on the PATH; this application edits its configuration through that command and cannot start without it.", command=command))
 
 
 class ShellTimeout(ShellCommandError):
     def __init__(self, command: str, what: str, seconds: float) -> None:
-        super().__init__(f"{command} {what} did not answer within {seconds:g} seconds.")
+        super().__init__(lambda: T("{command} {what} did not answer within {seconds} second.", "{command} {what} did not answer within {seconds} seconds.", seconds, command=command, what=what, seconds=f"{seconds:g}"))
 
 
 class ShellFailed(ShellCommandError):
@@ -137,7 +147,13 @@ class ReloadResult:
     @property
     def message(self) -> str:
         lines = [line.strip() for line in self.output.splitlines() if line.strip()]
-        return lines[0] if lines else ("Reloaded." if self.ok else "The shell did not apply the files." if self.exit == 1 else "No shell is running." if self.not_running else f"reload exited with {self.exit}.")
+        if lines:
+            return lines[0]
+        if self.ok:
+            return T("Reloaded.")
+        if self.exit == 1:
+            return T("The shell did not apply the files.")
+        return T("No shell is running.") if self.not_running else T("reload exited with {code}.", code=self.exit)
 
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
@@ -173,7 +189,7 @@ class ShellCommand:
         """`check --json --config-dir <folder>`. Findings make the command exit non-zero; the JSON on its output is the answer either way."""
         data = self._json(["check", "--json", "--config-dir", str(config_dir)], "check --json")
         if not isinstance(data, Mapping):
-            raise ShellFailed(f"{self.executable} check --json answered with something other than a table.")
+            raise ShellFailed(lambda: T("{command} check --json answered with something other than a table.", command=self.executable))
         findings = tuple(Finding.read(f) for f in data.get("errors", ()) if isinstance(f, Mapping))
         files = data.get("files")
         omitted = data.get("omitted")
@@ -202,16 +218,22 @@ class ShellCommand:
         except subprocess.TimeoutExpired:
             raise ShellTimeout(self.executable, what, self.timeout) from None
         except OSError as error:
-            raise ShellFailed(f"{self.executable} {what} could not run: {error}") from None
+            reason = str(error)
+            raise ShellFailed(lambda: T("{command} {what} could not run: {error}", command=self.executable, what=what, error=reason)) from None
 
     def _json(self, arguments: Sequence[str], what: str) -> Any:
         done = self._start(arguments, what)
         try:
             return json.loads(done.stdout)
         except ValueError:
-            reason = (done.stderr or done.stdout or "").strip().splitlines()
-            detail = f": {reason[-1]}" if reason else ""
-            raise ShellFailed(f"{self.executable} {what} exited with {done.returncode} and gave no JSON{detail}") from None
+            printed = (done.stderr or done.stdout or "").strip().splitlines()
+
+            def message() -> str:
+                if printed:
+                    return T("{command} {what} exited with {code} and gave no JSON: {detail}", command=self.executable, what=what, code=done.returncode, detail=printed[-1])
+                return T("{command} {what} exited with {code} and gave no JSON", command=self.executable, what=what, code=done.returncode)
+
+            raise ShellFailed(message) from None
 
 
 class Offload:
