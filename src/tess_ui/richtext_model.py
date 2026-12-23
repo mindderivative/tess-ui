@@ -18,6 +18,9 @@ text is edited: the markers are not characters of the text, so the text, offsets
 A list item also has a level, 0 to `LIST_LEVEL_MAX` (5), that says how deep it is nested (`indent`, `set_level`, `levels`): an item is at most one level deeper than the list item right before it, and the first
 item of a list is level 0.
 
+A picture is one U+FFFC (`OBJECT`) in the text with an `Image` at its position: a source (`image_source_check` is the one rule), a description (`alt`, required) and an optional size. The model never opens a source.
+The images are kept beside the text, not in the marks, so offsets, marks, lists and headings work as for any character. A U+FFFC with no image is an ordinary character.
+
 A position is an index into the text, in characters (code points). A call that changes nothing leaves `version` alone. Errors are `ValueError`, naming the call.
 """
 
@@ -25,15 +28,18 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import unicodedata
+from bisect import bisect_left
 from dataclasses import dataclass, fields, replace as _replace
 from functools import lru_cache
+from operator import itemgetter
 from typing import Any, Callable, Iterable, Iterator
 from urllib.parse import urlsplit
 
 from tess_ui.reactive import Signal
 
-__all__ = ["HEADING_LEVELS", "HEADING_SIZES", "LIST_KINDS", "LIST_LEVEL_MAX", "MARK_NAMES", "Marks", "RichDoc", "list_marker"]
+__all__ = ["HEADING_LEVELS", "HEADING_SIZES", "IMAGE_SOURCE_MAX", "LIST_KINDS", "LIST_LEVEL_MAX", "MARK_NAMES", "OBJECT", "Image", "Marks", "RichDoc", "image_source_check", "list_marker"]
 
 RGBA = tuple[int, int, int, int]
 
@@ -63,6 +69,11 @@ LINK_MAX = 2048
 APP_NAME_MAX = 128
 _SCHEME_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.\-]*):")
 _APP_NAME_RE = re.compile(r"[A-Za-z0-9_./\-]+")
+
+#: The character that stands for an image in a doc's text (U+FFFC, the object replacement character).
+OBJECT = "\ufffc"
+#: The longest image source.
+IMAGE_SOURCE_MAX = 2048
 
 
 @lru_cache(maxsize=512)
@@ -177,6 +188,70 @@ class Marks:
 
 _PLAIN = Marks()
 
+
+def image_source_check(raw: Any) -> tuple[str | None, str]:
+    """The one rule for where an image comes from, used by `Image` (so by every way an image gets into a doc): `(source, "")` for an `app:name` source (the name rule of `app:` links; the scheme is folded to lower case)
+    or a relative path with `/` separators, else `(None, why)` with `why` one of `empty`, `long`, `chars` (a control, zero-width or bidirectional character, a space other than the plain one, or a space at an end),
+    `app_name`, `scheme` (`http:`, `data:`, `file:`, `C:` and any other), `absolute` (a leading `/`, so `//host` too), `backslash` or `parent` (a `..` segment). Nothing is opened or fetched."""
+    if not isinstance(raw, str) or not raw:
+        return None, "empty"
+    if len(raw) > IMAGE_SOURCE_MAX:
+        return None, "long"
+    if raw != raw.strip() or any(ch != " " and (ch.isspace() or unicodedata.category(ch)[0] == "C") for ch in raw):
+        return None, "chars"  # also the line and paragraph separators and the other spaces, which Markdown would read as the end of the source
+    found = _SCHEME_RE.match(raw)
+    if found is not None:
+        if found.group(1).lower() != APP_LINK_SCHEME:
+            return None, "scheme"
+        name = raw[found.end():]
+        if len(name) > APP_NAME_MAX or _APP_NAME_RE.fullmatch(name) is None:
+            return None, "app_name"
+        return APP_LINK_SCHEME + ":" + name, ""
+    if "\\" in raw:
+        return None, "backslash"
+    if raw.startswith("/"):
+        return None, "absolute"
+    if ".." in raw.split("/"):
+        return None, "parent"
+    return raw, ""
+
+
+@dataclass(frozen=True)
+class Image:
+    """A picture in a doc. `source` is a relative path or an `app:name` (`image_source_check`); `alt` describes it for people who cannot see it (not blank, no line break, no U+FFFC); `width` and `height` are logical
+    pixels, numbers above 0, or `None` (the picture's own width, and a height that follows its shape). Anything else is a `ValueError`."""
+
+    source: str
+    alt: str
+    width: float | None = None
+    height: float | None = None
+
+    def __post_init__(self) -> None:
+        source, why = image_source_check(self.source)
+        if source is None:
+            raise ValueError(f"Image: source must be a relative path or app:name ({why}), got {self.source!r}")
+        object.__setattr__(self, "source", source)
+        if not isinstance(self.alt, str) or not self.alt.strip() or any(ch in self.alt for ch in ("\n", "\r", OBJECT)):
+            raise ValueError(f"Image: alt is a text that is not blank, with no line break and no U+FFFC, got {self.alt!r}")
+        for name in ("width", "height"):
+            value = getattr(self, name)
+            if value is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= sys.float_info.max:  # not NaN, not infinite, not an int too large for a float
+                raise ValueError(f"Image: {name} must be a number of pixels above 0 or None, got {value!r}")
+            object.__setattr__(self, name, float(value))
+
+    def to_dict(self) -> dict[str, Any]:
+        """`{"source": ..., "alt": ...}`, with `width` and `height` when they are set."""
+        return {f.name: getattr(self, f.name) for f in fields(self) if getattr(self, f.name) is not None}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Image:
+        """The image of `to_dict`. A missing or unknown key or a bad value is a `ValueError`."""
+        if not isinstance(data, dict) or not {"source", "alt"} <= set(data) <= {"source", "alt", "width", "height"}:
+            raise ValueError(f"Image.from_dict: a mapping with source, alt and optionally width and height, got {data!r}")
+        return cls(**data)
+
 Run = tuple[int, Marks]  # a length and the marks of every character in it
 
 
@@ -275,9 +350,11 @@ def _common_prefix(a: str, b: str, hint: int) -> int:
 class RichDoc:
     """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped.
     `lists` are `(paragraph, kind)` or `(paragraph, kind, level)`: the paragraphs (counted from 0) that are list items, `kind` one of `LIST_KINDS`, `level` 0 (the default) to `LIST_LEVEL_MAX`; a level deeper than
-    the item before it allows is lowered to what it allows. `headings` are `(paragraph, level)`, `level` one of `HEADING_LEVELS`; a paragraph is in only one of the two."""
+    the item before it allows is lowered to what it allows. `headings` are `(paragraph, level)`, `level` one of `HEADING_LEVELS`; a paragraph is in only one of the two.
+    `images` are `(position, Image)`: the position of a U+FFFC in the text, given once."""
 
-    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = (), lists: Iterable[tuple[int, str] | tuple[int, str, int]] = (), headings: Iterable[tuple[int, int]] = ()) -> None:
+    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = (), lists: Iterable[tuple[int, str] | tuple[int, str, int]] = (), headings: Iterable[tuple[int, int]] = (),
+                 images: Iterable[tuple[int, Image]] = ()) -> None:
         if not isinstance(text, str):
             raise ValueError(f"RichDoc: text is a str, got {text!r}")
         self._text = text
@@ -339,6 +416,20 @@ class RichDoc:
             at = end
         runs.append((len(text) - at, _PLAIN))
         self._runs = _merged(runs)
+        placed: dict[int, Image] = {}
+        for spot in images:
+            try:
+                pos, image = spot
+            except (TypeError, ValueError):
+                raise ValueError(f"RichDoc: an image is (position, Image), got {spot!r}") from None
+            if not isinstance(image, Image):
+                raise ValueError(f"RichDoc: the image at {pos!r} is an Image, got {image!r}")
+            if not _is_pos(pos) or not 0 <= pos < len(text) or text[pos] != OBJECT:
+                raise ValueError(f"RichDoc: the image position {pos!r} is not a U+FFFC in the text")
+            if pos in placed:
+                raise ValueError(f"RichDoc: two images at position {pos}")
+            placed[pos] = image
+        self._images: list[tuple[int, Image]] = sorted(placed.items(), key=lambda item: item[0])  # replaced whole, never changed in place
 
     # -- reading ------------------------------------------------------------------------------------------------------------
 
@@ -362,27 +453,28 @@ class RichDoc:
             at += length
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs and self._lists == other._lists and self._levels == other._levels
+        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs and self._lists == other._lists and self._levels == other._levels and self._images == other._images
 
     __hash__ = None  # type: ignore[assignment]
 
     def __repr__(self) -> str:
         found, heads = [(i, kind, *([self._levels[i]] if self._levels[i] else [])) for i, kind in self.list_items], self.heading_items
-        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(found) if found else ''}{', headings=' + repr(list(heads)) if heads else ''})"
+        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(found) if found else ''}{', headings=' + repr(list(heads)) if heads else ''}{', images=' + repr(self._images) if self._images else ''})"
 
     def copy(self) -> RichDoc:
-        """A doc with the same text and marks (and a `version` of its own)."""
+        """A doc with the same text, marks and images (and a `version` of its own)."""
         other = RichDoc(self._text)
         other._runs = list(self._runs)
         other._lists = list(self._lists)
         other._levels = list(self._levels)
+        other._images = list(self._images)
         return other
 
     def assign(self, other: RichDoc) -> bool:
         """Makes this doc the same as `other`: one step of `version`, none when it already is. Returns whether anything changed."""
         if not isinstance(other, RichDoc):
             raise ValueError(f"RichDoc.assign: a RichDoc, got {other!r}")
-        return self._set(other._text, list(other._runs), list(other._lists), list(other._levels))
+        return self._set(other._text, list(other._runs), list(other._lists), list(other._levels), list(other._images))
 
     def _range(self, call: str, start: Any, end: Any) -> None:
         if not (_is_pos(start) and _is_pos(end)) or not 0 <= start <= end <= len(self._text):
@@ -392,13 +484,14 @@ class RichDoc:
         if not _is_pos(pos) or not 0 <= pos <= len(self._text):
             raise ValueError(f"RichDoc.{call}: the position {pos!r} is not inside the text (0 to {len(self._text)})")
 
-    def _set(self, text: str, runs: list[Run], lists: list[str | None] | None = None, levels: list[int] | None = None) -> bool:
+    def _set(self, text: str, runs: list[Run], lists: list[str | None] | None = None, levels: list[int] | None = None, images: list[tuple[int, Image]] | None = None) -> bool:
         runs = _merged(runs)
         lists = self._lists if lists is None else lists
         levels = self._levels if levels is None else levels
-        if text == self._text and runs == self._runs and lists == self._lists and levels == self._levels:
+        images = self._images if images is None else images
+        if text == self._text and runs == self._runs and lists == self._lists and levels == self._levels and images == self._images:
             return False
-        self._text, self._runs, self._lists, self._levels = text, runs, lists, levels
+        self._text, self._runs, self._lists, self._levels, self._images = text, runs, lists, levels, images
         self._count += 1
         self.version.set(self._count)
         return True
@@ -430,6 +523,50 @@ class RichDoc:
         if name not in MARK_NAMES:
             raise ValueError(f"RichDoc.has: unknown mark {name!r}, expected {', '.join(MARK_NAMES)}")
         return start < end and all(getattr(m, name) for _, m in _cut(self._runs, start, end))
+
+    # -- images -------------------------------------------------------------------------------------------------------------
+
+    @property
+    def images(self) -> tuple[tuple[int, Image], ...]:
+        """`(position, Image)` of each image, in order (the `images` argument of the constructor)."""
+        return tuple(self._images)
+
+    def image_at(self, pos: int) -> Image | None:
+        """The image of the character at `pos`, or `None`."""
+        self._pos("image_at", pos)
+        at = bisect_left(self._images, pos, key=itemgetter(0))
+        return self._images[at][1] if at < len(self._images) and self._images[at][0] == pos else None
+
+    def plain_text(self) -> str:
+        """The text with each image's character replaced by its `alt`."""
+        return self._spoken(0, len(self._text))
+
+    def _spoken(self, start: int, end: int) -> str:
+        """The text from `start` to `end` with the `alt` of each image in it in place of its character."""
+        first = bisect_left(self._images, start, key=itemgetter(0))
+        parts, at = [], start
+        for pos, image in self._images[first:]:
+            if pos >= end:
+                break
+            parts += [self._text[at:pos], image.alt]
+            at = pos + 1
+        parts.append(self._text[at:end])
+        return "".join(parts)
+
+    def insert_image(self, pos: int, image: Image) -> bool:
+        """Inserts U+FFFC with `image` at `pos`, as one step of `version`; it takes the marks typed text would (`replace`). Returns `True`."""
+        self._pos("insert_image", pos)
+        if not isinstance(image, Image):
+            raise ValueError(f"RichDoc.insert_image: an Image, got {image!r}")
+        return self._replace(pos, pos, OBJECT, [(1, self._inherited(pos, pos))], None, [(0, image)])
+
+    def set_image(self, pos: int, image: Image) -> bool:
+        """Replaces the image at `pos` (a new description or size). `ValueError` when there is no image there. Returns whether anything changed."""
+        if not isinstance(image, Image):
+            raise ValueError(f"RichDoc.set_image: an Image, got {image!r}")
+        if self.image_at(pos) is None:
+            raise ValueError(f"RichDoc.set_image: no image at position {pos}")
+        return self._set(self._text, list(self._runs), images=[(at, image if at == pos else old) for at, old in self._images])
 
     # -- changing marks -----------------------------------------------------------------------------------------------------
 
@@ -470,13 +607,15 @@ class RichDoc:
 
     def replace(self, start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool:
         """Replaces the range with `text`. A `str` takes `marks`, or the marks of the character before `start` (a link only when the character before and the character after the range are in the same link).
-        A `RichDoc` brings its own marks. The marks of the text that stays stay with it. Returns whether anything changed."""
+        A `RichDoc` brings its own marks and images; a `str` adds no image, whatever it holds, and the images inside the range are gone. The marks of the text that stays stay with it. Returns whether anything changed."""
         self._range("replace", start, end)
         extra: tuple[list[str | None], list[int]] | None
+        images: list[tuple[int, Image]] = []
         if isinstance(text, RichDoc):
             if marks is not None:
                 raise ValueError("RichDoc.replace: a RichDoc has its own marks, `marks` must be None")
             inserted, runs, extra = text._text, list(text._runs), (text._lists, text._levels)
+            images = text._images
         elif isinstance(text, str):
             if marks is not None and not isinstance(marks, Marks):
                 raise ValueError(f"RichDoc.replace: marks is a Marks or None, got {marks!r}")
@@ -484,8 +623,16 @@ class RichDoc:
             runs = [(len(text), marks if marks is not None else self._inherited(start, end))]
         else:
             raise ValueError(f"RichDoc.replace: text is a str or a RichDoc, got {text!r}")
-        lists, levels = self._lists_after(start, end, inserted, extra)
-        return self._set(self._text[:start] + inserted + self._text[end:], _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text)), lists, levels)
+        return self._replace(start, end, inserted, runs, extra, images)
+
+    def _replace(self, start: int, end: int, inserted: str, runs: list[Run], brought: tuple[list[str | None], list[int]] | None, images: list[tuple[int, Image]]) -> bool:
+        """`replace` once its arguments are read: `runs` and `images` (at positions in `inserted`) are those of the new text."""
+        lists, levels = self._lists_after(start, end, inserted, brought)
+        low = bisect_left(self._images, start, key=itemgetter(0))
+        high = bisect_left(self._images, end, key=itemgetter(0))
+        shift = len(inserted) - (end - start)
+        placed = self._images[:low] + [(start + pos, image) for pos, image in images] + [(pos + shift, image) for pos, image in self._images[high:]]
+        return self._set(self._text[:start] + inserted + self._text[end:], _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text)), lists, levels, placed)
 
     def _lists_after(self, start: int, end: int, inserted: str, brought: tuple[list[str | None], list[int]] | None) -> tuple[list[str | None], list[int]]:
         """The paragraph formats once `start` to `end` is replaced by `inserted`. The paragraph the range starts in keeps its format and every paragraph the new text starts is the same (Enter in an item
@@ -533,10 +680,11 @@ class RichDoc:
         return start, removed, inserted
 
     def slice(self, start: int, end: int) -> RichDoc:
-        """A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`)."""
+        """A doc of the range, with its marks and images (to copy inside the app; the OS clipboard gets `.text`)."""
         self._range("slice", start, end)
         other = RichDoc(self._text[start:end])
         other._runs = _cut(self._runs, start, end)
+        other._images = [(pos - start, image) for pos, image in self._images if start <= pos < end]
         a, b = self._text.count("\n", 0, start), self._text.count("\n", 0, end) + 1
         other._lists = self._lists[a:b]
         other._levels = _clamped(other._lists, self._levels[a:b], 0, len(other._lists))  # the first item has no item before it: it is level 0, and what is under it is still at most one deeper than the item before it
@@ -747,8 +895,8 @@ class RichDoc:
     def runs(self) -> list[str | dict[str, Any]]:
         """The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`,
         `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own. An empty doc gives `[]`
-        (`Runs` refuses an empty list: show `Text: ""`)."""
-        return [{"text": self._text[start:end], **self._style(marks, level=level)} if marks or level else self._text[start:end] for start, end, marks, level in self._layers()]
+        (`Runs` refuses an empty list: show `Text: ""`). A `Text` has no room for a picture: an image shows its `alt`."""
+        return [{"text": self._spoken(start, end), **self._style(marks, level=level)} if marks or level else self._spoken(start, end) for start, end, marks, level in self._layers()]
 
     def spans(self) -> list[list[Any]]:
         """`[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`)."""
@@ -776,12 +924,14 @@ class RichDoc:
     # -- JSON ---------------------------------------------------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
-        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]` (`[paragraph, "bullet", level]` for an item of level 1 or more) and one with headings `"headings": [[paragraph, 1], ...]`; one without has no such key."""
+        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]` (`[paragraph, "bullet", level]` for an item of level 1 or more) one with headings `"headings": [[paragraph, 1], ...]` and one with images `"images": [[position, {"source": ..., "alt": ...}], ...]`; one without has no such key."""
         out: dict[str, Any] = {"version": 1, "text": self._text, "marks": [[start, end, marks.to_dict()] for start, end, marks in self.marks]}
         if self.list_items:
             out["lists"] = [[index, kind, *([self._levels[index]] if self._levels[index] else [])] for index, kind in self.list_items]
         if self.heading_items:
             out["headings"] = [[index, level] for index, level in self.heading_items]
+        if self._images:
+            out["images"] = [[pos, image.to_dict()] for pos, image in self._images]
         return out
 
     @classmethod
@@ -790,9 +940,9 @@ class RichDoc:
         address is not an error: the text keeps its other marks and loses the link (`Marks.from_dict`)."""
         if not isinstance(data, dict):
             raise ValueError(f"RichDoc.from_dict: a mapping, got {data!r}")
-        unknown = set(data) - {"version", "text", "marks", "lists", "headings"}
+        unknown = set(data) - {"version", "text", "marks", "lists", "headings", "images"}
         if unknown:
-            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists, headings")
+            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists, headings, images")
         if data.get("version") != 1 or isinstance(data.get("version"), bool):
             raise ValueError(f"RichDoc.from_dict: version is 1, got {data.get('version')!r}")
         text = data.get("text")
@@ -825,8 +975,23 @@ class RichDoc:
         for index, item in enumerate(heads):
             if not isinstance(item, (list, tuple)) or len(item) != 2 or not _is_pos(item[0]) or not _is_pos(item[1]) or item[1] not in HEADING_LEVELS:
                 raise ValueError(f"RichDoc.from_dict: headings[{index}] is [paragraph, {' or '.join(map(str, HEADING_LEVELS))}], got {item!r}")
+        pictures = data.get("images", [])
+        if not isinstance(pictures, list):
+            raise ValueError(f"RichDoc.from_dict: images is a list, got {pictures!r}")
+        placed: dict[int, Image] = {}
+        for index, item in enumerate(pictures):
+            where = f"images[{index}]"
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                raise ValueError(f"RichDoc.from_dict: {where} is [position, image], got {item!r}")
+            pos = item[0]
+            if not _is_pos(pos) or not 0 <= pos < len(text) or text[pos] != OBJECT or pos in placed:
+                raise ValueError(f"RichDoc.from_dict: {where}[0] is the position of a U+FFFC in the text, given once, got {pos!r}")
+            try:
+                placed[pos] = Image.from_dict(item[1])
+            except ValueError as error:
+                raise ValueError(f"RichDoc.from_dict: {where}[1]: {error}") from None
         try:
-            return cls(text, found, [tuple(item) for item in items], [(item[0], item[1]) for item in heads])
+            return cls(text, found, [tuple(item) for item in items], [(item[0], item[1]) for item in heads], placed.items())
         except ValueError as error:
             raise ValueError(f"RichDoc.from_dict: {error}") from None
 
@@ -846,15 +1011,18 @@ class RichDoc:
     # -- Markdown -----------------------------------------------------------------------------------------------------------
 
     def to_markdown(self) -> str:
-        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, a list item as a line that starts `- ` or `1. ` and a heading as a line that starts `# `, `## ` or `### `. Underline, color, size and family have no Markdown and are left out.
+        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, an image as `![alt](source)` (its size has no Markdown), a list item as a line that starts `- ` or `1. ` and a heading as a line that starts `# `, `## ` or `### `. Underline, color, size and family have no Markdown and are left out.
         A nested item is written four spaces in for each level. Markers sit against words (a space at the edge of a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash (so is a
         `-`, `+`, `1.` or `#` that starts a plain paragraph, which would read as a list item or a heading); a space in an href is written `%20`. The numbers are the ones `list_numbers` gives."""
         if len(self._lists) == 1 and self._lists[0] is None and "\n" not in self._text:
-            return _md_unlist(_markdown_line(self._text, list(self._ranges())))
+            return _md_unlist(_markdown_line(self._text, list(self._ranges()), dict(self._images)))
         numbers = self.list_numbers()
         lines = []
+        starts = self._paragraph_starts()
         for index, (kind, (text, ranges)) in enumerate(zip(self._lists, self._paragraph_runs())):
-            line = _markdown_line(text, ranges)
+            low = bisect_left(self._images, starts[index], key=itemgetter(0))
+            high = bisect_left(self._images, starts[index] + len(text), key=itemgetter(0))
+            line = _markdown_line(text, ranges, {pos - starts[index]: image for pos, image in self._images[low:high]})
             if kind == "bullet":
                 line = "    " * self._levels[index] + "- " + line
             elif kind == "number":
@@ -892,11 +1060,11 @@ class RichDoc:
 
     @classmethod
     def from_markdown(cls, text: str) -> RichDoc:
-        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1. `, up to three spaces in; the
+        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, `![alt](source)` (an image, when the alt is not blank and `image_source_check` takes the source; `%20` and `%25` in it are read as a space and `%`), backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1. `, up to three spaces in; the
         numbers are counted again from the level's run, not read) and headings (a line that starts `# `, `## ` or `### `, up to three spaces in). A list item may be indented: an item indented more than the item
         before it (by any number of spaces, or tabs that count to the next multiple of four) is one level deeper, an item indented like an earlier item is at that item's level, and a line that is not an item ends the list, so
         two-space, four-space and tab nesting all read the same (at most 5 levels deep; a deeper one stays at level 5). A marker that has no partner is text; `_` inside a word is text;
-        everything else (a heading of level 4 or more, `#` with no space after it, code, images) stays as it is, as text. A link to anything but an http, https, mailto or app: link
+        everything else (a heading of level 4 or more, `#` with no space after it, code, any other image) stays as it is, as text. A link to anything but an http, https, mailto or app: link
         (`javascript:`, `data:`, a relative address) keeps its text and has no link."""
         if not isinstance(text, str):
             raise ValueError(f"RichDoc.from_markdown: text is a str, got {text!r}")
@@ -954,10 +1122,11 @@ def _md_unlist(line: str) -> str:
     return lead + "\\" + line[len(lead):] if found.group(2) or found.group(5) else lead + found.group(3) + "\\" + line[len(lead) + len(found.group(3)):]
 
 
-def _markdown_line(text_: str, ranges: list[tuple[int, int, Marks]]) -> str:
-    """One paragraph as Markdown: its marks as markers and its characters escaped."""
+def _markdown_line(text_: str, ranges: list[tuple[int, int, Marks]], images: dict[int, Image]) -> str:
+    """One paragraph as Markdown: its marks as markers, its characters escaped and its `images` (by position in the paragraph) written as images."""
     out: list[str] = []
     stack: list[_Kind] = []
+    at = 0  # where the piece starts: the pieces cover the paragraph in order
     for text, kinds in _md_pieces(text_, ranges):
         keep = 0
         while keep < len(stack) and stack[keep] in kinds:
@@ -975,7 +1144,8 @@ def _markdown_line(text_: str, ranges: list[tuple[int, int, Marks]]) -> str:
                 out[-1] = out[-1][:-1] + "\\!"  # `![` would make the link an image
             out.append(_md_open(kind))
             stack.append(kind)
-        out.append(_md_escape(text))
+        out.append(_md_text(text, at, images) if images else _md_escape(text))
+        at += len(text)
     out.extend(_md_close(kind) for kind in reversed(stack))
     return "".join(out)
 
@@ -997,6 +1167,16 @@ def _md_close(kind: _Kind) -> str:
 
 def _md_escape(text: str) -> str:
     return "".join("\\" + c if c in _MD_ESCAPED else c for c in text)
+
+
+def _md_text(text: str, at: int, images: dict[int, Image]) -> str:
+    """`text`, which starts at position `at` of its paragraph, escaped, with the images in it written."""
+    return "".join(_md_image(images[at + i]) if at + i in images else _md_escape(char) for i, char in enumerate(text))
+
+
+def _md_image(image: Image) -> str:
+    source = image.source.replace("%", "%25").replace(" ", "%20")
+    return "![" + _md_escape(image.alt) + "](" + "".join("\\" + c if c in "\\()" else c for c in source) + ")"
 
 
 def _md_kinds(marks: Marks) -> frozenset[_Kind]:
@@ -1061,9 +1241,45 @@ def _runs_of_spans(size: int, spans: list[tuple[int, int, int, str, Any]]) -> li
     return _merged(runs)
 
 
+def _md_read_image(source: str, start: int) -> tuple[Image, int] | None:
+    """The image written at `start` (`![alt](source)`) and where it ends, or `None`: then the `!` is read as before. The alt is not blank and holds no unescaped `[`, and the source is one `image_source_check` takes."""
+    n, i, alt = len(source), start + 2, []
+    while i < n and source[i] != "]":
+        if source[i] == "[":
+            return None  # also keeps the scan of a long run of `![` short
+        if source[i] == "\\" and i + 1 < n and source[i + 1] in _PUNCT:
+            i += 1
+        alt.append(source[i])
+        i += 1
+    if not source.startswith("](", i):
+        return None
+    i, depth = i + 2, 0
+    href: list[str] = []
+    while i < n and not source[i].isspace() and len(href) <= 3 * IMAGE_SOURCE_MAX:  # a `%20` is three characters of the source for one
+        char = source[i]
+        if char == "\\" and i + 1 < n and source[i + 1] in _PUNCT:
+            i += 1
+            char = source[i]
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            if not depth:
+                break
+            depth -= 1
+        href.append(char)
+        i += 1
+    if not source.startswith(")", i):
+        return None
+    try:
+        image = Image(re.sub("%(20|25)", lambda found: " " if found.group(1) == "20" else "%", "".join(href)), "".join(alt))
+    except ValueError:
+        return None  # a blank description or a source that is refused (a web address): nothing is lost and nothing fetched
+    return image, i + 1
+
+
 def _parse_markdown(source: str) -> RichDoc:
     n = len(source)
-    # items: ["lit", c] | ["delim", marker, can_open, can_close] | ["lb"] | ["link", href, raw]
+    # items: ["lit", c] | ["delim", marker, can_open, can_close] | ["lb"] | ["link", href, raw] | ["image", Image]
     items: list[list[Any]] = []
     i = 0
     while i < n:
@@ -1072,6 +1288,12 @@ def _parse_markdown(source: str) -> RichDoc:
             items.append(["lit", source[i + 1]])
             i += 2
             continue
+        if c == "!" and source.startswith("[", i + 1):
+            picture = _md_read_image(source, i)
+            if picture is not None:
+                items.append(["image", picture[0]])
+                i = picture[1]
+                continue
         marker = next((m for m in _DELIMS if source.startswith(m, i)), None)
         if marker is not None:
             before = source[i - 1] if i else " "
@@ -1136,6 +1358,8 @@ def _parse_markdown(source: str) -> RichDoc:
         shown = ""
         if item[0] == "lit":
             shown = item[1]
+        elif item[0] == "image":
+            shown = OBJECT
         elif index not in pair:  # a marker with no partner is text
             shown = item[1] if item[0] == "delim" else "[" if item[0] == "lb" else item[2]
         out.append(shown)
@@ -1150,6 +1374,7 @@ def _parse_markdown(source: str) -> RichDoc:
             spans.append((start, end, index, _DELIM_MARK[item[1]], True))
         elif link_check(items[pair[index]][1])[0] is not None:  # a link that is not an http, https, mailto or app: link keeps its text and loses the mark
             spans.append((start, end, index, "link", items[pair[index]][1]))
+    doc._images = [(where[index], item[1]) for index, item in enumerate(items) if item[0] == "image"]
     if spans:
         doc._runs = _runs_of_spans(len(doc._text), spans)
     doc._count = 0

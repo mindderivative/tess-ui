@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from tess_ui.richtext_model import Marks, RichDoc
+from tess_ui.richtext_model import Image, Marks, RichDoc
 
 ALPHABET = list("ab 1.-+#*_~[]()\\`<>!|\n\t\u00a0") + ["12. ", "- ", "# ", "1) ", "  ", "**", "\r", "[x](http://a.test)"]
 
@@ -47,6 +47,17 @@ _LINK, _BOLD_LINK, _BOLD = Marks(link=_U), Marks(link=_U, bold=True), Marks(bold
 ])
 def test_an_exclamation_mark_before_a_link_does_not_make_an_image(text, marks, markdown):
     doc = RichDoc(text, marks)
+    assert doc.to_markdown() == markdown
+    assert RichDoc.from_markdown(markdown) == doc
+
+
+@pytest.mark.parametrize("text, marks, markdown", [
+    ("wow!\ufffc", [], "wow!![a](cat.png)"),  # the `!` stays text and the image stays an image
+    ("wow!\ufffc", [(4, 5, _LINK)], f"wow\\![![a](cat.png)]({_U})"),  # a linked image
+    ("wow!\ufffc", [(3, 5, _LINK)], f"wow[!![a](cat.png)]({_U})"),
+])
+def test_an_exclamation_mark_before_an_image_does_not_break_it(text, marks, markdown):
+    doc = RichDoc(text, marks, images=[(4, Image("cat.png", "a"))])
     assert doc.to_markdown() == markdown
     assert RichDoc.from_markdown(markdown) == doc
 
