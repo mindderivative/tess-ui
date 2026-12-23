@@ -15,8 +15,9 @@ app.print_window(setup, title="Report", on_done=lambda: say("Sent to the printer
 **Install.** The PDF is written with Pillow, which Tesserae already uses for icons and images. It is imported only when a picture or a PDF is made, and a machine without it gets an `ImportError`
 that says `pip install "tesserae-ui[print]"` (the extra `print` is Pillow and nothing else). The page arithmetic (`PageSetup`, `slices`, `paginate_rows`) and the print portal calls do not need it.
 
-**Read this first: the PDF is raster only.** Each page is a picture. Its text cannot be selected or searched, a screen reader does not read it, and a long document prints as one node for each page.
-A vector PDF (selectable, sharp at any size, readable) needs a paint-to-PDF export target in the engine, which does not exist yet.
+**Read this first: the PDF is raster only.** Each page is a picture. Its text cannot be selected or searched and a screen reader does not read it. A long document prints as one node (with an
+engine that cuts a node into pages) or as one node for each page (with one that does not). A vector PDF (selectable, sharp at any size, readable) needs a paint-to-PDF export target in the engine,
+which does not exist yet.
 
 ## What can be printed
 
@@ -27,8 +28,14 @@ A vector PDF (selectable, sharp at any size, readable) needs a paint-to-PDF expo
   that repeats. It is plain arithmetic: you draw each page's rows (as a node each) and print them as pages. A row taller than a page has a page of its own and is marked `clipped`.
 
 What is drawn is only what is in the window's tree: content a `ScrollView` has not drawn, or a list that builds only the rows in view, is not in the picture. To print all of a long document, give
-each page its own node, or scroll and print in parts. The engine's own picture of a window taller than the window shows nothing below the window (the root does not grow), so a document is not
-printed by asking for a taller picture.
+each page its own node, or scroll and print in parts.
+
+**A node taller than the window, in pages.** With an engine that can cut a node into pages (`has_pages(window)` is true: it has `Window.snapshot_pages`), `export_window(..., nodes=[node])` prints
+the node whole, however tall, even where the window shows only a part of it. The engine draws the node alone at its own size and cuts it into pages as tall as the body holds (at the scale that
+fits the node's width, `snapshot_page_rasters`). A page ends **between blocks**: where a child of the node (down to six levels) ends or begins, as late as fits, if that leaves the page at least a
+quarter full. A paragraph or a card is not sliced through, a block that fits a page moves whole to the next, and one taller than a page is cut between its own children (and, where there is no such
+place, at its last row). A page that ends early is white below its content. Each node starts a new page, and `{pages}` counts all of them. `fit="page"` takes the node as one picture and scales it
+down. Without such an engine nothing changes: a node is cut out of the window's picture, is as tall as the window shows it, and is cut into pages at the page's end or at `breaks`.
 
 ## The page
 
@@ -56,7 +63,8 @@ The engine gives a picture of a window (`Window.snapshot` returns RGBA bytes, dr
 - The text in it cannot be selected or searched, and **a screen reader does not read it**. If the same content matters to a reader of the page, offer it another way (a text or CSV export).
 - It is as sharp as the `dpi` it was made at (150 by default; `scale` is how many picture pixels a window pixel gets, 2 by default). A page that would be larger than the GPU can draw, or no GPU,
   is a `PrintError` that carries the engine's words, not a blank page.
-- A vector PDF (selectable text, sharp at any size) needs the engine to give drawing commands or to export a PDF itself, which it does not yet: that is the one thing this feature waits for.
+- A vector PDF (selectable text, sharp at any size) is not made either way: the engine's own PDF export (`write_pdf`, `pdf_bytes`) also puts one picture on each page, so the toolkit keeps writing the PDF
+  itself (it needs the margins, the header and the footer on the page). A vector PDF waits for the engine to give drawing commands.
 - The header and footer are drawn with a font that has Latin letters only; pass `font="/path/to/font.ttf"` for other scripts (a font that cannot be read is a `PrintError`).
 
 ## The desktop's print dialog
