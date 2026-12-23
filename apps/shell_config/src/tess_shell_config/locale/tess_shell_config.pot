@@ -170,139 +170,139 @@ msgstr ""
 msgid "required"
 msgstr ""
 
-#: Views/Main_View.tdl:586
+#: Views/Main_View.tdl:587
 msgid "{name} unit"
 msgstr ""
 
-#: Views/Main_View.tdl:598
+#: Views/Main_View.tdl:599
 msgctxt "button"
 msgid "Browse"
 msgstr ""
 
-#: Views/Main_View.tdl:735
+#: Views/Main_View.tdl:736
 msgid "Linked"
 msgstr ""
 
-#: Views/Main_View.tdl:735
+#: Views/Main_View.tdl:736
 msgid "Separate"
 msgstr ""
 
-#: Views/Main_View.tdl:739
+#: Views/Main_View.tdl:740
 msgid "{name}: one value for all sides, or one for each"
 msgstr ""
 
-#: Views/Main_View.tdl:795
+#: Views/Main_View.tdl:796
 msgid "Choose an icon"
 msgstr ""
 
-#: Views/Main_View.tdl:841
+#: Views/Main_View.tdl:843
 msgid "Theme token for {name}"
 msgstr ""
 
-#: Views/Main_View.tdl:842
+#: Views/Main_View.tdl:844
 msgid "$ token"
 msgstr ""
 
-#: Views/Main_View.tdl:855
+#: Views/Main_View.tdl:857
 msgid "Expression for {name}"
 msgstr ""
 
-#: Views/Main_View.tdl:856
+#: Views/Main_View.tdl:858
 msgid "Swap the widget for a field that holds an expression, written between double braces"
 msgstr ""
 
-#: Views/Main_View.tdl:868
+#: Views/Main_View.tdl:870
 msgid "Reset {name} to its default"
 msgstr ""
 
-#: Views/Main_View.tdl:904 Views/Main_View.tdl:909
+#: Views/Main_View.tdl:906 Views/Main_View.tdl:911
 msgid "Details"
 msgstr ""
 
-#: Views/Main_View.tdl:909
+#: Views/Main_View.tdl:911
 msgid "What the focused property is: its description, and whether a module sets it."
 msgstr ""
 
-#: Views/Main_View.tdl:940 Views/Main_View.tdl:945 shortcuts.py:58
+#: Views/Main_View.tdl:942 Views/Main_View.tdl:947 shortcuts.py:58
 msgctxt "panel"
 msgid "Editor"
 msgstr ""
 
-#: Views/Main_View.tdl:945
+#: Views/Main_View.tdl:947
 msgid "The open file as TDL text. Edit it by hand; the structure follows when it parses."
 msgstr ""
 
-#: Views/Main_View.tdl:964
+#: Views/Main_View.tdl:966
 msgid "TDL text of the open file"
 msgstr ""
 
-#: Views/Main_View.tdl:971
+#: Views/Main_View.tdl:973
 msgid "Syntax errors"
 msgstr ""
 
-#: Views/Main_View.tdl:976
+#: Views/Main_View.tdl:978
 msgid "{n} syntax error: the structure is off until the text parses"
 msgid_plural "{n} syntax errors: the structure is off until the text parses"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Views/Main_View.tdl:1008 shortcuts.py:57
+#: Views/Main_View.tdl:1010 shortcuts.py:57
 msgctxt "panel"
 msgid "View"
 msgstr ""
 
-#: Views/Main_View.tdl:1013
+#: Views/Main_View.tdl:1015
 msgid "A picture of the shell's surfaces (bars, panels, frame) as the files describe them. Not interactive."
 msgstr ""
 
-#: Views/Main_View.tdl:1013
+#: Views/Main_View.tdl:1015
 msgid "Shell preview"
 msgstr ""
 
-#: Views/Main_View.tdl:1027 Views/Main_View.tdl:1032 shortcuts.py:58
+#: Views/Main_View.tdl:1029 Views/Main_View.tdl:1034 shortcuts.py:58
 msgctxt "panel"
 msgid "Problems"
 msgstr ""
 
-#: Views/Main_View.tdl:1032
+#: Views/Main_View.tdl:1034
 msgid "What check found in the files on disk. Enter on a finding selects its block and key."
 msgstr ""
 
-#: Views/Main_View.tdl:1049
+#: Views/Main_View.tdl:1051
 msgid "Findings of check"
 msgstr ""
 
-#: Views/Main_View.tdl:1102
+#: Views/Main_View.tdl:1104
 msgid "File changed on disk"
 msgstr ""
 
-#: Views/Main_View.tdl:1119
+#: Views/Main_View.tdl:1121
 msgctxt "button"
 msgid "Reload"
 msgstr ""
 
-#: Views/Main_View.tdl:1128
+#: Views/Main_View.tdl:1130
 msgctxt "button"
 msgid "Keep mine"
 msgstr ""
 
-#: Views/Main_View.tdl:1140
+#: Views/Main_View.tdl:1142
 msgid "Status"
 msgstr ""
 
-#: Views/Main_View.tdl:1140
+#: Views/Main_View.tdl:1142
 msgid "What the last action did, and whether a shell is running."
 msgstr ""
 
-#: Views/Main_View.tdl:1226
+#: Views/Main_View.tdl:1228
 msgid "Cancel"
 msgstr ""
 
-#: Views/Main_View.tdl:1241
+#: Views/Main_View.tdl:1243
 msgid "Letters, digits and underscores, starting with a letter"
 msgstr ""
 
-#: Views/Main_View.tdl:1258
+#: Views/Main_View.tdl:1260
 msgid "OK"
 msgstr ""
 
