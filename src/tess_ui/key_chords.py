@@ -62,10 +62,15 @@ _MODIFIER_KEYS = frozenset({"shift", "control", "ctrl", "alt", "altgr", "altgrap
 
 #: The words a person reads for the modifiers and the named keys (the context is `key name`). A chord is stored and compared in the English form above; only what is shown, and what is typed
 #: back into the key chord field, is in the language of the app (`display`, `normalise`).
-_KEY_WORDS = (N_("Ctrl"), N_("Alt"), N_("Shift"), N_("Meta"), N_("Escape"), N_("Backspace"), N_("Enter"), N_("Tab"), N_("Space"), N_("Delete"), N_("Insert"), N_("Home"), N_("End"),
-              N_("PageUp"), N_("PageDown"), N_("Left"), N_("Right"), N_("Up"), N_("Down"), N_("Plus"), N_("Minus"), N_("Comma"), N_("Period"), N_("AudioRaiseVolume"),
-              N_("AudioLowerVolume"), N_("AudioMute"), N_("AudioMicMute"), N_("AudioPlay"), N_("AudioPause"), N_("AudioStop"), N_("AudioNext"), N_("AudioPrev"),
-              N_("MonBrightnessUp"), N_("MonBrightnessDown"))
+_KEY_WORDS = (
+    N_("Ctrl", context="key name"), N_("Alt", context="key name"), N_("Shift", context="key name"), N_("Meta", context="key name"), N_("Escape", context="key name"),
+    N_("Backspace", context="key name"), N_("Enter", context="key name"), N_("Tab", context="key name"), N_("Space", context="key name"), N_("Delete", context="key name"),
+    N_("Insert", context="key name"), N_("Home", context="key name"), N_("End", context="key name"), N_("PageUp", context="key name"), N_("PageDown", context="key name"),
+    N_("Left", context="key name"), N_("Right", context="key name"), N_("Up", context="key name"), N_("Down", context="key name"), N_("Plus", context="key name"),
+    N_("Minus", context="key name"), N_("Comma", context="key name"), N_("Period", context="key name"), N_("AudioRaiseVolume", context="key name"), N_("AudioLowerVolume", context="key name"),
+    N_("AudioMute", context="key name"), N_("AudioMicMute", context="key name"), N_("AudioPlay", context="key name"), N_("AudioPause", context="key name"), N_("AudioStop", context="key name"),
+    N_("AudioNext", context="key name"), N_("AudioPrev", context="key name"), N_("MonBrightnessUp", context="key name"), N_("MonBrightnessDown", context="key name"),
+)
 
 
 def word(name: str) -> str:
