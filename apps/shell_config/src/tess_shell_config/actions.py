@@ -8,12 +8,15 @@ into a block whose schema entry lets it hold a block of that type. A list of cho
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from tess_dl import Block
-from tess_ui import Signal
+from tess_ui import Signal, key_chords
+from tess_ui.i18n import T, locale
+from tess_ui.reactive import Effect, untrack
 
 from tess_shell_config.blocks import HOLDER, accepts, add_child, children_of, has_layout, holder_of, is_layout
 from tess_shell_config.model import DocumentModel, EditError, block_names
@@ -25,20 +28,20 @@ __all__ = ["COMMANDS", "StructureActions", "Command"]
 
 @dataclass(frozen=True)
 class Command:
-    """A structure action: its `name` (the menu's value), the words on the menu, and its shortcut as text."""
+    """A structure action: its `name` (the menu's value), the words on the menu (a function that makes them in the app's language, a message of the context `menu`), and its shortcut as text."""
 
     name: str
-    label: str
+    label: Callable[[], str]
     shortcut: str
 
 
 COMMANDS = (
-    Command("add", "Add child...", "Ctrl+Shift+N"),
-    Command("remove", "Remove", "Delete"),
-    Command("move_up", "Move up", "Alt+Up"),
-    Command("move_down", "Move down", "Alt+Down"),
-    Command("move_to", "Move to...", "Ctrl+Shift+M"),
-    Command("duplicate", "Duplicate", "Ctrl+Shift+D"),
+    Command("add", lambda: T("Add child...", context="menu"), "Ctrl+Shift+N"),
+    Command("remove", lambda: T("Remove", context="menu"), "Delete"),
+    Command("move_up", lambda: T("Move up", context="menu"), "Alt+Up"),
+    Command("move_down", lambda: T("Move down", context="menu"), "Alt+Down"),
+    Command("move_to", lambda: T("Move to...", context="menu"), "Ctrl+Shift+M"),
+    Command("duplicate", lambda: T("Duplicate", context="menu"), "Ctrl+Shift+D"),
 )
 
 
@@ -61,6 +64,17 @@ class StructureActions:
         viewmodel.structure_menu = self.open_menu
         self.picks: dict[str, Callable[[str], None]] = {"add": self._add_picked, "move_to": self._move_picked}
         self.refresh()
+        #: says the menu's words again when `set_locale` changes the language (it reads only the locale: the rest of `refresh` is not tracked). The locale is one per process and its subscribers outlive a
+        #: window, so the effect holds these actions weakly and does nothing, and so reads nothing and is dropped, once they are gone.
+        held = weakref.ref(self)
+
+        def worded() -> None:
+            mine = held()
+            if mine is not None:
+                locale.get()
+                untrack(mine.refresh)
+
+        self._worded = Effect(worded)
 
     # -- what can be done now -----------------------------------------------------------------------------------------------------
 
@@ -91,7 +105,7 @@ class StructureActions:
         for name, flag in self.flags.items():
             if flag.get() != enabled[name]:
                 flag.set(enabled[name])
-        items = [{"value": c.name, "label": c.label, "shortcut": c.shortcut, "disabled": not enabled[c.name]} for c in COMMANDS]
+        items = [{"value": c.name, "label": c.label(), "shortcut": key_chords.display(c.shortcut), "disabled": not enabled[c.name]} for c in COMMANDS]
         items.insert(1, {"divider": True})
         items.insert(5, {"divider": True})
         if items != self.menu_items.get():
@@ -103,10 +117,10 @@ class StructureActions:
         """The model when `name` may be done now; else say why not and return `None`."""
         model = self.model
         if model is None or not model.valid:
-            self.vm._say("There is no structure to edit: open a file that parses.", error=True)
+            self.vm._say(T("There is no structure to edit: open a file that parses."), error=True)
             return None
         if model.selection is None:
-            self.vm._say("Select a block in the structure first.", error=True)
+            self.vm._say(T("Select a block in the structure first."), error=True)
             return None
         if not self.enabled.get(name):
             self.vm._say(_why_not(name, model), error=True)
@@ -150,10 +164,10 @@ class StructureActions:
         present = {e.type.lower() for e in node.entries if isinstance(e, Block)}
         offered = [c for c in children_of(schema, node.type, self._parent_type(model, tuple(model.selection or ()))) if not (c.unique and c.type.lower() in present) and not (is_layout(schema, node.type, c.type) and has_layout(schema, node))]  # a block that may be there once is not offered again; a module has one layout, so a second is not offered
         if not offered:
-            self.vm._say(f"{label_of(node)} already has every block it may hold once.", error=True)
+            self.vm._say(T("{label} already has every block it may hold once.", label=label_of(node)), error=True)
             return
-        options = [{"value": c.type, "label": c.type, "hint": c.doc + (" (a module)" if c.module else ""), "colour": ""} for c in offered]
-        self.vm.form.open_choice("add", f"Add to {label_of(node)}", options, hooks=self.picks)
+        options = [{"value": c.type, "label": c.type, "hint": T("{doc} (a module)", doc=c.doc) if c.module else c.doc, "colour": ""} for c in offered]
+        self.vm.form.open_choice("add", T("Add to {label}", label=label_of(node)), options, hooks=self.picks)
 
     def _add_picked(self, type_name: str) -> None:
         model, schema = self.model, self.vm.session.schema
@@ -165,7 +179,7 @@ class StructureActions:
 
         def edit() -> str:
             add_child(model, schema, parent, type_name)
-            return f"Added {type_name} to {label_of(model.node_at(parent))}"
+            return T("Added {type} to {label}", type=type_name, label=label_of(model.node_at(parent)))
 
         self._run(edit, open_path=parent)
 
@@ -178,7 +192,7 @@ class StructureActions:
 
         def edit() -> str:
             model.remove_block(path)
-            return f"Removed {label}"
+            return T("Removed {label}", label=label)
 
         self._run(edit)
 
@@ -193,7 +207,7 @@ class StructureActions:
 
         def edit() -> str:
             model.move_block(path, None, target)
-            return f"Moved {label} {'up' if step < 0 else 'down'}"
+            return T("Moved {label} up", label=label) if step < 0 else T("Moved {label} down", label=label)
 
         self._run(edit)
 
@@ -221,10 +235,10 @@ class StructureActions:
                 continue
             found.append((where, _trail(model, where)))
         if not found:
-            self.vm._say(f"There is no other block that may hold a {node.type}.", error=True)
+            self.vm._say(T("There is no other block that may hold a {type}.", type=node.type), error=True)
             return
         options = [{"value": value_of(w), "label": text, "hint": "", "colour": ""} for w, text in found]
-        self.vm.form.open_choice("move_to", f"Move {label_of(node)} into", options, hooks=self.picks)
+        self.vm.form.open_choice("move_to", T("Move {label} into", label=label_of(node)), options, hooks=self.picks)
 
     def _takes(self, schema: Any, model: DocumentModel, where: IndexPath, target: Block, child_type: str) -> bool:
         """Whether `target` (at `where`) may take a block of `child_type`: a `Children` block takes what its parent holds; a block that keeps its blocks in a `Children` block takes them there (made if it has none)."""
@@ -246,7 +260,7 @@ class StructureActions:
             destination = model.node_at(target)
             wrap = HOLDER if isinstance(destination, Block) and holder_of(self.vm.session.schema, destination.type) else ""  # a surface with no `Children` yet gets one, holding the block
             moved.append(model.move_block(path, target, None, wrap_in=wrap))
-            return f"Moved {label} into {_trail(model, moved[0][:-1])}"
+            return T("Moved {label} into {place}", label=label, place=_trail(model, moved[0][:-1]))
 
         self._run(edit)
         if moved:
@@ -261,7 +275,7 @@ class StructureActions:
 
         def edit() -> str:
             copy = model.duplicate_block(path)
-            return f"Duplicated {label} as {label_of(model.node_at(copy))}"
+            return T("Duplicated {label} as {copy}", label=label, copy=label_of(model.node_at(copy)))
 
         self._run(edit)
 
@@ -289,11 +303,11 @@ def _why_not(name: str, model: DocumentModel) -> str:
     path = tuple(model.selection or ())
     node = model.selected
     if name == "add":
-        return f"A {getattr(node, 'type', 'block')} holds no blocks the schema names, so there is nothing to add to it."
+        return T("A {type} holds no blocks the schema names, so there is nothing to add to it.", type=getattr(node, "type", "block"))
     if not path:
-        return "The root block cannot be removed, moved or copied."
+        return T("The root block cannot be removed, moved or copied.")
     if not isinstance(model.node_at(path[:-1]), Block):
-        return "A block inside an If or For is changed in the text view: the structure edits work on the blocks of a block."
+        return T("A block inside an If or For is changed in the text view: the structure edits work on the blocks of a block.")
     if name in ("move_up", "move_down"):
-        return f"There is no block {'before' if name == 'move_up' else 'after'} it to move past."
-    return "An If or For cannot be moved into another block or copied from the structure; use the text view."
+        return T("There is no block before it to move past.") if name == "move_up" else T("There is no block after it to move past.")
+    return T("An If or For cannot be moved into another block or copied from the structure; use the text view.")

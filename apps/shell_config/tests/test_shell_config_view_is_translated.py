@@ -96,7 +96,7 @@ def test_the_open_window_follows_the_language_and_keeps_the_names(tmp_path, pseu
         built.window.advance(16)
     shown = visible_words(built)
     assert shown[("root", "label")] == "[Tesserae Shell configuration]" and shown[("root.toolbar", "label")] == "[Actions]"
-    assert not any(value.startswith("[") and not value.endswith("]") for value in shown.values())
+    assert not any(value.startswith("[") and not re.search(r"\]( \([^()]+\))?$", value) for value in shown.values())  # a toolbar button's description is its label and its shortcut: `[Save] (Ctrl+S)`
     routed = {message for message, *_ in CALLS if not names_in(message)}
     changed = [key for key, value in english.items() if value in routed and shown.get(key) == f"[{value}]" and "menubar" not in key[0] and ".group." not in key[0]]
     assert len(changed) >= 10

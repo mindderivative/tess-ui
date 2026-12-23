@@ -19,7 +19,7 @@ msgstr ""
 msgid "Choose which shell files of the folder the View draws; by default the shell file that is open. Shown while the View tab is."
 msgstr ""
 
-#: Views/Main_View.tdl:86 Views/Main_View.tdl:94 Views/Main_View.tdl:172
+#: Views/Main_View.tdl:86 Views/Main_View.tdl:94 Views/Main_View.tdl:172 shortcuts.py:57
 msgctxt "panel"
 msgid "Files"
 msgstr ""
@@ -68,7 +68,7 @@ msgstr ""
 msgid "Delete the file: it goes to the trash folder"
 msgstr ""
 
-#: Views/Main_View.tdl:186 Views/Main_View.tdl:194 Views/Main_View.tdl:311
+#: Views/Main_View.tdl:186 Views/Main_View.tdl:194 Views/Main_View.tdl:311 shortcuts.py:57
 msgctxt "panel"
 msgid "Structure"
 msgstr ""
@@ -145,7 +145,7 @@ msgstr ""
 msgid "The structure is off: this file has syntax errors. It follows when the text parses."
 msgstr ""
 
-#: Views/Main_View.tdl:326 Views/Main_View.tdl:338
+#: Views/Main_View.tdl:326 Views/Main_View.tdl:338 shortcuts.py:58
 msgctxt "panel"
 msgid "Properties"
 msgstr ""
@@ -223,7 +223,7 @@ msgstr ""
 msgid "What the focused property is: its description, and whether a module sets it."
 msgstr ""
 
-#: Views/Main_View.tdl:940 Views/Main_View.tdl:945
+#: Views/Main_View.tdl:940 Views/Main_View.tdl:945 shortcuts.py:58
 msgctxt "panel"
 msgid "Editor"
 msgstr ""
@@ -246,7 +246,7 @@ msgid_plural "{n} syntax errors: the structure is off until the text parses"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Views/Main_View.tdl:1008
+#: Views/Main_View.tdl:1008 shortcuts.py:57
 msgctxt "panel"
 msgid "View"
 msgstr ""
@@ -259,7 +259,7 @@ msgstr ""
 msgid "Shell preview"
 msgstr ""
 
-#: Views/Main_View.tdl:1027 Views/Main_View.tdl:1032
+#: Views/Main_View.tdl:1027 Views/Main_View.tdl:1032 shortcuts.py:58
 msgctxt "panel"
 msgid "Problems"
 msgstr ""
@@ -304,4 +304,285 @@ msgstr ""
 
 #: Views/Main_View.tdl:1258
 msgid "OK"
+msgstr ""
+
+#: actions.py:39
+msgctxt "menu"
+msgid "Add child..."
+msgstr ""
+
+#: actions.py:40
+msgctxt "menu"
+msgid "Remove"
+msgstr ""
+
+#: actions.py:41 commands.py:42
+msgctxt "menu"
+msgid "Move up"
+msgstr ""
+
+#: actions.py:42 commands.py:43
+msgctxt "menu"
+msgid "Move down"
+msgstr ""
+
+#: actions.py:43
+msgctxt "menu"
+msgid "Move to..."
+msgstr ""
+
+#: actions.py:44
+msgctxt "menu"
+msgid "Duplicate"
+msgstr ""
+
+#: actions.py:120
+msgid "There is no structure to edit: open a file that parses."
+msgstr ""
+
+#: actions.py:123
+msgid "Select a block in the structure first."
+msgstr ""
+
+#: actions.py:167
+msgid "{label} already has every block it may hold once."
+msgstr ""
+
+#: actions.py:169
+msgid "{doc} (a module)"
+msgstr ""
+
+#: actions.py:170
+msgid "Add to {label}"
+msgstr ""
+
+#: actions.py:182
+msgid "Added {type} to {label}"
+msgstr ""
+
+#: actions.py:195
+msgid "Removed {label}"
+msgstr ""
+
+#: actions.py:210
+msgid "Moved {label} down"
+msgstr ""
+
+#: actions.py:210
+msgid "Moved {label} up"
+msgstr ""
+
+#: actions.py:238
+msgid "There is no other block that may hold a {type}."
+msgstr ""
+
+#: actions.py:241
+msgid "Move {label} into"
+msgstr ""
+
+#: actions.py:263
+msgid "Moved {label} into {place}"
+msgstr ""
+
+#: actions.py:278
+msgid "Duplicated {label} as {copy}"
+msgstr ""
+
+#: actions.py:306
+msgid "A {type} holds no blocks the schema names, so there is nothing to add to it."
+msgstr ""
+
+#: actions.py:308
+msgid "The root block cannot be removed, moved or copied."
+msgstr ""
+
+#: actions.py:310
+msgid "A block inside an If or For is changed in the text view: the structure edits work on the blocks of a block."
+msgstr ""
+
+#: actions.py:312
+msgid "There is no block after it to move past."
+msgstr ""
+
+#: actions.py:312
+msgid "There is no block before it to move past."
+msgstr ""
+
+#: actions.py:313
+msgid "An If or For cannot be moved into another block or copied from the structure; use the text view."
+msgstr ""
+
+#: commands.py:34
+msgctxt "menu"
+msgid "Files"
+msgstr ""
+
+#: commands.py:34 commands.py:194
+msgctxt "menu"
+msgid "Structure"
+msgstr ""
+
+#: commands.py:35
+msgctxt "menu"
+msgid "Editor"
+msgstr ""
+
+#: commands.py:35
+msgctxt "menu"
+msgid "View"
+msgstr ""
+
+#: commands.py:36
+msgctxt "menu"
+msgid "Problems"
+msgstr ""
+
+#: commands.py:36
+msgctxt "menu"
+msgid "Properties"
+msgstr ""
+
+#: commands.py:37
+msgctxt "menu"
+msgid "Light"
+msgstr ""
+
+#: commands.py:37
+msgctxt "menu"
+msgid "System"
+msgstr ""
+
+#: commands.py:38
+msgctxt "menu"
+msgid "Dark"
+msgstr ""
+
+#: commands.py:41
+msgctxt "menu"
+msgid "Add child block..."
+msgstr ""
+
+#: commands.py:41
+msgctxt "menu"
+msgid "Duplicate block"
+msgstr ""
+
+#: commands.py:42
+msgctxt "menu"
+msgid "Move block into..."
+msgstr ""
+
+#: commands.py:43
+msgctxt "menu"
+msgid "Remove block"
+msgstr ""
+
+#: commands.py:110
+msgctxt "menu"
+msgid "New file..."
+msgstr ""
+
+#: commands.py:111
+msgctxt "menu"
+msgid "Save"
+msgstr ""
+
+#: commands.py:112
+msgctxt "menu"
+msgid "Rename file..."
+msgstr ""
+
+#: commands.py:113
+msgctxt "menu"
+msgid "Duplicate file"
+msgstr ""
+
+#: commands.py:114
+msgctxt "menu"
+msgid "Delete file"
+msgstr ""
+
+#: commands.py:115
+msgctxt "menu"
+msgid "Reload from disk"
+msgstr ""
+
+#: commands.py:116
+msgctxt "menu"
+msgid "Keep my version"
+msgstr ""
+
+#: commands.py:117
+msgctxt "menu"
+msgid "Quit"
+msgstr ""
+
+#: commands.py:118
+msgctxt "menu"
+msgid "Undo"
+msgstr ""
+
+#: commands.py:119
+msgctxt "menu"
+msgid "Redo"
+msgstr ""
+
+#: commands.py:120
+msgctxt "menu"
+msgid "Format file"
+msgstr ""
+
+#: commands.py:131
+msgctxt "menu"
+msgid "Reset layout"
+msgstr ""
+
+#: commands.py:132
+msgctxt "menu"
+msgid "Check"
+msgstr ""
+
+#: commands.py:133
+msgctxt "menu"
+msgid "Reload shell"
+msgstr ""
+
+#: commands.py:134
+msgctxt "menu"
+msgid "Word wrap"
+msgstr ""
+
+#: commands.py:135
+msgctxt "menu"
+msgid "Apply as I edit"
+msgstr ""
+
+#: commands.py:193
+msgctxt "menu"
+msgid "&File"
+msgstr ""
+
+#: commands.py:194
+msgctxt "menu"
+msgid "&Edit"
+msgstr ""
+
+#: commands.py:195
+msgctxt "menu"
+msgid "&View"
+msgstr ""
+
+#: commands.py:195
+msgctxt "menu"
+msgid "Go to"
+msgstr ""
+
+#: commands.py:195
+msgctxt "menu"
+msgid "Theme"
+msgstr ""
+
+#: commands.py:196
+msgctxt "menu"
+msgid "&Shell"
 msgstr ""

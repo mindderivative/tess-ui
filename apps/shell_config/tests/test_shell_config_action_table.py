@@ -22,7 +22,7 @@ def test_the_commands_are_the_actions_of_the_app_with_the_same_words(w):
     assert set(commands.table) <= {a.name for a in table}
     for command_id, command in commands.table.items():
         action = table.get(command_id)
-        assert action.label.get() == command.label and action.icon == command.icon and action.handler is not None
+        assert action.label.get() == command.label() and action.icon == command.icon and action.handler is not None
         assert (action.checked.get() is None) == (command.checked is None)
 
 
