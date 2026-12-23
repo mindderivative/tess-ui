@@ -77,7 +77,8 @@ The engine gives a picture of a window (`Window.snapshot` returns RGBA bytes, dr
 
 `on_done()` says the job was handed over, not that it printed; `on_cancel()` that the person closed the dialog; `on_error(reason)` that there is no portal (`"unavailable"`) or that the picture or the call
 failed (`"failed"`, with the reason in the log). `print_window` makes its PDF in a temporary folder and removes it when the dialog has answered. Like the file dialogs, the portal needs
-`tesserae-ui[desktop]` and a desktop that has a print portal backend; the dialog has no parent window.
+`tesserae-ui[desktop]` and a desktop that has a print portal backend. `print_window` makes the dialogs belong to the main window where the engine can
+(see [the parent window](portals.md#the-parent-window)); `print_pdf` takes `parent=` for the same.
 
 ## Errors
 

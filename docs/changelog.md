@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Portal dialogs have a parent window, and a notification click focuses the app (UI-7), on an engine that can:** the file chooser, print and the other portal calls take `parent=`; `choose_file`, `save_file_dialog` and `choose_folder` take `window=`; new `app.portal_parent(window=None)`. See [the parent window](guide/portals.md#the-parent-window). Not tried on a real desktop.
+
+  **Behavior change.** Only with an engine that has `Window.export_handle` and `Window.activate` (the development engine, 0.6.18.dev14): the portal's file and print dialogs now belong to the app's window (a desktop may make them modal to it), and a click on a portal notification that carries an activation token asks the compositor to focus the main window. With the pinned engine nothing changes.
 - **Tree Table rows can be moved to another parent: `Movable` and `On_Move` (UI-16):** drag a row before, after or into another (the pointer's height picks the row, its x the level; a closed branch opens when the pointer rests on it; the body scrolls at its edges), or press Alt with an arrow on a body row. `On_Move` gets `{source, source_path, parent, parent_path, index, from_parent, from_index, position, reason}`; the app moves the node, or calls `event.refuse(text)`. A node may say `movable` and `accepts_children`. Never into itself or under itself. See [Moving rows](guide/tree-table.md#moving-rows). Not tried with a real pointer, window, touch or screen reader.
 
   **Behavior change.** Only with `Movable: true`: Alt with an arrow on a body row moves the row (it moved the cursor, the Alt being ignored) and no longer reaches the app's Alt+Left and Alt+Right. The built-in action `table_key` takes an optional fourth argument, `alt` (a view of your own that calls it with three keeps working). A table without `Movable` is as before.
