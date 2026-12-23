@@ -36,8 +36,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from tess_ui.i18n import T
-
 from tess_shell_config.viewmodel import ShellConfigViewModel
 
 __all__ = ["REGIONS", "Shortcuts"]
@@ -49,15 +47,9 @@ _FOCUSABLE = ("switch", "choose", "block_button", "field", "unit_button", "side_
 _STRUCTURE = {"n": "add", "m": "move_to", "d": "duplicate"}
 #: The four areas in the order F6 visits them: (the node that takes the focus, the pane it is in).
 REGIONS = (("files_tree", "files_pane"), ("structure_tree", "structure_pane"), ("editor", "text_pane"), ("form_pane", "form_pane"), ("problem_row", "problems_pane"))
-#: The tab of the dock each pane is in (a pane in a tab that is not showing has no focus to give: its tab is shown first).
-PANEL_TITLES = {"view_pane": "View", "files_pane": "Files", "files_tree": "Files", "structure_pane": "Structure", "structure_tree": "Structure", "text_pane": "Editor", "editor": "Editor",
-                "form_pane": "Properties", "problems_pane": "Problems", "problem_row": "Problems"}
-#: The title each of those tabs shows in the app's language: the view's panel titles (messages of the context `panel`), made where they are read. The dock's tabs take these titles when the locale
-#: changes; `reveal` also looks for the English one, so a tab that has not been re-titled is still found.
-_SHOWN_TITLES = {"View": lambda: T("View", context="panel"), "Files": lambda: T("Files", context="panel"), "Structure": lambda: T("Structure", context="panel"),
-                 "Editor": lambda: T("Editor", context="panel"), "Properties": lambda: T("Properties", context="panel"), "Problems": lambda: T("Problems", context="panel")}
-
-
+#: The id of the dock panel that holds each area (a pane in a tab that is not showing has no focus to give: its tab is shown first).
+PANEL_IDS = {area: f"root.dock.{panel}_panel" for panel, areas in (("view", ("view_pane",)), ("files", ("files_pane", "files_tree")), ("structure", ("structure_pane", "structure_tree")),
+                                                                   ("text", ("text_pane", "editor")), ("form", ("form_pane",)), ("problems", ("problems_pane", "problem_row"))) for area in areas}
 #: The Ctrl+Shift+letter shortcuts of the shell actions, by the letter (Apply as I edit, Keep mine and Reload from disk are the action table's).
 _SERVICES: dict[str, Any] = {
     "r": lambda services: services.reload_shell(),
@@ -195,13 +187,9 @@ class Shortcuts:
 
     def reveal(self, area: str) -> None:
         """Show the tab of the dock that holds `area` (a pane or the node that takes its focus), so that the area is there to take the focus."""
-        title = PANEL_TITLES.get(area)
-        if title is None:
-            return
-        dock = self.view.dock_host("root.dock").dock
-        panel = dock.panel(_SHOWN_TITLES[title]()) or dock.panel(title)
-        if panel is not None and dock.shown(dock.side_of(panel)) is not panel:
-            dock.show(panel)
+        panel = PANEL_IDS.get(area)
+        if panel is not None:
+            self.view.dock_host("root.dock").reveal(panel)
 
     def _focus(self, name: str) -> None:
         """Give the focus to an area. A tree is one tab stop whose arrow keys work from a row, so the focus goes to the chosen row (else the first); the form takes it at its first group header; the editor takes it itself."""

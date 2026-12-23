@@ -722,10 +722,10 @@ def test_the_layout_records_the_halves_and_the_splits_a_drop_made_as_plain_data(
     app, view, host = _arranged()
     layout = host.layout()
     first, inner = [n for n in host.halves() if n not in ("left_half", "right_half")]
-    assert layout["halves"]["left_half"] == {"panels": ["Outline"], "shown": "Outline"}
-    assert layout["halves"]["right_half"] == {"panels": [], "shown": None}
-    assert layout["halves"][first] == {"panels": ["Files"], "shown": "Files"}
-    assert layout["halves"][inner] == {"panels": ["Console"], "shown": "Console"}
+    assert layout["halves"]["left_half"] == {"panels": ["Outline"], "ids": ["outline"], "shown": "Outline", "shown_id": "outline"}
+    assert layout["halves"]["right_half"] == {"panels": [], "ids": [], "shown": None, "shown_id": None}
+    assert layout["halves"][first] == {"panels": ["Files"], "ids": ["files"], "shown": "Files", "shown_id": "files"}
+    assert layout["halves"][inner] == {"panels": ["Console"], "ids": ["console"], "shown": "Console", "shown_id": "console"}
     tree = layout["made"]["right_half"]
     assert tree["axis"] == "x" and tree["first"] == {"half": "right_half"} and tree["size"] == pytest.approx(100, abs=1)
     assert tree["second"]["axis"] == "y" and tree["second"]["first"] == {"half": first} and tree["second"]["second"] == {"half": inner}
@@ -736,7 +736,7 @@ def test_the_layout_records_the_halves_and_the_splits_a_drop_made_as_plain_data(
 def test_a_layout_with_no_splits_made_has_an_empty_made():
     app, view = _view()
     host = view.dock_host("dock")
-    assert host.layout()["made"] == {} and host.layout()["halves"]["left_half"] == {"panels": [], "shown": None}
+    assert host.layout()["made"] == {} and host.layout()["halves"]["left_half"] == {"panels": [], "ids": [], "shown": None, "shown_id": None}
 
 
 def test_restoring_a_layout_into_a_new_dock_brings_back_the_halves_and_the_splits():
@@ -893,7 +893,7 @@ def test_a_half_that_was_showing_its_own_content_shows_it_again_after_a_restore(
     _join(app, host, "left_half")
     host.show_in_half("left_half", None)
     saved = host.layout()
-    assert saved["halves"]["left_half"] == {"panels": ["Outline"], "shown": None}
+    assert saved["halves"]["left_half"] == {"panels": ["Outline"], "ids": ["outline"], "shown": None, "shown_id": None}
     app2, view2 = _view()
     host2 = view2.dock_host("dock")
     host2.restore(saved)

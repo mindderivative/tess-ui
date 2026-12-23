@@ -121,7 +121,7 @@ def test_the_os_buttons_replace_the_bars_own_where_the_os_draws_them(tmp_path):
 def test_the_dock_is_built_from_the_panels(tmp_path):
     _, view = opened(tmp_path)
     layout = view.dock_host("root.dock").layout()["zones"]
-    assert layout["left"] == {"panels": ["Files", "Outline"], "shown": "Files", "size": 200.0}
+    assert layout["left"] == {"panels": ["Files", "Outline"], "ids": ["root.dock.files", "root.dock.outline"], "shown": "Files", "shown_id": "root.dock.files", "size": 200.0}
     assert layout["center"]["panels"] == ["Editor"]
     assert view.node("root.dock.files").get("layout_width") == 200.0 and view.node("root.dock.files.ft").get("text") == "Files"
 

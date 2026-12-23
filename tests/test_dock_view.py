@@ -124,8 +124,8 @@ def test_panels_in_a_zone_are_its_tabs_and_the_first_shows():
     app, view = _view()
     host = view.dock_host("dock")
     layout = host.layout()["zones"]
-    assert layout["left"] == {"panels": ["Files", "Outline"], "shown": "Files", "size": 200.0}
-    assert layout["center"]["panels"] == ["Editor"] and layout["bottom"] == {"panels": ["Console"], "shown": "Console", "size": 120.0}
+    assert layout["left"] == {"panels": ["Files", "Outline"], "ids": ["files", "outline"], "shown": "Files", "shown_id": "files", "size": 200.0}
+    assert layout["center"]["panels"] == ["Editor"] and layout["bottom"] == {"panels": ["Console"], "ids": ["console"], "shown": "Console", "shown_id": "console", "size": 120.0}
     assert view.node("files").get("layout_width") == 200.0 and view.node("files_text").get("text") == "Files"
     with pytest.raises(ValueError):
         host.size("right")

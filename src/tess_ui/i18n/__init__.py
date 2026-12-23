@@ -110,6 +110,7 @@ class Translator:
         self._order: list[str] = [DOMAIN]
         self._loaded: dict[tuple[str, str], gettext.NullTranslations | None] = {}
         self._said: set[tuple[str, str]] = set()
+        self._originals: dict[str, str] = {}  # a translation that was shown -> the message it is of (see `original`)
 
     def add_catalog_dir(self, domain: str, path: str | Path) -> None:
         """Reads the catalogs of `domain` from `path` (`<path>/<lang>/LC_MESSAGES/<domain>.mo`). An app's domain is looked in before the toolkit's."""
@@ -129,6 +130,7 @@ class Translator:
         self._order = [DOMAIN]
         self._loaded = {}
         self._said = set()
+        self._originals = {}
         self.locale.set(resolve_locale())
 
     def _catalog(self, domain: str, name: str) -> gettext.NullTranslations | None:
@@ -182,7 +184,14 @@ class Translator:
             if languages(self.locale.get())[-1] != SOURCE_LOCALE:  # English of any region is the text as written: nothing is missing
                 self._note(("miss", msgid), "i18n: no {} translation of {!r}", self.locale.get(), msgid)
             found = msgid if plural is None or count == 1 else plural
+        elif plural is None and not params and "{" not in found:
+            self._originals[found] = msgid
         return self._fill(found, params, n)
+
+    def original(self, text: str) -> str:
+        """The message `text` is the translation of, as the source writes it, if `translate` has given `text` out (the last message that did); else `text`.
+        Only messages with no plural and no parameters are remembered. A dock uses it to name a tab the same in every language."""
+        return self._originals.get(text, text)
 
     def _fill(self, text: str, params: Mapping[str, Any] | None, n: int | float | None) -> str:
         if "{" not in text and "}" not in text:

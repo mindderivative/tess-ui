@@ -615,7 +615,7 @@ class View:
                 kept.add(panel_id)
                 self._reconcile_node(previous, child)
                 shut = panel_id in host._closed
-                if info["title"] != old_info[panel_id]["title"] and not shut:
+                if info["title"] != old_info[panel_id]["title"]:
                     host.retitle(panel_id, info["title"])
                 if info["zone"] != old_info[panel_id]["zone"] and not shut:  # the file moved it
                     host.move(panel_id, info["zone"])

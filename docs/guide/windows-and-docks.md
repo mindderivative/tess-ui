@@ -338,21 +338,47 @@ dock.half_of("root.dock.outline")   # the half a panel is in, or None if it is i
 dock.move("root.dock.outline", "root.dock.editor.source")   # into a half, from code; or "left" for a zone
 ```
 
-`layout()` records the halves too, so the arrangement the user made survives a restart: `halves` has, for each half, the titles of the
-panels in it and the tab it shows (`None`: its own content), and `made` has, for each half of the view that the user split, the tree
-of the splits, as plain data you can write to a file:
+`layout()` records the halves too, so the arrangement the user made survives a restart: `halves` has, for each half, the panels in
+it and the tab it shows (`None`: its own content), and `made` has, for each half of the view that the user split, the tree of the
+splits, as plain data you can write to a file:
 
 ```python
-{"halves": {"root.dock.editor.source": {"panels": [], "shown": None},
-            "root.dock.editor.source.split1": {"panels": ["Console"], "shown": "Console"}, ...},
+{"version": 2,
+ "zones": {"left": {"ids": ["root.dock.files"], "panels": ["Files"], "shown_id": "root.dock.files", "shown": "Files", "size": 220.0}, ...},
+ "halves": {"root.dock.editor.source": {"ids": [], "panels": [], "shown_id": None, "shown": None},
+            "root.dock.editor.source.split1": {"ids": ["root.dock.output"], "panels": ["Output"], "shown_id": "root.dock.output", "shown": "Output"}, ...},
  "made": {"root.dock.editor.source": {"axis": "x", "size": 62.0, "first": {"half": "root.dock.editor.source"},
-                                      "second": {"half": "root.dock.editor.source.split1"}}}}
+                                      "second": {"half": "root.dock.editor.source.split1"}}},
+ "splits": {}}
 ```
 
 `restore()` takes the user's splits apart (the panels in them go back to their zones), makes the ones in the layout and puts the panels
-in their halves. A split's `size` is its first part's width (`x`) or height (`y`). Halves and titles this dock does not have are
+in their halves. A split's `size` is its first part's width (`x`) or height (`y`). Halves and panels this dock does not have are
 skipped, and a split none of whose panels come back is not made. A half of the view is found by its id, so renaming one in the file means
 a saved layout no longer finds it.
+
+### Tab ids and saved layouts
+
+A tab is named by an id that does not change with its title or with the app's language. In a view the id is the `DockPanel`'s node id (its
+`Name` with the path to it, such as `root.dock.files`); a half's own content tab has the half's id. Renaming a `DockPanel` in the file
+gives it a new id. ([Docking from Python](docking.md#tab-ids) says what the id is there.)
+
+- **What is saved.** Version 2 of `layout()` has `"version": 2`, and each zone and half has `ids` and `shown_id` beside `panels` and
+  `shown`, which are the titles in the language of the moment. `restore()` goes by the ids.
+- **Older layouts load.** A layout with no `version` names its tabs by title only. Each title is matched against the tabs' current titles
+  and then against their English ones (the message a `T(...)` title is the translation of), so a layout saved in English is put back in any
+  language. A title written in some other language than the current one is not found, and that panel stays where it is. The next
+  `layout()` writes version 2. The English title is known for a `T(...)` message with no plural and no parameters.
+- **Ids first.** Every id is matched before any title. A panel whose id the dock does not have is matched by its title. A shut panel stays
+  shut. Two tabs with one title are told apart by their ids; in an old layout they are taken one each, a tab already in that zone first.
+- **An older program reading a version 2 layout** ignores `version`, `ids` and `shown_id` and goes by the titles as it always did: it does
+  not fail, and it finds the tabs when it runs in the language the layout was saved in. When it saves, the ids are gone and the layout is
+  version 1 again.
+- **Reveal.** `dock.reveal(key)` shows the tab named by an id, a title or an English title, and returns `False` when no docked tab is named
+  so (a shut panel is not opened).
+
+On a locale switch the tabs take their `T(...)` titles again, and the accessible names of the tab strips, the close buttons and the resize
+handles follow.
 
 Not supported: dragging a half's own content (what the view put in it) to another place, and tabs of a zone or a half cannot be put in a
 different order.

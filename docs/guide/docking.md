@@ -47,12 +47,24 @@ A panel is any node (or widget) with a title. Each zone shows its panels as MD3 
   `dock.close(panel)`, undocks the panel as `remove_panel` does and tells `dock.on_close(fn)`, which hears `fn(panel)`.
 - **Retitle a panel:** `dock.rename(panel, "Explorer")` changes its tab (and what a screen reader calls it).
 - `dock.show(panel)`, `dock.panels(side)`, `dock.titles(side)`, `dock.shown(side)`, `dock.shown_title(side)`, `dock.side_of(panel)`,
-  `dock.panel(title)` and `dock.on_move(fn)`, which hears `fn(panel, side)` when a panel changes zone.
+  `dock.panel(id_or_title)`, `dock.panel_id(panel)`, `dock.ids(side)`, `dock.shown_id(side)`, `dock.reveal(key)` and `dock.on_move(fn)`, which hears `fn(panel, side)` when a panel changes zone.
 - `dock.dispose()` stops the dock's window events and listeners; the zones' nodes are yours to destroy.
+
+## Tab ids
+
+Each panel has an id that a new title or another language does not change. Give it with `add_panel(..., panel_id="files")`; two docked
+panels cannot have one id (`ValueError`). Without it the id is the English original of the title the panel was docked with:
+`add_panel("left", node, T("Files"))` has the id `Files` in every language. A title that is not from `T(...)` is its own id. A second panel
+that would get the same id is `Files#2`, and so on, in the order they are docked, so give `panel_id` to panels that share a title, and to
+titles built with parameters or plurals (their English original is not known).
+
+`dock.ids(side)` is what to save and `dock.panel(key)` what to find a panel with: it takes an id, then a current title, then an English
+title. A title is yours to give again on a locale switch (`dock.rename(panel, T("Files"))`); the names of the tab strips and close buttons
+follow by themselves. A `kind: Dock` in a view saves and restores whole layouts by these ids: see
+[Windows, Docks and Embedded Views](windows-and-docks.md#tab-ids-and-saved-layouts).
 
 ## Not yet covered
 
-- Panels are found by title, so two panels with the same title can't be told apart.
 - The halves of a split (`add_half`, `on_half_drop`, `on_half_empty`) are for a host that lays out its own split, as `DockHost` does for a
   `kind: Dock` (see [Windows, Docks and Embedded Views](windows-and-docks.md#dropping-a-panel-on-a-half-of-a-split)); a plain
   `Dock` has none, so a dragged panel docks in the five zones.
