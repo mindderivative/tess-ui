@@ -1,10 +1,13 @@
 """The window's density and fit: dense trees, the folder path inside its pane, single-line fields centred (the owner's feedback on the live demo)."""
 
+import re
 import shutil
 
 import pytest
-from test_shell_config_form_window import FormWindow
+from test_shell_config_form_window import FormWindow, _rows
 from test_shell_config_window import CONFIG
+
+FORM_SCROLL = "root.dock.form_panel.props_half.form_pane.form_scroll"
 
 
 @pytest.fixture
@@ -259,3 +262,65 @@ def test_a_shortcut_input_is_one_of_the_inputs_not_a_taller_box_with_a_label_of_
     assert not [i for i, _ in named(w, "external_label") if "chord_field" in i.id], "no label of its own over the border"
     box = next(n for i, n in named(w, "box") if "chord_field" in i.id)
     assert box.get("corner_radius") == 8.0 and not box.get("stroke_width"), "the dark box of the other inputs (round 7), not an outlined rectangle"
+
+
+def lengthened(catalog_dir):
+    """A catalog whose every message of the application is in brackets and about half as long again, as a long translation is."""
+    from tess_ui.i18n_tools import load_po, write_mo
+
+    from tess_shell_config.app import DOMAIN, LOCALE_DIR
+
+    def longer(text):
+        return f"[{text}{' ~extra' * (1 + len(text) // 16)}]"
+
+    entries = {}
+    for entry in load_po(LOCALE_DIR / f"{DOMAIN}.pot").entries:
+        if entry.obsolete:
+            continue
+        key = entry.msgid if entry.plural is None else f"{entry.msgid}\0{entry.plural}"
+        if entry.context is not None:
+            key = f"{entry.context}\x04{key}"
+        entries[key] = longer(entry.msgid) if entry.plural is None else f"{longer(entry.msgid)}\0{longer(entry.plural)}"
+    write_mo(catalog_dir / "xx" / "LC_MESSAGES" / f"{DOMAIN}.mo", entries, "nplurals=2; plural=(n != 1);")
+    return catalog_dir
+
+
+def outside_the_form(w):
+    """The nodes of the Properties list that stick out of their own cell (or of the list itself) to either side, so are cut."""
+    outer = w.built.view._built.outer
+    scroll = outer[FORM_SCROLL]
+    found = []
+    for ident, node in outer.items():
+        if not ident.startswith(FORM_SCROLL + ".") or not node.get("layout_width"):
+            continue
+        cell = re.match(r".*?\.cell\[[^\]]*\]", ident)
+        for box in [scroll, outer[cell.group(0)]] if cell else [scroll]:
+            left, right = box.get("layout_x"), box.get("layout_x") + box.get("layout_width")
+            if node.get("layout_x") < left - 0.5 or node.get("layout_x") + node.get("layout_width") > right + 0.5:
+                found.append(ident[len(FORM_SCROLL):])
+    return found
+
+
+@pytest.mark.parametrize("long_text", [False, True], ids=["english", "long text"])
+@pytest.mark.parametrize("rel, block", [("Shells/Main_Shell.tdl", "Bar  Top_Bar"), ("Shells/Main_Shell.tdl", "Monitor  Primary"), ("Shells/Main_Shell.tdl", "Text"),
+                                        ("Shells/Main_Shell.tdl", "Calendar_Popup")])
+def test_the_properties_list_fits_its_panel_so_nothing_is_cut_at_either_side(tmp_path, schema, rel, block, long_text):
+    """The list scrolls up and down only: a list that scrolled sideways too was as wide as its widest row on one line (524 in a panel of 364, in English), which cut the unit choices and the reset
+    arrows, never wrapped a refusal, and in a right-to-left language cut the other side. A row's trailing controls go to the next line when they do not fit."""
+    folder = tmp_path / "cfg"
+    shutil.copytree(CONFIG, folder)
+    options = {"locale_dir": lengthened(tmp_path / "catalog"), "locale": "xx"} if long_text else {}
+    w = FormWindow(folder, tmp_path, schema, **options)
+    w.open(rel)
+    w.built.app.set_locale("xx" if long_text else "en")
+    w.select(next(row["label"] for row in _rows(w.vm.structure_nodes.get()) if block in row["label"]))
+    w.open_all_groups()
+    if block == "Bar  Top_Bar":
+        w.vm.form_commit("k:Height|", {"text": "tall", "unit": "px"})
+    w.settle(8)
+    assert w.built.view._built.outer[FORM_SCROLL].get("orientation") == "vertical"
+    assert outside_the_form(w) == []
+    if block == "Bar  Top_Bar":
+        (_, error), = named(w, "row_error")
+        if long_text:
+            assert error.get("layout_height") > 16.0, "the long refusal wraps to the panel"
