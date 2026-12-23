@@ -28,7 +28,7 @@ from tess_ui.richtext_model import Image, image_source_check
 __all__ = ["DEFAULT_WIDTH", "MAX_BYTES", "MAX_IMAGES", "MAX_PICTURE_PIXELS", "MAX_PIXELS", "MAX_SIDE", "WORKERS", "FolderImages", "ImageStore", "PictureError", "Pictures", "decode_scaled",
            "inline_images_supported", "load_pixels", "picture_ending", "read_bounded", "read_header", "target_size"]
 
-#: The largest file, the longest side of a picture, the most pictures one editor draws and the most decoded pixels it keeps (after scaling down; with more, every picture is held smaller).
+#: The largest file, the longest side of a picture, the most pictures one editor draws and the most decoded pixels it keeps (after scaling down; with more, the largest pictures are held smaller).
 #: The first two bound what is decoded, so what a small file can make the decoder do: at most `MAX_SIDE` x `MAX_SIDE` (16.8 million) source pixels.
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 4096
@@ -38,7 +38,7 @@ MAX_PIXELS = 32_000_000
 MAX_PICTURE_PIXELS = 4_000_000
 #: How many pictures are decoded at a time (and how many are read from the store in one turn of the app's thread).
 WORKERS = max(1, min(4, (os.cpu_count() or 2) - 1))
-_SHARE_STEPS = 50  # the share of their pixels that pictures over `MAX_PIXELS` are held with goes down in steps of 1/50, so one more picture seldom decodes them all again
+_SHARE_STEPS = 50  # over `MAX_PIXELS`, the side of the largest picture goes down in steps of 1/50, so one more picture seldom decodes the large ones again
 _READ_AHEAD = 64 * 1024 * 1024  # the most bytes of files kept between reading a header and decoding
 #: The widest a picture with no size of its own is shown, in logical pixels.
 DEFAULT_WIDTH = 320.0
@@ -49,6 +49,7 @@ _PLACEHOLDER_PIXELS = 16
 Entry = tuple[int, tuple[bytes, int, int], float, float, str]
 RGBA = tuple[int, int, int, int]
 Key = tuple[str, float | None, float | None]  # a source and the size asked for
+Fit = tuple[float, int]  # how much of its side the largest picture is held with, and the pixels it would have in full (`_water_level`)
 
 
 class ImageStore(Protocol):
@@ -244,7 +245,7 @@ def _shown_size(image: Image, natural: tuple[int, int]) -> tuple[float, float]:
 
 def target_size(image: Image, natural: tuple[int, int], scale: float = 1.0, room: float = 0.0, share: float = 1.0) -> tuple[int, int]:
     """The pixels a picture is held with: its shown size (no wider than `room` logical pixels, when that is above 0) times the window's `scale` factor, never more than it has or than
-    `MAX_PICTURE_PIXELS`. `share` (at most 1) then takes each side down, for an editor whose pictures together would be over `MAX_PIXELS`."""
+    `MAX_PICTURE_PIXELS`. `share` (at most 1) then takes each side down, for a large picture of an editor whose pictures together would be over `MAX_PIXELS`."""
     width, height = _shown_size(image, natural)
     if 0 < room < width:
         width, height = room, height * room / width
@@ -255,6 +256,27 @@ def target_size(image: Image, natural: tuple[int, int], scale: float = 1.0, room
     if share < 1:
         wide, high = max(1, int(wide * share)), max(1, int(high * share))
     return wide, high
+
+
+def _water_level(areas: Sequence[int], budget: int) -> Fit:
+    """How pictures wanting `areas` pixels share `budget` pixels: each gets the lesser of what it wants and one common level, so what the small ones leave goes to the large ones, and only those over
+    the level are held smaller. The level is given as `(side, largest)`: the largest area times `side` squared, `side` rounded down to a step of 1/`_SHARE_STEPS`. `(1.0, 0)` when all fit."""
+    if sum(areas) <= budget:
+        return 1.0, 0
+    left, level, largest = budget, 0.0, max(areas)
+    for index, area in enumerate(sorted(areas)):
+        rest = len(areas) - index
+        if area * rest > left:
+            level = left / rest
+            break
+        left -= area
+    return max(1, math.floor(math.sqrt(level / largest) * _SHARE_STEPS)) / _SHARE_STEPS, largest
+
+
+def _share_of(fit: Fit, area: int) -> float:
+    """How much of its side a picture wanting `area` pixels is held with under `fit`."""
+    side, largest = fit
+    return 1.0 if not largest else min(1.0, side * math.sqrt(largest / area))
 
 
 _POOL: ThreadPoolExecutor | None = None
@@ -306,28 +328,30 @@ class Pictures:
     def _key(image: Image) -> Key:
         return image.source, image.width, image.height
 
-    def _target(self, image: Image, natural: tuple[int, int], share: float) -> tuple[int, int]:
-        return target_size(image, natural, self.scale, self.room, share)
+    def _full(self, image: Image, natural: tuple[int, int]) -> int:
+        """The pixels a picture wants, before it is held smaller for the others."""
+        wide, high = target_size(image, natural, self.scale, self.room)
+        return wide * high
 
-    def _sizes(self, images: Sequence[tuple[int, Image]]) -> tuple[int, int]:
-        """The pixels the pictures of known size want together, and how many are not yet known."""
-        wanted, unknown = 0, 0
+    def _target(self, image: Image, natural: tuple[int, int], fit: Fit) -> tuple[int, int]:
+        return target_size(image, natural, self.scale, self.room, _share_of(fit, self._full(image, natural)))
+
+    def _sizes(self, images: Sequence[tuple[int, Image]]) -> tuple[list[int], int]:
+        """The pixels each picture of known size wants, and how many are not yet known."""
+        wanted: list[int] = []
+        unknown = 0
         for _, image in images[:MAX_IMAGES]:
             if image.source not in self._natural:
                 unknown += 1
                 continue
             natural = self._natural[image.source]
             if natural is not None:
-                wide, high = self._target(image, natural, 1.0)
-                wanted += wide * high
+                wanted.append(self._full(image, natural))
         return wanted, unknown
 
-    def _share(self, images: Sequence[tuple[int, Image]]) -> float:
-        """How much of its side each picture is held with: 1 when they fit in `MAX_PIXELS` together, else the same smaller part for all (every entry counts, the same picture twice included)."""
-        wanted, _ = self._sizes(images)
-        if wanted <= MAX_PIXELS:
-            return 1.0
-        return max(1, math.floor(math.sqrt(MAX_PIXELS / wanted) * _SHARE_STEPS)) / _SHARE_STEPS
+    def _fit(self, images: Sequence[tuple[int, Image]]) -> Fit:
+        """How the pictures of known size fit in `MAX_PIXELS` together (every entry counts, the same picture twice included)."""
+        return _water_level(self._sizes(images)[0], MAX_PIXELS)
 
     def _broken(self, source: str, error: BaseException) -> None:
         logger.warning("rich text: the picture {!r} is not shown: {}", source, error)
@@ -373,9 +397,9 @@ class Pictures:
             elif sum(map(len, self._data.values())) + len(data) <= _READ_AHEAD:
                 self._data[source] = data
         wanted, unknown = self._sizes(images)
-        if wanted + unknown * MAX_PICTURE_PIXELS > MAX_PIXELS and any(key[0] not in self._natural for key in self._queue):
+        if sum(wanted) + unknown * MAX_PICTURE_PIXELS > MAX_PIXELS and any(key[0] not in self._natural for key in self._queue):
             return changed
-        share = self._share(images)
+        fit = self._fit(images)
         for key in list(self._queue):
             if len(self._flight) >= WORKERS:
                 break
@@ -396,7 +420,11 @@ class Pictures:
                 changed = True
                 continue
             self._data.pop(source, None)
-            self._flight[key] = _submit(decode_scaled, data, partial(target_size, image, scale=self.scale, room=self.room, share=share))
+            natural = self._natural[source]
+            if natural is None:  # read again just now, and the file is no longer usable
+                changed = True
+                continue
+            self._flight[key] = _submit(decode_scaled, data, partial(target_size, image, scale=self.scale, room=self.room, share=_share_of(fit, self._full(image, natural))))
         return changed
 
     def _read(self, source: str) -> bytes | None:
@@ -411,7 +439,7 @@ class Pictures:
             return None
         return data
 
-    def _wrong_size(self, images: Sequence[tuple[int, Image]], share: float) -> dict[Key, Image]:
+    def _wrong_size(self, images: Sequence[tuple[int, Image]], fit: Fit) -> dict[Key, Image]:
         """The pictures held with fewer pixels than they are now shown with, and, when what is held is over the limit on pixels, those held with more."""
         held_together = 0
         for _, image in images[:MAX_IMAGES]:
@@ -423,25 +451,25 @@ class Pictures:
             held = self._pixels.get(key)
             if held is None or natural is None:
                 continue
-            wide, high = self._target(image, natural, share)
+            wide, high = self._target(image, natural, fit)
             if wide > held[1] or high > held[2] or (held_together > MAX_PIXELS and (wide < held[1] or high < held[2])):
                 found[key] = image
         return found
 
     def wants_more(self, images: Sequence[tuple[int, Image]]) -> bool:
-        """Queues the pictures that are held with another number of pixels than they are now to have (another scale factor, a wider field). The ones held are shown until then. Returns whether any was
+        """Queues the pictures that are held with another number of pixels than they are now to have (another scale factor, a wider field, a picture deleted). The ones held are shown until then. Returns whether any was
         queued."""
-        found = {key: image for key, image in self._wrong_size(images, self._share(images)).items() if key not in self._flight}
+        found = {key: image for key, image in self._wrong_size(images, self._fit(images)).items() if key not in self._flight}
         self._queue.update(found)
         return bool(found)
 
-    def _within_limit(self, images: Sequence[tuple[int, Image]], share: float) -> set[int]:
+    def _within_limit(self, images: Sequence[tuple[int, Image]], fit: Fit) -> set[int]:
         """The indexes of the pictures whose held pixels are given to the engine: all of them, but while some still wait to be scaled down. Those go first, so a picture already shown stays shown."""
         held: list[tuple[bool, int, int]] = []
         for index, (_, image) in enumerate(images[:MAX_IMAGES]):
             pixels, natural = self._pixels.get(self._key(image)), self._natural.get(image.source)
             if pixels is not None and natural is not None:
-                wide, high = self._target(image, natural, share)
+                wide, high = self._target(image, natural, fit)
                 held.append((pixels[1] * pixels[2] <= wide * high, index, pixels[1] * pixels[2]))
         kept, given = 0, set()
         for _, index, area in sorted(held):
@@ -456,9 +484,9 @@ class Pictures:
         counts each entry, the same picture twice included."""
         out: list[Entry] = []
         used: set[Key] = set()
-        share = self._share(images)
-        given = self._within_limit(images, share)
-        self._queue = {key: image for key, image in self._wrong_size(images, share).items() if key not in self._flight}
+        fit = self._fit(images)
+        given = self._within_limit(images, fit)
+        self._queue = {key: image for key, image in self._wrong_size(images, fit).items() if key not in self._flight}
         offset, last, placeholder = 0, 0, False
         box: tuple[bytes, int, int] | None = None
         for index, (pos, image) in enumerate(images):

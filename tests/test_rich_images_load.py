@@ -204,3 +204,57 @@ def test_pictures_over_the_pixel_limit_together_are_all_held_smaller(monkeypatch
     assert [e[1][1] for e in entries] == [100, 16]  # the one shown stays until it is scaled down
     entries, placeholder, most = load(pictures, images, text)
     assert [e[1][1] for e in entries] == [70, 70] and not placeholder and most <= 100 * 100 + 1
+
+
+@pytest.mark.parametrize("areas, budget", [([10, 20, 30], 100), ([500, 500, 500], 1000), ([24 * 24, 4_000_000] * 10, 32_000_000), ([576] * 60 + [2_940_000] * 14 + [16_000] * 40, 32_000_000),
+                                           ([4_000_000] * 100, 32_000_000), ([900, 901, 5000, 70_000, 3_999_999], 100_000)])
+def test_the_budget_is_shared_so_that_only_what_is_over_the_common_level_is_held_smaller(areas, budget):
+    fit = rich_images._water_level(areas, budget)
+    shares = [rich_images._share_of(fit, area) for area in areas]
+    held = [area * share * share for area, share in zip(areas, shares)]
+    assert all(0 < share <= 1 for share in shares) and sum(held) <= budget * (1 + 1e-9)
+    if sum(areas) <= budget:
+        assert set(shares) == {1.0}
+        return
+    level = max(held)
+    for area, share, got in zip(areas, shares, held):
+        assert (share == 1.0 and area <= level * (1 + 1e-9)) or got == pytest.approx(level)  # in full, or the common level
+    side, largest = fit
+    assert sum(min(area, largest * (side + 1 / 50) ** 2) for area in areas) > budget  # one step more would not have fit
+
+
+def test_small_pictures_stay_sharp_at_300_percent_and_the_large_ones_share_what_is_left():
+    files = {f"big{i}_jpg": picture((4000, 3000)) for i in range(14)}
+    pictures = Pictures(Store(small_png=picture((24, 24), "PNG"), medium_png=picture((160, 100), "PNG"), **files))
+    pictures.scale = 3.0
+    images, text = doc(*(Image(f"big{i}.jpg", "b", width=660) for i in range(14)), *[Image("small.png", "s"), Image("medium.png", "m")] * 20)
+    entries, placeholder, most = load(pictures, images, text)
+    assert not placeholder and most <= rich_images.MAX_PIXELS
+    assert {(e[1][1], e[1][2]) for e in entries[14:]} == {(24, 24), (160, 100)}
+    large = {(e[1][1], e[1][2]) for e in entries[:14]}
+    assert len(large) == 1 and 1300 < large.pop()[0] < 1980
+
+
+def test_a_deleted_picture_sharpens_the_others_and_only_those_that_change_are_read_again(monkeypatch):
+    monkeypatch.setattr(rich_images, "MAX_PIXELS", 100 * 100 + 20 * 20 + 1)
+    store = Store(a_jpg=picture((100, 100)), b_jpg=picture((100, 100)), c_jpg=picture((20, 20)))
+    pictures = Pictures(store)
+    images, text = doc(Image("a.jpg", "a"), Image("b.jpg", "b"), Image("c.jpg", "c"))
+    entries, _, _ = load(pictures, images, text)
+    assert [e[1][1] for e in entries] == [70, 70, 20]
+    del store.read[:]
+    assert not pictures.wants_more(images) and not pictures.pending  # nothing changed, so nothing is read again
+    assert pictures.wants_more(images[1:])
+    entries, placeholder = pictures.entries(images[1:], text[1:], COLORS)
+    assert [e[1][1] for e in entries] == [70, 20] and not placeholder  # shown as they are until the sharper one is there
+    entries, placeholder, _ = load(pictures, images[1:], text[1:])
+    assert [e[1][1] for e in entries] == [100, 20] and not placeholder and store.read == ["b.jpg"]
+    assert not pictures.wants_more(images[1:])
+
+
+def test_fitting_a_hundred_pictures_again_and_again_is_cheap():
+    pictures = Pictures(Store(p_jpg=picture((400, 300))))
+    images, text = doc(*[Image("p.jpg", "p")] * 100)
+    load(pictures, images, text)
+    _, units = timed_against_workload(lambda: [pictures.wants_more(images) for _ in range(100)])
+    assert units < 20 and not pictures.pending

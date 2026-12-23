@@ -686,7 +686,7 @@ The entries for the pictures of one editor, from one store. `entries` never wait
 - `entries(images: Sequence[tuple[int, Image]], text: str, colors: Callable[[], tuple[RGBA, RGBA]]) -> tuple[list[Entry], bool]`: The `inline_nodes` for `images` (`(position, Image)` in order, positions in characters of `text`), and whether any of them is a placeholder.
 - `pending` *(property)*: Whether a picture is still to be loaded.
 - `step(images: Sequence[tuple[int, Image]]) -> bool`: One turn of loading for a document that has `images` now: what is no longer in it is cancelled, what the workers finished is taken, and more is started.
-- `wants_more(images: Sequence[tuple[int, Image]]) -> bool`: Queues the pictures that are held with another number of pixels than they are now to have (another scale factor, a wider field).
+- `wants_more(images: Sequence[tuple[int, Image]]) -> bool`: Queues the pictures that are held with another number of pixels than they are now to have (another scale factor, a wider field, a picture deleted).
 
 ### `decode_scaled`
 
@@ -751,7 +751,7 @@ target_size(
 ) -> tuple[int, int]
 ```
 
-The pixels a picture is held with: its shown size (no wider than `room` logical pixels, when that is above 0) times the window's `scale` factor, never more than it has or than `MAX_PICTURE_PIXELS`. `share` (at most 1) then takes each side down, for an editor whose pictures together would be over `MAX_PIXELS`.
+The pixels a picture is held with: its shown size (no wider than `room` logical pixels, when that is above 0) times the window's `scale` factor, never more than it has or than `MAX_PICTURE_PIXELS`. `share` (at most 1) then takes each side down, for a large picture of an editor whose pictures together would be over `MAX_PIXELS`.
 
 **Constants**
 

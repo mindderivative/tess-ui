@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Small pictures stay sharp in a rich-text editor that is over its pixel total, and deleting one sharpens the rest (fix):** every picture was held smaller by the same share, so a 24 pixel icon was held at 20 pixels at scale factor 3.0, and pictures stayed soft after others were deleted by keyboard until something else (a scale change) loaded them again.
+
+  **Behavior change.** When the pictures of one editor would be over 32 million pixels together, only the largest are now held smaller: each picture gets what it wants up to one common level, so small pictures are unchanged and large ones are held with the same number of pixels each. After pictures are deleted, those that can be held larger are loaded again and sent to the engine together. A document under the total, or of pictures all alike, is as before. Only on an engine with `inline_nodes` (the development engine).
+
 - **A hundred large pictures are no longer partly boxes on a high-density screen (fix):** one editor keeps at most 32 million decoded pixels, and pictures past that total were boxes: of 100 pictures of 4000x3000 at the default width, 18 at scale factor 2.25 and 54 at 3.0. One large picture was never refused for this: the limit already counted the scaled-down pixels, and the boxes came from the total for the editor.
 
   **Behavior change.** When the pictures of one editor would be over 32 million pixels together, every one is now held with the same smaller part of its pixels and none is a box, so they are a little softer: in the case above about 0.9 times the pixels on each side at 2.25 and 0.68 times at 3.0. The memory kept is as before. In such a document the first picture appears only after every file's header has been read. A document under the total is as before.

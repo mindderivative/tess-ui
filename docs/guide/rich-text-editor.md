@@ -215,7 +215,7 @@ deleted; how that character looks is UNVERIFIED) and the document keeps its imag
 is **copied in** and the document never holds an absolute path. Nothing deletes a copy that no document uses. An `app:name` source is for a store of your own. Nothing is fetched from a network.
 
 **Limits.** PNG, JPEG, GIF (the first frame) and WebP, told by content; at most 10 MiB and 4096 pixels on a side, read from the file's header before anything is decoded. One editor draws 100 images and keeps 32
-million decoded pixels, counted for each image in the text; when the images together would be more, every one is held with fewer pixels (and looks a little softer). One that is missing, broken or over a limit is a box in the theme's colors with its description; one warning is logged (it says which limit) and the
+million decoded pixels, counted for each image in the text; when the images together would be more, the largest are held with fewer pixels (and look a little softer), and the smaller ones stay as sharp as without the limit. Deleting an image gives its pixels back to the others. One that is missing, broken or over a limit is a box in the theme's colors with its description; one warning is logged (it says which limit) and the
 document is not changed.
 
 **Loading.** A document with pictures opens at once: each is a box first, and the picture takes its place when it is ready. The editor reads your store on the app's thread, a few pictures each turn, and decodes
