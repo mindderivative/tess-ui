@@ -82,11 +82,21 @@ words, so a space at the edge of a marked piece is written outside the markers (
 line feed, so each line of a marked paragraph is marked on its own. Backslash, `*`, `_`, `~`, brackets, parentheses, the backtick and angle brackets in the text are escaped with a backslash,
 and a space in an href is written `%20`.
 
-`RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`) and backslash escapes. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
-href has a space or is empty. Anything else in Markdown (headings, lists, code, images) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
+`RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`), backslash escapes and list items. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
+href has a space or is empty. Anything else in Markdown (headings, quotes, code, images, nested lists) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
 italic, strike and links, apart from the edge spaces above. Ranges that cross (bold "one two" and italic "two three") are written with markers that close and open again.
+
+## Paragraphs and lists
+
+A paragraph is a line of the text, ended by a line feed (a text with `n` line feeds has `n + 1`). Each is a plain paragraph or a list item: `doc.set_list(start, end, "bullet")` (or `"number"`, or `None`) formats every paragraph the range touches, `doc.lists` gives the format of
+each one, `doc.list_at(pos)` and `doc.paragraph_at(pos)` read it at a caret, `doc.paragraph_range(index)` gives its characters and `doc.list_numbers()` the number each shows (the place in a run of numbered paragraphs, 0 for the others). The marker is not a character: the text is the same with or
+without a list. `replace` keeps the format with its paragraph (new paragraphs from a line feed in an item are items, a paragraph joined by a deleted line feed is gone, a pasted `RichDoc` brings its own), `slice`, `copy`, `assign` and `==` carry it, and a call that changes only a format raises
+`version`. `RichDoc("a\nb", lists=[(0, "bullet")])` builds one.
+
+JSON gets an optional `"lists": [[0, "bullet"], [2, "number"]]` (left out when there are no items). Markdown writes an item as `- text` or `1. text` (numbers from `list_numbers()`) and escapes a plain paragraph that starts like one (`\- x`, `1\. x`); `from_markdown` reads a line that
+starts `- `, `+ `, `* ` or `1. `, up to three spaces in, as an item and counts the numbers again.
 
 ## Not here
 
-Blocks (headings, lists, quotes), images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
+Headings, quotes, nested lists, images and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
 is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

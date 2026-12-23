@@ -11,6 +11,9 @@ doc.set_marks(0, 5, link="terms")
 doc.runs()                          # [{"text": "Sale:", "link": "terms"}, " ", {"text": "now", "weight": 700}]
 ```
 
+A paragraph is a line of the text (the text split at line feeds); each can be a bulleted or a numbered list item (`set_list`), kept with the paragraph as text is edited: the markers are not
+characters of the text, so the text, offsets and copied text are the same with or without a list.
+
 A position is an index into the text, in characters (code points). A call that changes nothing leaves `version` alone. Errors are `ValueError`, naming the call.
 """
 
@@ -23,12 +26,14 @@ from typing import Any, Callable, Iterable, Iterator
 
 from tess_ui.reactive import Signal
 
-__all__ = ["MARK_NAMES", "Marks", "RichDoc"]
+__all__ = ["LIST_KINDS", "MARK_NAMES", "Marks", "RichDoc"]
 
 RGBA = tuple[int, int, int, int]
 
 #: The marks a character can have: four flags, a color (a theme role or a CSS color), a link (the name `on_link` hands out as `event.href`), a font size (pixels) and a font family.
 MARK_NAMES = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
+#: The paragraph formats a paragraph (a line of the text, ended by a line feed) can have besides none: a bulleted list item and a numbered one. One level only.
+LIST_KINDS = ("bullet", "number")
 _FLAGS = ("bold", "italic", "underline", "strike")
 _TEXT_MARKS = ("color", "link", "family")
 _PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
@@ -123,12 +128,24 @@ def _is_pos(value: Any) -> bool:
 
 
 class RichDoc:
-    """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped."""
+    """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped.
+    `lists` are `(paragraph, kind)`: the paragraphs (counted from 0) that are list items, `kind` one of `LIST_KINDS`."""
 
-    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = ()) -> None:
+    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = (), lists: Iterable[tuple[int, str]] = ()) -> None:
         if not isinstance(text, str):
             raise ValueError(f"RichDoc: text is a str, got {text!r}")
         self._text = text
+        self._lists: list[str | None] = [None] * (text.count("\n") + 1)
+        for entry in lists:
+            try:
+                index, kind = entry
+            except (TypeError, ValueError):
+                raise ValueError(f"RichDoc: a list paragraph is (paragraph, kind), got {entry!r}") from None
+            if not _is_pos(index) or not 0 <= index < len(self._lists):
+                raise ValueError(f"RichDoc: the list paragraph {index!r} is not in the text (0 to {len(self._lists) - 1})")
+            if kind not in LIST_KINDS:
+                raise ValueError(f"RichDoc: the list kind of paragraph {index} is {' or '.join(LIST_KINDS)}, got {kind!r}")
+            self._lists[index] = kind
         self._count = 0
         self.version = Signal(0)
         given = []
@@ -177,24 +194,26 @@ class RichDoc:
             at += length
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs
+        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs and self._lists == other._lists
 
     __hash__ = None  # type: ignore[assignment]
 
     def __repr__(self) -> str:
-        return f"RichDoc({self._text!r}, {list(self.marks)!r})"
+        found = self.list_items
+        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(list(found)) if found else ''})"
 
     def copy(self) -> RichDoc:
         """A doc with the same text and marks (and a `version` of its own)."""
         other = RichDoc(self._text)
         other._runs = list(self._runs)
+        other._lists = list(self._lists)
         return other
 
     def assign(self, other: RichDoc) -> bool:
         """Makes this doc the same as `other`: one step of `version`, none when it already is. Returns whether anything changed."""
         if not isinstance(other, RichDoc):
             raise ValueError(f"RichDoc.assign: a RichDoc, got {other!r}")
-        return self._set(other._text, list(other._runs))
+        return self._set(other._text, list(other._runs), list(other._lists))
 
     def _range(self, call: str, start: Any, end: Any) -> None:
         if not (_is_pos(start) and _is_pos(end)) or not 0 <= start <= end <= len(self._text):
@@ -204,11 +223,12 @@ class RichDoc:
         if not _is_pos(pos) or not 0 <= pos <= len(self._text):
             raise ValueError(f"RichDoc.{call}: the position {pos!r} is not inside the text (0 to {len(self._text)})")
 
-    def _set(self, text: str, runs: list[Run]) -> bool:
+    def _set(self, text: str, runs: list[Run], lists: list[str | None] | None = None) -> bool:
         runs = _merged(runs)
-        if text == self._text and runs == self._runs:
+        lists = self._lists if lists is None else lists
+        if text == self._text and runs == self._runs and lists == self._lists:
             return False
-        self._text, self._runs = text, runs
+        self._text, self._runs, self._lists = text, runs, lists
         self._count += 1
         self.version.set(self._count)
         return True
@@ -285,15 +305,29 @@ class RichDoc:
         if isinstance(text, RichDoc):
             if marks is not None:
                 raise ValueError("RichDoc.replace: a RichDoc has its own marks, `marks` must be None")
-            inserted, runs = text._text, list(text._runs)
+            inserted, runs, extra = text._text, list(text._runs), text._lists
         elif isinstance(text, str):
             if marks is not None and not isinstance(marks, Marks):
                 raise ValueError(f"RichDoc.replace: marks is a Marks or None, got {marks!r}")
-            inserted = text
+            inserted, extra = text, None
             runs = [(len(text), marks if marks is not None else self._inherited(start, end))]
         else:
             raise ValueError(f"RichDoc.replace: text is a str or a RichDoc, got {text!r}")
-        return self._set(self._text[:start] + inserted + self._text[end:], _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text)))
+        return self._set(self._text[:start] + inserted + self._text[end:], _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text)), self._lists_after(start, end, inserted, extra))
+
+    def _lists_after(self, start: int, end: int, inserted: str, brought: list[str | None] | None) -> list[str | None]:
+        """The paragraph formats once `start` to `end` is replaced by `inserted`. The paragraph the range starts in keeps its format and every paragraph the new text starts is the same (Enter in an item
+        goes on in the list); a paragraph merged into it by a removed line feed is gone with it. `brought` (the formats of a pasted doc's paragraphs) gives the paragraphs after the first, and the first
+        too when it lands at the start of a paragraph."""
+        first = self._text.count("\n", 0, start)
+        gone = self._text.count("\n", start, end)
+        count = inserted.count("\n") + 1
+        kinds: list[str | None] = [self._lists[first]] * count
+        if brought is not None:
+            kinds = list(brought)
+            if not (start == 0 or self._text[start - 1] == "\n") or kinds[0] is None:
+                kinds[0] = self._lists[first]
+        return self._lists[:first] + kinds + self._lists[first + gone + 1:]
 
     def edit_from(self, new_text: str, *, caret: int | None = None, marks: Marks | None = None) -> tuple[int, int, int]:
         """Makes the doc's text `new_text`, for a field that reports only its new text: the edit is what lies between the common start and the common end of the two texts.
@@ -327,7 +361,56 @@ class RichDoc:
         self._range("slice", start, end)
         other = RichDoc(self._text[start:end])
         other._runs = _cut(self._runs, start, end)
+        other._lists = self._lists[self._text.count("\n", 0, start):self._text.count("\n", 0, end) + 1]
         return other
+
+    # -- paragraphs and lists -----------------------------------------------------------------------------------------------
+
+    @property
+    def lists(self) -> tuple[str | None, ...]:
+        """The format of each paragraph, in order: `None`, `"bullet"` or `"number"`. There is one more paragraph than there are line feeds."""
+        return tuple(self._lists)
+
+    @property
+    def list_items(self) -> tuple[tuple[int, str], ...]:
+        """`(paragraph, kind)` of each paragraph that is a list item (the `lists` argument of the constructor)."""
+        return tuple((index, kind) for index, kind in enumerate(self._lists) if kind is not None)
+
+    def paragraph_at(self, pos: int) -> int:
+        """The paragraph (from 0) a caret at `pos` is in: a position right after a line feed is in the paragraph that line feed starts."""
+        self._pos("paragraph_at", pos)
+        return self._text.count("\n", 0, pos)
+
+    def paragraph_range(self, index: int) -> tuple[int, int]:
+        """`(start, end)` of paragraph `index` in characters, its line feed left out."""
+        if not _is_pos(index) or not 0 <= index < len(self._lists):
+            raise ValueError(f"RichDoc.paragraph_range: the paragraph {index!r} is not in the text (0 to {len(self._lists) - 1})")
+        start = 0
+        for _ in range(index):
+            start = self._text.index("\n", start) + 1
+        end = self._text.find("\n", start)
+        return start, len(self._text) if end < 0 else end
+
+    def list_at(self, pos: int) -> str | None:
+        """The list format of the paragraph a caret at `pos` is in."""
+        return self._lists[self.paragraph_at(pos)]
+
+    def list_numbers(self) -> list[int]:
+        """The number each paragraph shows: its place in a run of numbered paragraphs that follow each other (1 for the first), 0 for a paragraph that is not numbered."""
+        out, run = [], 0
+        for kind in self._lists:
+            run = run + 1 if kind == "number" else 0
+            out.append(run)
+        return out
+
+    def set_list(self, start: int, end: int, kind: str | None) -> bool:
+        """Makes every paragraph the range touches (a caret touches one) a `kind` item, or a plain paragraph for `None`. Returns whether anything changed."""
+        self._range("set_list", start, end)
+        if kind is not None and kind not in LIST_KINDS:
+            raise ValueError(f"RichDoc.set_list: the kind is {' or '.join(LIST_KINDS)} or None, got {kind!r}")
+        first, last = self._text.count("\n", 0, start), self._text.count("\n", 0, end)
+        lists = self._lists[:first] + [kind] * (last - first + 1) + self._lists[last + 1:]
+        return self._set(self._text, list(self._runs), lists)
 
     # -- output -------------------------------------------------------------------------------------------------------------
 
@@ -380,17 +463,20 @@ class RichDoc:
     # -- JSON ---------------------------------------------------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
-        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds."""
-        return {"version": 1, "text": self._text, "marks": [[start, end, marks.to_dict()] for start, end, marks in self.marks]}
+        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]`; one without has no such key."""
+        out: dict[str, Any] = {"version": 1, "text": self._text, "marks": [[start, end, marks.to_dict()] for start, end, marks in self.marks]}
+        if any(self._lists):
+            out["lists"] = [[index, kind] for index, kind in self.list_items]
+        return out
 
     @classmethod
     def from_dict(cls, data: Any) -> RichDoc:
         """The doc of `to_dict`. Anything else (an unknown key, another version, a wrong type, a range outside the text) is a `ValueError` that names where."""
         if not isinstance(data, dict):
             raise ValueError(f"RichDoc.from_dict: a mapping, got {data!r}")
-        unknown = set(data) - {"version", "text", "marks"}
+        unknown = set(data) - {"version", "text", "marks", "lists"}
         if unknown:
-            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks")
+            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists")
         if data.get("version") != 1 or isinstance(data.get("version"), bool):
             raise ValueError(f"RichDoc.from_dict: version is 1, got {data.get('version')!r}")
         text = data.get("text")
@@ -411,8 +497,14 @@ class RichDoc:
                 found.append((item[0], item[1], Marks.from_dict(item[2])))
             except ValueError as error:
                 raise ValueError(f"RichDoc.from_dict: {where}[2]: {error}") from None
+        items = data.get("lists", [])
+        if not isinstance(items, list):
+            raise ValueError(f"RichDoc.from_dict: lists is a list, got {items!r}")
+        for index, item in enumerate(items):
+            if not isinstance(item, (list, tuple)) or len(item) != 2 or not _is_pos(item[0]) or item[1] not in LIST_KINDS:
+                raise ValueError(f"RichDoc.from_dict: lists[{index}] is [paragraph, {' or '.join(LIST_KINDS)}], got {item!r}")
         try:
-            return cls(text, found)
+            return cls(text, found, [(item[0], item[1]) for item in items])
         except ValueError as error:
             raise ValueError(f"RichDoc.from_dict: {error}") from None
 
@@ -432,8 +524,26 @@ class RichDoc:
     # -- Markdown -----------------------------------------------------------------------------------------------------------
 
     def to_markdown(self) -> str:
-        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`. Underline, color, size and family have no Markdown and are left out. Markers sit against words (a space at the edge of
-        a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash; a space in an href is written `%20`."""
+        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, and a list item as a line that starts `- ` or `1. `. Underline, color, size and family have no Markdown and are left out.
+        Markers sit against words (a space at the edge of a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash (so is a
+        `-`, `+` or `1.` that starts a plain paragraph, which would read as a list item); a space in an href is written `%20`. The numbers are the ones `list_numbers` gives."""
+        if len(self._lists) == 1 and self._lists[0] is None and "\n" not in self._text:
+            return self._markdown_line()
+        numbers = self.list_numbers()
+        lines = []
+        for index, kind in enumerate(self._lists):
+            start, end = self.paragraph_range(index)
+            line = self.slice(start, end)._markdown_line()
+            if kind == "bullet":
+                line = "- " + line
+            elif kind == "number":
+                line = f"{numbers[index]}. " + line
+            else:
+                line = _md_unlist(line)
+            lines.append(line)
+        return "\n".join(lines)
+
+    def _markdown_line(self) -> str:
         out: list[str] = []
         stack: list[_Kind] = []
         for text, kinds in _md_pieces(self._text, list(self._ranges())):
@@ -457,11 +567,19 @@ class RichDoc:
 
     @classmethod
     def from_markdown(cls, text: str) -> RichDoc:
-        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)` and backslash escapes. A marker that has no partner is text; `_` inside a word is text;
-        everything else (headings, lists, code, images) stays as it is, as text."""
+        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes and list items (a line that starts `- `, `+ `, `* ` or `1. `, up to three spaces in; the
+        numbers are counted again from the run, not read). A marker that has no partner is text; `_` inside a word is text; everything else (headings, code, images, nested lists) stays as it is, as text."""
         if not isinstance(text, str):
             raise ValueError(f"RichDoc.from_markdown: text is a str, got {text!r}")
-        return _parse_markdown(text)
+        kinds: list[str | None] = []
+        lines = []
+        for line in text.split("\n"):
+            found = _LIST_RE.match(line)
+            kinds.append(None if found is None else "bullet" if found.group(1) else "number")
+            lines.append(line if found is None else line[found.end():])
+        doc = _parse_markdown("\n".join(lines))
+        doc._lists = kinds
+        return doc
 
 
 # -- Markdown writing ---------------------------------------------------------------------------------------------------------
@@ -470,6 +588,16 @@ _Kind = tuple[str, "str | None"]  # ("bold", None), ("link", href)
 _MD_MARKERS = {"bold": "**", "italic": "*", "strike": "~~"}
 _MD_ORDER = ("link", "bold", "italic", "strike")
 _MD_ESCAPED = frozenset("\\*_~[]()`<>")
+_LIST_RE = re.compile(r"^ {0,3}(?:([-+*])|(\d{1,9})\.) ")  # the start of a list item line
+
+
+def _md_unlist(line: str) -> str:
+    """`line` (a plain paragraph) so that Markdown does not read its start as a list item: `- x` is written `\\- x`, `1. x` is written `1\\. x`."""
+    found = re.match(r"^( {0,3})(?:([-+]) |(\d{1,9})\. )", line)
+    if found is None:
+        return line
+    lead = found.group(1)
+    return lead + "\\" + line[len(lead):] if found.group(2) else lead + found.group(3) + "\\" + line[len(lead) + len(found.group(3)):]
 
 
 def _md_rank(kind: _Kind) -> int:

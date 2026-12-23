@@ -10,25 +10,74 @@ There are no clocks in it: everything runs from the input's events and the doc's
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlsplit
 
 from tess_ui import tokens
 from tess_ui.i18n import T
+from tess_ui.listeners import listen_window
 from tess_ui.reactive import Effect, untrack
-from tess_ui.richtext_model import Marks, RichDoc
+from tess_ui.richtext_model import LIST_KINDS, Marks, RichDoc
 from tess_ui.spec import richtext
 
-__all__ = ["FLAGS", "RichBinding"]
+__all__ = ["FLAGS", "LINK_SCHEMES", "RichBinding", "check_link"]
 
 #: The flags the toolbar and the keys toggle: Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X.
 FLAGS = ("bold", "italic", "underline", "strike")
 _KEYS = {("b", False): "bold", ("i", False): "italic", ("u", False): "underline", ("x", True): "strike"}
+_LIST_KEYS = {"7": "number", "&": "number", "8": "bullet", "*": "bullet"}  # Ctrl+Shift+7 and Ctrl+Shift+8: the key's name is the digit or what Shift makes of it
+#: The ways a link typed in the link dialog may start: nothing else is taken (the editor only stores the text; it never opens or runs it).
+LINK_SCHEMES = ("http", "https", "mailto")
+_LINK_MAX = 2048
+_MARKER_WIDTH = 8.0  # pixels a marker's character takes in the gutter, and what is added to them
+_MARKER_PAD = 16.0
 _ALL = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 
 
 def _names() -> dict[str, str]:
     return {"bold": T("Bold"), "italic": T("Italic"), "underline": T("Underline"), "strike": T("Strikethrough")}
+
+
+def check_link(raw: Any) -> tuple[str | None, str]:
+    """`(href, "")` for the text typed in the link dialog, or `(None, why)` when it is not a link the editor takes: `http:` and `https:` with a host, and `mailto:` with an address; nothing else
+    (`javascript:`, `data:`, `file:`, a bare word). The edges are trimmed; a space, a control character or more than 2048 characters inside it is refused. The text is data: it is only stored."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None, T("Type a web address or an email address.")
+    href = raw.strip()
+    if len(href) > _LINK_MAX or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in href):
+        return None, T("A link has no spaces or control characters.")
+    try:
+        parts = urlsplit(href)
+    except ValueError:
+        return None, T("That is not a link.")
+    scheme = parts.scheme.lower()
+    if scheme not in LINK_SCHEMES:
+        return None, T("A link starts with http://, https:// or mailto:.")
+    if scheme == "mailto":
+        if not parts.path.strip() or parts.netloc:
+            return None, T("Add the email address after mailto:.")
+    else:
+        try:
+            host = parts.hostname
+            parts.port  # a port that is not a number is refused here
+        except ValueError:
+            host = None
+        if not host:
+            return None, T("Add the site's name after the slashes.")
+    return href, ""
+
+
+def _rtl(text: str) -> bool:
+    """Whether the first letter of `text` that has a direction is a right-to-left one (the paragraph's base direction: an empty one or one with no letter is left to right)."""
+    for char in text:
+        kind = unicodedata.bidirectional(char)
+        if kind in ("R", "AL"):
+            return True
+        if kind == "L":
+            return False
+    return False
 
 
 class RichBinding:
@@ -55,17 +104,26 @@ class RichBinding:
         self._own = False  # the doc is being changed by this binding's own edit: its `version` is not news
         self._spans: list[Any] | None = None
         self._gone = False
+        self._kept: tuple[int, int, str] | None = None  # the last selection that was not a caret, and the text it was in: the link dialog takes the focus (and the selection) away from the input
+        self._link_error = ""
+        self._back: tuple[str, int] | None = None  # the text and caret of a Backspace at the start of a list item, until the engine's own deletion of the line feed has been put back
+        self._markers: dict[str, Any] = {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
+        self._soon = False  # the markers are asked for and not yet made
+        self._size: Any = None
         self._cursor = "text"  # the pointer shape the input has now: a hand over a link that a click follows
         self._undos: list[Callable[[], None]] = []
         for event, fn in (("change", self._edited), ("caret_move", self._caret), ("focus", self._focused), ("key_down", self._key),
                           ("compose_start", self._compose_start), ("compose_end", self._compose_end), ("pointer_move", self._hover),
-                          ("pointer_leave", self._hover)):
+                          ("pointer_leave", self._hover), ("text_scroll", self._moved)):
             self._undos.append(listen(node, event, fn))
+        if window is not None:
+            self._undos.append(listen_window(window, "frame", self._frame))
         self._effect = Effect(self._follow_doc)
         self._show_text()
         self._apply()
         self._engine_read_only()
         self._publish()
+        self._markers_soon()
 
     def detach(self) -> None:
         """Stops listening; the input keeps what it shows."""
@@ -86,6 +144,7 @@ class RichBinding:
             self._effect = Effect(self._follow_doc)
             self._show_text()
             self._apply()
+            self._markers_soon()
         self._publish()
 
     def _engine_read_only(self) -> None:
@@ -130,10 +189,25 @@ class RichBinding:
         if text == self.doc.text:
             return
         _, caret = self.selection()
+        caret = min(caret, len(text))
+        before, kinds = self.doc.text, self.doc.lists
+        back, self._back = self._back, None
+        if back is not None and back[0] == before and text == before[:back[1] - 1] + before[back[1]:]:
+            self._put_back(before, back[1])  # Backspace at the start of a list item took the item out of the list: the engine also joined the line to the one above, which is not wanted
+            return
         marks = self._pending if self._pending is not None and len(text) > len(self.doc.text) else None
         self._own = True
         try:
-            self.doc.edit_from(text, caret=min(caret, len(text)), marks=marks)
+            start, removed, inserted = self.doc.edit_from(text, caret=caret, marks=marks)
+            if removed == 0 and inserted == 1 and text[start] == "\n" and self._empty_item(before, kinds, start):
+                # Enter in an empty list item ends the list: the line feed just typed is taken out again and the item becomes a plain paragraph
+                self.doc.replace(start, start + 1, "")
+                self.doc.set_list(start, start, None)
+                self._own = False
+                self._pending = None
+                self._reset_input(start)
+                self._finish_edit()
+                return
         finally:
             self._own = False
         self._pending = None
@@ -141,10 +215,32 @@ class RichBinding:
             # The view's own listener writes the typed text to the bound `Text` after this one. `_publish` below can sync the view (the state it writes is read by it), and a sync that finds
             # the bound text still the old one puts the old text back in the input: the doc and the input part, and the caret goes to the end. Write it first.
             self._write_typed(text)
+        self._finish_edit()
+
+    def _finish_edit(self) -> None:
         self._apply()
         self._publish()
+        self._markers_soon()
         if self._on_change is not None:
             self._on_change()
+
+    @staticmethod
+    def _empty_item(text: str, kinds: tuple[str | None, ...], at: int) -> bool:
+        """Whether `at` in `text` is in a paragraph with nothing in it that is a list item."""
+        return kinds[text.count("\n", 0, at)] is not None and (at == 0 or text[at - 1] == "\n") and (at == len(text) or text[at] == "\n")
+
+    def _reset_input(self, caret: int) -> None:
+        """The input's text is the doc's again, with the caret at character `caret` (the doc was changed after the input's own edit)."""
+        text = self.doc.text
+        if self._write_text is not None:
+            self._write_text(text)
+        self.node.set(text=text)
+        at = len(text[:caret].encode())
+        self.node.set(selection=(at, at))
+
+    def _put_back(self, text: str, caret: int) -> None:
+        self._reset_input(caret)
+        self._finish_edit()
 
     def _caret(self, event: Any) -> None:
         """The caret moved: a move on its own (no text inserted) ends a pending format."""
@@ -166,12 +262,37 @@ class RichBinding:
         self._edited(None)
 
     def _key(self, event: Any) -> None:
-        """Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Shift+X."""
-        if not getattr(event, "ctrl", False) or getattr(event, "alt", False):
+        """Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X, Ctrl+K (the link dialog), Ctrl+Shift+7 and Ctrl+Shift+8 (the lists), and Backspace at the start of a list item."""
+        self._back = None
+        key = str(getattr(event, "key", "")).lower()
+        ctrl, alt, shift = bool(getattr(event, "ctrl", False)), bool(getattr(event, "alt", False)), bool(getattr(event, "shift", False))
+        if not ctrl and not alt and not shift and key == "backspace":
+            self._backspace()
             return
-        name = _KEYS.get((str(getattr(event, "key", "")).lower(), bool(getattr(event, "shift", False))))
+        if not ctrl or alt:
+            return
+        if key == "k" and not shift:
+            self.ask_link()
+            return
+        kind = _LIST_KEYS.get(key) if shift else None
+        if kind is not None:
+            self.toggle_list(kind)
+            return
+        name = _KEYS.get((key, shift))
         if name is not None:
             self.toggle(name)
+
+    def _backspace(self) -> None:
+        """Backspace with the caret at the start of a list item takes the item out of the list and joins nothing. An engine that cannot cancel the key deletes the line feed before the caret as well:
+        `_edited` puts it back (`_back`)."""
+        start, end = self.selection()
+        if self.read_only or start != end or self.doc.list_at(start) is None or (start > 0 and self.doc.text[start - 1] != "\n"):
+            return
+        self.doc.set_list(start, start, None)  # the doc's own change: the field follows it
+        self._back = (self.doc.text, start) if start > 0 else None
+        self._markers_soon()
+        if self._on_change is not None:
+            self._on_change()
 
     # -- the point under the pointer ---------------------------------------------------------------------------------------------------
 
@@ -249,6 +370,82 @@ class RichBinding:
         start, end = self.selection()
         return False if self.read_only or start == end else self._change(start, end, {"link": href}, T("Link"))
 
+    # -- the link dialog ---------------------------------------------------------------------------------------------------------
+
+    def _range_to_link(self) -> tuple[int, int] | None:
+        """The text a link is made on: the selection, or the last one that was not a caret when the dialog has taken the focus (and the selection) away; `None` when there is none."""
+        start, end = self.selection()
+        if start != end:
+            return start, end
+        if self._kept is not None and self._kept[2] == self.doc.text:
+            return self._kept[0], self._kept[1]
+        return None
+
+    def ask_link(self) -> bool:
+        """Gets ready for the link dialog (the button and Ctrl+K): forgets an earlier refusal and keeps the selection. Returns whether there is something to link (not in a read-only editor, and with a selection);
+        the dialog is the view's, and opens only when this is true (`can_link` of the state)."""
+        self._link_error = ""
+        self._publish()
+        return not self.read_only and self._range_to_link() is not None
+
+    def apply_link(self, raw: Any) -> bool:
+        """Makes the selection a link to what was typed in the dialog, when `check_link` takes it; else nothing changes and the reason is the state's `link_error`. Returns whether the link was made."""
+        href, why = check_link(raw)
+        found = None if self.read_only else self._range_to_link()
+        if href is not None and found is None:
+            href, why = None, T("Select the text to make a link first.")
+        self._link_error = why
+        if href is None or found is None:
+            self._publish()
+            return False
+        self._change(found[0], found[1], {"link": href}, T("Link"))
+        self._publish()
+        return True
+
+    def remove_link(self) -> bool:
+        """Takes the link off the selection (the dialog's Remove). Returns whether anything changed."""
+        self._link_error = ""
+        found = None if self.read_only else self._range_to_link()
+        if found is None or not any(m.link and a < found[1] and b > found[0] for a, b, m in self.doc.marks):
+            self._publish()
+            return False
+        self._change(found[0], found[1], {"link": None}, T("Remove link"))
+        self._publish()
+        return True
+
+    # -- lists --------------------------------------------------------------------------------------------------------------------
+
+    def toggle_list(self, kind: str) -> bool:
+        """Makes the paragraphs of the selection (or the caret's) `kind` items (`bullet` or `number`), or plain paragraphs when they all are such items already. Returns whether anything changed
+        (nothing in a read-only editor)."""
+        if kind not in LIST_KINDS:
+            raise ValueError(f"rich_toggle_list: {kind!r} is not a list, expected {', '.join(LIST_KINDS)}")
+        if self.read_only:
+            return False
+        start, end = self.selection()
+        first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
+        target = None if all(self.doc.lists[i] == kind for i in range(first, last + 1)) else kind
+        before = self.doc.lists[first:last + 1]
+        text = self.doc.text
+
+        def do() -> None:
+            if self.doc.text == text:
+                self.doc.set_list(start, end, target)
+
+        def undo() -> None:
+            if self.doc.text != text:
+                return
+            for index, old in enumerate(before):
+                a, b = self.doc.paragraph_range(first + index)
+                self.doc.set_list(a, a, old)
+
+        label = T("Bulleted list") if kind == "bullet" else T("Numbered list")
+        if self.stack is not None:
+            self.stack.run(label, do, undo)
+        else:
+            do()
+        return True
+
     def set_color(self, color: str | None) -> bool:
         """Colors the selection (a theme role or a CSS color; `None` takes the color off). No selection: nothing changes."""
         if color is not None and (not isinstance(color, str) or not color):
@@ -306,6 +503,7 @@ class RichBinding:
         self._show_text()
         self._apply()
         self._publish()
+        self._markers_soon()
 
     def _apply(self) -> None:
         """The doc's marks as the input's `style_spans`, when they are not what it has. A link is drawn as one, and its name goes to the engine when its text input keeps it (then a Ctrl+click on it,
@@ -323,17 +521,92 @@ class RichBinding:
             self.node.set(style_spans=spans)
             self._spans = spans
 
-    def _publish(self) -> None:
-        """The state the view shows: the flags of the format at the caret or in the selection, its link and color, a description for assistive technology, and the selection."""
+    # -- the markers of the lists ----------------------------------------------------------------------------------------------------
+
+    def _markers_soon(self) -> None:
+        """The markers are made once for all that came before the next frame (a scroll sends an event for each pointer move)."""
+        if not self._soon and not self._gone and (self.doc.list_items or self._markers["markers_left"] or self._markers["markers_right"]):
+            self._soon = True
+            self.window.after(0, self._flush_markers)
+
+    def _moved(self, _event: Any) -> None:
+        if self.doc.list_items:
+            self._markers_soon()
+
+    def _frame(self, _event: Any) -> None:
+        """What no event of the input tells: the input has another size (the window was resized, a wrapped line broke elsewhere)."""
+        if self._gone or not self.doc.list_items:
+            return
+        try:
+            size = (self.node.get("layout_width"), self.node.get("layout_height"))
+        except ValueError:
+            return
+        if size != self._size:
+            self._size = size
+            self._markers_soon()
+
+    def _flush_markers(self) -> None:
+        self._soon = False
+        if self._gone:
+            return
+        found = self._made_markers()
+        if found != self._markers:
+            self._markers = found
+            self._publish(force=True)
+
+    def _made_markers(self) -> dict[str, Any]:
+        """Where the markers go: one for each list item the engine shows, at the top of its first row (`line_rect`: the engine places the lines, wrapped, scrolled and folded). Each is on the side its
+        paragraph starts on (the left for left-to-right text, the right for right-to-left). An engine whose input has no `line_rect` shows none; the doc still has the lists."""
+        left: list[dict[str, Any]] = []
+        right: list[dict[str, Any]] = []
+        find = getattr(self.node, "line_rect", None)
+        if callable(find) and self.doc.list_items:
+            numbers = self.doc.list_numbers()
+            try:
+                shown = float(self.node.get("layout_height") or 0.0)
+            except (ValueError, TypeError):
+                shown = 0.0
+            for index, kind in self.doc.list_items:
+                try:
+                    rect = find(index)
+                except ValueError:
+                    continue
+                if rect is None or (shown and (rect[0] + rect[1] < 0 or rect[0] > shown)):
+                    continue
+                a, b = self.doc.paragraph_range(index)
+                label = "\u2022" if kind == "bullet" else f"{numbers[index]}."
+                (right if _rtl(self.doc.text[a:b]) else left).append({"line": index, "y": float(rect[0]), "h": float(rect[1]), "label": label})
+        def width(items: list[dict[str, Any]]) -> float:
+            return _MARKER_PAD + _MARKER_WIDTH * max(len(item["label"]) for item in items) if items else 0.0
+
+        return {"markers_left": left, "markers_right": right, "gutter_left": width(left), "gutter_right": width(right)}
+
+    def _describe_list(self, start: int) -> str:
+        kind = self.doc.list_at(start)
+        if kind == "bullet":
+            return T("Bulleted list item")
+        if kind == "number":
+            return f"{T('Numbered list item')} {self.doc.list_numbers()[self.doc.paragraph_at(start)]}"
+        return ""
+
+    def _publish(self, force: bool = False) -> None:
+        """The state the view shows: the flags of the format at the caret or in the selection, its link and color, a description for assistive technology, the selection, the list format of the caret's
+        paragraph, whether there is something to make a link of, the link dialog's refusal, and the list markers with the width of their gutters."""
         start, end = self.selection()
+        if start != end:
+            self._kept = (start, end, self.doc.text)
         marks = self.format_at()
         names = _names()
         described = [names[name] for name in FLAGS if getattr(marks, name)]
         if marks.link:
             described.append(T("Link"))
+        item = self._describe_list(start)
+        if item:
+            described.insert(0, item)
         state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "size": marks.size or 0.0, "family": marks.family or "",
-                 "description": ", ".join(described), "selection": [start, end]}
-        if state != self.state:
+                 "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "can_link": not self.read_only and self._range_to_link() is not None,
+                 "link_error": self._link_error, **self._markers}
+        if force or state != self.state:
             self.state = state
             if self._write_state is not None:
                 self._write_state(state)
