@@ -14,6 +14,7 @@ focus and says which cell it is on (`active_descendant`), so a cell that is not 
 from __future__ import annotations
 
 import math
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping, Optional
 
@@ -506,7 +507,18 @@ def col_at(cols: list[dict[str, Any]], x: Any, default: int = 0) -> int:
 
 # -- the view's side ------------------------------------------------------------------------------------------------------------
 
-_KEYS: list[Any] = [None, None, [], {}]
+KEPT = 4  # how many lists a cache below keeps (the last asked for): two views on screen do not push each other out, and a view that is gone is let go of in time
+
+
+def remember(cache: "OrderedDict[int, Any]", key: int, entry: Any) -> None:
+    """Puts `entry` last in `cache` (an ordered dict, keyed by the `id` of a list the entry holds, so the id is not reused) and lets go of the oldest beyond `KEPT`."""
+    cache[key] = entry
+    cache.move_to_end(key)
+    while len(cache) > KEPT:
+        cache.popitem(last=False)
+
+
+_KEYS: "OrderedDict[int, list[Any]]" = OrderedDict()  # id(rows) -> [rows, field, the key field of each row, the keys, their places]
 
 
 def _unwrap(value: Any) -> Any:
@@ -520,12 +532,28 @@ def _read(scope: Any, name: str, default: Any = None) -> Any:
         return default
 
 
+def raw_field(rows: Any, field: Any) -> list[Any]:
+    """The value of `field` in each of `rows` as `row_key_of` reads it (`None` for a row that is not a mapping or has none)."""
+    try:
+        return [row.get(field) for row in rows]  # the common case, rows that are dicts, in one pass
+    except AttributeError:
+        return [row.get(field) if isinstance(row, Mapping) else None for row in rows]
+
+
 def _keys_of(rows: Any, field: Any) -> tuple[list, dict]:
-    """The keys of every row and their places, remembered while the list is the same object (rows are replaced, not changed)."""
-    if _KEYS[0] is not rows or _KEYS[1] != field:
-        keys = [row_key_of(row, i, field) for i, row in enumerate(rows or [])]
-        _KEYS[:] = [rows, field, keys, {key: i for i, key in enumerate(keys)}]
-    return _KEYS[2], _KEYS[3]
+    """The keys of every row and their places. They are remembered for the last few lists asked for (`KEPT`), each while it is the same list and the key field of each row has the value it had: the keys are a
+    function of the length, the `field` and those values alone, so a row appended, removed, moved or replaced, or a key changed in place, is seen, and a row changed in any other field costs nothing. A list
+    that is not a list or tuple (it cannot be read twice) is remembered as the object it is."""
+    held = _KEYS.get(id(rows)) if rows else None
+    if held is not None and held[0] is rows and held[1] == field and (held[2] is None or held[2] == raw_field(rows, field)):
+        _KEYS.move_to_end(id(rows))
+        return held[3], held[4]
+    listed = rows or []
+    keys = [row_key_of(row, i, field) for i, row in enumerate(listed)]
+    places = {key: i for i, key in enumerate(keys)}
+    if rows:
+        remember(_KEYS, id(rows), [rows, field, raw_field(rows, field) if isinstance(rows, (list, tuple)) else None, keys, places])
+    return keys, places
 
 
 def _grid(scope: Any) -> tuple[Grid, list[dict[str, Any]]]:
