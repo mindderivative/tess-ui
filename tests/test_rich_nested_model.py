@@ -455,14 +455,11 @@ def test_an_edit_in_a_long_nested_list_makes_right_only_the_paragraphs_it_touche
     assert visited and max(visited) <= 1  # a character typed touches the one paragraph it is in
     monkeypatch.undo()  # the counting wrapper is not part of the timing
 
-    def edits(target: RichDoc) -> None:
-        mid = len(target.text) // 2
+    def edits() -> None:
+        mid = len(doc.text) // 2
         for _ in range(200):
-            target.replace(mid, mid, "y")
+            doc.replace(mid, mid, "y")
 
-    small = _long_doc(5000)
-    edits(small)  # warm-up
-    base = max(_best_of(lambda: edits(small)), 0.01)
-    grown = _best_of(lambda: edits(doc))  # four times the paragraphs: an edit costs the same, not four times as much
-    assert grown / base < 8, (base, grown)
+    _, units = timed_against_workload(edits)
+    assert units < 3, units  # 200 characters typed take about 0.3 units; with every paragraph made right again after each, about 8
     assert valid(doc)
