@@ -374,7 +374,7 @@ class App:
             i18n.translator.add_catalog_dir(domain, locale_dir)
         i18n.translator.set_locale(i18n.resolve_locale(locale))
         if self._default_title:
-            self._title = i18n.translate(_DEFAULT_TITLE)
+            self._title = title = i18n.translate(_DEFAULT_TITLE)
         self.locale = Computed(i18n.translator.locale.get)
         #: The way text runs, `ltr` or `rtl`, for a view to read as `<| app.direction.get() |>` or `direction()`: `App(direction=)` or the `Window`'s `Direction`. `locale` (the default; `auto` is its
         #: old name) is the direction of the locale's language and follows `set_locale`; `ltr` and `rtl` are fixed. An engine with right-to-left support also lays the window out that way (`tess_ui.direction`).
@@ -420,7 +420,7 @@ class App:
         # M37: the app's one window exists from the start, so screens are built
         # straight into it. Like a `Window.from_view` root: no padding, and a
         # screen root with no size of its own is sized to its content.
-        self._window: Window = Window(width=width, height=height, title=self._title, decorations=not borderless)
+        self._window: Window = Window(width=width, height=height, title=title, decorations=not borderless)
         self._window.root.set(padding_top=0, padding_right=0, padding_bottom=0, padding_left=0,
                               align_items="flex_start")
         if _direction.supported():
