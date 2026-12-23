@@ -3,11 +3,11 @@ engine: the indent and chevron of each level, Right and Left (swapped in right t
 Driven headless with `simulate`; the window's own clock (`advance`)."""
 
 import re
-import time
 
 import pytest
 
 from tess_ui import App, Signal, ViewModel, datatable, direction, tokens, treetable
+from tests.helpers import timed_against_workload
 
 COLUMNS = [
     {"key": "name", "title": "Name", "width": 240, "sortable": True},
@@ -328,11 +328,8 @@ def test_right_to_left_swaps_the_keys(tmp_path):
 
 def test_ten_thousand_nodes_build_only_the_rows_in_view(tmp_path):
     big = [{"value": f"d{i}", "name": f"Dir {i}", "size": "", "children": [{"value": f"d{i}f{j}", "name": f"File {j}", "size": str(j)} for j in range(99)]} for i in range(100)]  # 10000 nodes
-    start = time.perf_counter()
-    view, vm = opened(tmp_path, setup=lambda vm: (vm.tree.set(big), vm.open.set([f"d{i}" for i in range(100)])))
-    elapsed = time.perf_counter() - start
+    (view, vm), units = timed_against_workload(lambda: opened(tmp_path, setup=lambda vm: (vm.tree.set(big), vm.open.set([f"d{i}" for i in range(100)]))))
     assert len(treetable.rows_of(big, [f"d{i}" for i in range(100)], "name")) == 10000
     built = len(built_rows(view))
     assert 0 < built < 60, built  # the rows in view and 10 past each edge, not 10000
-    assert elapsed < 20  # a loose bound on the whole build; the measurement is in the PR
-    print(f"10000 rows open: {built} built, {elapsed * 1000:.0f} ms to build the view")
+    assert units < 300, units  # a loose bound on the whole build: CI takes 3 to 7 units (tests.helpers.timed_against_workload)

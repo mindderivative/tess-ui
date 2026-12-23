@@ -2,11 +2,11 @@
 the keys in two directions (swapped in right to left), selection, the accessibility tree and the tiles a big collection builds. Driven headless with `simulate`; the window's own clock (`advance`)."""
 
 import re
-import time
 
 import pytest
 
 from tess_ui import App, Signal, ViewModel, direction, gridview
+from tests.helpers import timed_against_workload
 
 
 # -- the rules, without a window ------------------------------------------------------------------------------------------------
@@ -237,14 +237,11 @@ def test_right_to_left_swaps_left_and_right(tmp_path):
 
 
 def test_ten_thousand_items_build_only_the_rows_in_view_and_a_page_key_scrolls(tmp_path):
-    start = time.perf_counter()
-    view, vm = opened(tmp_path, count=10000)
-    elapsed = time.perf_counter() - start
+    (view, vm), units = timed_against_workload(lambda: opened(tmp_path, count=10000))
     built = len(built_tiles(view))
     assert 0 < built < 60, built  # a few rows of three, not 10000 tiles
     focus(view)
     press(view, "end", ctrl=True)
     settle(view, 4)
     assert current(view) == 9999 and "root.g.body.row[3333].tile[i9999]" in view._built.nodes
-    assert len(built_tiles(view)) < 60 and elapsed < 20
-    print(f"10000 tiles: {built} built, {elapsed * 1000:.0f} ms to build the view")
+    assert len(built_tiles(view)) < 60 and units < 300, units

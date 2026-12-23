@@ -1,5 +1,6 @@
 """Small helpers shared by tests."""
 
+import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Optional
 
@@ -94,3 +95,25 @@ class MapScope:
 
     def call_action(self, path: str, args: list[Any], kwargs: dict[str, Any]) -> Any:
         return self.actions[path](*args, **kwargs)
+
+
+def _workload() -> float:
+    """Seconds a fixed pure-Python workload (dictionaries, strings, a sort) takes now."""
+    begun = time.perf_counter()
+    for _ in range(40):
+        rows = [{"id": f"i{i}", "n": i % 7} for i in range(5000)]
+        rows.sort(key=lambda r: (r["n"], r["id"]))
+    return time.perf_counter() - begun
+
+
+def timed_against_workload(run: Callable[[], Any]) -> tuple[Any, float]:
+    """`run()`'s result and its time in units of a fixed workload, for a time budget that a slow or loaded runner does not break:
+    the workload runs just before and just after, after a warm-up, so the load that slows `run` slows the unit too."""
+    _workload()  # warm-up
+    before = _workload()
+    begun = time.perf_counter()
+    result = run()
+    elapsed = time.perf_counter() - begun
+    unit = (before + _workload()) / 2
+    print(f"{elapsed * 1000:.0f} ms, {elapsed / unit:.1f} workload units of {unit * 1000:.0f} ms")
+    return result, elapsed / unit
