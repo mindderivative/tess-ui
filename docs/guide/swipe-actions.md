@@ -76,6 +76,6 @@ class Inbox(ViewModel):
 
 ## Not built
 
-Following the finger as the default (the pinned engine has no pan axis claim), a context menu made from the actions, and swipe to dismiss for a snackbar.
+Following the finger as the default (the pinned engine has no pan axis claim), a context menu made from the actions ([designed](../design/swipe-context-menu.md), not built), and swipe to dismiss for a snackbar.
 
 **UNVERIFIED.** A real touch screen, how following the finger and the scroll of the list feel under one, where the engine's slop puts the line between sideways and up and down there, and a screen reader on a real desktop.
