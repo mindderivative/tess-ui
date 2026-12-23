@@ -1,5 +1,6 @@
 """Shared fixtures."""
 
+import sys
 import threading
 import time
 
@@ -99,7 +100,9 @@ def _no_press_carried_over():
 
 def pytest_sessionfinish(session, exitstatus):
     """Recording: saved only if every test passed, so a mismatch is never
-    written in as `tess_re`'s answer."""
+    written in as `tess_re`'s answer. An xdist worker also hands its peak memory to the run."""
+    if hasattr(session.config, "workeroutput"):
+        session.config.workeroutput["peak_mb"] = _peak_mb()
     if reference.RECORDING and exitstatus == 0:
         reference.STORE.save()
 
@@ -164,3 +167,32 @@ def _the_apps_actions_do_not_outlive_its_test():
     tel._actions[0] = None
     yield
     tel._actions[0] = None
+
+
+# -- How much memory the run took ----------------------------------------------------------------------------------------------
+#
+# The CI Tests job has a memory limit, and a run over it is killed with exit 137 and no name of a test. Each passing run says how close it came.
+
+_PEAKS: dict[str, int] = {}  # xdist worker id -> its peak resident memory in MB
+
+
+def _peak_mb() -> int | None:
+    try:
+        import resource
+    except ImportError:  # Windows
+        return None
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak // (1024 * 1024 if sys.platform == "darwin" else 1024)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+    peak = getattr(node, "workeroutput", {}).get("peak_mb")
+    if peak is not None:
+        _PEAKS[node.gateway.id] = peak
+
+
+def pytest_terminal_summary(terminalreporter):
+    peaks = _PEAKS or {"main": _peak_mb()}
+    if None not in peaks.values():
+        terminalreporter.write_line("peak memory (MB): " + ", ".join(f"{name} {peak}" for name, peak in sorted(peaks.items())) + f"; sum {sum(peaks.values())}")
