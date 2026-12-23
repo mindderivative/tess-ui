@@ -1,8 +1,8 @@
-"""A rich-text document: a text and the marks (bold, italic, underline, strikethrough, a color, a link) on ranges of it, with no window of its own.
+"""A rich-text document: a text and the marks (bold, italic, underline, strikethrough, a color, a link, a font size, a font family) on ranges of it, with no window of its own.
 
 `RichDoc` is the model under an editor and under a styled `Text`: the text and its marks change together (`replace` moves the marks with the text under them, `toggle` and
 `set_marks` change the marks), and the doc gives its look to the view layer as `runs()` (the `Runs` of a `Text`), `spans()` (a `Style_Spans` list, in characters) and `style_spans()`
-(what the engine takes, in UTF-8 bytes). It is stored as JSON (`to_json`, lossless) or as Markdown (`to_markdown`, which has no underline and no color).
+(what the engine takes, in UTF-8 bytes). It is stored as JSON (`to_json`, lossless) or as Markdown (`to_markdown`, which has no underline, color, size or family).
 
 ```python
 doc = RichDoc("Sale: now")
@@ -27,16 +27,17 @@ __all__ = ["MARK_NAMES", "Marks", "RichDoc"]
 
 RGBA = tuple[int, int, int, int]
 
-#: The marks a character can have: four flags, a color (a theme role or a CSS color) and a link (the name `on_link` hands out as `event.href`).
-MARK_NAMES = ("bold", "italic", "underline", "strike", "color", "link")
+#: The marks a character can have: four flags, a color (a theme role or a CSS color), a link (the name `on_link` hands out as `event.href`), a font size (pixels) and a font family.
+MARK_NAMES = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 _FLAGS = ("bold", "italic", "underline", "strike")
-_TEXT_MARKS = ("color", "link")
+_TEXT_MARKS = ("color", "link", "family")
 _PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
 @dataclass(frozen=True)
 class Marks:
-    """The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link`; both are a non-empty text or `None`."""
+    """The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link` and `family` a font family; each is a non-empty text or `None`. `size` is a font size in
+    pixels (a number above 0) or `None`, the size of the field's text."""
 
     bold: bool = False
     italic: bool = False
@@ -44,6 +45,8 @@ class Marks:
     strike: bool = False
     color: str | None = None
     link: str | None = None
+    size: float | None = None
+    family: str | None = None
 
     def __post_init__(self) -> None:
         for name in _FLAGS:
@@ -53,6 +56,10 @@ class Marks:
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value):
                 raise ValueError(f"Marks: {name} must be a non-empty text or None, got {value!r}")
+        if self.size is not None:
+            if isinstance(self.size, bool) or not isinstance(self.size, (int, float)) or not 0 < self.size < float("inf"):
+                raise ValueError(f"Marks: size must be a number of pixels above 0 or None, got {self.size!r}")
+            object.__setattr__(self, "size", float(self.size))
 
     def __bool__(self) -> bool:
         return any(getattr(self, f.name) for f in fields(self))
@@ -216,7 +223,7 @@ class RichDoc:
         return _PLAIN  # an empty doc
 
     def marks_in(self, start: int, end: int) -> Marks:
-        """What every character of the range has in common: a flag is true when it is true everywhere, `color` and `link` are kept when they are the same everywhere (else `None`).
+        """What every character of the range has in common: a flag is true when it is true everywhere, `color`, `link`, `size` and `family` are kept when they are the same everywhere (else `None`).
         An empty range is `marks_at(start)`."""
         self._range("marks_in", start, end)
         if start == end:
@@ -228,7 +235,7 @@ class RichDoc:
         return Marks(**shared)
 
     def has(self, start: int, end: int, name: str) -> bool:
-        """Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color` or `link` set."""
+        """Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set."""
         self._range("has", start, end)
         if name not in MARK_NAMES:
             raise ValueError(f"RichDoc.has: unknown mark {name!r}, expected {', '.join(MARK_NAMES)}")
@@ -246,12 +253,12 @@ class RichDoc:
         """Sets the flag `name` (`bold`, `italic`, `underline`, `strike`) on the range, or clears it when every character already has it. An empty range does nothing. Returns whether anything changed."""
         self._range("toggle", start, end)
         if name not in _FLAGS:
-            raise ValueError(f"RichDoc.toggle: {name!r} is not a flag, expected {', '.join(_FLAGS)} (`set_marks` sets a color or a link)")
+            raise ValueError(f"RichDoc.toggle: {name!r} is not a flag, expected {', '.join(_FLAGS)} (`set_marks` sets a color, a link, a size or a family)")
         value = not self.has(start, end, name)
         return self._map(start, end, lambda m: m.with_(**{name: value}))
 
     def set_marks(self, start: int, end: int, **changes: Any) -> bool:
-        """Sets marks on the range: a flag takes `True` or `False`, `color` and `link` a text, or `None` to take them off. Returns whether anything changed."""
+        """Sets marks on the range: a flag takes `True` or `False`, `color`, `link` and `family` a text, `size` a number of pixels, or `None` to take them off. Returns whether anything changed."""
         self._range("set_marks", start, end)
         unknown = set(changes) - set(MARK_NAMES)
         if unknown:
@@ -336,11 +343,15 @@ class RichDoc:
             style["color"] = marks.color
         if marks.link is not None:
             style["link"] = marks.link
+        if marks.size is not None:
+            style["font_size"] = marks.size
+        if marks.family is not None:
+            style["font_family"] = marks.family
         return style
 
     def runs(self) -> list[str | dict[str, Any]]:
         """The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`,
-        `strikethrough`, `color` and `link`. An empty doc gives `[]` (`Runs` refuses an empty list: show `Text: ""`)."""
+        `strikethrough`, `color`, `link`, `font_size` and `font_family`. An empty doc gives `[]` (`Runs` refuses an empty list: show `Text: ""`)."""
         return [{"text": self._text[start:end], **self._style(marks)} if marks else self._text[start:end] for start, end, marks in self._ranges()]
 
     def spans(self) -> list[list[Any]]:
@@ -421,7 +432,7 @@ class RichDoc:
     # -- Markdown -----------------------------------------------------------------------------------------------------------
 
     def to_markdown(self) -> str:
-        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`. Underline and color have no Markdown and are left out. Markers sit against words (a space at the edge of
+        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`. Underline, color, size and family have no Markdown and are left out. Markers sit against words (a space at the edge of
         a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash; a space in an href is written `%20`."""
         out: list[str] = []
         stack: list[_Kind] = []

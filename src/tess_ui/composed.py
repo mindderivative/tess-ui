@@ -121,7 +121,7 @@ def _app_actions(view: Any) -> Any:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_selection(name)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -137,7 +137,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda *args: swipeactions.act(view, scope, path, *args)
         if path == "scroll_to_index":
             return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
-        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_selection"):
+        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection"):
             return lambda name, *args: getattr(view, path)(name, *args, scope=scope)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
@@ -213,7 +213,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_selection", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -2371,7 +2371,7 @@ class ComposedView(View):
         resolved: list = []
         if spans and not inst.value("obscured"):
             r, g, b, a = tokens.resolve_color("primary", scheme)
-            resolved = richtext.style_spans(spans, text, color, (r, g, b, a), f"TextInput {inst.id!r}")
+            resolved = richtext.style_spans(spans, text, color, (r, g, b, a), f"TextInput {inst.id!r}", richtext.engine_keys(self.window))
         held = self._gutters.get(inst.id)
         if held is not None and held[2].fold_bytes:  # as the colors: no run lies in, or across, the text a fold hides
             resolved = _outside(resolved, held[2].fold_bytes)
@@ -2436,6 +2436,14 @@ class ComposedView(View):
     def rich_set_color(self, name: str, color: Any, scope: Any = None) -> bool:
         """Colors the selection of the rich-text editor called `name` (a theme role or a color; null takes the color off). Nothing changes with no selection."""
         return self._rich_input("rich_set_color", name, scope).set_color(color or None)
+
+    def rich_set_size(self, name: str, size: Any, scope: Any = None) -> bool:
+        """Sets the font size (pixels) of the selection of the rich-text editor called `name` (null takes it off). Nothing changes with no selection. An engine whose text input has no spans with a size keeps the size in the document and does not draw it."""
+        return self._rich_input("rich_set_size", name, scope).set_size(size or None)
+
+    def rich_set_family(self, name: str, family: Any, scope: Any = None) -> bool:
+        """Sets the font family of the selection of the rich-text editor called `name` (null takes it off). Nothing changes with no selection. An engine whose text input has no spans with a family keeps it in the document and does not draw it."""
+        return self._rich_input("rich_set_family", name, scope).set_family(family or None)
 
     def rich_selection(self, name: str, scope: Any = None) -> list[int]:
         """The selection of the rich-text editor called `name` as `[start, end]` in characters of its text (equal for a caret)."""

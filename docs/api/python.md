@@ -521,11 +521,13 @@ class Marks(
     underline: bool = False,
     strike: bool = False,
     color: str | None = None,
-    link: str | None = None
+    link: str | None = None,
+    size: float | None = None,
+    family: str | None = None
 ) -> None
 ```
 
-The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link`; both are a non-empty text or `None`.
+The marks of a piece of text. `color` is a theme role or a CSS color, `link` a name for `on_link` and `family` a font family; each is a non-empty text or `None`.
 
 - `from_dict(data: Any) -> Marks`: The marks of `to_dict`.
 - `to_dict() -> dict[str, Any]`: Only the marks that are set: `{"bold": True, "link": "terms"}`.
@@ -546,13 +548,13 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `from_dict(data: Any) -> RichDoc`: The doc of `to_dict`.
 - `from_json(text: str) -> RichDoc`: The doc of `to_json`; bad JSON is a `ValueError` too.
 - `from_markdown(text: str) -> RichDoc`: The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)` and backslash escapes.
-- `has(start: int, end: int, name: str) -> bool`: Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color` or `link` set.
+- `has(start: int, end: int, name: str) -> bool`: Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set.
 - `marks` *(property)*: The marked ranges, `(start, end, Marks)`, in order, with equal neighbors joined; the plain text between them is left out.
 - `marks_at(pos: int) -> Marks`: The marks of the character before `pos` (of the first character at 0; plain in an empty doc): the format at a caret.
-- `marks_in(start: int, end: int) -> Marks`: What every character of the range has in common: a flag is true when it is true everywhere, `color` and `link` are kept when they are the same everywhere (else `None`).
+- `marks_in(start: int, end: int) -> Marks`: What every character of the range has in common: a flag is true when it is true everywhere, `color`, `link`, `size` and `family` are kept when they are the same everywhere (else `None`).
 - `replace(start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool`: Replaces the range with `text`.
-- `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color` and `link`.
-- `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color` and `link` a text, or `None` to take them off.
+- `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color`, `link`, `font_size` and `font_family`.
+- `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color`, `link` and `family` a text, `size` a number of pixels, or `None` to take them off.
 - `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`).
 - `spans() -> list[list[Any]]`: `[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`).
 - `style_spans(color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]`: The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping.
@@ -564,7 +566,7 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 
 **Constants**
 
-- `MARK_NAMES` = `('bold', 'italic', 'underline', 'strike', 'color', 'link')`
+- `MARK_NAMES` = `('bold', 'italic', 'underline', 'strike', 'color', 'link', 'size', 'family')`
 
 ## Forms
 

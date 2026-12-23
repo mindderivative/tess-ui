@@ -87,13 +87,45 @@ def test_new_spans_replace_the_old_and_none_clears():
     assert spans_of(view) == []
 
 
-def test_a_link_looks_like_one_but_the_engine_keeps_no_name():
+def test_a_link_looks_like_one_and_its_name_goes_to_an_engine_that_keeps_it():
     view, vm = rig()
     vm.spans.set([[0, 2, {"link": "terms"}], [3, 4, {"link": "x", "underline": False, "color": "#112233"}]])
     view.window.advance(16)
     plain, own = spans_of(view)
-    assert "link" not in plain[2] and plain[2]["underline"] is True and plain[2]["color"][3] == 255  # a text input's spans refuse `link` (engine 0.6.17)
-    assert "link" not in own[2] and own[2]["color"] == (0x11, 0x22, 0x33, 255) and not own[2].get("underline")  # the engine leaves a false flag out
+    named = "link" in richtext.engine_keys(view.window)  # an engine that has no `link` in a text input's spans refuses it: the name is then left out
+    assert plain[2].get("link") == ("terms" if named else None) and plain[2]["underline"] is True and plain[2]["color"][3] == 255
+    assert own[2].get("link") == ("x" if named else None) and own[2]["color"] == (0x11, 0x22, 0x33, 255) and not own[2].get("underline")  # the engine leaves a false flag out
+
+
+SIZED = [[0, 2, {"font_size": 20, "font_family": "Roboto"}], [3, 4, {"font_size": 12, "weight": 700}]]
+
+
+def test_a_size_and_a_family_are_left_out_for_an_engine_that_does_not_take_them(monkeypatch):
+    monkeypatch.setattr(richtext, "engine_keys", lambda window: frozenset())
+    view, vm = rig()
+    vm.spans.set(SIZED)
+    view.window.advance(16)
+    assert spans_of(view) == [(3, 5, {"weight": 700.0})]  # a span of only a size or a family is nothing then
+
+
+def test_a_size_and_a_family_reach_an_engine_that_takes_them():
+    view, vm = rig()
+    if not {"font_size", "font_family"} <= richtext.engine_keys(view.window):
+        pytest.skip("the engine's text input has no font_size or font_family in its spans")
+    vm.spans.set(SIZED)
+    view.window.advance(16)
+    assert spans_of(view) == [(0, 2, {"font_size": 20.0, "font_family": "Roboto"}), (3, 5, {"font_size": 12.0, "weight": 700.0})]
+
+
+def test_the_probe_finds_what_the_engine_keeps_and_says_nothing_for_a_window_that_cannot_say():
+    view, _ = rig()
+    kept = richtext.engine_keys(view.window)
+    assert kept <= frozenset(richtext.ENGINE_KEYS) and richtext.engine_keys(view.window) is kept  # found once per kind of window
+
+    class Mute:
+        pass
+
+    assert richtext.engine_keys(Mute()) == frozenset()
 
 
 def test_the_same_spans_set_again_are_not_given_to_the_engine_again():
@@ -181,13 +213,23 @@ def test_conversion_draws_a_link_unless_it_has_a_color_or_an_underline_of_its_ow
     assert convert([[0, 1, {"link": "a", "color": "error", "underline": False}]]) == [(0, 1, {"color": RED, "underline": False})]
 
 
+def test_conversion_gives_size_family_and_link_only_when_the_engine_takes_them():
+    given = [[0, 2, {"font_size": 20, "font_family": "Roboto", "link": "a"}]]
+    both = frozenset({"font_size", "font_family", "link"})
+    assert convert(given, engine=both) == [(0, 2, {"font_size": 20.0, "font_family": "Roboto", "link": "a", "color": BLUE, "underline": True})]
+    assert convert(given) == [(0, 2, {"color": BLUE, "underline": True})]  # an engine with none of them: the link only looks like one
+    assert convert([[0, 2, {"font_size": 20}]]) == []
+    assert convert([[1, 3, {"font_size": 9}]], text="é😀bc", engine=both) == [(2, 7, {"font_size": 9.0})]
+
+
 def test_conversion_takes_nothing_and_an_empty_list():
     assert convert(None) == [] and convert([]) == []
 
 
 @pytest.mark.parametrize("spans, word", [
     ("x", "is a list of"), ([5], r"style_spans\[0\] is \[start, end, style\]"), ([[0, 1]], r"is \[start, end, style\]"), ([[0.5, 1, {}]], "whole numbers"), ([[True, 1, {}]], "whole numbers"),
-    ([[0, 1, "bold"]], "the style is a mapping"), ([[0, 1, {"bold": True}]], r"unknown style key\(s\) \['bold'\]"), ([[0, 1, {"font_size": 20}]], r"unknown style key\(s\) \['font_size'\]"),
+    ([[0, 1, "bold"]], "the style is a mapping"), ([[0, 1, {"bold": True}]], r"unknown style key\(s\) \['bold'\]"), ([[0, 1, {"font_size": 0}]], "font_size must be a number of pixels above 0"),
+    ([[0, 1, {"font_size": "big"}]], "font_size must be a number"), ([[0, 1, {"font_family": ""}]], "font_family must be a non-empty string"),
     ([[0, 1, {"weight": 0}]], "weight must be a number from 1 to 1000"), ([[0, 1, {"weight": "bold"}]], "weight must be"), ([[0, 1, {"italic": 1}]], "italic must be true or false"),
     ([[0, 1, {"link": ""}]], "link must be a non-empty string"), ([[0, 1, {"color": "nope"}]], "unknown color 'nope'"), ([[0, 1, {"weight": 700}], [1, 2, {"Underline": "yes"}]], r"style_spans\[1\]: underline must be"),
 ])

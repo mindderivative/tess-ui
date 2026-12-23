@@ -1,6 +1,6 @@
 # Rich Text Documents
 
-`tess_ui.richtext_model.RichDoc` is a text with marks on ranges of it: bold, italic, underline, strikethrough, a color and a link. It has no window of its own. It is the model under a
+`tess_ui.richtext_model.RichDoc` is a text with marks on ranges of it: bold, italic, underline, strikethrough, a color, a link, a font size and a font family. It has no window of its own. It is the model under a
 styled `Text` and under an editor: the text and its marks change together, and the doc hands its look to the view layer as `Runs` ([Rich Text & Links](rich-text.md)), as the spans of a
 text input, or as Markdown and JSON to store.
 
@@ -18,8 +18,8 @@ A position is an index into the text in characters (code points; a letter with a
 
 ## Marks
 
-`Marks` is a frozen dataclass: `bold`, `italic`, `underline`, `strike` (flags, `True` or `False`), `color` (a theme role such as `error`, or a CSS color) and `link` (a name; a `Text`'s
-`on_link` handler gets it as `event.href`). `color` and `link` are a non-empty text or `None`. `Marks()` is plain and false; `bool(marks)` is true when anything is set.
+`Marks` is a frozen dataclass: `bold`, `italic`, `underline`, `strike` (flags, `True` or `False`), `color` (a theme role such as `error`, or a CSS color) `link` (a name; a `Text`'s
+`on_link` handler gets it as `event.href`). `color` and `link` are a non-empty text or `None`; `size` is a font size in pixels (a number above 0) and `family` a font family, each `None` for the field's own. `Marks()` is plain and false; `bool(marks)` is true when anything is set.
 `marks.with_(bold=True)` makes a changed copy, `marks.to_dict()` gives only what is set (`{"bold": True}`), and `Marks.from_dict(d)` is its strict inverse. `MARK_NAMES` lists the six names.
 
 ## The doc
@@ -37,7 +37,7 @@ plain marks are dropped and equal neighbors are joined, so equal docs have equal
 Reading the marks:
 
 - `marks_at(pos)`: the marks of the character before `pos` (of the first character at 0): the format at a caret.
-- `marks_in(start, end)`: what every character of the range shares. A flag is true when it is true everywhere; `color` and `link` are kept when they are the same everywhere, else `None`.
+- `marks_in(start, end)`: what every character of the range shares. A flag is true when it is true everywhere; `color`, `link`, `size` and `family` are kept when they are the same everywhere, else `None`.
   An empty range is `marks_at(start)`. This is what a toolbar shows as pressed.
 - `has(start, end, name)`: every character of the range has the mark.
 
@@ -77,7 +77,7 @@ JSON keeps everything: `doc.to_json()` and `RichDoc.from_json(text)` (or `to_dic
 
 and read it strictly: an unknown key, a version that is not 1, a value of the wrong type or a range outside the text is a `ValueError` that names where (`marks[2][1]`).
 
-Markdown keeps the part it can say. `to_markdown()` writes `**bold**`, `*italic*`, `~~strike~~` and `[text](href)`, and leaves out underline and color. A marker sits against its
+Markdown keeps the part it can say. `to_markdown()` writes `**bold**`, `*italic*`, `~~strike~~` and `[text](href)`, and leaves out underline, color, size and family. A marker sits against its
 words, so a space at the edge of a marked piece is written outside the markers (and a marked space between two marked words keeps the marks only when both words have them); no marker spans a
 line feed, so each line of a marked paragraph is marked on its own. Backslash, `*`, `_`, `~`, brackets, parentheses, the backtick and angle brackets in the text are escaped with a backslash,
 and a space in an href is written `%20`.
