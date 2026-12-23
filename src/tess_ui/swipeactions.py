@@ -250,6 +250,9 @@ def pan(view: Any, inst: Any, scope: Any, event: Any) -> None:
                 _trigger(scope, opened, items[0])
             _set_open(view, scope, inst.id, "")
             opened = ""
+            front = view._built.nodes.get(f"{inst.id}.front")  # the action may have removed the row: its old node is gone from the tree, and animating it panics the engine
+            if front is None:
+                return
         else:
             _set_open(view, scope, inst.id, opened)
     front.animate("translate_x", shift_of(opened, starts, ends, rtl), motion.duration(view.window, 200), easing=Theme.easing("standard"))
