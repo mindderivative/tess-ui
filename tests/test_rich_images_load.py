@@ -163,13 +163,44 @@ def test_a_larger_scale_factor_decodes_again_and_shows_what_there_is_until_then(
     assert pictures.entries(images, text, COLORS)[0][0][1][1] == 640 and not pictures.pending
 
 
-def test_pictures_over_the_pixel_limit_are_not_decoded(manual, monkeypatch):
+def load(pictures, images, text):
+    """Turns of loading and sending, as the editor makes them, until nothing is to come. The entries, and the most pixels any send gave."""
+    deadline, most = time.monotonic() + 120, 0
+    while True:
+        entries, placeholder = pictures.entries(images, text, COLORS)
+        most = max(most, sum(e[1][1] * e[1][2] for e in entries if e[1][1] != 16))
+        if not pictures.pending:
+            return entries, placeholder, most
+        assert time.monotonic() < deadline
+        pictures.step(images)
+        time.sleep(0.001)
+
+
+@pytest.mark.parametrize("scale, held", [(1.0, (320, 240)), (2.25, (648, 486)), (3.0, (652, 489))])
+def test_a_hundred_large_pictures_are_all_shown_within_the_pixel_limit(scale, held):
+    pictures = Pictures(Store(**{f"p{i}_jpg": picture((4000, 3000)) for i in range(100)}))
+    pictures.scale = scale
+    images, text = doc(*(Image(f"p{i}.jpg", "p") for i in range(100)))
+    entries, placeholder, most = load(pictures, images, text)
+    assert not placeholder and {(e[1][1], e[1][2]) for e in entries} == {held} and most <= rich_images.MAX_PIXELS
+
+
+@pytest.mark.parametrize("scale", [1.0, 2.25, 3.0])
+def test_one_large_picture_is_held_at_its_full_target(scale):
+    pictures = Pictures(Store(p_jpg=picture((4000, 3000))))
+    pictures.scale = scale
+    images, text = doc(Image("p.jpg", "p"))
+    entries, placeholder, _ = load(pictures, images, text)
+    assert not placeholder and (entries[0][1][1], entries[0][1][2]) == target_size(images[0][1], (4000, 3000), scale)
+
+
+def test_pictures_over_the_pixel_limit_together_are_all_held_smaller(monkeypatch):
     monkeypatch.setattr(rich_images, "MAX_PIXELS", 100 * 100 + 1)
     pictures = Pictures(Store(a_jpg=picture((100, 100)), b_jpg=picture((100, 100))))
     images, text = doc(Image("a.jpg", "a"), Image("b.jpg", "b"))
-    pictures.entries(images, text, COLORS)
-    pictures.step(images)
-    manual.run()
-    pictures.step(images)
-    entries, placeholder = pictures.entries(images, text, COLORS)
-    assert len(manual.jobs) == 1 and placeholder and [e[1][1] for e in entries] == [100, 16] and not pictures.pending
+    entries, placeholder, _ = load(pictures, images[:1], text[:1])
+    assert [e[1][1] for e in entries] == [100] and not placeholder
+    entries, placeholder = pictures.entries(images, text, COLORS)  # a second one is put in
+    assert [e[1][1] for e in entries] == [100, 16]  # the one shown stays until it is scaled down
+    entries, placeholder, most = load(pictures, images, text)
+    assert [e[1][1] for e in entries] == [70, 70] and not placeholder and most <= 100 * 100 + 1

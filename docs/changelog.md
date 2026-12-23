@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A hundred large pictures are no longer partly boxes on a high-density screen (fix):** one editor keeps at most 32 million decoded pixels, and pictures past that total were boxes: of 100 pictures of 4000x3000 at the default width, 18 at scale factor 2.25 and 54 at 3.0. One large picture was never refused for this: the limit already counted the scaled-down pixels, and the boxes came from the total for the editor.
+
+  **Behavior change.** When the pictures of one editor would be over 32 million pixels together, every one is now held with the same smaller part of its pixels and none is a box, so they are a little softer: in the case above about 0.9 times the pixels on each side at 2.25 and 0.68 times at 3.0. The memory kept is as before. In such a document the first picture appears only after every file's header has been read. A document under the total is as before.
+
 - **Pictures in the rich-text editor load in the background (fix):** 100 pictures of 4000x3000 froze the window for over 12 s; they are now decoded on worker threads, a JPEG at a fraction of its size. The limits on a file are checked from its header before anything is decoded, and the dialog says what the limits are.
 
   **Behavior change.** Pictures are downscaled and loaded in the background. A document with pictures shows boxes first and each picture a moment later, so a print or snapshot taken at once shows boxes. A picture is held with its shown size times the window's scale factor (it was twice the shown size), and no wider than the field.
