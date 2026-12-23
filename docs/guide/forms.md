@@ -85,7 +85,7 @@ A long form lists its errors at the top, each one a way to the field. `form.summ
 If <| form.error_count > 0 |> {
   Container {
     Children {
-      For e, item In <| form.summary |> Key <| item.name |> {
+      For item In <| form.summary |> Key <| item.name |> {
         Link { Text: <| item.label + ': ' + item.message |>, Handlers { On_Click { focus(item.name) } } }
       }
     }
