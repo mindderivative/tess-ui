@@ -1,7 +1,8 @@
 """Pictures in a rich-text editor: where their bytes are kept (`ImageStore`, `FolderImages`), what can be loaded, and what is given to the engine's text input.
 
-A `RichDoc` holds only a picture's source, its description and its size (`richtext_model.Image`); it never opens a source. A `RichEditor` loads one through the store the app gives it (`Images`), decodes it,
-scales it to at most twice its shown size and hands it to the input as an `inline_nodes` entry. That property is in the development engine only: `inline_images_supported` finds it by trying it.
+A `RichDoc` holds only a picture's source, its description and its size (`richtext_model.Image`); it never opens a source. A `RichEditor` loads one through the store the app gives it (`Images`): the store is
+read and the picture's header checked on the app's thread, then a worker thread decodes it and scales it down to the pixels it is shown with (its shown size times the window's scale factor). Until then it is a
+placeholder box. The pixels are handed to the input as `inline_nodes` entries. That property is in the development engine only: `inline_images_supported` finds it by trying it.
 Nothing is fetched from a network.
 """
 
@@ -14,6 +15,8 @@ import os
 import stat
 import tempfile
 from collections.abc import Callable, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -22,13 +25,18 @@ from tess_utils import decode_image
 
 from tess_ui.richtext_model import Image, image_source_check
 
-__all__ = ["DEFAULT_WIDTH", "MAX_BYTES", "MAX_IMAGES", "MAX_PIXELS", "MAX_SIDE", "FolderImages", "ImageStore", "PictureError", "Pictures", "inline_images_supported", "load_pixels", "picture_ending", "read_bounded"]
+__all__ = ["DEFAULT_WIDTH", "MAX_BYTES", "MAX_IMAGES", "MAX_PICTURE_PIXELS", "MAX_PIXELS", "MAX_SIDE", "WORKERS", "FolderImages", "ImageStore", "PictureError", "Pictures", "decode_scaled",
+           "inline_images_supported", "load_pixels", "picture_ending", "read_bounded", "read_header", "target_size"]
 
 #: The largest file, the longest side of a picture, the most pictures one editor draws and the most decoded pixels it keeps (after scaling down).
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 4096
 MAX_IMAGES = 100
 MAX_PIXELS = 32_000_000
+#: The most pixels one picture is held with, however large it is shown.
+MAX_PICTURE_PIXELS = 4_000_000
+#: How many pictures are decoded at a time (and how many are read from the store in one turn of the app's thread).
+WORKERS = max(1, min(4, (os.cpu_count() or 2) - 1))
 #: The widest a picture with no size of its own is shown, in logical pixels.
 DEFAULT_WIDTH = 320.0
 _PLACEHOLDER = 48.0  # the side of the box of a picture whose size is not known
@@ -53,10 +61,10 @@ class ImageStore(Protocol):
 
 
 class PictureError(ValueError):
-    """Bytes that are not a picture that can be used. `reason` is `"format"` or `"large"`."""
+    """Bytes that are not a picture that can be used. `reason` is `"format"` or `"large"`; `detail` says which limit, for the log."""
 
-    def __init__(self, reason: str) -> None:
-        super().__init__(f"not a usable picture ({reason})")
+    def __init__(self, reason: str, detail: str = "") -> None:
+        super().__init__(f"not a usable picture ({reason}{': ' + detail if detail else ''})")
         self.reason = reason
 
 
@@ -71,28 +79,69 @@ def picture_ending(data: bytes) -> str | None:
     return ".webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None
 
 
-def load_pixels(data: bytes) -> tuple[int, int, bytes]:
-    """`(width, height, rgba)` of a PNG, JPEG, GIF or WebP picture within the limits, or a `PictureError`."""
+def read_header(data: bytes) -> tuple[int, int]:
+    """`(width, height)` of the picture in `data` as it is shown (a turned JPEG is upright), read from its header: no pixel is decoded. A `PictureError` for a file over `MAX_BYTES`, another format, a
+    broken header or a side over `MAX_SIDE`."""
     if len(data) > MAX_BYTES:
-        raise PictureError("large")
+        raise PictureError("large", f"the file is over {MAX_BYTES // (1024 * 1024)} MiB")
     if picture_ending(data) is None:
         raise PictureError("format")
     from PIL import Image as Pillow
 
     try:
-        with Pillow.open(io.BytesIO(data)) as found:  # the header only: nothing is decoded yet
-            side = max(found.size)
+        with Pillow.open(io.BytesIO(data)) as found:
+            width, height = found.size
+            # a PNG may keep its EXIF after the pixels, and reading it would decode them: only what the header already gave is looked at
+            turned = (found.format != "PNG" or "exif" in found.info) and found.getexif().get(0x0112) in (5, 6, 7, 8)
     except Pillow.DecompressionBombError:
-        raise PictureError("large") from None
+        raise PictureError("large", f"a side is over {MAX_SIDE} pixels") from None
     except Exception:  # Pillow's refusals of a broken file have no common type
         raise PictureError("format") from None
-    if side > MAX_SIDE:
-        raise PictureError("large")
+    if max(width, height) > MAX_SIDE:
+        raise PictureError("large", f"{width} x {height} pixels, and a side may have {MAX_SIDE}")
+    if min(width, height) < 1:
+        raise PictureError("format")
+    return (height, width) if turned else (width, height)
+
+
+def load_pixels(data: bytes) -> tuple[int, int, bytes]:
+    """`(width, height, rgba)` of a PNG, JPEG, GIF or WebP picture within the limits, decoded in full, or a `PictureError`."""
+    read_header(data)
     try:
         width, height, rgba = decode_image(data, MAX_SIDE)
     except ValueError:
         raise PictureError("format") from None
     return width, height, rgba
+
+
+def decode_scaled(data: bytes, target: Callable[[tuple[int, int]], tuple[int, int]]) -> tuple[tuple[int, int], tuple[bytes, int, int]]:
+    """The natural size of the picture in `data` and `(rgba, width, height)` of it at `target(natural)` pixels, never more than it has, or a `PictureError`. A JPEG is decoded at a half, a quarter or an
+    eighth of its size when that is still large enough (Pillow's draft mode), so a large photograph costs little. Safe to call on a worker thread."""
+    natural = read_header(data)
+    from PIL import Image as Pillow
+    from PIL import ImageOps
+
+    try:
+        with Pillow.open(io.BytesIO(data)) as found:
+            wide, high = target(natural)
+            turned = found.size != natural
+            found.draft(found.mode, (high, wide) if turned else (wide, high))  # does nothing but for a JPEG
+            found.load()
+            picture = ImageOps.exif_transpose(found)
+            if found.format == "PNG" and picture.width != picture.height and (picture.width > picture.height) != (natural[0] > natural[1]):
+                natural = (natural[1], natural[0])  # its EXIF, which turns it, came after its pixels
+                wide, high = target(natural)
+            if picture.mode in ("I;16", "I;16L", "I;16B", "I;16N", "I"):
+                picture = picture.point(lambda v: v / 256).convert("L")
+            if picture.mode not in ("RGB", "RGBA", "L") or "transparency" in picture.info:
+                picture = picture.convert("RGBA")  # a palette or a see-through color does not survive scaling
+            size = (min(wide, picture.width), min(high, picture.height))
+            if size != picture.size:
+                picture = picture.resize(size, Pillow.Resampling.LANCZOS, reducing_gap=3.0)
+            rgba = picture.convert("RGBA").tobytes()
+    except Exception:  # Pillow's refusals of a broken file have no common type
+        raise PictureError("format") from None
+    return natural, (rgba, size[0], size[1])
 
 
 def read_bounded(path: str | Path) -> bytes:
@@ -190,16 +239,28 @@ def _shown_size(image: Image, natural: tuple[int, int]) -> tuple[float, float]:
     return max(width, 1.0), max(height, 1.0)
 
 
-def _scaled(data: bytes, image: Image) -> tuple[tuple[int, int], tuple[bytes, int, int]]:
-    """The natural size of the picture in `data`, and its pixels scaled down to at most twice the size it is shown at."""
-    across, down, rgba = load_pixels(data)
-    width, height = _shown_size(image, (across, down))
-    wide, high = (max(1, math.ceil(min(float(limit), shown * 2))) for limit, shown in ((across, width), (down, height)))
-    if (wide, high) != (across, down):
-        from PIL import Image as Pillow
+def target_size(image: Image, natural: tuple[int, int], scale: float = 1.0, room: float = 0.0) -> tuple[int, int]:
+    """The pixels a picture is held with: its shown size (no wider than `room` logical pixels, when that is above 0) times the window's `scale` factor, never more than it has or than
+    `MAX_PICTURE_PIXELS`."""
+    width, height = _shown_size(image, natural)
+    if 0 < room < width:
+        width, height = room, height * room / width
+    wide, high = (max(1, math.ceil(min(float(limit), shown * scale))) for limit, shown in ((natural[0], width), (natural[1], height)))
+    if wide * high > MAX_PICTURE_PIXELS:
+        shrink = math.sqrt(MAX_PICTURE_PIXELS / (wide * high))
+        wide, high = max(1, int(wide * shrink)), max(1, int(high * shrink))
+    return wide, high
 
-        rgba = Pillow.frombytes("RGBA", (across, down), rgba).resize((wide, high), Pillow.Resampling.LANCZOS).tobytes()
-    return (across, down), (rgba, wide, high)
+
+_POOL: ThreadPoolExecutor | None = None
+
+
+def _submit(work: Callable[..., Any], *args: Any) -> Future[Any]:
+    """Runs `work(*args)` on one of the `WORKERS` threads the editors share."""
+    global _POOL
+    if _POOL is None:
+        _POOL = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="tess_ui-pictures")
+    return _POOL.submit(work, *args)
 
 
 def _box(fill: RGBA, edge: RGBA) -> tuple[bytes, int, int]:
@@ -212,57 +273,154 @@ def _box(fill: RGBA, edge: RGBA) -> tuple[bytes, int, int]:
 
 
 class Pictures:
-    """The entries for the pictures of one editor, from one store. Decoded pixels are kept by source and size, so a picture is read from the store once while it is shown."""
+    """The entries for the pictures of one editor, from one store. `entries` never waits: a picture that is not ready is a placeholder and is queued. `step`, called on the app's thread while `pending`,
+    reads queued pictures from the store, checks their headers, hands them to worker threads and collects what they made. Decoded pixels are kept by source and size."""
 
     def __init__(self, store: ImageStore) -> None:
         self.store = store
+        self.scale = 1.0  # the window's scale factor
+        self.room = 0.0  # the width of the editor's field in logical pixels, 0 when not known
         self._natural: dict[str, tuple[int, int] | None] = {}  # a source -> its size in pixels, `None` when it cannot be used
         self._pixels: dict[Key, tuple[bytes, int, int]] = {}  # the least recently used first
+        self._queue: dict[Key, Image] = {}  # to be read, in the document's order
+        self._flight: dict[Key, Future[Any]] = {}  # being decoded
 
-    def _load(self, image: Image) -> tuple[bytes, int, int] | None:
-        """Reads, decodes and scales the picture, or `None` (with one warning for each source) when it cannot be used. The document is not changed."""
-        try:
-            data = self.store.load(image.source)
-            if data is None:
-                raise LookupError("it is not there")
-            natural, pixels = _scaled(data, image)
-        except Exception as error:  # the store is the app's code, and a file can fail in many ways
-            logger.warning("rich text: the picture {!r} is not shown: {}", image.source, error)
-            self._natural[image.source] = None
-            return None
-        self._natural[image.source] = natural
-        return pixels
+    @property
+    def pending(self) -> bool:
+        """Whether a picture is still to be loaded."""
+        return bool(self._queue or self._flight)
+
+    def close(self) -> None:
+        """Drops what is queued and cancels what is being decoded (a decode that has started finishes, and its result is not kept)."""
+        for future in self._flight.values():
+            future.cancel()
+        self._queue, self._flight = {}, {}
+
+    @staticmethod
+    def _key(image: Image) -> Key:
+        return image.source, image.width, image.height
+
+    def _target(self, image: Image, natural: tuple[int, int]) -> tuple[int, int]:
+        return target_size(image, natural, self.scale, self.room)
+
+    def _broken(self, source: str, error: BaseException) -> None:
+        logger.warning("rich text: the picture {!r} is not shown: {}", source, error)
+        self._natural[source] = None
+
+    def step(self, images: Sequence[tuple[int, Image]]) -> bool:
+        """One turn of loading for a document that has `images` now: what is no longer in it is cancelled, what the workers finished is taken, and more is started. Returns whether what `entries` would
+        give has changed."""
+        live = {self._key(image) for _, image in images[:MAX_IMAGES]}
+        self._queue = {key: image for key, image in self._queue.items() if key in live}
+        for key in [key for key in self._flight if key not in live]:
+            self._flight.pop(key).cancel()
+        changed = False
+        for key, future in list(self._flight.items()):
+            if not future.done():
+                continue
+            del self._flight[key]
+            changed = True
+            try:
+                natural, pixels = future.result()
+            except Exception as error:
+                self._broken(key[0], error)
+                continue
+            self._natural[key[0]] = natural
+            self._pixels[key] = pixels
+        return self._start(images) or changed
+
+    def _start(self, images: Sequence[tuple[int, Image]]) -> bool:
+        """Reads queued pictures and hands them to the workers, as many as there are free places. Returns whether one turned out unusable or over the limit."""
+        changed, reads = False, 0
+        for key in list(self._queue):
+            if len(self._flight) >= WORKERS or reads >= WORKERS:
+                break
+            image = self._queue.pop(key)
+            if key in self._flight or (image.source in self._natural and self._natural[image.source] is None):
+                continue
+            reads += 1
+            try:
+                data = self.store.load(image.source)
+                if data is None:
+                    raise LookupError("it is not there")
+                natural = read_header(data)
+            except Exception as error:  # the store is the app's code, and a file can fail in many ways
+                self._broken(image.source, error)
+                changed = True
+                continue
+            self._natural[image.source] = natural
+            if not self._fits(images, key):
+                changed = True  # now that its size is known, it is over the limit on pixels: a box of its size
+                continue
+            self._flight[key] = _submit(decode_scaled, data, partial(target_size, image, scale=self.scale, room=self.room))
+        return changed
+
+    def _area(self, key: Key, image: Image, natural: tuple[int, int]) -> int:
+        wide, high = self._target(image, natural)
+        held = self._pixels.get(key)
+        return max(wide * high, 0 if held is None else held[1] * held[2])
+
+    def _fits(self, images: Sequence[tuple[int, Image]], wanted: Key) -> bool:
+        """Whether the picture `wanted` is within the limit on pixels, counting those before it whose size is known."""
+        kept = 0
+        for _, image in images[:MAX_IMAGES]:
+            natural = self._natural.get(image.source)
+            if natural is None:
+                continue
+            key = self._key(image)
+            area = self._area(key, image, natural)
+            if kept + area <= MAX_PIXELS:
+                kept += area
+                if key == wanted:
+                    return True
+        return False
+
+    def wants_more(self, images: Sequence[tuple[int, Image]]) -> bool:
+        """Queues the pictures that are held with fewer pixels than they are now shown with (another scale factor, a wider field). The ones held are shown until then. Returns whether any was queued."""
+        found = False
+        for _, image in images[:MAX_IMAGES]:
+            key, natural = self._key(image), self._natural.get(image.source)
+            held = self._pixels.get(key)
+            if held is None or natural is None or key in self._flight:
+                continue
+            wide, high = self._target(image, natural)
+            if wide > held[1] or high > held[2]:
+                self._queue[key] = image
+                found = True
+        return found
 
     def entries(self, images: Sequence[tuple[int, Image]], text: str, colors: Callable[[], tuple[RGBA, RGBA]]) -> tuple[list[Entry], bool]:
         """The `inline_nodes` for `images` (`(position, Image)` in order, positions in characters of `text`), and whether any of them is a placeholder. `colors()` gives the fill and edge of a placeholder.
-        The engine keeps a copy of the pixels for each entry, so the limit on pixels counts each entry, the same picture twice included."""
+        Nothing is read or decoded here: what is missing is queued (and what was queued for another document is dropped). The engine keeps a copy of the pixels for each entry, so the limit on pixels
+        counts each entry, the same picture twice included."""
         out: list[Entry] = []
         used: set[Key] = set()
+        self._queue = {}
         kept, offset, last, placeholder = 0, 0, 0, False
         box: tuple[bytes, int, int] | None = None
         for index, (pos, image) in enumerate(images):
             offset += len(text[last:pos].encode())
             last = pos
-            key = (image.source, image.width, image.height)
-            pixels: tuple[bytes, int, int] | None = None
-            if index < MAX_IMAGES and not (image.source in self._natural and self._natural[image.source] is None):
-                pixels = self._pixels.pop(key, None) or self._load(image)
+            key = self._key(image)
             natural = self._natural.get(image.source)
+            pixels: tuple[bytes, int, int] | None = None
+            if index < MAX_IMAGES and not (image.source in self._natural and natural is None):
+                area = 0 if natural is None else self._area(key, image, natural)
+                if kept + area <= MAX_PIXELS:
+                    kept += area
+                    used.add(key)
+                    pixels = self._pixels.pop(key, None)
+                    if pixels is not None:
+                        self._pixels[key] = pixels  # the most recently used last
+                    wide, high = (0, 0) if natural is None else self._target(image, natural)
+                    if pixels is None or wide > pixels[1] or high > pixels[2]:
+                        if key not in self._flight:
+                            self._queue[key] = image
             if natural is not None:
                 size = _shown_size(image, natural)
             else:
                 side = image.width or image.height or _PLACEHOLDER
                 size = (side, image.height or side)
-            if pixels is not None:
-                area = pixels[1] * pixels[2]
-                if kept + area <= MAX_PIXELS:
-                    kept += area
-                    used.add(key)
-                    self._pixels[key] = pixels
-                else:
-                    if key in used:
-                        self._pixels[key] = pixels
-                    pixels = None
             if pixels is None:
                 placeholder = True
                 box = box or _box(*colors())

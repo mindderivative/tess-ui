@@ -214,9 +214,14 @@ deleted; how that character looks is UNVERIFIED) and the document keeps its imag
 `FolderImages(root)` keeps files under one folder. It refuses a source that leaves the folder (symlinks included), reads regular files only, and names a new picture after a hash of its content, so a picture from outside
 is **copied in** and the document never holds an absolute path. Nothing deletes a copy that no document uses. An `app:name` source is for a store of your own. Nothing is fetched from a network.
 
-**Limits.** PNG, JPEG, GIF (the first frame) and WebP, told by content; at most 10 MiB and 4096 pixels on a side. One editor draws 100 images and keeps 32 million decoded pixels, counted for each image in the text; a
-picture is scaled down to at most twice the size it is shown at (its own width, at most 320, unless the image says otherwise). One that is missing, broken or over a limit is a box in the theme's colors with its
-description; one warning is logged and the document is not changed.
+**Limits.** PNG, JPEG, GIF (the first frame) and WebP, told by content; at most 10 MiB and 4096 pixels on a side, read from the file's header before anything is decoded. One editor draws 100 images and keeps 32
+million decoded pixels, counted for each image in the text. One that is missing, broken or over a limit is a box in the theme's colors with its description; one warning is logged (it says which limit) and the
+document is not changed.
+
+**Loading.** A document with pictures opens at once: each is a box first, and the picture takes its place when it is ready. The editor reads your store on the app's thread, a few pictures each turn, and decodes
+and scales on worker threads, so `load` needs no locking but should return quickly. Each picture is scaled down to the pixels it is shown with: its shown size (its own width, at most 320, unless the image says
+otherwise; never wider than the field) times the window's scale factor, never more than it has, and at most 4 million. A larger scale factor or a wider field decodes it again. In a long load the pictures appear
+in a few batches. Deleting an image, changing the store or closing the window drops its load. A print or a snapshot taken before a picture is ready shows its box.
 
 **Putting one in.** Each way asks for a description before anything is stored.
 
@@ -235,7 +240,7 @@ undo brings a deleted image back with its picture; the engine's own undo (a `Tex
 **Accessibility.** The description is required. The engine exposes each picture as an image named by it, and the field's description says "Image: ..." when the caret is after one or one is selected.
 
 UNVERIFIED, because they need a real window: how an image looks in the line (row height, wrapping, selection, right to left), what a screen reader says, a paste on a real compositor, a drop from another app on
-Wayland and X11 (and where it lands), the file chooser over the dialog, and the time a document with many large pictures takes to load.
+Wayland and X11 (and where it lands), the file chooser over the dialog, and what giving the engine many pictures costs on a real GPU.
 
 ## Showing the document again
 

@@ -2,6 +2,7 @@
 without (the pinned one). No clock is read: the window is advanced by frames."""
 
 import io
+from concurrent.futures import Future
 
 import pytest
 from PIL import Image as Pillow
@@ -34,6 +35,18 @@ Container {
   }
 }
 """
+
+
+def at_once(work, *args):
+    """A worker that has done the work before the call returns: the editor still takes a turn of its own to collect it, so frames, not the clock, say when a picture is there."""
+    future = Future()
+    future.set_result(work(*args))
+    return future
+
+
+@pytest.fixture(autouse=True)
+def workers(monkeypatch):
+    monkeypatch.setattr(rich_images, "_submit", at_once)
 
 
 def picture(size=(40, 20), color=(200, 30, 30), kind="PNG"):
@@ -379,6 +392,48 @@ def test_a_read_only_editor_shows_images_and_inserts_nothing(make, monkeypatch, 
 def test_without_a_store_there_is_no_button_and_nothing_is_sent(make):
     rig = make(two(), store=False)
     assert rig.named("image") is None and rig.held() == [] and rig.view.rich_ask_image("notes") is False
+
+
+def held_back(monkeypatch):
+    jobs = []
+
+    def submit(work, *args):
+        future = Future()
+        jobs.append((future, work, args))
+        return future
+
+    monkeypatch.setattr(rich_images, "_submit", submit)
+
+    def run():
+        for future, work, args in jobs:
+            if not future.done() and future.set_running_or_notify_cancel():
+                future.set_result(work(*args))
+
+    return jobs, run
+
+
+def widths(rig):
+    return [entry[1][1] for entry in rig.field.get("inline_nodes")]
+
+
+def test_a_box_is_shown_until_the_pictures_are_decoded_and_they_are_sent_together(make, sends, monkeypatch):
+    jobs, run = held_back(monkeypatch)
+    rig = make(two())
+    assert widths(rig) == [16, 16] and len(jobs) == 2
+    before = len(sends)
+    run()
+    rig.settle()
+    assert widths(rig) == [40, 40] and len(sends) == before + 1
+
+
+def test_deleting_an_image_or_closing_the_editor_cancels_its_load(make, monkeypatch):
+    jobs, _ = held_back(monkeypatch)
+    rig = make(two())
+    rig.field.set(selection=(4, 4))  # after the first picture
+    rig.key("backspace")
+    assert [future.cancelled() for future, _, _ in jobs] == [True, False]
+    rig.view.close()
+    assert jobs[1][0].cancelled()
 
 
 def test_a_hundred_images_and_five_hundred_keys_send_and_read_nothing_more(make, sends, monkeypatch):

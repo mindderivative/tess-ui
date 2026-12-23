@@ -28,7 +28,7 @@ from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
 from tess_ui.portal import Filter
 from tess_ui.reactive import Effect, untrack
-from tess_ui.rich_images import ImageStore, PictureError, Pictures, inline_images_supported, load_pixels, read_bounded
+from tess_ui.rich_images import MAX_BYTES, MAX_SIDE, ImageStore, PictureError, Pictures, inline_images_supported, load_pixels, read_bounded
 from tess_ui.richtext_model import HEADING_LEVELS, LINK_SCHEMES, LIST_KINDS, OBJECT, Image, Marks, RichDoc, app_link_name, link_check, list_marker
 from tess_ui.spec import richtext
 
@@ -99,6 +99,11 @@ def _rtl(text: str) -> bool:
     return False
 
 
+#: How long between two turns of loading pictures, and after how many turns what has arrived is shown while more is to come.
+_POLL_MS = 16
+_SEND_TURNS = 30
+
+
 class RichBinding:
     """One input's doc. `scheme` gives the theme's colors (a function, asked each time); `listen` is `Listeners.listen`; `write_text(text)` and `write_state(dict)` put the text and the state in the names the view bound
     (either may be `None`); `write_typed(text)` is `write_text` for the person's own typing (it may be `None`); `on_change()` is called after the person's edit has reached the doc; `stack` is an optional `UndoStack` the format commands go through;
@@ -146,6 +151,9 @@ class RichBinding:
         self._sent: tuple[Any, ...] | None = ()  # the images the engine has, as `_images_key` says them (`None`: send them whatever they are)
         self._setting = False  # the text is about to be set with the images: a sync of the view in between is not to send them too
         self._box_colors: tuple[Any, Any] | None = None  # the colors of the placeholders the engine has, when it has any
+        self._polling = False  # a turn of loading the pictures is due
+        self._arrived = 0  # turns since a picture was loaded and not yet sent (0: none waits)
+        self._shape: tuple[float, float] | None = None  # the scale factor and field width the pictures were last looked at for
         self._pick: dict[str, Any] | None = None  # what the image dialog is about
         self._offered = False  # the toolbar has been told there are pictures (a frame after the start: what is published while the view is built is not followed)
         self._drop_undos: list[Callable[[], None]] = []  # the drop listeners, while a picture can be dropped in
@@ -156,6 +164,7 @@ class RichBinding:
             self._undos.append(listen(node, event, fn))
         if window is not None:
             self._undos.append(listen_window(window, "frame", self._frame))
+            self._undos.append(listen_window(window, "closed", self._closed))
         self._use_store(images)
         self._effect = Effect(self._follow_doc)
         self._show_text()
@@ -177,6 +186,8 @@ class RichBinding:
     def detach(self) -> None:
         """Stops listening; the input keeps what it shows."""
         self._gone = True
+        if self._pictures is not None:
+            self._pictures.close()
         self._effect.dispose()
         for undo in (*self._undos, *self._drop_undos):
             undo()
@@ -236,6 +247,9 @@ class RichBinding:
 
     def _use_store(self, store: ImageStore | None) -> None:
         had = self._pictures is not None
+        if self._pictures is not None:
+            self._pictures.close()
+        self._arrived = 0
         self._store = store
         self._pictures = Pictures(store) if store is not None and inline_images_supported(self.window) else None
         self._sent = None if self._pictures is not None and had else ()
@@ -273,10 +287,55 @@ class RichBinding:
     def _entries(self) -> list[Any]:
         """The doc's images as `inline_nodes`, noted as what the engine has from here on."""
         assert self._pictures is not None
+        self._measure()
         entries, placeholder = self._pictures.entries(self.doc.images, self.doc.text, self._placeholder_colors)
         self._sent = self._images_key()
         self._box_colors = self._placeholder_colors() if placeholder else None
+        self._watch()
         return entries
+
+    # -- loading the pictures: a turn each frame or so while any is to come -----------------------------------------------------------
+
+    def _measure(self) -> tuple[float, float]:
+        """The window's scale factor and the field's width, given to the pictures."""
+        scale, room = 1.0, 0.0
+        try:
+            scale = float(self.window.get("scale_factor") or 1.0)
+            room = float(self.node.get("layout_width") or 0.0)
+        except (AttributeError, TypeError, ValueError):
+            pass
+        if self._pictures is not None:
+            self._pictures.scale, self._pictures.room = scale, room
+        return scale, room
+
+    def _watch(self) -> None:
+        if not self._polling and not self._gone and self.window is not None and self._pictures is not None and (self._pictures.pending or self._arrived):
+            self._polling = True
+            self.window.after(_POLL_MS, self._load_step)
+
+    def _load_step(self) -> None:
+        """One turn of loading. What has arrived is sent when nothing more is to come, or every `_SEND_TURNS` turns in a long load: each send gives the engine all the pixels again, so not one for each
+        picture."""
+        self._polling = False
+        if self._gone or self._pictures is None:
+            return
+        self._measure()
+        if self._pictures.step(self.doc.images) and not self._arrived:
+            self._arrived = 1
+        elif self._arrived:
+            self._arrived += 1
+        if self._arrived and (not self._pictures.pending or self._arrived > _SEND_TURNS) and not self._composing and self._text() == self.doc.text:
+            self._arrived = 0
+            self._sent = None
+            self._send_images()
+            self._markers_soon()  # a picture's row is another height now
+        self._watch()
+
+    def _closed(self, _event: Any) -> None:
+        """The window is gone: nothing more is loaded for it."""
+        self._gone = True
+        if self._pictures is not None:
+            self._pictures.close()
 
     def _send_images(self) -> None:
         """Sends the images when the engine cannot have them already."""
@@ -345,7 +404,9 @@ class RichBinding:
         try:
             load_pixels(data)
         except PictureError as error:
-            return T("The picture is too large.") if error.reason == "large" else T("This file is not a picture that can be used.")
+            if error.reason == "large":
+                return T("The picture is too large: at most {side} pixels on a side and {size} MiB.", side=MAX_SIDE, size=MAX_BYTES // (1024 * 1024))
+            return T("This file is not a picture that can be used.")
         return ""
 
     def _take(self, pick: dict[str, Any], data: bytes, name: str) -> bool:
@@ -1050,7 +1111,13 @@ class RichBinding:
             self._markers_soon()
 
     def _frame(self, _event: Any) -> None:
-        """What no event of the input tells: the input has another size (the window was resized, a wrapped line broke elsewhere)."""
+        """What no event of the input tells: the input has another size (the window was resized, a wrapped line broke elsewhere) or the window another scale factor."""
+        if not self._gone and self._pictures is not None and self.doc.images:
+            shape = self._measure()
+            if shape != self._shape:
+                self._shape = shape
+                if self._pictures.wants_more(self.doc.images):
+                    self._watch()
         if self._gone or not self.doc.has_list_items:
             return
         try:
