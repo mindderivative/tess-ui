@@ -11,8 +11,8 @@ doc.set_marks(0, 5, link="terms")
 doc.runs()                          # [{"text": "Sale:", "link": "terms"}, " ", {"text": "now", "weight": 700}]
 ```
 
-A paragraph is a line of the text (the text split at line feeds); each can be a bulleted or a numbered list item (`set_list`), kept with the paragraph as text is edited: the markers are not
-characters of the text, so the text, offsets and copied text are the same with or without a list.
+A paragraph is a line of the text (the text split at line feeds); each can be a bulleted or a numbered list item (`set_list`) or a heading of level 1 to 3 (`set_heading`), kept with the paragraph as
+text is edited: the markers are not characters of the text, so the text, offsets and copied text are the same with or without a list or a heading. A paragraph is one or the other, never both.
 
 A position is an index into the text, in characters (code points). A call that changes nothing leaves `version` alone. Errors are `ValueError`, naming the call.
 """
@@ -26,7 +26,7 @@ from typing import Any, Callable, Iterable, Iterator
 
 from tess_ui.reactive import Signal
 
-__all__ = ["LIST_KINDS", "MARK_NAMES", "Marks", "RichDoc"]
+__all__ = ["HEADING_LEVELS", "HEADING_SIZES", "LIST_KINDS", "MARK_NAMES", "Marks", "RichDoc"]
 
 RGBA = tuple[int, int, int, int]
 
@@ -34,6 +34,11 @@ RGBA = tuple[int, int, int, int]
 MARK_NAMES = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
 #: The paragraph formats a paragraph (a line of the text, ended by a line feed) can have besides none: a bulleted list item and a numbered one. One level only.
 LIST_KINDS = ("bullet", "number")
+#: The levels of a heading: a paragraph format besides the lists, 1 the largest.
+HEADING_LEVELS = (1, 2, 3)
+#: The font size in pixels a heading's text is given (`runs`, `spans`, `style_spans`) unless a range has a size of its own; the weight is bold. An engine that cannot size a span shows bold only.
+HEADING_SIZES = {1: 28.0, 2: 22.0, 3: 18.0}
+_HEADS = {f"h{level}": level for level in HEADING_LEVELS}  # the heading formats as the paragraph formats store them
 _FLAGS = ("bold", "italic", "underline", "strike")
 _TEXT_MARKS = ("color", "link", "family")
 _PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
@@ -129,9 +134,10 @@ def _is_pos(value: Any) -> bool:
 
 class RichDoc:
     """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped.
-    `lists` are `(paragraph, kind)`: the paragraphs (counted from 0) that are list items, `kind` one of `LIST_KINDS`."""
+    `lists` are `(paragraph, kind)`: the paragraphs (counted from 0) that are list items, `kind` one of `LIST_KINDS`. `headings` are `(paragraph, level)`, `level` one of `HEADING_LEVELS`; a paragraph
+    is in only one of the two."""
 
-    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = (), lists: Iterable[tuple[int, str]] = ()) -> None:
+    def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = (), lists: Iterable[tuple[int, str]] = (), headings: Iterable[tuple[int, int]] = ()) -> None:
         if not isinstance(text, str):
             raise ValueError(f"RichDoc: text is a str, got {text!r}")
         self._text = text
@@ -146,6 +152,18 @@ class RichDoc:
             if kind not in LIST_KINDS:
                 raise ValueError(f"RichDoc: the list kind of paragraph {index} is {' or '.join(LIST_KINDS)}, got {kind!r}")
             self._lists[index] = kind
+        for head in headings:
+            try:
+                at, rank = head
+            except (TypeError, ValueError):
+                raise ValueError(f"RichDoc: a heading paragraph is (paragraph, level), got {head!r}") from None
+            if not _is_pos(at) or not 0 <= at < len(self._lists):
+                raise ValueError(f"RichDoc: the heading paragraph {at!r} is not in the text (0 to {len(self._lists) - 1})")
+            if not _is_pos(rank) or rank not in HEADING_LEVELS:
+                raise ValueError(f"RichDoc: the heading level of paragraph {at} is one of {', '.join(map(str, HEADING_LEVELS))}, got {rank!r}")
+            if self._lists[at] is not None:
+                raise ValueError(f"RichDoc: the paragraph {at} is both a list item and a heading")
+            self._lists[at] = f"h{rank}"
         self._count = 0
         self.version = Signal(0)
         given = []
@@ -199,8 +217,8 @@ class RichDoc:
     __hash__ = None  # type: ignore[assignment]
 
     def __repr__(self) -> str:
-        found = self.list_items
-        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(list(found)) if found else ''})"
+        found, heads = self.list_items, self.heading_items
+        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(list(found)) if found else ''}{', headings=' + repr(list(heads)) if heads else ''})"
 
     def copy(self) -> RichDoc:
         """A doc with the same text and marks (and a `version` of its own)."""
@@ -317,12 +335,15 @@ class RichDoc:
 
     def _lists_after(self, start: int, end: int, inserted: str, brought: list[str | None] | None) -> list[str | None]:
         """The paragraph formats once `start` to `end` is replaced by `inserted`. The paragraph the range starts in keeps its format and every paragraph the new text starts is the same (Enter in an item
-        goes on in the list); a paragraph merged into it by a removed line feed is gone with it. `brought` (the formats of a pasted doc's paragraphs) gives the paragraphs after the first, and the first
+        goes on in the list; Enter at the end of a heading starts a plain paragraph); a paragraph merged into it by a removed line feed is gone with it. `brought` (the formats of a pasted doc's paragraphs) gives the paragraphs after the first, and the first
         too when it lands at the start of a paragraph."""
         first = self._text.count("\n", 0, start)
         gone = self._text.count("\n", start, end)
         count = inserted.count("\n") + 1
         kinds: list[str | None] = [self._lists[first]] * count
+        before = self._text.rfind("\n", 0, start) + 1
+        if self._lists[first] in _HEADS and count > 1 and start > before and (end == len(self._text) or self._text[end] == "\n"):
+            kinds = [self._lists[first]] + [None] * (count - 1)  # Enter at the end of a heading starts a plain paragraph
         if brought is not None:
             kinds = list(brought)
             if not (start == 0 or self._text[start - 1] == "\n") or kinds[0] is None:
@@ -368,13 +389,28 @@ class RichDoc:
 
     @property
     def lists(self) -> tuple[str | None, ...]:
-        """The format of each paragraph, in order: `None`, `"bullet"` or `"number"`. There is one more paragraph than there are line feeds."""
+        """The list format of each paragraph, in order: `None`, `"bullet"` or `"number"` (`None` for a heading too). There is one more paragraph than there are line feeds."""
+        return tuple(kind if kind in LIST_KINDS else None for kind in self._lists)
+
+    @property
+    def formats(self) -> tuple[str | None, ...]:
+        """The whole format of each paragraph: `lists` and the headings as `"h1"`, `"h2"` and `"h3"` (what `set_format` takes back)."""
         return tuple(self._lists)
+
+    @property
+    def headings(self) -> tuple[int, ...]:
+        """The heading level of each paragraph, in order: 0 for a paragraph that is no heading, else 1 to 3."""
+        return tuple(_HEADS.get(kind, 0) if kind else 0 for kind in self._lists)
+
+    @property
+    def heading_items(self) -> tuple[tuple[int, int], ...]:
+        """`(paragraph, level)` of each heading (the `headings` argument of the constructor)."""
+        return tuple((index, _HEADS[kind]) for index, kind in enumerate(self._lists) if kind in _HEADS)
 
     @property
     def list_items(self) -> tuple[tuple[int, str], ...]:
         """`(paragraph, kind)` of each paragraph that is a list item (the `lists` argument of the constructor)."""
-        return tuple((index, kind) for index, kind in enumerate(self._lists) if kind is not None)
+        return tuple((index, kind) for index, kind in enumerate(self._lists) if kind in LIST_KINDS)
 
     def paragraph_at(self, pos: int) -> int:
         """The paragraph (from 0) a caret at `pos` is in: a position right after a line feed is in the paragraph that line feed starts."""
@@ -393,7 +429,12 @@ class RichDoc:
 
     def list_at(self, pos: int) -> str | None:
         """The list format of the paragraph a caret at `pos` is in."""
-        return self._lists[self.paragraph_at(pos)]
+        kind = self._lists[self.paragraph_at(pos)]
+        return kind if kind in LIST_KINDS else None
+
+    def heading_at(self, pos: int) -> int:
+        """The heading level (1 to 3) of the paragraph a caret at `pos` is in, 0 when it is no heading."""
+        return self.headings[self.paragraph_at(pos)]
 
     def list_numbers(self) -> list[int]:
         """The number each paragraph shows: its place in a run of numbered paragraphs that follow each other (1 for the first), 0 for a paragraph that is not numbered."""
@@ -403,21 +444,43 @@ class RichDoc:
             out.append(run)
         return out
 
+    def _format_range(self, start: int, end: int, kind: str | None, clears: Iterable[str]) -> bool:
+        """Makes every paragraph the range touches `kind`; `None` clears only the formats in `clears` (a heading is no list item to take off)."""
+        first, last = self._text.count("\n", 0, start), self._text.count("\n", 0, end)
+        gone = tuple(clears)
+        lists = self._lists[:first] + [kind if kind is not None else (None if old in gone else old) for old in self._lists[first:last + 1]] + self._lists[last + 1:]
+        return self._set(self._text, list(self._runs), lists)
+
     def set_list(self, start: int, end: int, kind: str | None) -> bool:
-        """Makes every paragraph the range touches (a caret touches one) a `kind` item, or a plain paragraph for `None`. Returns whether anything changed."""
+        """Makes every paragraph the range touches (a caret touches one) a `kind` item (a heading becomes an item), or, for `None`, a plain paragraph when it is a list item (a heading is left as it is).
+        Returns whether anything changed."""
         self._range("set_list", start, end)
         if kind is not None and kind not in LIST_KINDS:
             raise ValueError(f"RichDoc.set_list: the kind is {' or '.join(LIST_KINDS)} or None, got {kind!r}")
+        return self._format_range(start, end, kind, LIST_KINDS)
+
+    def set_heading(self, start: int, end: int, level: int | None) -> bool:
+        """Makes every paragraph the range touches (a caret touches one) a heading of `level` (1 to 3; a list item becomes a heading), or, for 0 or `None`, a plain paragraph when it is a heading (a list
+        item is left as it is). Returns whether anything changed."""
+        self._range("set_heading", start, end)
+        if level is not None and level != 0 and (not _is_pos(level) or level not in HEADING_LEVELS):
+            raise ValueError(f"RichDoc.set_heading: the level is {', '.join(map(str, HEADING_LEVELS))}, 0 or None, got {level!r}")
+        return self._format_range(start, end, f"h{level}" if level else None, tuple(_HEADS))
+
+    def set_format(self, start: int, end: int, kind: str | None) -> bool:
+        """Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was. Returns whether anything changed."""
+        self._range("set_format", start, end)
+        if kind is not None and kind not in LIST_KINDS and kind not in _HEADS:
+            raise ValueError(f"RichDoc.set_format: the format is None, {', '.join(LIST_KINDS)} or {', '.join(_HEADS)}, got {kind!r}")
         first, last = self._text.count("\n", 0, start), self._text.count("\n", 0, end)
-        lists = self._lists[:first] + [kind] * (last - first + 1) + self._lists[last + 1:]
-        return self._set(self._text, list(self._runs), lists)
+        return self._set(self._text, list(self._runs), self._lists[:first] + [kind] * (last - first + 1) + self._lists[last + 1:])
 
     # -- output -------------------------------------------------------------------------------------------------------------
 
     @staticmethod
-    def _style(marks: Marks, weight: float = 700) -> dict[str, Any]:
+    def _style(marks: Marks, weight: float = 700, level: int = 0) -> dict[str, Any]:
         style: dict[str, Any] = {}
-        if marks.bold:
+        if marks.bold or level:
             style["weight"] = weight
         for name, key in (("italic", "italic"), ("underline", "underline"), ("strike", "strikethrough")):
             if getattr(marks, name):
@@ -428,28 +491,54 @@ class RichDoc:
             style["link"] = marks.link
         if marks.size is not None:
             style["font_size"] = marks.size
+        elif level:
+            style["font_size"] = HEADING_SIZES[level]
         if marks.family is not None:
             style["font_family"] = marks.family
         return style
 
+    def _layers(self) -> list[tuple[int, int, Marks, int]]:
+        """`(start, end, marks, level)` over the whole text: the ranges of `marks` cut at the edges of the heading paragraphs (a heading's line feed is outside it), `level` the heading's, else 0."""
+        if not any(kind in _HEADS for kind in self._lists):
+            return [(start, end, marks, 0) for start, end, marks in self._ranges()]
+        heads: list[tuple[int, int, int]] = []
+        at = 0
+        for kind, line in zip(self._lists, self._text.split("\n")):
+            if kind in _HEADS and line:
+                heads.append((at, at + len(line), _HEADS[kind]))
+            at += len(line) + 1
+        cuts = sorted({0, len(self._text), *(x for a, b, _ in heads for x in (a, b)), *(x for a, b, _ in self._ranges() for x in (a, b))})
+        out: list[tuple[int, int, Marks, int]] = []
+        ranges, h = list(self._ranges()), 0
+        r = 0
+        for a, b in zip(cuts, cuts[1:]):
+            while ranges[r][1] <= a:
+                r += 1
+            while h < len(heads) and heads[h][1] <= a:
+                h += 1
+            level = heads[h][2] if h < len(heads) and heads[h][0] <= a else 0
+            out.append((a, b, ranges[r][2], level))
+        return out
+
     def runs(self) -> list[str | dict[str, Any]]:
         """The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`,
-        `strikethrough`, `color`, `link`, `font_size` and `font_family`. An empty doc gives `[]` (`Runs` refuses an empty list: show `Text: ""`)."""
-        return [{"text": self._text[start:end], **self._style(marks)} if marks else self._text[start:end] for start, end, marks in self._ranges()]
+        `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own. An empty doc gives `[]`
+        (`Runs` refuses an empty list: show `Text: ""`)."""
+        return [{"text": self._text[start:end], **self._style(marks, level=level)} if marks or level else self._text[start:end] for start, end, marks, level in self._layers()]
 
     def spans(self) -> list[list[Any]]:
         """`[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`)."""
-        return [[start, end, self._style(marks)] for start, end, marks in self._ranges() if marks]
+        return [[start, end, self._style(marks, level=level)] for start, end, marks, level in self._layers() if marks or level]
 
     def style_spans(self, color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]:
         """The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping. `color` turns a mark's color (a role or a CSS color)
         into an `(r, g, b, a)` tuple and is needed when a mark has a color. A link takes `link_color` and an underline when `link_color` is given (the engine styles no link), as `Runs` does."""
         out: list[tuple[int, int, dict[str, Any]]] = []
         byte = 0
-        for start, end, marks in self._ranges():
+        for start, end, marks, level in self._layers():
             size = len(self._text[start:end].encode("utf-8"))
-            if marks and size:
-                style = self._style(marks, 700.0)
+            if (marks or level) and size:
+                style = self._style(marks, 700.0, level)
                 if marks.link is not None and link_color is not None:
                     style.update(color=link_color, underline=True)
                 if marks.color is not None:
@@ -463,10 +552,12 @@ class RichDoc:
     # -- JSON ---------------------------------------------------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
-        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]`; one without has no such key."""
+        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]` and one with headings `"headings": [[paragraph, 1], ...]`; one without has no such key."""
         out: dict[str, Any] = {"version": 1, "text": self._text, "marks": [[start, end, marks.to_dict()] for start, end, marks in self.marks]}
-        if any(self._lists):
+        if self.list_items:
             out["lists"] = [[index, kind] for index, kind in self.list_items]
+        if self.heading_items:
+            out["headings"] = [[index, level] for index, level in self.heading_items]
         return out
 
     @classmethod
@@ -474,9 +565,9 @@ class RichDoc:
         """The doc of `to_dict`. Anything else (an unknown key, another version, a wrong type, a range outside the text) is a `ValueError` that names where."""
         if not isinstance(data, dict):
             raise ValueError(f"RichDoc.from_dict: a mapping, got {data!r}")
-        unknown = set(data) - {"version", "text", "marks", "lists"}
+        unknown = set(data) - {"version", "text", "marks", "lists", "headings"}
         if unknown:
-            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists")
+            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists, headings")
         if data.get("version") != 1 or isinstance(data.get("version"), bool):
             raise ValueError(f"RichDoc.from_dict: version is 1, got {data.get('version')!r}")
         text = data.get("text")
@@ -503,8 +594,14 @@ class RichDoc:
         for index, item in enumerate(items):
             if not isinstance(item, (list, tuple)) or len(item) != 2 or not _is_pos(item[0]) or item[1] not in LIST_KINDS:
                 raise ValueError(f"RichDoc.from_dict: lists[{index}] is [paragraph, {' or '.join(LIST_KINDS)}], got {item!r}")
+        heads = data.get("headings", [])
+        if not isinstance(heads, list):
+            raise ValueError(f"RichDoc.from_dict: headings is a list, got {heads!r}")
+        for index, item in enumerate(heads):
+            if not isinstance(item, (list, tuple)) or len(item) != 2 or not _is_pos(item[0]) or not _is_pos(item[1]) or item[1] not in HEADING_LEVELS:
+                raise ValueError(f"RichDoc.from_dict: headings[{index}] is [paragraph, {' or '.join(map(str, HEADING_LEVELS))}], got {item!r}")
         try:
-            return cls(text, found, [(item[0], item[1]) for item in items])
+            return cls(text, found, [(item[0], item[1]) for item in items], [(item[0], item[1]) for item in heads])
         except ValueError as error:
             raise ValueError(f"RichDoc.from_dict: {error}") from None
 
@@ -524,9 +621,9 @@ class RichDoc:
     # -- Markdown -----------------------------------------------------------------------------------------------------------
 
     def to_markdown(self) -> str:
-        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, and a list item as a line that starts `- ` or `1. `. Underline, color, size and family have no Markdown and are left out.
+        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, a list item as a line that starts `- ` or `1. ` and a heading as a line that starts `# `, `## ` or `### `. Underline, color, size and family have no Markdown and are left out.
         Markers sit against words (a space at the edge of a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash (so is a
-        `-`, `+` or `1.` that starts a plain paragraph, which would read as a list item); a space in an href is written `%20`. The numbers are the ones `list_numbers` gives."""
+        `-`, `+`, `1.` or `#` that starts a plain paragraph, which would read as a list item or a heading); a space in an href is written `%20`. The numbers are the ones `list_numbers` gives."""
         if len(self._lists) == 1 and self._lists[0] is None and "\n" not in self._text:
             return self._markdown_line()
         numbers = self.list_numbers()
@@ -538,6 +635,8 @@ class RichDoc:
                 line = "- " + line
             elif kind == "number":
                 line = f"{numbers[index]}. " + line
+            elif kind in _HEADS:
+                line = "#" * _HEADS[kind] + " " + line
             else:
                 line = _md_unlist(line)
             lines.append(line)
@@ -567,15 +666,16 @@ class RichDoc:
 
     @classmethod
     def from_markdown(cls, text: str) -> RichDoc:
-        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes and list items (a line that starts `- `, `+ `, `* ` or `1. `, up to three spaces in; the
-        numbers are counted again from the run, not read). A marker that has no partner is text; `_` inside a word is text; everything else (headings, code, images, nested lists) stays as it is, as text."""
+        """The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1. `, up to three spaces in; the
+        numbers are counted again from the run, not read) and headings (a line that starts `# `, `## ` or `### `, up to three spaces in). A marker that has no partner is text; `_` inside a word is text;
+        everything else (a heading of level 4 or more, `#` with no space after it, code, images, nested lists) stays as it is, as text."""
         if not isinstance(text, str):
             raise ValueError(f"RichDoc.from_markdown: text is a str, got {text!r}")
         kinds: list[str | None] = []
         lines = []
         for line in text.split("\n"):
-            found = _LIST_RE.match(line)
-            kinds.append(None if found is None else "bullet" if found.group(1) else "number")
+            found = _LIST_RE.match(line) or _HEAD_RE.match(line)
+            kinds.append(None if found is None else f"h{len(found.group(1))}" if found.re is _HEAD_RE else "bullet" if found.group(1) else "number")
             lines.append(line if found is None else line[found.end():])
         doc = _parse_markdown("\n".join(lines))
         doc._lists = kinds
@@ -589,11 +689,12 @@ _MD_MARKERS = {"bold": "**", "italic": "*", "strike": "~~"}
 _MD_ORDER = ("link", "bold", "italic", "strike")
 _MD_ESCAPED = frozenset("\\*_~[]()`<>")
 _LIST_RE = re.compile(r"^ {0,3}(?:([-+*])|(\d{1,9})\.) ")  # the start of a list item line
+_HEAD_RE = re.compile(r"^ {0,3}(#{1,3}) ")  # the start of a heading line
 
 
 def _md_unlist(line: str) -> str:
-    """`line` (a plain paragraph) so that Markdown does not read its start as a list item: `- x` is written `\\- x`, `1. x` is written `1\\. x`."""
-    found = re.match(r"^( {0,3})(?:([-+]) |(\d{1,9})\. )", line)
+    """`line` (a plain paragraph) so that Markdown does not read its start as a list item or a heading: `- x` is written `\\- x`, `1. x` is written `1\\. x`, `# x` is written `\\# x`."""
+    found = re.match(r"^( {0,3})(?:([-+]|#{1,3}) |(\d{1,9})\. )", line)
     if found is None:
         return line
     lead = found.group(1)
