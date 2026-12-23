@@ -112,7 +112,7 @@ Every widget declares its properties: a type, a default, the values it allows, w
 | `Splitter`, `Canvas`, `VirtualList`, `Overlay` | their own sections below |
 | `ScrollView`, `NodeGraph`, `GraphNode` | a scrolling box; a canvas of linked nodes; a node of it |
 | `Window`, `TitleBar`, `Dock`, `DockPanel` | see [Windows, Docks & Embedded Views](windows-and-docks.md); written as the node's block in a view opened with `app.open_view`, a `Window` root sets the OS window (title, borderless, minimum sizes) and a title bar's buttons, dimming and glyphs follow the app |
-| `Slot` | where a calling view's children go |
+| `Slot` | where a calling view's children go; `Give` names a loop's variables to them; its own children show when the caller gave none |
 
 State is a property (`Checked`, `Selected`, `Value`, `Disabled`), never a style. `Foreground` is a style extra of the widgets that draw text or
 glyphs, indicators and controls (`Text`, `Link`, `TextInput`, `Icon`, `Svg`, `LoadingIndicator`, `LinearProgress`, `CircularProgress`, `Checkbox`, `RadioButton`, `Switch`, `Slider`, `RangeSlider`); anywhere else it is an error that names who accepts it.
@@ -166,6 +166,10 @@ parameter and the range (`Flash_Opacity { Type: float, Min: 0, Max: 1 }`).
 A call gives the params as keys, and its `Children` are the slot content. An expression written at the call is read **where it is written**,
 in the caller's names, and it stays reactive inside the view. The view cannot see the caller's names. Children go in the default `Slot`, or in
 the one named by their `Slot` key; a view with no slot takes no children.
+
+A `Slot` may hold children of its own, which show when the caller wrote none for it (a default). A `Slot` inside a `For` may also `Give` names: `Slot { Name: tile, Give: [index, item] }` lets the children a caller wrote for that slot read the
+loop's `index` and `item`, as if they were written in the loop. They are read-only and stay reactive when the loop is (a node whose key stays is kept, and follows its item), and each element has its own copy of the caller's children, with an id
+under the node the `Slot` is inside (`tile[i3].tile[0]`). A name that is not a variable here is an error. `GridView` uses it for a tile of your own ([Grid views](grid-view.md#tile-template)).
 
 A call's own `Style`, `Classes`, `A11y`, `Interaction` and `Handlers` lie over the called view's root, and a handler written at the call runs in
 the caller's names. A view may call itself (a tree), to a depth of 64.

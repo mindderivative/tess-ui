@@ -16,7 +16,10 @@ _TEXT_ALIGNS = ("start", "center", "end")
 _TEXT_WRAPS = ("word", "none")
 _TEXT_OVERFLOWS = ("clip", "ellipsis")
 
-declare("Slot", doc="Where a caller's children go in a view (a default slot, or a named one).")
+declare("Slot", {
+    "give": P("list", doc="Names this view has where the slot is (a `for:`'s variables), which the caller's children for the slot can read, as if the caller wrote them inside the loop: `Slot { Name: tile, Give: [item, index] }`. "
+                         "Read-only, and as reactive as the loop."),
+}, container=True, doc="Where a caller's children go in a view (a default slot, or a named one). Its own children are what shows when the caller gave none.")
 _DISABLED = {"disabled": P("bool", doc="Dimmed, not focusable, and its handlers do not run.")}
 _REORDER = {
     "reorderable": P("bool", default=False, doc="Its children are rows the user can move: a drag with the pointer (a press, then 4 pixels), or Alt+Up and Alt+Down on a row (Alt+Left and Alt+Right when the rows lie in a row: "

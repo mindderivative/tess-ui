@@ -9,7 +9,8 @@ Tesserae: "0.6"
 # chosen keys (two-way). The grid is one Tab stop with a current tile: Left and Right (swapped in right to left) move to the previous and next tile, Up and Down to the tile above and below (Down from a row above a short last row goes to the
 # last tile), Home and End to the ends of the row (with Ctrl, of the grid), Page Up and Page Down a viewport, Enter activates the tile (`on_activate` with `{key, index, item}`, also on a double press), Space chooses or toggles it,
 # Ctrl+A chooses every tile and Shift with a movement chooses the range. Only the rows of tiles in view and 3 past each edge are built (`virtual`); give the grid a height. The rules are in `tess_ui/gridview.py`; the look is in
-# GridView_Stylesheet.tdl.
+# GridView_Stylesheet.tdl. A tile of your own: children of the call written with `Slot: tile` replace what is inside a tile (the grid keeps its cell, its chosen look and its focus ring) and read `item` and `index`; `group_by` puts the tiles
+# under headings (a heading is a row of the list, as tall as a row of tiles, with no tile in it), and children with `Slot: header` replace a heading's text and read `heading`.
 Container {
   Params {
     Label { Type: str, Default: null, Doc: "The accessible name of the grid: what the tiles are (Photos, Files). Left out, it reads Items, in the app's language." }
@@ -19,6 +20,7 @@ Container {
     Tile_Height { Type: int, Default: 120, Doc: "The height of a tile in dp." }
     Gap { Type: int, Default: 8, Doc: "The room between tiles, across and down, in dp." }
     Columns { Type: int, Default: 0, Doc: "The tiles in a row; 0 fits as many as the width allows." }
+    Group_By { Type: str, Default: "", Doc: "The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups." }
     Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no tile is chosen; SINGLE: one tile; MULTIPLE: the Shift and Ctrl rules." }
     Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen tiles. Two-way. A key no tile has now stays in it." }
     Virtual { Type: any, Default: null, Doc: "Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile." }
@@ -57,36 +59,62 @@ Container {
       A11y { Focusable: false }
       Style { Flex_Direction: vertical, Width: 100%, Height: 100% }
       Children {
-        For r, chunk In <| enumerate(grid_rows(items, grid_columns(view_w, min_tile_width, gap, columns))) |> Key <| r |> {
+        For r, chunk In <| enumerate(grid_rows(items, grid_columns(view_w, min_tile_width, gap, columns), group_by)) |> Key <| r |> {
           Container {
             Name: row
             Interaction: false
             A11y { Role: row, Focusable: false }
             Style {
               Flex_Direction: horizontal
-              Align_Content: left
+              Align_Content: <| 'bottom_left' if chunk[0][0] < 0 else 'left' |>
               Gap: <| gap |>
               Width: 100%
               Height: <| tile_height + gap |>
               Padding: <| {'left': 0, 'right': 0, 'top': 0, 'bottom': gap} |>
             }
             Children {
-              For entry In <| chunk |> Key <| table_key_of(entry[1], entry[0], item_key) |> {
+              For heading In <| [chunk[0][1]] if chunk[0][0] < 0 else [] |> Key <| heading |> {
+                Container {
+                  Name: heading
+                  Interaction: false
+                  A11y { Role: rowheader, Label: <| heading |>, Focusable: false }
+                  Style { Width: 100%, Align_Content: bottom_left, Padding: <| {'left': 4, 'right': 4, 'top': 0, 'bottom': 4} |> }
+                  Children {
+                    Slot {
+                      Name: header
+                      Give: [heading]
+                      Children {
+                        Text {
+                          Name: heading_text
+                          Text: <| heading |>
+                          Typography_Role: title_small
+                          Max_Lines: 1
+                          Overflow: ellipsis
+                          Wrap: none
+                          A11y { Hidden: true }
+                          Style { Min_Width: 0, Max_Width: 100% }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              For index, item In <| chunk if chunk[0][0] >= 0 else [] |> Key <| table_key_of(item, index, item_key) |> {
                 Container {
                   Name: tile
                   Interaction: false
                   A11y {
                     Role: gridcell
-                    Label: <| grid_label(entry[1]) |>
-                    Description: <| grid_caption(entry[1]) if grid_caption(entry[1]) != '' else None |>
-                    Selected: <| (table_key_of(entry[1], entry[0], item_key) in table_set(selected)) if selection_mode != 'NONE' else None |>
+                    Label: <| grid_label(item) |>
+                    Description: <| grid_caption(item) if grid_caption(item) != '' else None |>
+                    Selected: <| (table_key_of(item, index, item_key) in table_set(selected)) if selection_mode != 'NONE' else None |>
                     Set_Size: <| len(items) |>
-                    Pos_In_Set: <| entry[0] + 1 |>
+                    Pos_In_Set: <| index + 1 |>
                     Focusable: false
                   }
                   Handlers {
-                    On_Click { Call { Action: grid_click, Args: [<| entry[0] |>, <| event.ctrl |>, <| event.shift |>] } }
-                    On_Hover_Enter { Set { Target: hot, Value: <| entry[0] |> } }
+                    On_Click { Call { Action: grid_click, Args: [<| index |>, <| event.ctrl |>, <| event.shift |>] } }
+                    On_Hover_Enter { Set { Target: hot, Value: <| index |> } }
                     On_Hover_Exit { Set { Target: hot, Value: <| -1 |> } }
                   }
                   Style {
@@ -95,50 +123,56 @@ Container {
                     Gap: 4
                     Width: <| grid_tile_width(view_w, grid_columns(view_w, min_tile_width, gap, columns), gap, min_tile_width) |>
                     Height: <| tile_height |>
-                    Background: <| ('secondary_container' if has_focus else 'surface_container_highest') if (selection_mode != 'NONE' and table_key_of(entry[1], entry[0], item_key) in table_set(selected)) else 'surface_container' |>
+                    Background: <| ('secondary_container' if has_focus else 'surface_container_highest') if (selection_mode != 'NONE' and table_key_of(item, index, item_key) in table_set(selected)) else 'surface_container' |>
                   }
                   Children {
-                    If <| table_cell(entry[1], 'image') != '' |> {
-                      Image {
-                        Name: picture
-                        Src: <| table_cell(entry[1], 'image') |>
-                        Fit: cover
-                        A11y { Hidden: true }
-                        Style { Width: 100%, Flex: expand_vertical, Min_Height: 0 }
+                    Slot {
+                      Name: tile
+                      Give: [index, item]
+                      Children {
+                        If <| table_cell(item, 'image') != '' |> {
+                          Image {
+                            Name: picture
+                            Src: <| table_cell(item, 'image') |>
+                            Fit: cover
+                            A11y { Hidden: true }
+                            Style { Width: 100%, Flex: expand_vertical, Min_Height: 0 }
+                          }
+                        }
+                        If <| table_cell(item, 'image') == '' and table_cell(item, 'icon') != '' |> {
+                          Icon {
+                            Name: tile_icon
+                            Icon: <| table_cell(item, 'icon') |>
+                            A11y { Hidden: true }
+                          }
+                        }
+                        Text {
+                          Name: label
+                          Text: <| grid_label(item) |>
+                          Typography_Role: body_medium
+                          Max_Lines: 1
+                          Overflow: ellipsis
+                          Wrap: none
+                          Text_Align: center
+                          A11y { Hidden: true }
+                          Style { Min_Width: 0, Max_Width: 100% }
+                        }
+                        If <| grid_caption(item) != '' |> {
+                          Text {
+                            Name: caption
+                            Text: <| grid_caption(item) |>
+                            Typography_Role: body_small
+                            Max_Lines: 1
+                            Overflow: ellipsis
+                            Wrap: none
+                            Text_Align: center
+                            A11y { Hidden: true }
+                            Style { Min_Width: 0, Max_Width: 100% }
+                          }
+                        }
                       }
                     }
-                    If <| table_cell(entry[1], 'image') == '' and table_cell(entry[1], 'icon') != '' |> {
-                      Icon {
-                        Name: tile_icon
-                        Icon: <| table_cell(entry[1], 'icon') |>
-                        A11y { Hidden: true }
-                      }
-                    }
-                    Text {
-                      Name: label
-                      Text: <| grid_label(entry[1]) |>
-                      Typography_Role: body_medium
-                      Max_Lines: 1
-                      Overflow: ellipsis
-                      Wrap: none
-                      Text_Align: center
-                      A11y { Hidden: true }
-                      Style { Min_Width: 0, Max_Width: 100% }
-                    }
-                    If <| grid_caption(entry[1]) != '' |> {
-                      Text {
-                        Name: caption
-                        Text: <| grid_caption(entry[1]) |>
-                        Typography_Role: body_small
-                        Max_Lines: 1
-                        Overflow: ellipsis
-                        Wrap: none
-                        Text_Align: center
-                        A11y { Hidden: true }
-                        Style { Min_Width: 0, Max_Width: 100% }
-                      }
-                    }
-                    If <| has_focus and cur == entry[0] |> {
+                    If <| has_focus and cur == index |> {
                       Container {
                         Name: ring
                         A11y { Hidden: true }
@@ -148,7 +182,7 @@ Container {
                     Container {
                       Name: layer
                       A11y { Hidden: true }
-                      Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Pointer_Events: none, Background: <| 'on_surface@8%' if (hot == entry[0] and selection_mode != 'NONE') else 'transparent' |> }
+                      Style { Position: absolute, X: 0, Y: 0, Width: 100%, Height: 100%, Pointer_Events: none, Background: <| 'on_surface@8%' if (hot == index and selection_mode != 'NONE') else 'transparent' |> }
                     }
                   }
                 }
