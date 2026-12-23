@@ -175,6 +175,7 @@ class Dock:
                 untrack(dock._relabel)
 
         self._locale_effect = Effect(follow_locale)
+        weakref.finalize(self, self._locale_effect.dispose)  # a dock nobody disposed leaves nothing on the translator
 
     # -- zones and panels ----------------------------------------------------
 

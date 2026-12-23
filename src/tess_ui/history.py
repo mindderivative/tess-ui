@@ -186,7 +186,9 @@ class UndoStack:
         for name, label, shortcut, label_signal, can, handler in specs:
             action = actions.add(name=name, label=label, shortcut=shortcut, enabled=False, handler=handler)
             self._effects.append(Effect(self._follower(action, label_signal, can)))
-        self._effects.append(Effect(self._locale_follower(weakref.ref(self))))
+        follower = Effect(self._locale_follower(weakref.ref(self)))
+        self._effects.append(follower)
+        weakref.finalize(self, follower.dispose)  # a stack nobody disposed leaves nothing on the translator
 
     @staticmethod
     def _locale_follower(stack: "weakref.ref[UndoStack]") -> Callable[[], None]:

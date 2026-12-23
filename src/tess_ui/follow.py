@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 from tess_ui.theme import Theme
 
-__all__ = ["alive", "app_of", "initial_theme", "register_app", "register_window", "retheme", "unfollow"]
+__all__ = ["alive", "app_of", "forget_window", "initial_theme", "register_app", "register_window", "retheme", "unfollow"]
 
 _APPS: dict[int, "weakref.ReferenceType[Any]"] = {}
 
@@ -37,6 +37,13 @@ def register_app(app: Any) -> None:
 def register_window(app: Any, window: Any) -> None:
     """Makes `app` the owner of one more window (a second window of the app), for widgets and views made on it."""
     _APPS[id(window)] = weakref.ref(app)
+
+
+def forget_window(app: Any, window: Any) -> None:
+    """`window` has closed: it is no longer `app`'s, and what was made on it stops following the app's theme."""
+    for owner in [owner for owner, its in app._followers.items() if its is window]:
+        del app._followers[owner]
+    _APPS.pop(id(window), None)  # the window can now be collected, and its id used again
 
 
 def app_of(window: Any) -> Optional[Any]:
@@ -54,7 +61,7 @@ def initial_theme(window: Any, theme: Optional[Theme], owner: Any) -> Theme:
     app = app_of(window)
     if app is None:
         return Theme.resolve()
-    app._followers[owner] = None
+    app._followers[owner] = window  # let go of when the window closes
     return app.theme
 
 

@@ -122,6 +122,15 @@ _DRAGS: dict[tuple[int, str], dict[str, str]] = {}
 _FOLLOWED: set[tuple[int, str]] = set()
 
 
+def forget(view: Any) -> None:
+    """Drops what is kept for the rows of `view`, whose window has closed."""
+    key = id(view)
+    _OPEN.pop(key, None)
+    for drag in [drag for drag in _DRAGS if drag[0] == key]:
+        del _DRAGS[drag]
+    _FOLLOWED.difference_update([row for row in _FOLLOWED if row[0] == key])
+
+
 def _inst_id(scope: Any) -> str:
     """The id of the row whose names `scope` reads (the nearest frame that belongs to an instance)."""
     while scope is not None:
