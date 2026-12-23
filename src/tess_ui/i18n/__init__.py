@@ -34,17 +34,18 @@ PACKAGE_LOCALE = Path(__file__).parent.parent / "locale"
 SOURCE_LOCALE = "en"
 
 
-def N_(msgid: str) -> str:  # noqa: N802 - the name gettext tools look for
-    """`msgid` itself: marks a word in a table so it is collected for translation; it is translated where the table is read."""
+def N_(msgid: str, context: str | None = None) -> str:  # noqa: N802 - the name gettext tools look for
+    """`msgid` itself: marks a word in a table so it is collected for translation; it is translated where the table is read. A word that is looked up with a
+    `context` is marked with the same one, written as a literal, or the extracted template lists it without the context and no catalog entry matches the lookup."""
     return msgid
 
 
 _MONTHS = (N_("January"), N_("February"), N_("March"), N_("April"), N_("May"), N_("June"), N_("July"), N_("August"), N_("September"), N_("October"), N_("November"), N_("December"))
-_MONTHS_SHORT = (N_("Jan"), N_("Feb"), N_("Mar"), N_("Apr"), N_("May"), N_("Jun"), N_("Jul"), N_("Aug"), N_("Sep"), N_("Oct"), N_("Nov"), N_("Dec"))
+_MONTHS_SHORT = (N_("Jan", context="month abbreviation"), N_("Feb", context="month abbreviation"), N_("Mar", context="month abbreviation"), N_("Apr", context="month abbreviation"), N_("May", context="month abbreviation"), N_("Jun", context="month abbreviation"), N_("Jul", context="month abbreviation"), N_("Aug", context="month abbreviation"), N_("Sep", context="month abbreviation"), N_("Oct", context="month abbreviation"), N_("Nov", context="month abbreviation"), N_("Dec", context="month abbreviation"))
 _WEEKDAYS = (N_("Monday"), N_("Tuesday"), N_("Wednesday"), N_("Thursday"), N_("Friday"), N_("Saturday"), N_("Sunday"))
-_WEEKDAYS_SHORT = (N_("Mon"), N_("Tue"), N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat"), N_("Sun"))
+_WEEKDAYS_SHORT = (N_("Mon", context="weekday abbreviation"), N_("Tue", context="weekday abbreviation"), N_("Wed", context="weekday abbreviation"), N_("Thu", context="weekday abbreviation"), N_("Fri", context="weekday abbreviation"), N_("Sat", context="weekday abbreviation"), N_("Sun", context="weekday abbreviation"))
 #: The one-letter head of a weekday column: a message per day (with the day as its context), because many languages do not use the first letter of the name.
-_WEEKDAY_INITIALS = (N_("M"), N_("T"), N_("W"), N_("T"), N_("F"), N_("S"), N_("S"))
+_WEEKDAY_INITIALS = (N_("M", context="Monday initial"), N_("T", context="Tuesday initial"), N_("W", context="Wednesday initial"), N_("T", context="Thursday initial"), N_("F", context="Friday initial"), N_("S", context="Saturday initial"), N_("S", context="Sunday initial"))
 
 
 def normalize(name: str) -> str:

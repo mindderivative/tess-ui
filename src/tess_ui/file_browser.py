@@ -81,8 +81,8 @@ def read_filters(filters: Iterable[Any] | None) -> list[Filter]:
 
 
 #: The units of a file's size, written in English here and translated with the context `file size unit` where the size is written.
-_DATE_FORMAT = N_("%Y-%m-%d %H:%M")
-_UNITS = (N_("B"), N_("KB"), N_("MB"), N_("GB"), N_("TB"))
+_DATE_FORMAT = N_("%Y-%m-%d %H:%M", context="file date format")
+_UNITS = (N_("B", context="file size unit"), N_("KB", context="file size unit"), N_("MB", context="file size unit"), N_("GB", context="file size unit"), N_("TB", context="file size unit"))
 
 
 def _unit(unit: str) -> str:

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The extracted toolkit catalog lists table words with their context (fix):** `python -m tess_ui.i18n extract --toolkit` listed the words the toolkit keeps in tables without the context it looks them up with, so a translation made from the template never showed: the key and modifier names (`key name`), the short month and weekday names, the weekday initials, the file size units and date format, and the color channel letters. `N_` takes an optional `context`, and the toolkit's tables pass it.
+
+  **Behavior change.** `N_(msgid, context=None)` still returns `msgid`. In a toolkit template made again these messages have a `msgctxt`; `update` on a `.po` made from the old one marks the entries without a context obsolete (they were never shown) and adds the ones with it, untranslated.
+- **A dock split's tab follows the locale (fix):** the tab of a split half of a `Dock` (the configuration app's Details pane) kept the title it was made with.
+
+  **Behavior change.** A half's tab, and its strip's accessible name, take the `DockPanel`'s title again when it changes, on a locale switch or a reload.
 - **`GridView` tiles of different widths: `Span_Field`:** `GridView { Span_Field: span }` makes the field `span` of each record the number of columns its tile covers (1 to the tiles in a row; more is the row, less than 1 or no number is 1). Tiles are packed in order: a tile that does not fit what is left of its row starts the next and leaves the room empty, a later tile is never moved back into it, groups start a new row and headings stay rows of their own; every row is as tall as before. Up and Down pick the tile over the same column, the reorder drop, the tile under the pointer and the drop line count the width of each tile (right to left mirrored), `set_size` and `pos_in_set` stay tile counts, and a span edited in place is seen by the remembered rows. A tile taller than a row (a row span) is not built: the body is a virtual list of rows of one height. New: `gridview.pack`, `tile_span`, `Layout.cells` and friends, the function `grid_span`.
 
   **Behavior change: none for a grid that does not set `Span_Field`** (the default is empty): its rows, keys, drop math and cache are as they were, and no span is read or remembered.

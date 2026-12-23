@@ -52,8 +52,8 @@ REGIONS = (("files_tree", "files_pane"), ("structure_tree", "structure_pane"), (
 #: The tab of the dock each pane is in (a pane in a tab that is not showing has no focus to give: its tab is shown first).
 PANEL_TITLES = {"view_pane": "View", "files_pane": "Files", "files_tree": "Files", "structure_pane": "Structure", "structure_tree": "Structure", "text_pane": "Editor", "editor": "Editor",
                 "form_pane": "Properties", "problems_pane": "Problems", "problem_row": "Problems"}
-#: The title each of those tabs shows in the app's language: the view's panel titles (messages of the context `panel`), made where they are read. The dock keeps the title it was given when the tab was
-#: made, so `reveal` looks for this one and then for the English one.
+#: The title each of those tabs shows in the app's language: the view's panel titles (messages of the context `panel`), made where they are read. The dock's tabs take these titles when the locale
+#: changes; `reveal` also looks for the English one, so a tab that has not been re-titled is still found.
 _SHOWN_TITLES = {"View": lambda: T("View", context="panel"), "Files": lambda: T("Files", context="panel"), "Structure": lambda: T("Structure", context="panel"),
                  "Editor": lambda: T("Editor", context="panel"), "Properties": lambda: T("Properties", context="panel"), "Problems": lambda: T("Problems", context="panel")}
 
