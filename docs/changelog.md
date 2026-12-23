@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A `!` before a link is no longer written as an image (fix):** `RichDoc.to_markdown` wrote the text `wow!` followed by a link as `wow![here](…)`, which Markdown reads as an image. The `!` is now written `\!`; `from_markdown` reads the same text and link.
+
+  **Behavior change.** A stored web image such as `![x](https://…)`, which `from_markdown` reads as `!` and a link, is written back as `\![x](https://…)`: other readers then show an exclamation mark and a link.
 - **A rich-text document can hold images (the model only):** `RichDoc` takes `images=[(position, Image)]`, one U+FFFC in the text for each; `Image(source, alt, width=None, height=None)`, `doc.images`, `image_at`, `insert_image`, `set_image`, `plain_text()`; JSON (`"images"`) and Markdown (`![alt](source)`) keep them. A source is a relative path or `app:name` (`image_source_check`), nothing is opened or fetched, and a description is required. See [Images](guide/rich-text-model.md#images). `RichEditor` does not draw or insert images yet: each is one character in the field.
 
   **Behavior change.** `RichDoc.from_markdown` reads `![a cat](pictures/cat.png)` (a relative path or `app:name`, with a description) as an image; before, it was the text `!a cat` (the relative address was refused as a link), and `![x](app:name)` was `!` and a link. A web address, a blank description and every other refused source read as before. A `RichDoc` from before and a JSON document from before are unchanged; a release without this refuses JSON that has `"images"`.

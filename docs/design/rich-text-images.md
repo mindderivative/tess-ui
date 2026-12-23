@@ -30,8 +30,8 @@ The repository:
 - `tess_utils.decode_image` reads PNG, JPEG, GIF and WebP (the first frame), refuses a side over 4096 pixels from the header before decoding, applies EXIF orientation and raises only `ValueError`. Pillow comes with a
   base dependency.
 - A view's `Image` takes a relative path that may not leave the view's folder (`spec.images`).
-- `from_markdown` reads `![a cat](cat.png)` today as the text `!a cat` with no link (the relative address is refused). And `to_markdown` writes the text `wow!` followed by a link as `wow![here](https://…)`, which
-  other Markdown readers take for an image (run on `main`).
+- `from_markdown` reads `![a cat](cat.png)` today as the text `!a cat` with no link (the relative address is refused). And `to_markdown` writes the text `wow!` followed by a link as `wow\![here](https://…)`, so
+  other Markdown readers do not take it for an image.
 
 ## Model
 
@@ -163,10 +163,9 @@ backslash-escaped. `from_markdown` decodes both.
 `from_markdown` makes an image only when the `alt` is not blank **and** `image_source_check` takes the source. Anything else reads exactly as today: `![x](https://…/c.png)` stays `!` and a link (so the address is not
 lost and nothing is fetched), `![](cat.png)` reads as `!` (a link with an empty label has no text). Size has no Markdown and is left out.
 
-A literal `!` directly before a link is written `\!`, so it is not read back as an image.
+A literal `!` directly before a link is already written `\!`, so it is not read back as an image.
 
-**Behavior changes.** A stored Markdown with `![alt](relative.png)` opens with an image where it had the text `!alt`. `to_markdown` writes `\!` before a link; that includes a web image read earlier as `!` plus a link,
-which other readers then show as an exclamation mark and a link.
+**Behavior changes.** A stored Markdown with `![alt](relative.png)` opens with an image where it had the text `!alt`.
 
 ## HTML, export and printing
 
