@@ -26,8 +26,19 @@ ID = "org.example.Mail"
 
 @pytest.fixture(autouse=True)
 def quick(monkeypatch):
-    """A wait for an answer that never comes ends in a fraction of a second, and nothing of the real command line or environment decides what a run does."""
+    """A start that finds nobody listening gives up in a fraction of a second, and nothing of the real command line or environment decides what a run does.
+
+    A line that is being read is waited for until it comes or the connection ends, never by the clock: on a loaded runner the first instance's threads can be
+    scheduled later than `REPLY_TIMEOUT`, and then the second start runs as an ordinary instance although its request was delivered (and, in the tests that start
+    it from `FakeTre.script`, runs that script again, so one start is delivered several times)."""
     monkeypatch.setattr(single, "REPLY_TIMEOUT", 0.4)
+    read_line = single._read_line
+
+    def wait_for_the_line(sock, limit):
+        sock.settimeout(None)
+        return read_line(sock, limit)
+
+    monkeypatch.setattr(single, "_read_line", wait_for_the_line)
     monkeypatch.setattr(sys, "argv", ["prog"])
     monkeypatch.delenv("TESS_UI_MAX_FRAMES", raising=False)
 
@@ -372,6 +383,29 @@ def test_an_app_with_no_open_handler_is_not_asked_to_open_anything(tmp_path, run
     FakeTre.script = while_running
     primary.run()
     assert seen == [["doc.txt"]]
+
+
+def test_an_answer_later_than_the_reply_timeout_is_still_waited_for_here(tmp_path, runtime, monkeypatch):
+    """Holds the answer back as a loaded runner does: the second start must still end as a second start, and its command line arrive once."""
+    answer = SingleInstance._answer
+
+    def late(self, line):
+        reply = answer(self, line)  # the handler has run: the request is delivered
+        time.sleep(single.REPLY_TIMEOUT * 1.5)
+        return reply
+
+    monkeypatch.setattr(SingleInstance, "_answer", late)
+    seen = []
+    primary, second = make(tmp_path, runtime), make(tmp_path, runtime)
+    primary.on_activate(seen.append)
+
+    def while_running(tre):
+        second.run()
+        tre.loop.drain()
+
+    FakeTre.script = while_running
+    primary.run()
+    assert seen == [[]] and not second.single_instance_primary and len(FakeTre.created) == 1
 
 
 def test_a_handler_that_fails_does_not_stop_the_next_or_the_loop(tmp_path, runtime, monkeypatch):
