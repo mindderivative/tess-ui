@@ -361,7 +361,7 @@ def test_dragging_to_the_edge_scrolls_the_rows_and_a_drop_there_is_in_tiles_of_t
 
 def test_a_big_reorderable_grid_builds_the_same_tiles_and_cuts_the_rows_as_fast(tmp_path):
     (view, vm), units = timed_against_workload(lambda: opened(tmp_path, REORDER, count=10000))
-    assert 0 < len(built_tiles(view)) < 60 and units < 1000, units
+    assert 0 < len(built_tiles(view)) < 60 and units < 300, units
     items = vm.items.get()
     _, cuts = timed_against_workload(lambda: [gridview.rows_of(items, 3) for _ in range(20)])
-    assert cuts / 20 < 1, cuts / 20  # one cut of the rows costs well under one unit of the workload
+    assert cuts < 10, cuts  # twenty cuts: under half a unit each

@@ -244,4 +244,4 @@ def test_ten_thousand_items_build_only_the_rows_in_view_and_a_page_key_scrolls(t
     press(view, "end", ctrl=True)
     settle(view, 4)
     assert current(view) == 9999 and "root.g.body.row[3333].tile[i9999]" in view._built.nodes
-    assert len(built_tiles(view)) < 60 and units < 1000, units
+    assert len(built_tiles(view)) < 60 and units < 300, units

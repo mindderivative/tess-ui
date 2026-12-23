@@ -281,7 +281,7 @@ def test_ten_thousand_tiles_in_groups_build_only_the_rows_in_view(tmp_path):
     assert 0 < built < 60, built
     focus(view)
     press(view, "end", ctrl=True)
-    assert current(view) == 9999 and len(built_tiles(view)) < 60 and units < 1000, units
+    assert current(view) == 9999 and len(built_tiles(view)) < 60 and units < 300, units
     last = gridview.Layout.of(items, 3, "day").row_of(9999)
     assert f"root.g.body.row[{last}].tile[i9999]" in view._built.nodes
 

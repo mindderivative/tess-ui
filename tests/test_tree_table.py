@@ -332,4 +332,4 @@ def test_ten_thousand_nodes_build_only_the_rows_in_view(tmp_path):
     assert len(treetable.rows_of(big, [f"d{i}" for i in range(100)], "name")) == 10000
     built = len(built_rows(view))
     assert 0 < built < 60, built  # the rows in view and 10 past each edge, not 10000
-    assert units < 1000, units  # a loose bound on the whole build; the measurement is in the PR
+    assert units < 300, units  # a loose bound on the whole build: CI takes 3 to 7 units (tests.helpers.timed_against_workload)
