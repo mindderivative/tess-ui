@@ -3,6 +3,10 @@
 `Commands(viewmodel)` makes the table. Its `menus` and `toolbar` are `Computed` lists the `MenuBar` and the `Toolbar` bind: each entry is rebuilt when a Signal that decides whether its command
 can run (or whether a check or radio entry is on) changes, so a menu entry and its toolbar button are enabled together at every step. `run(command_id)` does what the entry does when it is enabled.
 
+The words are `T` messages of the context `menu`: a command's label is a function that makes it where it is read, the menu titles are made inside the `Computed`, and an `Effect` per action says its label again when
+`set_locale` changes the locale, so the menu bar and the toolbar follow with no rebuild. A shortcut is shown through `key_chords.display`. The mnemonics (`&File`, `&Edit`, `&View`, `&Shell`) are in the messages: a translation puts the `&`
+before a letter of its own word, and no two titles of the bar may use the same letter.
+
 Every command is also an `Action` of the app's table (`app.actions`, or a table of its own when the ViewModel is made without an app): `commands.actions`. The table is the one source of a command's label,
 enabled state, checked state and icon: the menu and toolbar rows are made from it, a menu pick and a key press both `invoke` it, and `Effect`s keep its `enabled` and `checked` Signals in step with the flags
 the window already computes. A command with `chord=True` has its shortcut as the action's key chord, so the table's key listener runs it and `shortcuts.py` has no binding for it; the others (a command whose key
@@ -15,18 +19,27 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from tess_ui import key_chords
 from tess_ui.actions import Action, ActionTable
+from tess_ui.i18n import T
 from tess_ui.reactive import Computed, Effect, Signal
 
 __all__ = ["Command", "Commands", "GO_TO"]
 
+#: The words of a command are made where the label is read (a function, not a text made at import), so a menu entry follows `app.set_locale`; each is a message of the context `menu`.
+Label = Callable[[], str]
 #: The panels `View > Go to` names: (command id, label, the area `Shortcuts` gives the focus to).
-GO_TO = (("go_files", "Files", "files_tree"), ("go_structure", "Structure", "structure_tree"), ("go_editor", "Editor", "editor"),
-         ("go_view", "View", "view_pane"), ("go_properties", "Properties", "form_pane"), ("go_problems", "Problems", "problem_row"))
-_THEMES = (("theme_system", "System", "system"), ("theme_light", "Light", "light"), ("theme_dark", "Dark", "dark"))
+GO_TO: tuple[tuple[str, Label, str], ...] = (
+    ("go_files", lambda: T("Files", context="menu"), "files_tree"), ("go_structure", lambda: T("Structure", context="menu"), "structure_tree"),
+    ("go_editor", lambda: T("Editor", context="menu"), "editor"), ("go_view", lambda: T("View", context="menu"), "view_pane"),
+    ("go_properties", lambda: T("Properties", context="menu"), "form_pane"), ("go_problems", lambda: T("Problems", context="menu"), "problem_row"))
+_THEMES: tuple[tuple[str, Label, str], ...] = (("theme_system", lambda: T("System", context="menu"), "system"), ("theme_light", lambda: T("Light", context="menu"), "light"),
+                                              ("theme_dark", lambda: T("Dark", context="menu"), "dark"))
 #: The Structure submenu, in the vault's order, with the words of the menu (the Structure area's own menu keeps its shorter ones).
-_STRUCTURE = (("add", "Add child block...", "Ctrl+Shift+N"), ("duplicate", "Duplicate block", "Ctrl+Shift+D"), ("move_to", "Move block into...", "Ctrl+Shift+M"),
-              ("move_up", "Move up", "Alt+Up"), ("move_down", "Move down", "Alt+Down"), ("remove", "Remove block", "Ctrl+Shift+Delete"))
+_STRUCTURE: tuple[tuple[str, Label, str], ...] = (
+    ("add", lambda: T("Add child block...", context="menu"), "Ctrl+Shift+N"), ("duplicate", lambda: T("Duplicate block", context="menu"), "Ctrl+Shift+D"),
+    ("move_to", lambda: T("Move block into...", context="menu"), "Ctrl+Shift+M"), ("move_up", lambda: T("Move up", context="menu"), "Alt+Up"),
+    ("move_down", lambda: T("Move down", context="menu"), "Alt+Down"), ("remove", lambda: T("Remove block", context="menu"), "Ctrl+Shift+Delete"))
 
 
 def _flag(signal: Any) -> Callable[[], bool]:
@@ -51,11 +64,11 @@ def _go_to(viewmodel: Any, area: str) -> Callable[[], None]:
 
 @dataclass
 class Command:
-    """One command: `id` (what a menu entry or toolbar button gives back), the words, what it does, its shortcut as text, its toolbar icon, when it can run, and (a check or radio entry) whether it is on.
+    """One command: `id` (what a menu entry or toolbar button gives back), the words (a function that makes them in the app's language), what it does, its shortcut as text, its toolbar icon, when it can run, and (a check or radio entry) whether it is on.
     `chord`: the shortcut is the action's key chord (the table runs it); otherwise it is display text and `shortcuts.py` binds the key."""
 
     id: str
-    label: str
+    label: Label
     run: Callable[[], None]
     shortcut: str = ""
     icon: str = ""
@@ -93,17 +106,17 @@ class Commands:
     def _make(self) -> None:
         vm, services, files, structure = self.vm, self.vm.services, self.vm.file_actions, self.vm.structure_actions
         add = lambda command: self.table.__setitem__(command.id, command)  # noqa: E731
-        add(Command("new_file", "New file...", files.new, "Ctrl+N", chord=True))
-        add(Command("save", "Save", vm.save, "Ctrl+S", "content_save", lambda: bool(vm.dirty.get())))
-        add(Command("rename_file", "Rename file...", files.rename, "F2", enabled=lambda: bool(files.can["rename"].get())))
-        add(Command("duplicate_file", "Duplicate file", files.duplicate, "Ctrl+Alt+D", enabled=lambda: bool(files.can["duplicate"].get())))
-        add(Command("delete_file", "Delete file", files.delete, "Delete", enabled=lambda: bool(files.can["delete"].get())))
-        add(Command("disk_reload", "Reload from disk", services.disk_reload, "Ctrl+Shift+L", enabled=lambda: bool(services.has_disk_change.get()), chord=True))
-        add(Command("disk_keep", "Keep my version", services.disk_keep, "Ctrl+Shift+U", enabled=lambda: bool(services.has_disk_change.get()), chord=True))
-        add(Command("quit", "Quit", self._hook("quit"), "Ctrl+Q", chord=True))
-        add(Command("undo", "Undo", vm.undo, "Ctrl+Z", "undo", lambda: bool(vm.can_undo.get())))
-        add(Command("redo", "Redo", vm.redo, "Ctrl+Y", "redo", lambda: bool(vm.can_redo.get())))
-        add(Command("format", "Format file", vm.format_file, "", "format_align_left", lambda: bool(vm.has_tree.get())))
+        add(Command("new_file", lambda: T("New file...", context="menu"), files.new, "Ctrl+N", chord=True))
+        add(Command("save", lambda: T("Save", context="menu"), vm.save, "Ctrl+S", "content_save", lambda: bool(vm.dirty.get())))
+        add(Command("rename_file", lambda: T("Rename file...", context="menu"), files.rename, "F2", enabled=lambda: bool(files.can["rename"].get())))
+        add(Command("duplicate_file", lambda: T("Duplicate file", context="menu"), files.duplicate, "Ctrl+Alt+D", enabled=lambda: bool(files.can["duplicate"].get())))
+        add(Command("delete_file", lambda: T("Delete file", context="menu"), files.delete, "Delete", enabled=lambda: bool(files.can["delete"].get())))
+        add(Command("disk_reload", lambda: T("Reload from disk", context="menu"), services.disk_reload, "Ctrl+Shift+L", enabled=lambda: bool(services.has_disk_change.get()), chord=True))
+        add(Command("disk_keep", lambda: T("Keep my version", context="menu"), services.disk_keep, "Ctrl+Shift+U", enabled=lambda: bool(services.has_disk_change.get()), chord=True))
+        add(Command("quit", lambda: T("Quit", context="menu"), self._hook("quit"), "Ctrl+Q", chord=True))
+        add(Command("undo", lambda: T("Undo", context="menu"), vm.undo, "Ctrl+Z", "undo", lambda: bool(vm.can_undo.get())))
+        add(Command("redo", lambda: T("Redo", context="menu"), vm.redo, "Ctrl+Y", "redo", lambda: bool(vm.can_redo.get())))
+        add(Command("format", lambda: T("Format file", context="menu"), vm.format_file, "", "format_align_left", lambda: bool(vm.has_tree.get())))
         for name, label, shortcut in _STRUCTURE:
             add(Command(f"structure_{name}", label, getattr(structure, name), shortcut, enabled=_flag(structure.flags[name])))
         for command_id, label, mode in _THEMES:
@@ -114,20 +127,30 @@ class Commands:
         }
         for command_id, label, area in GO_TO:
             add(Command(command_id, label, _go_to(vm, area), enabled=enabled_of.get(command_id, lambda: True)))
-        add(Command("reset_layout", "Reset layout", self._hook("reset_layout")))
-        add(Command("check", "Check", services.request_check, "F5", "check_circle", lambda: not services.checking.get()))
-        add(Command("reload_shell", "Reload shell", services.reload_shell, "Ctrl+Shift+R", "refresh", lambda: bool(services.shell_running.get())))
-        add(Command("word_wrap", "Word wrap", lambda: services.wrap_changed(not services.word_wrap.get()), "Alt+Z", enabled=lambda: bool(vm.has_file.get()), checked=lambda: bool(services.word_wrap.get()), toggle=True, chord=True))  # AC-CFG-16: off while no file is open
-        add(Command("apply", "Apply as I edit", lambda: services.apply_changed(not services.apply_on_edit.get()), "Ctrl+Shift+A", "sync",
+        add(Command("reset_layout", lambda: T("Reset layout", context="menu"), self._hook("reset_layout")))
+        add(Command("check", lambda: T("Check", context="menu"), services.request_check, "F5", "check_circle", lambda: not services.checking.get()))
+        add(Command("reload_shell", lambda: T("Reload shell", context="menu"), services.reload_shell, "Ctrl+Shift+R", "refresh", lambda: bool(services.shell_running.get())))
+        add(Command("word_wrap", lambda: T("Word wrap", context="menu"), lambda: services.wrap_changed(not services.word_wrap.get()), "Alt+Z", enabled=lambda: bool(vm.has_file.get()), checked=lambda: bool(services.word_wrap.get()), toggle=True, chord=True))  # AC-CFG-16: off while no file is open
+        add(Command("apply", lambda: T("Apply as I edit", context="menu"), lambda: services.apply_changed(not services.apply_on_edit.get()), "Ctrl+Shift+A", "sync",
                     checked=lambda: bool(services.apply_on_edit.get()), toggle=True, chord=True))
 
     def _register(self) -> None:
         """One `Action` per command. Its `enabled` and `checked` follow the command's flags (an `Effect` per command); invoking it runs the command and then reads `checked` from the flag again, so a radio entry
         or a switch that did not change stays what the flag says."""
         for c in self.table.values():
-            action = self.actions.add(name=c.id, label=c.label, shortcut=c.shortcut if c.chord else "", icon=c.icon, checked=None if c.checked is None else False)
+            action = self.actions.add(name=c.id, label=c.label(), shortcut=c.shortcut if c.chord else "", icon=c.icon, checked=None if c.checked is None else False)
             action.handler = self._handler(c, action)
             self._effects.append(Effect(self._follower(c, action)))
+            self._effects.append(Effect(self._worded(c, action)))
+
+    @staticmethod
+    def _worded(command: Command, action: Action) -> Callable[[], None]:
+        """Say the action's label again in the app's language when `set_locale` changes it (the label function reads the locale, so this effect runs on no other change)."""
+
+        def say() -> None:
+            action.label.set(command.label())
+
+        return say
 
     @staticmethod
     def _follower(command: Command, action: Action) -> Callable[[], None]:
@@ -153,7 +176,7 @@ class Commands:
         c, a = self.table[command_id], self.actions.get(command_id)
         row: dict[str, Any] = {"value": c.id, "label": a.label.get(), "disabled": not a.enabled.get()}
         if a.shortcut or c.shortcut:
-            row["shortcut"] = a.shortcut or c.shortcut
+            row["shortcut"] = key_chords.display(a.shortcut or c.shortcut)
         if a.checked.get() is not None:
             row["checked"] = bool(a.checked.get())
         return row
@@ -162,10 +185,10 @@ class Commands:
         e = self._entry
         divider = {"divider": True}
         return [
-            {"label": "&File", "items": [e("new_file"), e("save"), divider, e("rename_file"), e("duplicate_file"), e("delete_file"), divider, e("disk_reload"), e("disk_keep"), divider, e("quit")]},
-            {"label": "&Edit", "items": [e("undo"), e("redo"), divider, e("format"), divider, {"label": "Structure", "submenu": [e(f"structure_{name}") for name, _, _ in _STRUCTURE]}]},
-            {"label": "&View", "items": [{"label": "Theme", "submenu": [e(i) for i, _, _ in _THEMES]}, {"label": "Go to", "submenu": [e(i) for i, _, _ in GO_TO]}, divider, e("word_wrap"), e("reset_layout")]},
-            {"label": "&Shell", "items": [e("check"), e("reload_shell"), divider, e("apply")]},
+            {"label": T("&File", context="menu"), "items": [e("new_file"), e("save"), divider, e("rename_file"), e("duplicate_file"), e("delete_file"), divider, e("disk_reload"), e("disk_keep"), divider, e("quit")]},
+            {"label": T("&Edit", context="menu"), "items": [e("undo"), e("redo"), divider, e("format"), divider, {"label": T("Structure", context="menu"), "submenu": [e(f"structure_{name}") for name, _, _ in _STRUCTURE]}]},
+            {"label": T("&View", context="menu"), "items": [{"label": T("Theme", context="menu"), "submenu": [e(i) for i, _, _ in _THEMES]}, {"label": T("Go to", context="menu"), "submenu": [e(i) for i, _, _ in GO_TO]}, divider, e("word_wrap"), e("reset_layout")]},
+            {"label": T("&Shell", context="menu"), "items": [e("check"), e("reload_shell"), divider, e("apply")]},
         ]
 
     def _toolbar(self) -> list[dict[str, Any]]:
@@ -177,7 +200,7 @@ class Commands:
                 c, a = self.table[command_id], self.actions.get(command_id)
                 item: dict[str, Any] = {"value": c.id, "icon": a.icon, "label": a.label.get(), "disabled": not a.enabled.get()}
                 if a.shortcut or c.shortcut:
-                    item["shortcut"] = a.shortcut or c.shortcut
+                    item["shortcut"] = key_chords.display(a.shortcut or c.shortcut)
                 if c.toggle:
                     item["toggle"] = True
                     item["pressed"] = bool(a.checked.get())

@@ -36,6 +36,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from tess_ui.i18n import T
+
 from tess_shell_config.viewmodel import ShellConfigViewModel
 
 __all__ = ["REGIONS", "Shortcuts"]
@@ -50,6 +52,10 @@ REGIONS = (("files_tree", "files_pane"), ("structure_tree", "structure_pane"), (
 #: The tab of the dock each pane is in (a pane in a tab that is not showing has no focus to give: its tab is shown first).
 PANEL_TITLES = {"view_pane": "View", "files_pane": "Files", "files_tree": "Files", "structure_pane": "Structure", "structure_tree": "Structure", "text_pane": "Editor", "editor": "Editor",
                 "form_pane": "Properties", "problems_pane": "Problems", "problem_row": "Problems"}
+#: The title each of those tabs shows in the app's language: the view's panel titles (messages of the context `panel`), made where they are read. The dock keeps the title it was given when the tab was
+#: made, so `reveal` looks for this one and then for the English one.
+_SHOWN_TITLES = {"View": lambda: T("View", context="panel"), "Files": lambda: T("Files", context="panel"), "Structure": lambda: T("Structure", context="panel"),
+                 "Editor": lambda: T("Editor", context="panel"), "Properties": lambda: T("Properties", context="panel"), "Problems": lambda: T("Problems", context="panel")}
 
 
 #: The Ctrl+Shift+letter shortcuts of the shell actions, by the letter (Apply as I edit, Keep mine and Reload from disk are the action table's).
@@ -193,7 +199,7 @@ class Shortcuts:
         if title is None:
             return
         dock = self.view.dock_host("root.dock").dock
-        panel = dock.panel(title)
+        panel = dock.panel(_SHOWN_TITLES[title]()) or dock.panel(title)
         if panel is not None and dock.shown(dock.side_of(panel)) is not panel:
             dock.show(panel)
 
