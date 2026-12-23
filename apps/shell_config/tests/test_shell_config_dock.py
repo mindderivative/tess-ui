@@ -4,7 +4,9 @@ one, between the left and right zones (the owner's layout). The panes keep their
 import shutil
 
 import pytest
+from tess_ui.docking import HALF
 from test_shell_config_form_window import FormWindow
+from test_shell_config_rest_is_translated import Window
 from test_shell_config_window import CONFIG
 
 
@@ -96,3 +98,24 @@ def test_the_details_pane_is_a_split_of_the_properties_that_resizes_and_is_remem
     host.restore(saved)
     w.settle(6)
     assert slot("props_half")[1] == 300.0, "the remembered layout puts the size back"
+
+
+def test_every_tab_is_retitled_on_a_locale_switch_and_reveal_still_finds_it(tmp_path, fake_shell, schema, monkeypatch, pseudo_locale):
+    w = Window(tmp_path, fake_shell, schema, monkeypatch, locale_dir=pseudo_locale())
+    host = w.built.view.dock_host("root.dock")
+
+    def tabs():
+        zones = [host.dock.titles(side) for side in ("left", "center", "right", "bottom")]
+        return zones, [title for name in host.halves() for title in host.dock.titles(HALF + name)]
+
+    english = tabs()
+    assert "Details" in english[1]
+    for language, said in (("xx", lambda title: f"[{title}]" if title else ""), ("en", str), ("xx", lambda title: f"[{title}]" if title else "")):
+        w.locale(language)
+        assert tabs() == ([[said(t) for t in zone] for zone in english[0]], [said(t) for t in english[1]])
+
+    shortcuts = w.built.shortcuts
+    for area, side, title in (("structure_tree", "left", "[Structure]"), ("files_tree", "left", "[Files]"), ("view_pane", "center", "[View]"), ("editor", "center", "[Editor]")):
+        shortcuts.reveal(area)
+        w.settle()
+        assert host.dock.shown_title(side) == title

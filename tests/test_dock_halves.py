@@ -919,3 +919,20 @@ def test_a_panels_home_is_the_zone_it_came_from_when_its_half_is_taken_apart():
     host.restore({"halves": {}, "made": {}})  # a layout with no splits: the split goes
     app.window.advance(32)
     assert host.half_of("outline") is None and "Outline" in host.layout()["zones"]["left"]["panels"] and not host._made_splits
+
+
+def test_a_reload_that_retitles_a_half_renames_its_tab():
+    app, view = _view()
+    host = view.dock_host("dock")
+
+    def title(value):
+        def change(spec):
+            spec["children"][0]["children"][2]["children"][0]["title"] = value
+        return change
+
+    assert host.dock.titles(HALF + "left_half") == ["left_half"]
+    for value in ("Details", "[Details]"):
+        _reload(view, title(value))
+        assert host.dock.titles(HALF + "left_half") == [value]
+        assert _half_tab(host, "left_half", value).get("label") == value
+        assert host.dock._zones[HALF + "left_half"].strip.get("label") == f"{value} panels"

@@ -308,6 +308,16 @@ class Dock:
         a11y.describe(entry.node, label=title)
         self._rebuild(self._zones[entry.side])
 
+    def _retitle_half(self, name: str, title: str) -> None:
+        """Gives the own content of the half `name` a new title, on its tab and on the strip (`DockHost`, when the view's `DockPanel` title changed: a locale switch or a reload)."""
+        zone = self._zone(HALF + name)
+        entry = next((p for p in zone.panels if p.own is not None), None)
+        if entry is None or entry.title == title:
+            return
+        entry.title = title
+        zone.strip.set(label=T("{name} panels", name=title or name))
+        self._rebuild(zone)
+
     def dispose(self) -> None:
         """Stops the dock: its window events, its tabs' listeners. The zones' nodes are the caller's to destroy."""
         self.window.off("dock_target")

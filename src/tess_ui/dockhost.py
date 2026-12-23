@@ -464,7 +464,7 @@ class DockHost:
 
     def _sync_halves(self) -> None:
         """Makes each leaf half of the view (one that holds content, not one that is itself split) a zone of the dock, and lets go of
-        the ones the view no longer has; the halves a drop made are kept."""
+        the ones the view no longer has; the halves a drop made are kept. A kept half's tab takes the title the view has now."""
         leaves = {n["id"]: (n.get("dock_panel") or {}).get("title", n["id"]) for n in self._walk(self.view.spec)
                   if (n.get("dock_panel") or {}).get("split")
                   and not any((c.get("dock_panel") or {}).get("split") for c in n.get("children") or [] if isinstance(c, dict))}
@@ -476,6 +476,8 @@ class DockHost:
                 body = self.view.node(name)
                 self.dock.add_half(name, body, title)
                 self._halves[name] = body
+            else:
+                self.dock._retitle_half(name, title)
 
     def _slot(self, node_id: str) -> Any:
         """The node that stands in `node_id`'s place in its parent: the half's column if it is a half, else the node."""

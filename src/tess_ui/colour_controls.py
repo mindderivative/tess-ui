@@ -408,7 +408,7 @@ class ColourField:
 
     CHANNELS = ("hex", "red", "green", "blue", "alpha")
     NAMES = {"hex": N_("Hex color"), "red": N_("Red"), "green": N_("Green"), "blue": N_("Blue"), "alpha": N_("Alpha")}
-    SHORT = {"hex": N_("Hex"), "red": N_("R"), "green": N_("G"), "blue": N_("B"), "alpha": N_("A")}
+    SHORT = {"hex": N_("Hex", context="color channel abbreviation"), "red": N_("R", context="color channel abbreviation"), "green": N_("G", context="color channel abbreviation"), "blue": N_("B", context="color channel abbreviation"), "alpha": N_("A", context="color channel abbreviation")}
     HEIGHT = 40.0
 
     def __init__(self, window: Any, *, channel: str = "hex", value: str = "#000000", theme: Theme | None = None, label: str | None = None,

@@ -4,9 +4,10 @@ import gettext
 
 import pytest
 
-from tess_ui import i18n
+from tess_ui import i18n, key_chords
 from tess_ui.i18n_tools import (
     Catalog, Entry, check, compile_catalog, dump_po, extract, init, main, nplurals, parse_po, plural_forms, quote, scan_tdl, unquote, update,
+    toolkit_root,
 )
 
 VIEW = """---
@@ -202,3 +203,15 @@ def test_check_catches_placeholders_and_plural_counts():
     assert any("'Hello, {name}'" in p and "{name} is missing" in p for p in problems)
     assert any("{who}" in p and "which the message does not" in p for p in problems)
     assert any("2 plural forms, the header says 3" in p for p in problems)
+
+
+def test_the_toolkit_template_lists_every_table_word_with_the_context_it_is_looked_up_with():
+    catalog, _ = extract(toolkit_root(), "tess_ui")
+    listed = {(e.context, e.msgid) for e in catalog.entries}
+    days = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    wanted = {("key name", name) for name in (*key_chords.MODIFIERS, *key_chords._KEY_WORDS)}
+    wanted |= {("month abbreviation", m) for m in "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()}
+    wanted |= {("weekday abbreviation", d[:3]) for d in days} | {(f"{d} initial", d[0]) for d in days}
+    wanted |= {("file size unit", u) for u in ("B", "KB", "MB", "GB", "TB")} | {("file date format", "%Y-%m-%d %H:%M")}
+    wanted |= {("color channel abbreviation", w) for w in ("Hex", "R", "G", "B", "A")}
+    assert wanted <= listed, sorted(wanted - listed)
