@@ -4,8 +4,8 @@ Status: a spec; nothing here is built. It adds a context menu to [`SwipeActions`
 
 Three kinds of statement are marked:
 
-- A fact about this repository was read there. A fact about the engine stubs was read in the development wheel at hand (`tesserae-engine` 0.6.18.dev14, "dev14").
-- A **probe** is a simulated event run with no display on the engine `pyproject.toml` pins (0.6.17). It says what `window.simulate` does, not what a real device does.
+- A fact about this repository was read there. The engine stubs read are those of the newer development wheel of `tesserae-engine` at hand ("dev").
+- A **probe** is a simulated event run with no display on the engine `pyproject.toml` pins ("pinned"). It says what `window.simulate` does, not what a real device does.
 - A choice is a proposal of this note. **UNVERIFIED** needs a real touch screen, a real pointer or a screen reader.
 
 ## Why
@@ -25,13 +25,13 @@ Three kinds of statement are marked:
 
 ## Facts about the engine
 
-Read in the dev14 stubs:
+Read in the dev stubs:
 
 - `secondary_click` and `long_press` are events and bubble. There is no context menu event.
 - The accessibility actions are `increment`, `decrement`, `expand`, `collapse`, `scroll_into_view` and `set_value`. There is no "show context menu" and no custom action.
 - `prevent_default()` is documented for `before_input` and `key_down` only.
 
-Probed on 0.6.17:
+Probed on the pinned engine:
 
 | What was simulated | What was heard |
 | --- | --- |
