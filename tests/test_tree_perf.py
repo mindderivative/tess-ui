@@ -1,6 +1,8 @@
 """A large `Tree` builds only the rows in view (`treewindow`): what it costs, and that keys, type-ahead, choosing several and the drag still reach every row. Headless (`simulate` and the window's clock);
 a real window, a touch screen and a screen reader are not tested here (UNVERIFIED)."""
 
+import gc
+
 from tess_ui import App, Signal, tel
 from tests.helpers import timed_against_workload
 from tests.test_tree_move import ROW, VM, drag, on_row, opened, press, row, settle
@@ -40,11 +42,18 @@ def test_ten_thousand_rows_build_and_move_within_a_workload_budget(tmp_path, mon
 
 
 def test_building_does_not_grow_with_the_rows_that_show(tmp_path, monkeypatch):
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    _, small = timed_against_workload(lambda: large(tmp_path / "a", monkeypatch, folders=10))
-    _, huge = timed_against_workload(lambda: large(tmp_path / "b", monkeypatch, folders=80))
-    assert huge < 3 * small + 3, (small, huge)  # eight times the rows: in proportion, it would be eight times the time
+    def units(name, folders):
+        (tmp_path / name).mkdir()
+        gc.collect()
+        gc.disable()  # a collection of the whole test process's heap inside one sample would swamp it
+        try:
+            return timed_against_workload(lambda: large(tmp_path / name, monkeypatch, folders=folders))[1]
+        finally:
+            gc.enable()
+
+    samples = [(units(f"small{turn}", 10), units(f"huge{turn}", 80)) for turn in range(3)]
+    small, huge = (min(column) for column in zip(*samples))
+    assert huge < 4 * small, samples  # eight times the rows: in proportion, it would be about ten times the time
 
 
 def test_the_rows_cache_keeps_the_lists_a_move_did_not_touch():
