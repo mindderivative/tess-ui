@@ -308,6 +308,13 @@ class RichBinding:
             self._pictures.scale, self._pictures.room = scale, room
         return scale, room
 
+    def _refit(self) -> None:
+        """After a picture left the text: those held with another number of pixels than they now are to have are loaded again, and sent together when they are there."""
+        assert self._pictures is not None
+        self._measure()
+        if self._pictures.wants_more(self.doc.images):
+            self._watch()
+
     def _watch(self) -> None:
         if not self._polling and not self._gone and self.window is not None and self._pictures is not None and (self._pictures.pending or self._arrived):
             self._polling = True
@@ -611,7 +618,10 @@ class RichBinding:
             self._own = False
         self._pending = None
         if self._pictures is not None and self._box_colors is None:
-            self._sent = self._images_key()  # the engine moved its images with the edit and dropped those whose character went. (With a placeholder shown, one more may now be within the limits: send.)
+            key = self._images_key()  # the engine moved its images with the edit and dropped those whose character went. (With a placeholder shown, one more may now be within the limits: send.)
+            gone, self._sent = key != self._sent, key
+            if gone:
+                self._refit()
         if self._write_typed is not None:
             # The view's own listener writes the typed text to the bound `Text` after this one. `_publish` below can sync the view (the state it writes is read by it), and a sync that finds
             # the bound text still the old one puts the old text back in the input: the doc and the input part, and the caret goes to the end. Write it first.

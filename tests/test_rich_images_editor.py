@@ -457,3 +457,15 @@ def test_on_an_engine_without_inline_images_there_is_no_button_and_typing_keeps_
     assert rig.named("image") is None and rig.view.rich_ask_image("notes") is False
     rig.type("z", at=0)
     assert rig.doc.text == "za" + OBJECT + "b" + OBJECT and [(pos, i.alt) for pos, i in rig.doc.images] == [(2, "first"), (4, "second")]
+
+
+def test_deleting_a_picture_by_keyboard_sharpens_the_others_with_one_send(make, sends, monkeypatch):
+    monkeypatch.setattr(rich_images, "MAX_PIXELS", 1000)  # two pictures of 40 x 20 do not fit, one does
+    rig = make(two())
+    assert widths(rig) == [31, 31]
+    before = len(sends)
+    rig.type("xy", at=0)
+    assert len(sends) == before and widths(rig) == [31, 31]  # typing loads and sends nothing
+    rig.field.set(selection=(6, 6))  # after the first picture
+    rig.key("backspace")
+    assert widths(rig) == [40] and len(sends) == before + 1
