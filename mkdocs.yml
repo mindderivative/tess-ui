@@ -336,6 +336,7 @@ nav:
   - Design notes:
       - Actions: design/action-model.md
       - Drag and drop: design/drag-and-drop.md
+      - Tree Table row moves: design/tree-table-reparent.md
       - Translation: design/i18n.md
       - Global menu: design/global-menu.md
       - Portal tails: design/portal-tails.md
