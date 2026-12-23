@@ -40,11 +40,17 @@ class OldWindow:
     """The pinned engine's window: neither call."""
 
 
-def made(bus, tmp_path, window, **options):
-    app = App(root=tmp_path, width=400, height=300, **options)
-    app._portal = Portal(bus)
-    app._window = window
-    return app
+@pytest.fixture
+def made(tmp_path, monkeypatch):
+    """Makes an app with a fake bus and a fake window. An app outlives its test (a language switch visits every one), so the real window goes back afterwards."""
+
+    def make(bus, window, **options):
+        app = App(root=tmp_path, width=400, height=300, **options)
+        app._portal = Portal(bus)
+        monkeypatch.setattr(app, "_window", window)
+        return app
+
+    return make
 
 
 def parents(bus):
@@ -88,19 +94,19 @@ def test_a_parent_of_another_shape_is_a_value_error_and_nothing_is_called(member
     (FakeWindow(RuntimeError("no")), ""),
     (OldWindow(), ""),
 ])
-def test_the_handle_of_a_window_or_no_parent(window, expected, tmp_path):
+def test_the_handle_of_a_window_or_no_parent(window, expected, made):
     assert window_handle(window) == expected
     bus = FakePortalBus()
-    app = made(bus, tmp_path, window, native_dialogs=True)
+    app = made(bus, window, native_dialogs=True)
     errors = []
     app.choose_file("t", on_result=print, on_error=errors.append)
     assert parents(bus) == [("OpenFile", expected)] and errors == []
 
 
-def test_the_three_app_dialogs_and_window_picks_the_second_windows_handle(tmp_path):
+def test_the_three_app_dialogs_and_window_picks_the_second_windows_handle(made):
     bus = FakePortalBus()
     main, second = FakeWindow(), FakeWindow("wayland:second")
-    app = made(bus, tmp_path, main, native_dialogs=True)
+    app = made(bus, main, native_dialogs=True)
     other = appwindows.AppWindow(app, "other", second, view=None)
     app.choose_file("t", on_result=print)
     app.save_file_dialog("t", on_result=print, window=other)
@@ -134,20 +140,20 @@ TOKEN = [("a{sv}", {"activation-token": ("s", "tok")})]
 
 
 @pytest.mark.parametrize("sent", [True, False])
-def test_a_click_with_a_token_activates_the_window(sent, tmp_path):
+def test_a_click_with_a_token_activates_the_window(sent, made):
     window = FakeWindow(sent=sent)
-    app = made(FakePortalBus(), tmp_path, window)
+    app = made(FakePortalBus(), window)
     assert click(app, TOKEN) == ["default"]
     assert window.tokens == ["tok"]
 
 
-def test_no_token_no_button_and_an_old_engine_activate_nothing(tmp_path):
+def test_no_token_no_button_and_an_old_engine_activate_nothing(made, monkeypatch):
     window = FakeWindow()
-    app = made(FakePortalBus(), tmp_path, window)
+    app = made(FakePortalBus(), window)
     assert click(app, []) == ["default"]
     assert click(app, TOKEN, action="open") == ["open"]
     assert window.tokens == []
-    app._window = OldWindow()
+    monkeypatch.setattr(app, "_window", OldWindow())
     assert click(app, TOKEN) == ["default"]
 
 
