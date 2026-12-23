@@ -471,3 +471,24 @@ def test_a_boxed_field_is_the_dark_box_of_the_windows_other_inputs_round_7(tmp_p
     assert plain.get("corner_radius") == 4.0 and plain.get("stroke_width") == 1.0
     assert shaped.get("corner_radius") == 8.0 and tuple(shaped.get("fill"))[:3] == role(boxed, "surface")[:3] and not shaped.get("stroke_width")
     assert shaped.get("layout_height") == plain.get("layout_height") == 32.0, "the same height either way"
+
+
+# -- a language whose words for the keys are one character each (Chinese, Japanese, Korean) ----------------------------------------------
+
+
+@pytest.fixture
+def one_character_words(monkeypatch):
+    words = {"Ctrl": "控", "Shift": "换", "Left": "左", "Right": "右"}
+    monkeypatch.setattr(key_chords, "translate", lambda name, context=None, **_: words.get(name, name))
+
+
+@pytest.mark.parametrize("chord", ["Ctrl+Left", "Ctrl+Shift+Right", "Left", "Ctrl+A", "Ctrl+F1", "Ctrl+Shift+Plus", "Shift+Left"])
+def test_a_chord_in_one_character_words_is_read_back_as_the_canonical_chord(one_character_words, chord):
+    assert key_chords.normalise(key_chords.display(chord)) == chord
+
+
+def test_one_character_words_are_read_in_any_mix_with_the_english_ones(one_character_words):
+    assert key_chords.display("Ctrl+Left") == "控+左"
+    assert key_chords.normalise("控+Left") == "Ctrl+Left" and key_chords.normalise("Ctrl+左") == "Ctrl+Left" and key_chords.normalise("控 + 左") == "Ctrl+Left"
+    assert key_chords.normalise("控") is None  # a modifier alone is no chord
+    assert key_chords.normalise("Ctrl+é") == "Ctrl+É"  # a character that is no word is the key of that character

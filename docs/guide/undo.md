@@ -68,4 +68,4 @@ first `undo` and the last `do` and label, so `redo` runs only the last `do`: mak
 `stack.install(app.actions)` adds the actions `undo` (Ctrl+Z) and `redo` (Ctrl+Shift+Z), their label and enabled state following the stack's signals, so a menu item
 with `Action: undo` shows "Undo Rename" and grays out when there is nothing to undo. An action holds one chord, so Ctrl+Y is a second, hidden action `redo_alt` with no
 label. `install(actions, *, undo_shortcut="Ctrl+Z", redo_shortcut="Ctrl+Shift+Z", redo_alt_shortcut="Ctrl+Y")` takes other chords; `""` for the last leaves `redo_alt` out.
-A focused text input keeps its own Ctrl+Z and Ctrl+Y, as in [Actions & Shortcuts](actions.md).
+A focused text input keeps its own Ctrl+Z and Ctrl+Y, as in [Actions & Shortcuts](actions.md); a `RichEditor` with an `Undo_Stack` is the exception, as its own undo is the stack's (see [The undo history](rich-text-editor.md#the-undo-history)).
