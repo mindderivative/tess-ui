@@ -102,7 +102,7 @@ A picture chosen or dropped from outside `root` is therefore **copied in**; the 
 | Images in one editor | 100 | further ones show the placeholder |
 | Decoded pixels kept for one editor | 32 million, after scaling down | further ones show the placeholder |
 
-A picture is scaled down to at most twice its shown size before it goes to the engine, so a photograph does not stay in memory at full size. Insertion refuses with a message; a picture that fails while a stored document
+A picture is scaled down to its shown size times the window's scale factor (at most 4 million pixels) before it goes to the engine, so a photograph does not stay in memory at full size. See [Loading](#loading). Insertion refuses with a message; a picture that fails while a stored document
 is shown (missing, broken, over a limit) gets a placeholder box of the theme's colors, keeps its `alt`, and logs one warning. The document is not changed.
 
 ## The editor
@@ -111,6 +111,18 @@ is shown (missing, broken, over a limit) gets a placeholder box of the theme's c
 field, which can be deleted. What that character looks like there is **UNVERIFIED**.
 
 **Feature detection.** As `spec.richtext.engine_keys` does for spans: once for each kind of window, set `inline_nodes` on a node of its own holding one U+FFFC and see whether it is refused. No version number is read.
+
+### Loading
+
+The first version decoded on the event loop. Measured: 100 pictures of 4000x3000 blocked it for 12.4 s. All of them were within every limit (the limits bound what is kept, not what is decoded), and each cost about
+35 ms to decode in full and 93 ms to scale with Lanczos.
+
+- On the app's thread: `store.load` and the header (`read_header`), which applies the caps and gives the size of the box. At most `WORKERS` pictures a turn. The store stays on that thread, so an app's store needs no
+  thread safety.
+- On a worker thread (`decode_scaled`): a JPEG is decoded in Pillow's draft mode (a half, a quarter or an eighth), then scaled to `target_size` with `reducing_gap`.
+- The turns are `window.after` timers on the app's thread, which run only while something is to come. What has arrived is sent when the queue is empty, or about every half second in a long load, because each send
+  uploads all the pictures again.
+- A picture that left the document is cancelled (a decode that has started finishes and is dropped), as is everything when the binding is detached or the window closes.
 
 **Sending the pictures.** Decoded pixels are cached by source and size. The binding sends `inline_nodes` only when the engine cannot have them already:
 
@@ -178,7 +190,7 @@ a box tall enough prints as drawn; whether a page break can cut through one is *
 ## Words
 
 New toolkit words, all through `T()` (they reach the catalog by `python -m tess_ui.i18n extract --toolkit`): "Insert image", "Image description", "Choose file", "Describe the picture for people who cannot see it.",
-"Image: {alt}", "This file is not a picture that can be used.", "The picture is too large.", "Image" (the undo step). Apply and Cancel exist. `alt` is the person's text and is not translated. The dialog and the toolbar
+"Image: {alt}", "This file is not a picture that can be used.", "The picture is too large: at most {side} pixels on a side and {size} MiB.", "Image" (the undo step). Apply and Cancel exist. `alt` is the person's text and is not translated. The dialog and the toolbar
 follow the app's direction as the link dialog does; right-to-left placement of the box is the engine's (**UNVERIFIED**).
 
 ## Tests
@@ -197,8 +209,7 @@ CI: the editor tests run in the dev-engine job, which installs dev13 now; the st
 
 ## Cost
 
-Per keystroke: shifting up to 100 positions, and no pixels sent. Loading a document decodes on the event loop: 100 large photographs would freeze the window for a while (**UNVERIFIED** how long). Decoding off the
-loop, showing placeholders first, is the answer if that is measured to matter. What the engine does with the pixels on each `set` (copy, upload, share equal ones) is **UNVERIFIED**.
+Per keystroke: shifting up to 100 positions, and no pixels sent. Loading is off the event loop ([Loading](#loading)). What the engine does with the pixels on each `set` (copy, upload, share equal ones) is **UNVERIFIED**.
 
 ## Files
 
