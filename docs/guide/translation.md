@@ -81,7 +81,7 @@ repository; the `.mo` is built from it.
 
 ### Not yet routed through `T`
 
-- The app-owned configuration app (`apps/shell_config`) needs its own follow-up issue: a large view, with words built in about 40 Python modules and no catalog domain.
+- The app-owned configuration app (`apps/shell_config`): a large view, with words built in Python modules and no catalog domain. The plan, in slices, is in the [design note](../design/shell-config-i18n.md).
 - The names of keys in a shortcut that a caller writes as text for a tooltip, a menu row or the command palette (`shortcut="Ctrl+S"`) are shown as written: the caller owns that text (pass it through `key_chords.display` to write it in the language).
 
 ## Translating
