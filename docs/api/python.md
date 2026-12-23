@@ -555,6 +555,7 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `from_json(text: str) -> RichDoc`: The doc of `to_json`; bad JSON is a `ValueError` too.
 - `from_markdown(text: str) -> RichDoc`: The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes, list items (a line that starts `- `, `+ `, `* ` or `1.
 - `has(start: int, end: int, name: str) -> bool`: Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set.
+- `has_list_items` *(property)*: Whether any paragraph is a list item (what `list_items` says, without building the tuple).
 - `heading_at(pos: int) -> int`: The heading level (1 to 3) of the paragraph a caret at `pos` is in, 0 when it is no heading.
 - `heading_items` *(property)*: `(paragraph, level)` of each heading (the `headings` argument of the constructor).
 - `headings` *(property)*: The heading level of each paragraph, in order: 0 for a paragraph that is no heading, else 1 to 3.
