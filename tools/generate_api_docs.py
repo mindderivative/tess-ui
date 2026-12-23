@@ -34,6 +34,7 @@ SECTIONS = (
     ("tess_ui.history", "Undo and redo", "An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions."),
     ("tess_ui.printing", "Printing and PDF export", "What a window draws as pages of a PDF (a raster for each page), the page layout and pagination as plain code, and the desktop's print dialog."),
     ("tess_ui.richtext_model", "Rich text documents", "A text with marks (bold, italic, underline, strikethrough, color, link) on ranges of it: edits that move the marks, runs and spans for a view, JSON and Markdown."),
+    ("tess_ui.rich_images", "Pictures in rich text", "The picture store of a `RichEditor` (`FolderImages`), the limits on what is loaded and what the engine's text input is given."),
     ("tess_ui.forms", "Forms", "Form state for a ViewModel: fields with touched and dirty flags and errors, validators (sync and async), groups and a submit that waits for the checks."),
     ("tess_ui.settings", "Settings", "An app's preferences: typed values with defaults and change signals, kept in one TOML file."),
     ("tess_ui.notify", "Notifications", "Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection."),

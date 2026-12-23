@@ -18,6 +18,7 @@ import difflib
 import re
 import time
 import weakref
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
@@ -121,7 +122,7 @@ def _app_actions(view: Any) -> Any:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `rich_ask_image(name)`, `rich_choose_image(name)`, `rich_apply_image(name, alt)`, `rich_insert_image(name, source, alt)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -137,7 +138,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda *args: swipeactions.act(view, scope, path, *args)
         if path == "scroll_to_index":
             return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
-        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link"):
+        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image"):
             return lambda name, *args: getattr(view, path)(name, *args, scope=scope)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
@@ -213,7 +214,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -314,6 +315,7 @@ class ComposedView(View):
         self._styled: dict[str, tuple[Any, list]] = {}  # the same for `style_spans`
         self._rich: dict[str, tuple[Any, RichBinding]] = {}  # an input's id -> its node and the rich-text binding of its `rich_doc`
         self._rich_wired: set[str] = set()
+        self._rich_instances: dict[str, Instance] = {}  # an input's id -> its instance as last wired, whose `on_change` an inserted picture runs
         self._typing: dict[str, tuple[tuple, Any, TypingEffects]] = {}  # an input's id -> its effects: they outlive a re-wire (the caret has to remember where it was)
         self._typing_wired: set[str] = set()
         self._state_undos: list[Callable[[], None]] = []
@@ -590,7 +592,7 @@ class ComposedView(View):
                 continue  # `_wire_scroll`'s
             if inst.widget == "Container" and prop in _MEASURED:
                 continue  # `_wire_measures`'s
-            if inst.widget == "TextInput" and prop == "rich_state":
+            if inst.widget == "TextInput" and prop in ("rich_state", "rich_image_open", "rich_image_alt"):
                 continue  # written by the input's `RichBinding` (`_wire_rich`)
             if inst.widget == "Dock" and prop == "closed":  # a closable panel's close button: the names of the panels that are shut
                 host = self._docks.get(inst.id)
@@ -2388,19 +2390,23 @@ class ComposedView(View):
         if not isinstance(doc, RichDoc):
             return
         self._rich_wired.add(inst.id)
-        read_only, stack = bool(inst.value("read_only")), inst.value("undo_stack")
+        read_only, stack, images = bool(inst.value("read_only")), inst.value("undo_stack"), inst.value("rich_images")
+        self._rich_instances[inst.id] = inst
         held = self._rich.get(inst.id)
         if held is not None and held[0] == node:
-            held[1].use(doc, read_only=read_only, stack=stack)
+            held[1].use(doc, read_only=read_only, stack=stack, images=images)
             return
         if held is not None:
             held[1].detach()
         text, state = inst.models.get("text"), inst.models.get("rich_state")
+        image_open, image_alt = inst.models.get("rich_image_open"), inst.models.get("rich_image_alt")
         binding = RichBinding(self.window, node, doc, scheme=lambda: self._scheme or tokens.baseline_scheme(), listen=self._listen,
                               write_text=(lambda value: text[1].assign(text[0], value)) if text is not None else None,
                               write_state=(lambda value: state[1].assign(state[0], value)) if state is not None else None,
                               write_typed=(lambda value, inst_id=inst.id: self._write_rich_typed(text, value, inst_id)) if text is not None else None,
-                              stack=stack, read_only=read_only)  # the view's own `On_Change` handler runs after this binding's listener: the doc already holds the edit
+                              stack=stack, read_only=read_only, images=images, inserted=partial(self._rich_inserted, inst.id),
+                              write_image_open=partial(image_open[1].assign, image_open[0]) if image_open is not None else None,
+                              write_image_alt=partial(image_alt[1].assign, image_alt[0]) if image_alt is not None else None)  # the view's own `On_Change` handler runs after this binding's listener: the doc already holds the edit
         self._rich[inst.id] = (node, binding)
 
     @staticmethod
@@ -2409,9 +2415,16 @@ class ComposedView(View):
         with behavior.caused_by("keyboard", source):
             text[1].assign(text[0], value)
 
+    def _rich_inserted(self, inst_id: str) -> None:
+        """A picture has been put in: the input's `on_change` runs, as after the person's typing (the engine sends no `change` for a text the program sets)."""
+        inst = self._rich_instances.get(inst_id)
+        if inst is not None and "on_change" in inst.handlers and inst_id not in self._disabled_on:
+            inst.fire("on_change", None)
+
     def _prune_rich(self) -> None:
         for inst_id in [i for i in self._rich if i not in self._rich_wired]:
             self._rich.pop(inst_id)[1].detach()
+            self._rich_instances.pop(inst_id, None)
 
     def _rich_input(self, action: str, name: str, scope: Any) -> RichBinding:
         """The rich-text binding of the input called `name` (a `RichEditor` is its `editor` input), or `ValueError` when there is none on the screen."""
@@ -2476,6 +2489,23 @@ class ComposedView(View):
     def rich_remove_link(self, name: str, scope: Any = None) -> bool:
         """Takes the link off the selection of the rich-text editor called `name`."""
         return self._rich_input("rich_remove_link", name, scope).remove_link()
+
+    def rich_ask_image(self, name: str, scope: Any = None) -> bool:
+        """Opens the image dialog of the rich-text editor called `name`: for the description of the image that is selected or right before the caret, else to choose a picture. Returns whether it opened (not in a
+        read-only editor, without `Images`, or on an engine that draws no pictures)."""
+        return self._rich_input("rich_ask_image", name, scope).ask_image()
+
+    def rich_choose_image(self, name: str, scope: Any = None) -> bool:
+        """The image dialog's Choose file: asks for a picture with the app's file chooser."""
+        return self._rich_input("rich_choose_image", name, scope).choose_image()
+
+    def rich_apply_image(self, name: str, alt: Any, scope: Any = None) -> bool:
+        """The image dialog's Apply, with the description `alt` (a blank one does nothing)."""
+        return self._rich_input("rich_apply_image", name, scope).apply_image(alt)
+
+    def rich_insert_image(self, name: str, source: str, alt: str, scope: Any = None) -> bool:
+        """Inserts an image the app already has into the rich-text editor called `name`, over the selection or at the caret. `ValueError` for a bad source or a blank description."""
+        return self._rich_input("rich_insert_image", name, scope).insert_image(source, alt)
 
     def rich_selection(self, name: str, scope: Any = None) -> list[int]:
         """The selection of the rich-text editor called `name` as `[start, end]` in characters of its text (equal for a caret)."""

@@ -37,9 +37,9 @@ This is what the editor does with a nested list. Each line is a promise the test
 
 **Public behavior changes.** (1) `RichDoc.from_markdown` used to leave an indented marker (`    - b` after `- a`) as text; it is now a nested item, and a marker indented under a plain paragraph is a level-0 item. A stored Markdown with indented lists therefore opens nested, and `to_markdown` writes a plain paragraph that starts with a marker after any indent with a backslash (it escaped up to three spaces before). (2) Tab and Shift+Tab in a list item, and Ctrl+] and Ctrl+[, no longer type a tab character or do nothing: they nest the item; outside a list they are unchanged. (3) Enter in an empty nested item and Backspace at the start of a nested item lower the level first; they ended the list or left it before. (4) `RichDoc` has `levels`, `level_at`, `indent`, `set_level`, `set_format(..., level=)`; the module has `LIST_LEVEL_MAX` and `list_marker`; `RichDoc(lists=...)` takes a third element; `list_numbers()` numbers each level on its own (it did not know levels before, so a document of level 0 gives the same numbers); `to_dict` may have a third element in `lists`, which a reader from before levels refuses. (5) `RichEditor` has the command `rich_indent`, `Rich_State` has `list_level`, and each marker has `level`, `x` and `w` (the marker boxes are positioned by `x` and `w`, they were `0` and the column's whole width). The accessible description of a nested item ends with its level. The undo labels "Indent" and "Outdent" are new. The marker column of a list that has a nested item is wider.
 
-**Images (not built; an engine request).** The engine's text input (`tess_re`, `text_input`) has no inline embedded node: its text is a string with `style_spans` (color, weight, size, family, link) and `line_rect`, and nothing in its interface puts a picture, an icon or a widget in the line among the characters, so a picture that sits in the text, wraps with it and is selected, copied and deleted like a character cannot be built on it. Nothing is built for images, and nothing is feature-detected. What is needed from the engine is an inline embedded node (or an object-replacement span over one character of the text) with a size, a baseline, an alternative text and a direction. In short: `text_input` takes `inline_nodes`, a list of `(offset, node, width, height, baseline, alt)` for characters that are U+FFFC in the text; the engine lays the box out in the line (it grows the row, it wraps, it is placed on the side a right-to-left paragraph starts on and mirrors with it), reports it in `line_rect`, `text_rects` and `offset_at`, includes it in a selection as one character, hands the document the same one character in a copy and a paste, and exposes `alt` as its accessible name (a role `img` child of the text box, inside the text's reading order). Until it exists an app that wants a picture next to rich text puts it beside the editor. The development engine now has it (`inline_nodes`); how the toolkit would use it is proposed in [Images in rich text](../design/rich-text-images.md). Its first step is built: a `RichDoc` holds images ([Images](rich-text-model.md#images)); the editor neither draws nor inserts them, so each is one character in the field.
+**Images** are built on the development engine's `inline_nodes` ([Images](#images); the design is [Images in rich text](../design/rich-text-images.md)).
 
-**Not built.** Images (above), a toolbar button for Increase indent and Decrease indent (the keys and `rich_indent` do it), indenting the text of a nested item (the engine has no paragraph indent: the level shows in the marker), a start number other than 1, a nested list in a heading, outline levels that skip (an item deeper than the item above it plus one), and an HTML export.
+**Not built.** A toolbar button for Increase indent and Decrease indent (the keys and `rich_indent` do it), indenting the text of a nested item (the engine has no paragraph indent: the level shows in the marker), a start number other than 1, a nested list in a heading, outline levels that skip (an item deeper than the item above it plus one), and an HTML export.
 
 **UNVERIFIED.** Typing in a real window: that Tab and Shift+Tab reach the field and are cancelled so that no tab character is typed (the headless checks cancel through `prevent_default` and also check the fallback that takes a typed tab character out again), that Escape then Tab leaves the field in the engine's own way, and that Ctrl+] and Ctrl+[ reach the field with the key names the code accepts (`]`, `[`, `bracket_right`, `bracket_left`); an input method in a nested item; a screen reader on the level in the description; how the markers look (the 12-pixel step, a marker nearer the text for a deeper item, the width of the column for Roman numerals) and that they stay on their rows while a long document scrolls.
 
@@ -122,7 +122,7 @@ The link dialog is a `dialog` named "Link" with a labeled field and buttons; the
 **Public behavior changes.** `RichDoc.from_markdown` used to leave `- item` as text: a line that starts with a list marker is now a list item with the marker taken off the text, and `to_markdown` writes a list item back with its marker. A stored Markdown that has such a line therefore opens as a list. The text input of a `RichEditor`
 is now inside a row that holds the marker columns, so its node id is `root.<name>.body.editor` (it was `root.<name>.editor`), and `RichEditor` has the new commands above; `Rich_State` has `list`, `can_link`, `link_error` and the marker keys.
 
-**Not built.** Images, other block formats (quotes, code), a list's indent in the text, a start number other than 1, and a link's text edited in the dialog (only the address).
+**Not built.** Other block formats (quotes, code), a list's indent in the text, a start number other than 1, and a link's text edited in the dialog (only the address).
 
 **UNVERIFIED.** Typing in a real window (that Ctrl+K, Ctrl+Shift+7 and Ctrl+Shift+8 reach the field without typing a letter, and the names an engine gives the shifted digits), an input method over a list item, a screen reader on the list description and the dialog, the look of the marker column (its size is an estimate of the glyph widths), and the markers while a long document scrolls.
 
@@ -193,6 +193,49 @@ Button { Name: red_button, Label: "Red", Variant: tonal, Handlers { On_Click: "r
 ```
 
 A name with no rich text editor on the screen is an error that says so.
+
+## Images
+
+```python
+from tess_ui.rich_images import FolderImages
+
+self.images = Signal(FolderImages(Path(__file__).parent / "pictures"))
+```
+
+```tdl
+RichEditor { Name: notes, Document: <| doc |>, Images: <| images |> }
+```
+
+Images need an engine whose text input takes `inline_nodes`: the development engine, not the released one that `tesserae-ui` pins. The toolkit tries the property once for each kind of window. With `Images` and such an
+engine the document's images are drawn in the text, and the toolbar has an **Insert image** button. Without either there is no button, nothing is drawn (each image is one character in the field, which can be
+deleted; how that character looks is UNVERIFIED) and the document keeps its images.
+
+**The store.** The document holds only a picture's source ([Images](rich-text-model.md#images)); the editor loads it through `Images`, an object with `load(source) -> bytes | None` and `add(data, suggested_name) -> source`.
+`FolderImages(root)` keeps files under one folder. It refuses a source that leaves the folder (symlinks included), reads regular files only, and names a new picture after a hash of its content, so a picture from outside
+is **copied in** and the document never holds an absolute path. Nothing deletes a copy that no document uses. An `app:name` source is for a store of your own. Nothing is fetched from a network.
+
+**Limits.** PNG, JPEG, GIF (the first frame) and WebP, told by content; at most 10 MiB and 4096 pixels on a side. One editor draws 100 images and keeps 32 million decoded pixels, counted for each image in the text; a
+picture is scaled down to at most twice the size it is shown at (its own width, at most 320, unless the image says otherwise). One that is missing, broken or over a limit is a box in the theme's colors with its
+description; one warning is logged and the document is not changed.
+
+**Putting one in.** Each way asks for a description before anything is stored.
+
+| Way | What happens |
+| --- | --- |
+| The Insert image button, `rich_ask_image(name)` | A dialog with **Choose file** (`app.choose_file`), the description, and Apply |
+| Ctrl+V with a picture and no plain text on the clipboard | The dialog opens with the picture. It needs `app.clipboard` (Wayland data-control: KWin and sway, not GNOME or X11) |
+| A dropped file | The dialog opens with the first picture among the files, to go where it was dropped (at the caret when the engine says no place) |
+| `rich_insert_image(name, source, alt)` | Inserts a source your store already has, with no dialog; `ValueError` for a bad source or a blank description |
+
+With an image selected, or the caret right after one, the button opens the dialog on its description. A read-only editor inserts nothing. `On_Change` runs after an image is put in.
+
+**Editing.** An image is deleted like a character. Copy and cut put its description on the clipboard, and a paste never makes an image, so pasting a copied image gives its description as text. With an `Undo_Stack`,
+undo brings a deleted image back with its picture; the engine's own undo (a `TextInput` with `Rich_Doc` and `history: true` but no stack) gives back the character without one, so such an input needs a stack.
+
+**Accessibility.** The description is required. The engine exposes each picture as an image named by it, and the field's description says "Image: ..." when the caret is after one or one is selected.
+
+UNVERIFIED, because they need a real window: how an image looks in the line (row height, wrapping, selection, right to left), what a screen reader says, a paste on a real compositor, a drop from another app on
+Wayland and X11 (and where it lands), the file chooser over the dialog, and the time a document with many large pictures takes to load.
 
 ## Showing the document again
 
@@ -271,6 +314,6 @@ and a selection set from a program is read at the next move.
 
 ## What it does not do yet
 
-Not built: a custom color entry, images, and other block formats (see the specs above). UNVERIFIED, because they need a real window and the headless checks do not show them:
+Not built: a custom color entry, resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, and other block formats (see the specs above). UNVERIFIED, because they need a real window and the headless checks do not show them:
 composing text with an input method over marked text, the painting of marks under the colors of a syntax, the look of the toolbar, and whether a real keyboard's Ctrl+B, Ctrl+I and Ctrl+U reach the field without
 also typing a letter.

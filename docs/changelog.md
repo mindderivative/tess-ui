@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Images in the rich-text editor, on an engine that can draw them:** `RichEditor { Images: <| store |> }` draws a document's images in the text and puts new ones in: an Insert image button and dialog (file and a required description), Ctrl+V of a picture, a dropped file, and `rich_insert_image` / `rich_ask_image`. New `tess_ui.rich_images.FolderImages` (the store: nothing leaves its folder, a new picture is named after its content, nothing is fetched). `TextInput` takes `Rich_Images`, `Rich_Image_Open` and `Rich_Image_Alt`. See [Images](guide/rich-text-editor.md#images). It needs `inline_nodes` (the development engine); on the pinned engine there is no button and an image stays one character. Not tried in a real window.
+
+  **Behavior change.** Only for a `RichEditor` given `Images` on such an engine: Ctrl+V with a picture and no plain text on the clipboard opens the image dialog instead of going to the engine, and the field takes a drag of files. `On_Change` also runs after an image is put in. The description a screen reader gets names the image before the caret or selected, on every engine.
 - **A `!` before a link is no longer written as an image (fix):** `RichDoc.to_markdown` wrote the text `wow!` followed by a link as `wow![here](…)`, which Markdown reads as an image. The `!` is now written `\!`; `from_markdown` reads the same text and link.
 
   **Behavior change.** A stored web image such as `![x](https://…)`, which `from_markdown` reads as `!` and a link, is written back as `\![x](https://…)`: other readers then show an exclamation mark and a link.
