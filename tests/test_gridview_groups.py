@@ -3,12 +3,12 @@ plain cut written here; the view with the engine, driven with `simulate` and the
 
 import random
 import re
-import time
 
 import pytest
 
 from tess_ui import App, Signal, ViewModel, direction, gridview
 from tess_ui.spec.nodes import LoadError
+from tests.helpers import timed_against_workload
 
 from test_gridview import built_tiles, current, focus, press, settle, tile
 
@@ -276,17 +276,14 @@ def test_a_grid_without_group_by_or_a_template_builds_what_it_did(tmp_path):
 
 def test_ten_thousand_tiles_in_groups_build_only_the_rows_in_view(tmp_path):
     items = [{"id": f"i{i}", "label": f"Photo {i}", "day": f"Day {i // 50}"} for i in range(10000)]
-    start = time.perf_counter()
-    view, vm = opened(tmp_path, items=items, props=GROUPED, height=300)
-    elapsed = time.perf_counter() - start
+    (view, vm), units = timed_against_workload(lambda: opened(tmp_path, items=items, props=GROUPED, height=300))
     built = len(built_tiles(view))
     assert 0 < built < 60, built
     focus(view)
     press(view, "end", ctrl=True)
-    assert current(view) == 9999 and len(built_tiles(view)) < 60 and elapsed < 20
+    assert current(view) == 9999 and len(built_tiles(view)) < 60 and units < 1000, units
     last = gridview.Layout.of(items, 3, "day").row_of(9999)
     assert f"root.g.body.row[{last}].tile[i9999]" in view._built.nodes
-    print(f"10000 tiles in 200 groups: {built} built, {elapsed * 1000:.0f} ms to build the view")
 
 
 # -- a Slot that gives the loop's names ----------------------------------------------------------------------------------------------

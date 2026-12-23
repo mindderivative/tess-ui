@@ -2,11 +2,10 @@
 is tested without a window as pure functions; the view with the engine, driven headless with `simulate` and the window's own clock: Alt with an arrow, a pointer drag across rows, Escape, the announcement, the
 event's places, groups, right to left and the remembered rows after the app moved a tile. A real pointer drag across rows, touch and a screen reader are not tested here (UNVERIFIED)."""
 
-import time
-
 import pytest
 
 from tess_ui import App, Signal, ViewModel, direction, drag, gridview
+from tests.helpers import timed_against_workload
 
 from test_gridview import built_tiles, current, focus, press, settle, tile
 
@@ -361,13 +360,8 @@ def test_dragging_to_the_edge_scrolls_the_rows_and_a_drop_there_is_in_tiles_of_t
 
 
 def test_a_big_reorderable_grid_builds_the_same_tiles_and_cuts_the_rows_as_fast(tmp_path):
-    start = time.perf_counter()
-    view, vm = opened(tmp_path, REORDER, count=10000)
-    elapsed = time.perf_counter() - start
-    assert 0 < len(built_tiles(view)) < 60 and elapsed < 20
+    (view, vm), units = timed_against_workload(lambda: opened(tmp_path, REORDER, count=10000))
+    assert 0 < len(built_tiles(view)) < 60 and units < 1000, units
     items = vm.items.get()
-    begin = time.perf_counter()
-    for _ in range(20):
-        gridview.rows_of(items, 3)
-    assert (time.perf_counter() - begin) / 20 < 0.05
-    print(f"10000 tiles, reorderable: {len(built_tiles(view))} built, {elapsed * 1000:.0f} ms to build the view")
+    _, cuts = timed_against_workload(lambda: [gridview.rows_of(items, 3) for _ in range(20)])
+    assert cuts / 20 < 1, cuts / 20  # one cut of the rows costs well under one unit of the workload
