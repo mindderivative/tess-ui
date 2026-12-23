@@ -25,8 +25,10 @@ Container {
     Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen tiles. Two-way. A key no tile has now stays in it." }
     Virtual { Type: any, Default: null, Doc: "Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile." }
     Empty_Text { Type: str, Default: null, Doc: "Shown when there are no tiles. Left out, it reads No items, in the app's language." }
+    Reorderable { Type: bool, Default: false, Doc: "The user can move a tile: drag it (also to another row), or Alt with an arrow on the current tile (Left and Right one place, Up and Down a whole row of tiles; Left and Right are swapped in right to left). The grid never changes `items`: it calls `on_reorder`, and the ViewModel moves the tile. With `group_by` a tile stays in its group." }
     Disabled { Type: bool, Default: false, Doc: "The grid is dimmed to 38 percent and takes no focus." }
     On_Selection_Change { Type: handler, Doc: "Called when the user changes the chosen tiles, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`." }
+    On_Reorder { Type: handler, Doc: "Called when a tile is moved, with `{from_index, to_index, reason}` as `event` (places in `items`, never rows; `to_index` is where the tile ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_photo(event.from_index, event.to_index)\"`." }
     On_Activate { Type: handler, Doc: "Called when the user activates a tile (Enter, or a double press), with `{key, index, item}` as `event`." }
   }
   State {
@@ -45,7 +47,7 @@ Container {
   Measured_Height: <| body_h |>
   A11y { Role: grid, Label: <| T('Items') if label is None else label |>, Focusable: true, Set_Size: <| len(items) if len(items) > 0 else None |> }
   Handlers {
-    On_Key { Call { Action: grid_key, Args: [<| event.step_key |>, <| event.ctrl |>, <| event.shift |>] } }
+    On_Key { Call { Action: grid_key, Args: [<| event.step_key |>, <| event.ctrl |>, <| event.shift |>, <| event.alt |>] } }
     On_Focus_Enter { Set { Target: has_focus, Value: <| True |> } }
     On_Focus_Exit { Set { Target: has_focus, Value: <| False |> } }
   }

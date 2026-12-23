@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, urls, viewport
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -2463,6 +2463,7 @@ class ComposedView(View):
         if self._timers is not None:
             self._timers.cancel_all()
         reorder.close(self)
+        gridreorder.close(self)
         dragdrop.close(self)
         viewport.close(self)
         chart_controls.close(self)

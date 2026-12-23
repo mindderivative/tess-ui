@@ -15549,6 +15549,18 @@
             ],
             "description": "Shown when there are no tiles. Left out, it reads No items, in the app's language."
           },
+          "reorderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The user can move a tile: drag it (also to another row), or Alt with an arrow on the current tile (Left and Right one place, Up and Down a whole row of tiles; Left and Right are swapped in right to left). The grid never changes `items`: it calls `on_reorder`, and the ViewModel moves the tile. With `group_by` a tile stays in its group."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -15572,6 +15584,18 @@
               }
             ],
             "description": "Called when the user changes the chosen tiles, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`."
+          },
+          "on_reorder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when a tile is moved, with `{from_index, to_index, reason}` as `event` (places in `items`, never rows; `to_index` is where the tile ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_photo(event.from_index, event.to_index)\"`."
           },
           "on_activate": {
             "anyOf": [
@@ -15625,8 +15649,10 @@
             "selected",
             "virtual",
             "empty_text",
+            "reorderable",
             "disabled",
             "on_selection_change",
+            "on_reorder",
             "on_activate"
           ]
         },
@@ -15688,6 +15714,11 @@
             "type": "string",
             "doc": "Shown when there are no tiles. Left out, it reads No items, in the app's language."
           },
+          "reorderable": {
+            "type": "boolean",
+            "doc": "The user can move a tile: drag it (also to another row), or Alt with an arrow on the current tile (Left and Right one place, Up and Down a whole row of tiles; Left and Right are swapped in right to left). The grid never changes `items`: it calls `on_reorder`, and the ViewModel moves the tile. With `group_by` a tile stays in its group.",
+            "default": false
+          },
           "disabled": {
             "type": "boolean",
             "doc": "The grid is dimmed to 38 percent and takes no focus.",
@@ -15696,6 +15727,10 @@
           "on_selection_change": {
             "type": "any",
             "doc": "Called when the user changes the chosen tiles, with `{selection, count, reason, detail, anchor}` as `event`; `reason` is `pointer` or `keyboard`, `detail` is `select`, `toggle`, `range`, `all` or `clear`."
+          },
+          "on_reorder": {
+            "type": "any",
+            "doc": "Called when a tile is moved, with `{from_index, to_index, reason}` as `event` (places in `items`, never rows; `to_index` is where the tile ends up; `reason` is `pointer` or `keyboard`): `On_Reorder: \"move_photo(event.from_index, event.to_index)\"`."
           },
           "on_activate": {
             "type": "any",
