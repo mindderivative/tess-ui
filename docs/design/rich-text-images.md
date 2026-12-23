@@ -1,11 +1,11 @@
 # Design: images in rich text
 
 Status: proposed, nothing is built. It covers pictures in a `RichDoc` and in a `RichEditor`, built on the `inline_nodes` of the engine's text input. That property is in the development engine only
-(0.6.18.dev14); the release pin stays `tesserae-engine==0.6.17`, so the editor finds it by trying it and does without it where it is missing.
+(dev14); the `tesserae-engine` release that `pyproject.toml` pins does not change, so the editor finds it by trying it and does without it where it is missing.
 
 Three kinds of statement are marked:
 
-- A fact about this repository or the engine stubs was read there. The engine stubs read are those of the 0.6.18.dev14 wheel ("dev").
+- A fact about this repository or the engine stubs was read there. The engine stubs read are those of the dev14 development wheel ("dev").
 - A choice is a proposal of this note.
 - **UNVERIFIED** means it needs a real window, a real desktop, a screen reader or an engine answer. Nothing here was run against dev14.
 
