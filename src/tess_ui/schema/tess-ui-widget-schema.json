@@ -26894,6 +26894,9 @@
           "undo_stack": {
             "description": "A `tess_ui.history.UndoStack`: each formatting change is one step on it."
           },
+          "images": {
+            "description": "The picture store (`tess_ui.rich_images.FolderImages`, or an object of the app's with `load` and `add`): with it the document's images are drawn and pictures can be inserted, on an engine whose text input takes inline images. Left out, or on another engine, there is no image button and an image is one character of the text."
+          },
           "on_change": {
             "anyOf": [
               {
@@ -26954,6 +26957,7 @@
             "typography_role",
             "wrap",
             "undo_stack",
+            "images",
             "on_change",
             "on_link"
           ]
@@ -26996,6 +27000,10 @@
             "type": "any",
             "doc": "A `tess_ui.history.UndoStack`: each formatting change is one step on it."
           },
+          "images": {
+            "type": "any",
+            "doc": "The picture store (`tess_ui.rich_images.FolderImages`, or an object of the app's with `load` and `add`): with it the document's images are drawn and pictures can be inserted, on an engine whose text input takes inline images. Left out, or on another engine, there is no image button and an image is one character of the text."
+          },
           "on_change": {
             "type": "any",
             "doc": "Called after the person has changed the text (the document already holds it)."
@@ -27026,6 +27034,14 @@
           },
           "color_open": {
             "type": "boolean",
+            "doc": ""
+          },
+          "image_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "image_alt": {
+            "type": "string",
             "doc": ""
           }
         }
@@ -35102,6 +35118,15 @@
           "rich_state": {
             "description": "Output, written to the name it is bound to: the format at the caret or in the selection, `{bold, italic, underline, strike, link, color, description, selection}` (`selection` is `[start, end]` in characters; `description` names the formats, for assistive technology). Only with `rich_doc`."
           },
+          "rich_images": {
+            "description": "With `rich_doc`: the picture store (`tess_ui.rich_images.FolderImages`, or any object with `load(source)` and `add(data, name)`). With it, on an engine whose text input takes `inline_nodes`, the document's images are drawn and pictures can be pasted and dropped in; commands `rich_ask_image`, `rich_insert_image`."
+          },
+          "rich_image_open": {
+            "description": "Output, written to the name it is bound to: true when an image dialog is to open, false when it is done. Only with `rich_images`."
+          },
+          "rich_image_alt": {
+            "description": "Output, written to the name it is bound to: the description the image dialog starts with. Only with `rich_images`."
+          },
           "undo_stack": {
             "description": "With `rich_doc`: an `UndoStack` (`tess_ui.history`) the format commands go through, so they can be undone. A step is undone only while the text is the one it was made on."
           },
@@ -35202,6 +35227,9 @@
             "style_spans",
             "rich_doc",
             "rich_state",
+            "rich_images",
+            "rich_image_open",
+            "rich_image_alt",
             "undo_stack",
             "typography_role",
             "font_family",

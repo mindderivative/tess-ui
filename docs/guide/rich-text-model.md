@@ -193,5 +193,5 @@ key, is a `ValueError` that names `images[i]`.
 
 ## Not here
 
-Showing or inserting images in `RichEditor` (the model holds them; the field shows one character for each), headings of level 4 and up, quotes and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
+Headings of level 4 and up, quotes and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
 is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

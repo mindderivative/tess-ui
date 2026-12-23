@@ -834,6 +834,10 @@ class App:
         """Ends the trace `start_trace` began and returns how many frames it holds."""
         return int(self._window.stop_trace())
 
+    def _clipboard(self) -> Any:
+        """The engine's clipboard (`mimes`, `read`: any format, over Wayland data-control), or `None` before the app has an engine loop or on an engine without one."""
+        return None if self._tre_app is None else getattr(self._tre_app, "clipboard", None)
+
     def on_file_drop(self, handler: Any) -> None:
         """Calls `handler(event)` when files are dropped anywhere on the window (`event.paths`); `None` stops it. A
         node's own `on_file_drop:` hears the ones dropped on it first. Not on Wayland, which gives a program no drops."""

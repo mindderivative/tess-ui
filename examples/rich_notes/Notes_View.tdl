@@ -4,6 +4,7 @@ Name: Notes
 Tesserae: "0.6"
 ---
 # A rich text editor with a styled copy of what is written. The `RichEditor` edits the `RichDoc` `doc`; the `Text` under it shows `preview`, the same document as `Runs`, and the last line is its Markdown.
+# `Images` is the picture store: on an engine that draws inline images the toolbar has an Insert image button, and a picture can be pasted or dropped in.
 # The two buttons use the editor's commands by its name: `rich_set_link` and `rich_set_color` act on the selection.
 Container {
   Name: Notes
@@ -13,6 +14,7 @@ Container {
       Name: editor
       Document: <| doc |>
       On_Change: edited
+      Images: <| images |>
       Style { Width: 388, Height: 160 }
     }
     Container {

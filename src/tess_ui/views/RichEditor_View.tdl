@@ -13,7 +13,9 @@ Tesserae: "0.6"
 # in a gutter beside the text (not in the text), on the side each paragraph starts on. `rich_toggle_list(name, kind)`, `rich_ask_link(name)`, `rich_apply_link(name, url)` and `rich_remove_link(name)` are commands too.
 # Headings 1 to 3 are paragraph formats too: a style button opens a menu (Paragraph, Heading 1 to 3) and Ctrl+Alt+1 to 3 toggle them (Ctrl+Alt+0 makes a plain paragraph); `rich_set_heading(name, level)` is the command.
 # A color button opens a small palette of theme colors (and one to take the color off): `rich_ask_color(name)` and `rich_apply_color(name, color)`. The color is a mark of the document and never the only carrier of meaning.
-# Not built: a custom color entry, images, spans that move with an edit on every engine, text drawn over an IME composition.
+# With `Images` (a picture store) on an engine that draws them, the document's images show in the text, an image button asks for a file and a description (`rich_ask_image(name)`,
+# `rich_insert_image(name, source, alt)`), and a picture can be pasted or dropped in.
+# Not built: a custom color entry, resizing or aligning an image, spans that move with an edit on every engine, text drawn over an IME composition.
 Container {
   Params {
     Document { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled." }
@@ -24,10 +26,11 @@ Container {
     Typography_Role { Type: str, Default: body_medium, Doc: "The type role of the text." }
     Wrap { Type: enum, Choices: [NONE, WORD], Default: WORD, Doc: "WORD wraps a long line at the width of the editor; NONE scrolls sideways." }
     Undo_Stack { Type: any, Default: null, Doc: "A `tess_ui.history.UndoStack`: each formatting change is one step on it." }
+    Images { Type: any, Default: null, Doc: "The picture store (`tess_ui.rich_images.FolderImages`, or an object of the app's with `load` and `add`): with it the document's images are drawn and pictures can be inserted, on an engine whose text input takes inline images. Left out, or on another engine, there is no image button and an image is one character of the text." }
     On_Change { Type: handler, Doc: "Called after the person has changed the text (the document already holds it)." }
     On_Link { Type: handler, Doc: "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called." }
   }
-  State { Format: null, Link_Open: false, Link_Url: "", Heading_Open: false, Heading_Pick: 0, Color_Open: false }
+  State { Format: null, Link_Open: false, Link_Url: "", Heading_Open: false, Heading_Pick: 0, Color_Open: false, Image_Open: false, Image_Alt: "" }
   Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
   Children {
     If <| toolbar |> {
@@ -108,6 +111,15 @@ Container {
               }
             }
           }
+          If <| (format or {}).get('images', False) |> {
+            IconButton {
+              Name: image
+              Icon: image
+              Label: <| T('Insert image') |>
+              Disabled: <| read_only or document is None |>
+              Handlers { On_Click { Call { Action: "rich_ask_image", Args: [<| 'editor' |>] } } }
+            }
+          }
           IconButton {
             Name: bulleted
             Icon: format_list_bulleted
@@ -156,6 +168,9 @@ Container {
           Rich_Doc: <| document |>
           Rich_State: <| format |>
           Undo_Stack: <| undo_stack |>
+          Rich_Images: <| images |>
+          Rich_Image_Open: <| image_open |>
+          Rich_Image_Alt: <| image_alt |>
           Wrap: <| 'word' if wrap == 'WORD' else 'none' |>
           Read_Only: <| read_only |>
           Typography_Role: <| typography_role |>
@@ -306,6 +321,54 @@ Container {
                       Set { Target: link_open, Value: <| (format or {}).get('link_error', '') != '' |> }
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    Dialog {
+      Name: image_dialog
+      Open: <| image_open |>
+      Headline: <| T('Image description') if (format or {}).get('image_mode', '') == 'edit' else T('Insert image') |>
+      Initial_Focus: image_description
+      Children {
+        Container {
+          Style { Flex_Direction: vertical, Gap: 12, Width: 100% }
+          Children {
+            If <| (format or {}).get('image_mode', '') != 'edit' |> {
+              Container {
+                Style { Flex_Direction: horizontal, Gap: 8, Align_Content: center, Width: 100% }
+                Children {
+                  Button { Name: image_choose, Label: <| T('Choose file') |>, Variant: tonal, Handlers { On_Click { Call { Action: "rich_choose_image", Args: [<| 'editor' |>] } } } }
+                  Text {
+                    Name: image_file
+                    Text: <| (format or {}).get('image_file', '') |>
+                    Typography_Role: body_small
+                    Style { Flex: fill, Min_Width: 0, Foreground: on_surface_variant }
+                  }
+                }
+              }
+            }
+            TextField {
+              Name: image_description
+              Label: <| T('Image description') |>
+              Supporting: <| T('Describe the picture for people who cannot see it.') |>
+              Text: <| image_alt |>
+              Error: <| (format or {}).get('image_error', '') |>
+              Handlers { On_Submit { Call { Action: "rich_apply_image", Args: [<| 'editor' |>, <| image_alt |>] } } }
+            }
+            Container {
+              Style { Flex_Direction: horizontal, Gap: 8, Align_Content: right, Width: 100% }
+              Children {
+                Button { Name: image_cancel, Label: <| T('Cancel') |>, Variant: text, Handlers { On_Click { Set { Target: image_open, Value: <| False |> } } } }
+                Button {
+                  Name: image_apply
+                  Label: <| T('Apply') |>
+                  Variant: filled
+                  Disabled: <| image_alt.strip() == '' or not (format or {}).get('image_ready', False) |>
+                  Handlers { On_Click { Call { Action: "rich_apply_image", Args: [<| 'editor' |>, <| image_alt |>] } } }
                 }
               }
             }

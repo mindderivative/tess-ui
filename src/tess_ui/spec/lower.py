@@ -22,7 +22,7 @@ _FIELD_KEYS = ("typography_role", "font_family", "font_size", "font_weight", "pl
 #: The widget names that are not the builder's kind names.
 _KIND = {"TextInput": "TextField", "VirtualList": "ScrollView"}
 #: Properties the renderer acts on (it has no builder equivalent), so they are not part of the lowered spec.
-_RENDERER_ONLY = {"TextInput": {"max_length", "read_only", "mask", "typing_effect", "caret_effect", "typing_duration", "flash_color", "flash_opacity", "glide_duration", "caret_blink", "syntax_spans", "line_numbers", "highlight_current_line", "folding", "fold_ranges", "wrap", "syntax_of", "style_spans", "style_of", "rich_doc", "rich_state", "undo_stack"}}
+_RENDERER_ONLY = {"TextInput": {"max_length", "read_only", "mask", "typing_effect", "caret_effect", "typing_duration", "flash_color", "flash_opacity", "glide_duration", "caret_blink", "syntax_spans", "line_numbers", "highlight_current_line", "folding", "fold_ranges", "wrap", "syntax_of", "style_spans", "style_of", "rich_doc", "rich_state", "undo_stack", "rich_images", "rich_image_open", "rich_image_alt"}}
 _PLACEHOLDER = "composed"
 #: What a drag source and a drop target say (`tess_ui.dragdrop` wires them): the builder has no use for them.
 _DRAG_KEYS = {"drag_source", "drag_kind", "drag_payload", "drop_target", "drop_accepts"}

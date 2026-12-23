@@ -9,6 +9,7 @@ Every public class, function and constant, with its signature and what it does. 
 - [Undo and redo](#undo-and-redo): An undo stack for one document: steps, groups, coalescing, a clean point and the undo and redo actions.
 - [Printing and PDF export](#printing-and-pdf-export): What a window draws as pages of a PDF (a raster for each page), the page layout and pagination as plain code, and the desktop's print dialog.
 - [Rich text documents](#rich-text-documents): A text with marks (bold, italic, underline, strikethrough, color, link) on ranges of it: edits that move the marks, runs and spans for a view, JSON and Markdown.
+- [Pictures in rich text](#pictures-in-rich-text): The picture store of a `RichEditor` (`FolderImages`), the limits on what is loaded and what the engine's text input is given.
 - [Forms](#forms): Form state for a ViewModel: fields with touched and dirty flags and errors, validators (sync and async), groups and a submit that waits for the checks.
 - [Settings](#settings): An app's preferences: typed values with defaults and change signals, kept in one TOML file.
 - [Notifications](#notifications): Desktop notifications through the freedesktop.org service: `App.notify`, the handle, the notifier and its connection.
@@ -638,6 +639,90 @@ The marker an item shows. A bullet is `•`, `◦` or `▪` by level (levels 3 t
 - `LIST_LEVEL_MAX` = `5`
 - `MARK_NAMES` = `('bold', 'italic', 'underline', 'strike', 'color', 'link', 'size', 'family')`
 - `OBJECT` = `'￼'`
+
+## Pictures in rich text
+
+`tess_ui.rich_images`: The picture store of a `RichEditor` (`FolderImages`), the limits on what is loaded and what the engine's text input is given.
+
+### `FolderImages`
+
+```python
+class FolderImages(root: str | Path) -> None
+```
+
+The store for pictures kept as files under one folder. A source is a relative path in it; an `app:` source is for a store of the app's own, so this one has none.
+
+- `add(data: bytes, suggested_name: str) -> str`: Writes the picture under the folder (made when it is not there) and returns its name: a hash of the content and the ending of its real format.
+- `load(source: str) -> bytes | None`: The file `source` names under the folder, or `None`: a bad source, a path that leaves the folder (symlinks included), something that is no regular file, or nothing there.
+
+### `ImageStore`
+
+```python
+class ImageStore(*args, **kwargs)
+```
+
+Where an editor's pictures are kept.
+
+- `add(data: bytes, suggested_name: str) -> str`: Keeps a new picture and returns the source that names it.
+- `load(source: str) -> bytes | None`: The bytes of the picture called `source`, or `None` when there is none.
+
+### `PictureError`
+
+```python
+class PictureError(reason: str) -> None
+```
+
+Bytes that are not a picture that can be used. `reason` is `"format"` or `"large"`.
+
+### `Pictures`
+
+```python
+class Pictures(store: ImageStore) -> None
+```
+
+The entries for the pictures of one editor, from one store. Decoded pixels are kept by source and size, so a picture is read from the store once while it is shown.
+
+- `entries(images: Sequence[tuple[int, Image]], text: str, colors: Callable[[], tuple[RGBA, RGBA]]) -> tuple[list[Entry], bool]`: The `inline_nodes` for `images` (`(position, Image)` in order, positions in characters of `text`), and whether any of them is a placeholder.
+
+### `inline_images_supported`
+
+```python
+inline_images_supported(window: Any) -> bool
+```
+
+Whether the engine's `text_input` takes `inline_nodes`: found once for the kind of window by setting one on a node of its own and reading it back. `False` for a window that cannot say.
+
+### `load_pixels`
+
+```python
+load_pixels(data: bytes) -> tuple[int, int, bytes]
+```
+
+`(width, height, rgba)` of a PNG, JPEG, GIF or WebP picture within the limits, or a `PictureError`.
+
+### `picture_ending`
+
+```python
+picture_ending(data: bytes) -> str | None
+```
+
+The file ending of the picture in `data`, told by its first bytes (`.png`, `.jpg`, `.gif` or `.webp`), or `None` for anything else.
+
+### `read_bounded`
+
+```python
+read_bounded(path: str | Path) -> bytes
+```
+
+The bytes of the regular file at `path`, at most one more than `MAX_BYTES` of them (so a larger file is seen to be too large). Anything else (a directory, a pipe, a device) is an `OSError`.
+
+**Constants**
+
+- `DEFAULT_WIDTH` = `320.0`
+- `MAX_BYTES` = `10485760`
+- `MAX_IMAGES` = `100`
+- `MAX_PIXELS` = `32000000`
+- `MAX_SIDE` = `4096`
 
 ## Forms
 
