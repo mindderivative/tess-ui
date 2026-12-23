@@ -5,15 +5,15 @@ a parent window for the portal dialogs (part 1) and the Notification portal (par
 
 Three kinds of statement are marked:
 
-- A fact about this repository or the engine stubs was read there. The engine stubs read are the pinned `tesserae-engine` 0.6.17 and the 0.6.18.dev13 wheel.
+- A fact about this repository or the engine stubs was read there. The engine stubs read are those of the `tesserae-engine` release that `pyproject.toml` pins ("pinned") and of the newer development wheel at hand ("dev").
 - A fact about a portal was read in the interface definitions of `flatpak/xdg-desktop-portal` (branch `main`, 2026-12-23). A desktop may run an older version.
 - **UNVERIFIED** means it needs a real desktop, a sandbox or an engine answer. Nothing here was run against any of them.
 
 ## Facts on main
 
 - Every portal call that takes a `parent_window` sends `""`: the three `FileChooser` calls, `OpenURI`, `OpenDirectory`, `PickColor`, `Screenshot`, `PreparePrint` and `Print` (`tess_ui.portal`).
-- Neither set of stubs has a call that returns or exports a window handle: no X11 window id, no Wayland `xdg_foreign` export. The 0.6.17 binary holds the names `zxdg_exporter_v1` and `zxdg_exporter_v2`, probably from a library it links; that is not a Python API.
-- Both have `Window.request_activation_token(callback, app_id)` (0.6.8), which makes a token to hand to a program the app launches. Neither has a call that focuses the app's own window with a token it received (`Toplevel.activate` in dev13 is for the compositor's window list, a different thing).
+- Neither set of stubs has a call that returns or exports a window handle: no X11 window id, no Wayland `xdg_foreign` export. The pinned binary holds the names `zxdg_exporter_v1` and `zxdg_exporter_v2`, probably from a library it links; that is not a Python API.
+- Both have `Window.request_activation_token(callback, app_id)`, which makes a token to hand to a program the app launches. Neither has a call that focuses the app's own window with a token it received (`Toplevel.activate` in the dev stubs is for the compositor's window list, a different thing).
 - `App.notify` talks to `org.freedesktop.Notifications` only (`tess_ui.notify`). The Flatpak that `tesserae build` makes has `finish-args` with no `--talk-name=org.freedesktop.Notifications`, so by that reading `notify` does nothing inside it (**UNVERIFIED** in a real Flatpak).
 - `overlays.Snackbar` (and the shipped `Snackbar` view) is drawn inside the app's window and shares nothing with `tess_ui.notify`.
 - `App(single_instance=)` hands a second start's command line over a Unix socket. D-Bus activation is not built ([Single Instance](../guide/single-instance.md#what-it-does-not-do)).
