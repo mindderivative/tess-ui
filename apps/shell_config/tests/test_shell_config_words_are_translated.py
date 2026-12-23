@@ -27,8 +27,8 @@ UNROUTED_PYTHON = {
     "preview_source.py", "preview_view.py", "problems.py", "schema.py", "selector.py", "services.py", "session.py", "settings.py", "shell.py", "shortcuts.py", "structure.py", "tdl.py",
     "usermodules.py", "values.py", "viewfocus.py", "viewmodel.py", "viewshells.py", "watcher.py", "widgets.py",
 }
-#: The views whose words are not yet routed. Slice 1 deletes `Main_View.tdl`.
-UNROUTED_VIEWS = {"Main_View.tdl"}
+#: The views whose words are not yet routed. Slice 1 routed `Main_View.tdl`; a new view is routed from its first line.
+UNROUTED_VIEWS: set[str] = set()
 
 #: Plain text a routed module or view may keep: (file, text) to why it is not a word (a name from the system, TDL language text). Nothing is allowed yet.
 ALLOWED_PYTHON: dict[tuple[str, str], str] = {}

@@ -81,7 +81,7 @@ repository; the `.mo` is built from it.
 
 ### Not yet routed through `T`
 
-- The app-owned configuration app (`apps/shell_config`): a large view and words built in 33 Python modules. It has the catalog domain `tess_shell_config` and the extraction setup, but no word goes through `T` yet. The plan, in slices, is in the [design note](../design/shell-config-i18n.md).
+- The app-owned configuration app (`apps/shell_config`): a large view and words built in 33 Python modules. It has the catalog domain `tess_shell_config` and the extraction setup; the words of its view (`Main_View.tdl`) go through `T`, and the words the Python modules make (the menu, the toolbar items, the status line, the form) do not yet. The plan, in slices, is in the [design note](../design/shell-config-i18n.md).
 - The names of keys in a shortcut that a caller writes as text for a tooltip, a menu row or the command palette (`shortcut="Ctrl+S"`) are shown as written: the caller owns that text (pass it through `key_chords.display` to write it in the language).
 
 ## Translating

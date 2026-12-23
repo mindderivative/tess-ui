@@ -6,3 +6,302 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: Views/Main_View.tdl:11
+msgid "Tesserae Shell configuration"
+msgstr ""
+
+#: Views/Main_View.tdl:39
+msgid "Actions"
+msgstr ""
+
+#: Views/Main_View.tdl:59
+msgid "Choose which shell files of the folder the View draws; by default the shell file that is open. Shown while the View tab is."
+msgstr ""
+
+#: Views/Main_View.tdl:86 Views/Main_View.tdl:94 Views/Main_View.tdl:172
+msgctxt "panel"
+msgid "Files"
+msgstr ""
+
+#: Views/Main_View.tdl:95
+msgid "The files of the configuration folder by type. Enter opens a file; New, Duplicate, Rename and Delete act on the chosen file."
+msgstr ""
+
+#: Views/Main_View.tdl:112
+msgid "File actions"
+msgstr ""
+
+#: Views/Main_View.tdl:113
+msgid "New file from a type, duplicate, rename and delete (to the trash folder) the chosen file."
+msgstr ""
+
+#: Views/Main_View.tdl:121 Views/Main_View.tdl:122
+msgid "New file from a type (Ctrl+N)"
+msgstr ""
+
+#: Views/Main_View.tdl:122
+msgid "New file from a type"
+msgstr ""
+
+#: Views/Main_View.tdl:131 Views/Main_View.tdl:132
+msgid "Duplicate the file (Ctrl+Alt+D)"
+msgstr ""
+
+#: Views/Main_View.tdl:132
+msgid "Duplicate the file"
+msgstr ""
+
+#: Views/Main_View.tdl:142 Views/Main_View.tdl:143
+msgid "Rename the file (F2)"
+msgstr ""
+
+#: Views/Main_View.tdl:143
+msgid "Rename the file"
+msgstr ""
+
+#: Views/Main_View.tdl:153 Views/Main_View.tdl:156
+msgid "Delete the file: it goes to the trash folder (Delete in the Files area)"
+msgstr ""
+
+#: Views/Main_View.tdl:155
+msgid "Delete the file: it goes to the trash folder"
+msgstr ""
+
+#: Views/Main_View.tdl:186 Views/Main_View.tdl:194 Views/Main_View.tdl:311
+msgctxt "panel"
+msgid "Structure"
+msgstr ""
+
+#: Views/Main_View.tdl:195
+msgid "The blocks of the open file as a tree. Arrow keys move, Enter selects; Alt+Up and Alt+Down move a block."
+msgstr ""
+
+#: Views/Main_View.tdl:211
+msgid "Structure actions"
+msgstr ""
+
+#: Views/Main_View.tdl:212
+msgid "Add a child, remove, move, duplicate the selected block, or open the menu of these."
+msgstr ""
+
+#: Views/Main_View.tdl:220 Views/Main_View.tdl:221
+msgid "Add a child block (Ctrl+Shift+N)"
+msgstr ""
+
+#: Views/Main_View.tdl:221
+msgid "Add a child block"
+msgstr ""
+
+#: Views/Main_View.tdl:231 Views/Main_View.tdl:232
+msgid "Remove the block (Delete)"
+msgstr ""
+
+#: Views/Main_View.tdl:232
+msgid "Remove the block"
+msgstr ""
+
+#: Views/Main_View.tdl:242 Views/Main_View.tdl:243
+msgid "Move the block up (Alt+Up)"
+msgstr ""
+
+#: Views/Main_View.tdl:243
+msgid "Move the block up"
+msgstr ""
+
+#: Views/Main_View.tdl:253 Views/Main_View.tdl:254
+msgid "Move the block down (Alt+Down)"
+msgstr ""
+
+#: Views/Main_View.tdl:254
+msgid "Move the block down"
+msgstr ""
+
+#: Views/Main_View.tdl:264 Views/Main_View.tdl:265
+msgid "Move the block into another block (Ctrl+Shift+M)"
+msgstr ""
+
+#: Views/Main_View.tdl:265
+msgid "Move the block into another block"
+msgstr ""
+
+#: Views/Main_View.tdl:275 Views/Main_View.tdl:276
+msgid "Duplicate the block (Ctrl+Shift+D)"
+msgstr ""
+
+#: Views/Main_View.tdl:276
+msgid "Duplicate the block"
+msgstr ""
+
+#: Views/Main_View.tdl:286 Views/Main_View.tdl:287
+msgid "Structure menu (Menu key)"
+msgstr ""
+
+#: Views/Main_View.tdl:287
+msgid "Structure menu"
+msgstr ""
+
+#: Views/Main_View.tdl:298
+msgid "The structure is off: this file has syntax errors. It follows when the text parses."
+msgstr ""
+
+#: Views/Main_View.tdl:326 Views/Main_View.tdl:338
+msgctxt "panel"
+msgid "Properties"
+msgstr ""
+
+#: Views/Main_View.tdl:339
+msgid "The keys of the selected block in groups. Enter on a group header opens or closes it; Enter in a field writes it."
+msgstr ""
+
+#: Views/Main_View.tdl:381
+msgid "{present} of {count} keys set"
+msgstr ""
+
+#: Views/Main_View.tdl:407
+msgid "{present} of {count} set"
+msgstr ""
+
+#: Views/Main_View.tdl:443
+msgid "Add an item to {name}"
+msgstr ""
+
+#: Views/Main_View.tdl:454
+msgid "required"
+msgstr ""
+
+#: Views/Main_View.tdl:586
+msgid "{name} unit"
+msgstr ""
+
+#: Views/Main_View.tdl:598
+msgctxt "button"
+msgid "Browse"
+msgstr ""
+
+#: Views/Main_View.tdl:735
+msgid "Linked"
+msgstr ""
+
+#: Views/Main_View.tdl:735
+msgid "Separate"
+msgstr ""
+
+#: Views/Main_View.tdl:739
+msgid "{name}: one value for all sides, or one for each"
+msgstr ""
+
+#: Views/Main_View.tdl:795
+msgid "Choose an icon"
+msgstr ""
+
+#: Views/Main_View.tdl:841
+msgid "Theme token for {name}"
+msgstr ""
+
+#: Views/Main_View.tdl:842
+msgid "$ token"
+msgstr ""
+
+#: Views/Main_View.tdl:855
+msgid "Expression for {name}"
+msgstr ""
+
+#: Views/Main_View.tdl:856
+msgid "Swap the widget for a field that holds an expression, written between double braces"
+msgstr ""
+
+#: Views/Main_View.tdl:868
+msgid "Reset {name} to its default"
+msgstr ""
+
+#: Views/Main_View.tdl:904 Views/Main_View.tdl:909
+msgid "Details"
+msgstr ""
+
+#: Views/Main_View.tdl:909
+msgid "What the focused property is: its description, and whether a module sets it."
+msgstr ""
+
+#: Views/Main_View.tdl:940 Views/Main_View.tdl:945
+msgctxt "panel"
+msgid "Editor"
+msgstr ""
+
+#: Views/Main_View.tdl:945
+msgid "The open file as TDL text. Edit it by hand; the structure follows when it parses."
+msgstr ""
+
+#: Views/Main_View.tdl:964
+msgid "TDL text of the open file"
+msgstr ""
+
+#: Views/Main_View.tdl:971
+msgid "Syntax errors"
+msgstr ""
+
+#: Views/Main_View.tdl:976
+msgid "{n} syntax error: the structure is off until the text parses"
+msgid_plural "{n} syntax errors: the structure is off until the text parses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Views/Main_View.tdl:1008
+msgctxt "panel"
+msgid "View"
+msgstr ""
+
+#: Views/Main_View.tdl:1013
+msgid "A picture of the shell's surfaces (bars, panels, frame) as the files describe them. Not interactive."
+msgstr ""
+
+#: Views/Main_View.tdl:1013
+msgid "Shell preview"
+msgstr ""
+
+#: Views/Main_View.tdl:1027 Views/Main_View.tdl:1032
+msgctxt "panel"
+msgid "Problems"
+msgstr ""
+
+#: Views/Main_View.tdl:1032
+msgid "What check found in the files on disk. Enter on a finding selects its block and key."
+msgstr ""
+
+#: Views/Main_View.tdl:1049
+msgid "Findings of check"
+msgstr ""
+
+#: Views/Main_View.tdl:1102
+msgid "File changed on disk"
+msgstr ""
+
+#: Views/Main_View.tdl:1119
+msgctxt "button"
+msgid "Reload"
+msgstr ""
+
+#: Views/Main_View.tdl:1128
+msgctxt "button"
+msgid "Keep mine"
+msgstr ""
+
+#: Views/Main_View.tdl:1140
+msgid "Status"
+msgstr ""
+
+#: Views/Main_View.tdl:1140
+msgid "What the last action did, and whether a shell is running."
+msgstr ""
+
+#: Views/Main_View.tdl:1226
+msgid "Cancel"
+msgstr ""
+
+#: Views/Main_View.tdl:1241
+msgid "Letters, digits and underscores, starting with a letter"
+msgstr ""
+
+#: Views/Main_View.tdl:1258
+msgid "OK"
+msgstr ""
