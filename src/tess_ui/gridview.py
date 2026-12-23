@@ -18,7 +18,7 @@ from tess_ui.datatable import Grid, Outcome
 from tess_ui.i18n import T
 from tess_ui.reorder import announcement
 
-__all__ = ["ACTIONS", "HEADER", "OVERSCAN_ROWS", "Drop", "Layout", "act", "caption_of", "columns_of", "drop_at", "gap_x", "label_of", "move", "reorder", "rows_of", "tile_at", "tile_width", "wire"]
+__all__ = ["ACTIONS", "HEADER", "OVERSCAN_ROWS", "Drop", "Layout", "act", "caption_of", "columns_of", "drop_at", "gap_x", "label_of", "move", "pack", "reorder", "rows_of", "tile_at", "tile_span", "tile_width", "wire"]
 
 #: The built-in actions the view's handlers call (`act`).
 ACTIONS = ("grid_key", "grid_click")
@@ -37,11 +37,42 @@ def columns_of(width: Any, min_tile: Any, gap: Any, fixed: Any = 0) -> int:
     return max(1, int(math.floor((float(width or 0) + space) / (tile + space))))
 
 
-def tile_width(width: Any, count: Any, gap: Any, min_tile: Any = 0) -> float:
-    """How wide each tile of a row of `count` is: the room shared, the gaps taken out (`min_tile` before the view has measured its width)."""
-    if not width:
-        return float(min_tile or 0)
-    return max(0.0, math.floor((float(width) - float(gap or 0) * (int(count) - 1)) / int(count)))
+def tile_width(width: Any, count: Any, gap: Any, min_tile: Any = 0, span: Any = 1) -> float:
+    """How wide each tile of a row of `count` is: the room shared, the gaps taken out (`min_tile` before the view has measured its width). A tile of `span` cells (1 to `count`) is that many cells and the gaps between them."""
+    space, span = float(gap or 0), max(1, min(int(span or 1), max(1, int(count))))
+    one = float(min_tile or 0) if not width else max(0.0, math.floor((float(width) - space * (int(count) - 1)) / int(count)))
+    return one * span + space * (span - 1)
+
+
+def tile_span(item: Any, field: Any, count: Any = 1) -> int:
+    """How many cells (columns) the tile of `item` covers: the whole number in its `field`, from 1 to `count`. A record with no such field, no field named, or a value that is not a number covers 1; a number below 1 is 1 and one above `count` is `count`."""
+    if not field:
+        return 1
+    value = item.get(field) if isinstance(item, Mapping) else None
+    try:
+        span = int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return 1
+    return max(1, min(span, max(1, int(count or 1))))
+
+
+def pack(spans: Iterable[Any], count: Any) -> tuple[list[int], list[int]]:
+    """Packs tiles of the given `spans` into rows of `count` cells, in order and no other: a tile goes in the row that is open if it fits in what is left of it, else it starts the next row and the cells that were left stay empty
+    (a tile is never put ahead of one before it). A span is clamped to 1 to `count`. Returns `(ends, cols)`: `ends[k]` is the place after the last tile of row `k` and `cols[i]` the cell tile `i` starts at."""
+    count = max(1, int(count or 1))
+    ends: list[int] = []
+    cols: list[int] = []
+    used = 0
+    for at, span in enumerate(spans):
+        span = max(1, min(int(span), count))
+        if used and used + span > count:
+            ends.append(at)
+            used = 0
+        cols.append(used)
+        used += span
+    if cols:
+        ends.append(len(cols))
+    return ends, cols
 
 
 def label_of(item: Any) -> str:
@@ -62,7 +93,7 @@ class _Held:
     def __init__(self, items: Any, listed: list[Any]) -> None:
         self.items, self.listed, self.pairs = items, listed, list(enumerate(listed))
         self.rows: dict[int, list[list[tuple[int, Any]]]] = {}
-        self.grouped: dict[tuple[int, str], list[Any]] = {}  # (count, field) -> [the rows, the items' fields as they were, the lines (`Layout`)]
+        self.grouped: dict[tuple[int, str, str], list[Any]] = {}  # (count, field, span field) -> [the rows, the items' fields as they were, the lines (`Layout`), the spans as they were]
 
 
 _HELD: "OrderedDict[int, _Held]" = OrderedDict()  # id(items) -> what is remembered of it (the entry keeps the list, so the id is not reused); the last `datatable.KEPT` lists, so grids side by side do not push each other out
@@ -90,18 +121,21 @@ def group_of(item: Any, field: str) -> str:
     return datatable.cell_text(item, field)
 
 
-def rows_of(items: Any, count: Any, group_by: Any = "") -> list[list[tuple[int, Any]]]:
+def rows_of(items: Any, count: Any, group_by: Any = "", span_field: Any = "") -> list[list[tuple[int, Any]]]:
     """The items in rows of `count`: each row a list of `(place, item)`. The `(place, item)` pairs are remembered while the list is the same one with the same items, and the rows while the count is too, as the
     view asks once for each use: a change of width that leaves the tiles in a row as they were does nothing, and one that changes them cuts the pairs again, not the items. An item replaced in place is seen.
     The last few lists asked for are remembered each (`datatable.KEPT`), so views side by side do not make each other's rows again.
 
     With `group_by` (a field name) the items are in groups, each run of items with the same text in that field one group: a group with a heading starts with a heading row `[(HEADER, text)]`, and its tiles
     are cut into rows of their own, so the last row of a group may be short. Items with no text in the field have no heading (the ones at the start of the list sit before the first). The places stay the
-    items' places in the whole list. A field changed in place is seen too: the groups they were in are remembered and compared."""
+    items' places in the whole list. A field changed in place is seen too: the groups they were in are remembered and compared.
+
+    With `span_field` (a field name) a tile may cover several cells of a row (`tile_span`) and the rows are packed in order (`pack`): a tile that does not fit what is left of its row starts the next, so a row may be short
+    of `count` cells, and a row of tiles never holds more than `count`. A span changed in place is seen as a group is: the spans as they were are remembered and compared. With no `span_field` nothing here is done."""
     count = max(1, int(count or 1))
     sized = hasattr(items, "__len__")
-    if group_by:
-        return _grouped(items, count, str(group_by), sized)[0]
+    if group_by or span_field:
+        return _grouped(items, count, str(group_by or ""), sized, str(span_field or ""))[0]
     entry = _held_of(items, sized)
     rows = entry.rows.get(count)
     if rows is None:
@@ -119,18 +153,20 @@ def _raw_group(item: Any, field: str) -> Any:
 KEPT_COUNTS = 4  # how many counts (or counts and fields) are remembered for one list
 
 
-def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
-    """The remembered cut of `items` into groups of rows: `[the rows, each item's field as it was, the lines]`, and for each row of tiles where it starts and ends and where it is in the rows. It is the same
-    cut while the list is the same one holding the same items, and each item's field holds the value it held (so a field changed in place, which keeps the item, is seen), and the count and field are the same."""
+def _grouped(items: Any, count: int, field: str, sized: bool, span_field: str = "") -> list[Any]:
+    """The remembered cut of `items` into groups of rows: `[the rows, each item's field as it was, the lines, the spans as they were]`, and for each row of tiles where it starts and ends and where it is in the rows (and with spans the
+    cell each tile starts at and its span). It is the same cut while the list is the same one holding the same items, and each item's field and span hold the value they held (so a field changed in place, which keeps the item, is
+    seen), and the count, field and span field are the same. With no `field` the whole list is one group with no heading."""
     entry = _held_of(items, sized)
     pairs, listed = entry.pairs, entry.listed
-    raw = [_raw_group(item, field) for item in listed]
-    cut = entry.grouped.get((count, field))
-    if cut is not None and cut[1] == raw:
+    raw = [_raw_group(item, field) for item in listed] if field else None
+    spans = [tile_span(item, span_field, count) for item in listed] if span_field else None
+    cut = entry.grouped.get((count, field, span_field))
+    if cut is not None and cut[1] == raw and cut[3] == spans:
         return cut
-    groups = [datatable._text(value) for value in raw]
+    groups = [datatable._text(value) for value in raw] if raw is not None else [""] * len(pairs)
     rows: list[list[tuple[int, Any]]] = []
-    lines: tuple[list[int], list[int], list[int], list[int], list[int]] = ([], [], [], [], [])  # for each row of tiles: where it starts and stops, where it is in the rows, and where its group starts and stops
+    lines: tuple[list[int], ...] = ([], [], [], [], []) + (([0] * len(pairs), spans) if spans is not None else ())  # for each row of tiles: where it starts and stops, where it is in the rows, and where its group starts and stops; with spans, each tile's first cell and span
     start = 0
     while start < len(pairs):
         stop = start + 1
@@ -138,8 +174,13 @@ def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
             stop += 1
         if groups[start]:
             rows.append([(HEADER, groups[start])])
-        for at in range(start, stop, count):
-            end = min(at + count, stop)
+        if spans is not None:
+            ends, cols = pack(spans[start:stop], count)
+            lines[5][start:stop] = cols
+            cuts = [(start + at, start + end) for at, end in zip([0] + ends[:-1], ends)]
+        else:
+            cuts = [(at, min(at + count, stop)) for at in range(start, stop, count)]
+        for at, end in cuts:
             lines[0].append(at)
             lines[1].append(end)
             lines[2].append(len(rows))
@@ -149,22 +190,25 @@ def _grouped(items: Any, count: int, field: str, sized: bool) -> list[Any]:
         start = stop
     if len(entry.grouped) >= KEPT_COUNTS:
         entry.grouped.clear()
-    cut = entry.grouped[(count, field)] = [rows, raw, lines]
+    cut = entry.grouped[(count, field, span_field)] = [rows, raw, lines, spans]
     return cut
 
 
 class Layout:
     """Where the tiles are: which row of the list each is in, and the row of tiles it is in (what the arrows move by). Without groups it is plain arithmetic on the count (nothing is built for 100000 tiles);
-    with groups it reads the cut `rows_of` made, where a heading row is a row of the list that no tile is in, and a row of tiles ends where its group does."""
+    with groups it reads the cut `rows_of` made, where a heading row is a row of the list that no tile is in, and a row of tiles ends where its group does. With spans the cut also says the cell each tile starts at
+    (`cells`) and how many it covers (`widths`), and Up and Down, the drop and the tile under a point go by cells, not by the number of tiles before; without them (`cells` is None) all of that is the arithmetic it was."""
 
     def __init__(self, total: int, count: int, lines: Optional[tuple[list[int], ...]] = None) -> None:
         self.total, self.count, self.grouped = total, max(1, count), lines is not None
-        self.starts, self.ends, self.at, self.group_starts, self.group_ends = lines or ([], [], [], [], [])  # for each row of tiles: the place of its first tile, the place after its last, where it is in the list, and where its group starts and stops
+        self.starts, self.ends, self.at, self.group_starts, self.group_ends = (lines[:5] if lines else ([], [], [], [], []))  # for each row of tiles: the place of its first tile, the place after its last, where it is in the list, and where its group starts and stops
+        self.cells: Optional[list[int]] = lines[5] if lines is not None and len(lines) > 6 else None  # with spans: for each tile, the cell (column, from the start edge) it starts at
+        self.widths: list[int] = lines[6] if lines is not None and len(lines) > 6 else []  # and how many cells it covers
 
     @classmethod
-    def of(cls, items: Any, count: int, group_by: Any = "") -> "Layout":
+    def of(cls, items: Any, count: int, group_by: Any = "", span_field: Any = "") -> "Layout":
         total = len(items) if hasattr(items, "__len__") else 0
-        return cls(total, count, _grouped(items, max(1, int(count or 1)), str(group_by), hasattr(items, "__len__"))[2] if group_by else None)
+        return cls(total, count, _grouped(items, max(1, int(count or 1)), str(group_by or ""), hasattr(items, "__len__"), str(span_field or ""))[2] if group_by or span_field else None)
 
     def row_of(self, index: int) -> int:
         """The row of the list the tile at `index` is in (-1 for none)."""
@@ -215,6 +259,64 @@ class Layout:
         line = self.line_of(slot - 1) if (at_end or slot >= self.total) and slot > 0 else self.line_of(min(slot, self.total - 1))
         return line, slot - self.bounds(line)[0]
 
+    def cell_of(self, index: int) -> int:
+        """The cell (column, counted from the start edge) the tile at `index` starts at."""
+        return self.cells[index] if self.cells is not None else index - self.bounds(self.line_of(index))[0]
+
+    def width_of(self, index: int) -> int:
+        """How many cells the tile at `index` covers."""
+        return self.widths[index] if self.cells is not None else 1
+
+    def row_cells(self, line: int) -> int:
+        """How many cells row of tiles `line` fills: its tiles' spans (a row that left a gap is shorter than `count`)."""
+        first, stop = self.bounds(line)
+        return self.cells[stop - 1] + self.widths[stop - 1] if self.cells is not None and stop > first else stop - first
+
+    def gap_cell(self, line: int, col: int) -> int:
+        """The cell the gap before tile `col` of row of tiles `line` is at (the end of the row when `col` is past its last tile)."""
+        first, stop = self.bounds(line)
+        if self.cells is None:
+            return col
+        return self.cells[first + col] if 0 <= col < stop - first else (self.row_cells(line) if col >= stop - first else 0)
+
+    def slot_at(self, line: int, across: float, tile_w: float, gap: float) -> int:
+        """The gap in row of tiles `line` the distance `across` (from the start edge) is nearest: the place of the first tile of the row plus the number of its tiles whose middle `across` is past."""
+        first, stop = self.bounds(line)
+        pitch = max(tile_w + gap, 1.0)
+        if self.cells is None:
+            return first + min(max(0, math.ceil((across - tile_w / 2) / pitch)), stop - first)
+        slot = first
+        for place in range(first, stop):
+            if self.cells[place] * pitch + (self.widths[place] * pitch - gap) / 2 >= across:
+                break
+            slot = place + 1
+        return slot
+
+    def tile_in(self, line: int, across: float, tile_w: float, gap: float) -> Optional[int]:
+        """The place of the tile of row of tiles `line` the distance `across` (from the start edge) is over: None for the room between tiles or past them."""
+        first, stop = self.bounds(line)
+        pitch = max(tile_w + gap, 1.0)
+        if across < 0:
+            return None
+        if self.cells is None:
+            col = int(math.floor(across / pitch))
+            return None if col >= stop - first or across - col * pitch >= tile_w else first + col
+        for place in range(first, stop):
+            start = self.cells[place] * pitch
+            if across < start:
+                return None
+            if across < start + self.widths[place] * pitch - gap:
+                return place
+        return None
+
+    def _over(self, line: int, cell: int) -> int:
+        """The tile of row of tiles `line` that holds `cell` (the first cell of the tile above or below, which is where the arrows keep their place); the row's last tile when the row is shorter and none does. The tiles of a row are
+        one after another from cell 0, so a tile that covers `cell` is the only one that can be there."""
+        for place in range(self.starts[line], self.ends[line]):
+            if self.cells[place] <= cell < self.cells[place] + self.widths[place]:  # type: ignore[index]
+                return place
+        return self.ends[line] - 1
+
     def shift(self, index: int, key: str) -> Optional[int]:
         """Where the tile at `index` goes for Alt with `key` (a key as the row runs: Left is the previous place): one place for Left and Right, a whole row of tiles for Up and Down (the same column, or the
         last tile of a short last row). None where it would not move: at the ends, or past the group it is in (a tile never leaves its group)."""
@@ -246,6 +348,8 @@ class Layout:
 
         def across(to: int) -> int:
             to = max(0, min(to, len(self.starts) - 1))
+            if self.cells is not None:
+                return self._over(to, self.cells[index])
             return min(self.starts[to] + column, self.ends[to] - 1)
 
         if key == "arrow_left":
@@ -312,15 +416,14 @@ class Drop(NamedTuple):
 def drop_at(layout: Layout, source: int, pos: tuple[float, float], body: tuple[float, float, float], offset: float, row_h: float, tile_w: float, gap: float, rtl: bool = False) -> Optional[Drop]:
     """The gap the pointer at `pos` (window coordinates) is nearest, for the tile at `source` being moved, in the grid's rows of the list. `body` is the left, top and width of the rows' viewport, `offset` how far
     they are scrolled, `row_h` the height of a row of the list and `tile_w` the width of a tile. The row is the one under the pointer's height (a heading row stands for the first row of tiles of its group; above the first and
-    below the last, those rows), and the column counts the tiles whose middle the pointer is past, from the start edge (`rtl`: the right). With groups a gap outside the group of `source` is the nearest end of that group.
+    below the last, those rows), and the column counts the tiles whose middle the pointer is past, from the start edge (`rtl`: the right; a tile that spans cells is as wide as its cells and the gaps between them, `Layout.slot_at`). With groups a gap outside the group of `source` is the nearest end of that group.
     `drop_at(...).slot` goes to `drag.move_target` for the place the tile has afterwards. None for no tiles."""
     if layout.total <= 0 or row_h <= 0 or not 0 <= source < layout.total:
         return None
     left, top, width = body
     line = layout.line_at_row(int(math.floor((pos[1] - top + offset) / row_h)))
     across = left + width - pos[0] if rtl else pos[0] - left
-    col = max(0, math.ceil((across - tile_w / 2) / max(tile_w + gap, 1.0)))
-    slot = layout.slot_in(line, col)
+    slot = layout.slot_at(line, across, tile_w, gap)
     first, stop = layout.span_of(source)
     if first <= slot <= stop:
         return Drop(slot, line, slot - layout.bounds(line)[0])
@@ -339,16 +442,12 @@ def tile_at(layout: Layout, pos: tuple[float, float], body: tuple[float, float, 
     if y < 0 or layout.line_row(line) != row or y - row * row_h >= tile_h:
         return None
     across = left + width - pos[0] if rtl else pos[0] - left
-    pitch = max(tile_w + gap, 1.0)
-    col = int(math.floor(across / pitch))
-    first, stop = layout.bounds(line)
-    if across < 0 or col >= stop - first or across - col * pitch >= tile_w:
-        return None
-    return first + col
+    return layout.tile_in(line, across, tile_w, gap)
 
 
 def gap_x(col: int, columns: int, left: float, width: float, tile_w: float, gap: float, rtl: bool = False) -> float:
-    """Where the line that shows the gap before column `col` of a row of `columns` tiles is across (window coordinates): the middle of the gap between two tiles, the edge of the tile at either end of the row."""
+    """Where the line that shows the gap before cell `col` of a row `columns` cells long is across (window coordinates): the middle of the gap between two tiles, the edge of the tile at either end of the row. Without spans a cell is a tile
+    (`col` is the number of tiles before the gap, `columns` the tiles in the row); with them `Layout.gap_cell` and `Layout.row_cells` give the two."""
     run = col * (tile_w + gap) - (gap / 2 if 0 < col < columns else (gap if col >= columns > 0 else 0.0))
     return left + width - run if rtl else left + run
 
@@ -368,7 +467,7 @@ def _state(scope: Any) -> tuple[Grid, Layout, float]:
     g = Grid(keys, [{"kind": "data", "key": "", "x": 0.0, "width": 1.0, "index": 0}], mode, list(_read(scope, "selected") or []), _read(scope, "anchor"), int(_read(scope, "cur", -1)), 0,
              float(_read(scope, "body_h", 0.0) or 0.0), row_h, pos=pos)
     g.row = min(g.row, len(keys) - 1) if keys else -1
-    return g, Layout.of(items, count, _read(scope, "group_by", "")), row_h
+    return g, Layout.of(items, count, _read(scope, "group_by", ""), _read(scope, "span_field", "")), row_h
 
 
 def _tell(view: Any, scope: Any, text: str) -> None:
@@ -423,7 +522,7 @@ def reorder(view: Any, scope: Any, source: int, to: int, reason: str) -> bool:
         count = columns_of(_read(scope, "view_w", 0), _read(scope, "min_tile_width", 120), _read(scope, "gap", 8), _read(scope, "columns", 0))
         row_h = float(_read(scope, "tile_height", 120) or 0) + float(_read(scope, "gap", 8) or 0)
         offset = float(_read(scope, "scroll_y", 0.0) or 0.0)
-        new = datatable.scroll_y_for(Layout.of(now, count, _read(scope, "group_by", "")).row_of(to), row_h, float(_read(scope, "body_h", 0.0) or 0.0), offset)
+        new = datatable.scroll_y_for(Layout.of(now, count, _read(scope, "group_by", ""), _read(scope, "span_field", "")).row_of(to), row_h, float(_read(scope, "body_h", 0.0) or 0.0), offset)
         if new != offset:
             _assign(scope, "scroll_y", new)
     return True
@@ -497,7 +596,7 @@ def wire(view: Any) -> None:
         if 0 <= index < len(items):
             count = columns_of(_read(scope, "view_w", 0), _read(scope, "min_tile_width", 120), _read(scope, "gap", 8), _read(scope, "columns", 0))
             key = datatable.row_key_of(items[index], index, _read(scope, "item_key", "id"))
-            row = Layout.of(items, count, _read(scope, "group_by", "")).row_of(index)
+            row = Layout.of(items, count, _read(scope, "group_by", ""), _read(scope, "span_field", "")).row_of(index)
             target = view._built.nodes.get(f"{inst.id}.body.row[{row}].tile[{key}]")
         if grid.get("active_descendant") != target:
             grid.set(active_descendant=target)

@@ -561,6 +561,7 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "table_pos": datatable.pos_of,
     "grid_columns": gridview.columns_of,
     "grid_tile_width": gridview.tile_width,
+    "grid_span": gridview.tile_span,
     "grid_rows": gridview.rows_of,
     "swipe_total": swipeactions.total_of,
     "swipe_shift": swipeactions.shift_of,

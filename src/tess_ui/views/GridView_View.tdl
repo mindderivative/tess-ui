@@ -11,6 +11,7 @@ Tesserae: "0.6"
 # Ctrl+A chooses every tile and Shift with a movement chooses the range. Only the rows of tiles in view and 3 past each edge are built (`virtual`); give the grid a height. The rules are in `tess_ui/gridview.py`; the look is in
 # GridView_Stylesheet.tdl. A tile of your own: children of the call written with `Slot: tile` replace what is inside a tile (the grid keeps its cell, its chosen look and its focus ring) and read `item` and `index`; `group_by` puts the tiles
 # under headings (a heading is a row of the list, as tall as a row of tiles, with no tile in it), and children with `Slot: header` replace a heading's text and read `heading`.
+# `span_field` names a field of the records whose number is how many columns a tile covers (packed in order, a tile that does not fit starts the next row; the rows stay one height).
 Container {
   Params {
     Label { Type: str, Default: null, Doc: "The accessible name of the grid: what the tiles are (Photos, Files). Left out, it reads Items, in the app's language." }
@@ -21,6 +22,7 @@ Container {
     Gap { Type: int, Default: 8, Doc: "The room between tiles, across and down, in dp." }
     Columns { Type: int, Default: 0, Doc: "The tiles in a row; 0 fits as many as the width allows." }
     Group_By { Type: str, Default: "", Doc: "The field of a record whose text groups the tiles: each run of records with the same text is a group under a heading of that text (a record with no text in it has no heading). Left out, there are no groups." }
+    Span_Field { Type: str, Default: "", Doc: "The field of a record that says how many columns its tile covers: a whole number from 1 to the tiles in a row (more is the row, less than 1 and a record with none is 1). The tiles are packed in order: a tile that does not fit what is left of its row starts the next, and the room it leaves stays empty. A row is as tall as before. Left out, every tile covers one column." }
     Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no tile is chosen; SINGLE: one tile; MULTIPLE: the Shift and Ctrl rules." }
     Selected { Type: list, Default: [], Model: true, Doc: "The keys of the chosen tiles. Two-way. A key no tile has now stays in it." }
     Virtual { Type: any, Default: null, Doc: "Build only the rows of tiles in view and 3 past each edge. `true` or `false`, or left out: more than 100 tiles is virtual and fewer build every tile." }
@@ -61,7 +63,7 @@ Container {
       A11y { Focusable: false }
       Style { Flex_Direction: vertical, Width: 100%, Height: 100% }
       Children {
-        For r, chunk In <| enumerate(grid_rows(items, grid_columns(view_w, min_tile_width, gap, columns), group_by)) |> Key <| r |> {
+        For r, chunk In <| enumerate(grid_rows(items, grid_columns(view_w, min_tile_width, gap, columns), group_by, span_field)) |> Key <| r |> {
           Container {
             Name: row
             Interaction: false
@@ -123,7 +125,7 @@ Container {
                     Flex_Direction: vertical
                     Align_Content: center
                     Gap: 4
-                    Width: <| grid_tile_width(view_w, grid_columns(view_w, min_tile_width, gap, columns), gap, min_tile_width) |>
+                    Width: <| grid_tile_width(view_w, grid_columns(view_w, min_tile_width, gap, columns), gap, min_tile_width, grid_span(item, span_field, grid_columns(view_w, min_tile_width, gap, columns))) |>
                     Height: <| tile_height |>
                     Background: <| ('secondary_container' if has_focus else 'surface_container_highest') if (selection_mode != 'NONE' and table_key_of(item, index, item_key) in table_set(selected)) else 'surface_container' |>
                   }
