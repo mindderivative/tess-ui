@@ -2,11 +2,12 @@
 can see, so each is compared with the plain version it replaces (written out here) over seeded random runs of edits; and the work of one edit is counted (no clock): how many lists of nodes are flattened, and
 whether the tiles are cut into pairs again. Nodes and lists changed in place are compared too: they must show as they are, a replaced one only makes the work cheaper."""
 
+import copy
 import random
 
 import pytest
 
-from tess_ui import App, Signal, ViewModel, gridview, tel, treetable
+from tess_ui import App, Signal, ViewModel, datatable, gridview, tel, treetable
 
 
 # -- the plain versions -------------------------------------------------------------------------------------------------------------
@@ -410,3 +411,89 @@ def test_the_built_rows_and_tiles_are_the_same_with_the_plain_functions(tmp_path
         before = run_view(tmp_path / "plain", seed)
     after = run_view(tmp_path / "cached", seed)
     assert after == before and any(after)
+
+
+# -- a row moved to another parent (`TreeTable { Movable: true }`): the hardest case for what is remembered ----------------------------------------------------------------------
+
+
+def movable_tree():
+    return [
+        {"value": "docs", "name": "Docs", "children": [{"value": "a", "name": "A"}, {"value": "sub", "name": "Sub", "children": [{"value": "b", "name": "B"}]}]},
+        {"value": "pics", "name": "Pics", "children": [{"value": "p", "name": "P"}]},
+        {"value": "leaf", "name": "Leaf"},
+    ]
+
+
+MOVE_OPEN = ["docs", "sub", "pics", "leaf"]
+
+
+def check_cold(tree, where=""):
+    """The rows from what is remembered are those of a cold build of a deep copy (no list in it was ever seen)."""
+    got = treetable.rows_of(tree, list(MOVE_OPEN), "name")
+    assert got == treetable.rows_of(copy.deepcopy(tree), list(MOVE_OPEN), "name") == old_tree_rows(tree, list(MOVE_OPEN), "name"), where
+    return got
+
+
+def moved_in_place(tree):
+    docs, pics = tree[0]["children"], tree[1]["children"]
+    pics.append(docs.pop(1))  # `sub` and what is under it: the same lists, at a new parent
+
+
+def moved_by_copies(tree):
+    docs, pics = tree[0], tree[1]
+    sub = docs["children"][1]
+    return [{**docs, "children": [docs["children"][0]]}, {**pics, "children": [*pics["children"], sub]}, tree[2]]
+
+
+def test_a_moved_subtree_is_made_again_at_its_new_level_and_parent():
+    tree = movable_tree()
+    check_cold(tree)
+    sub = tree[0]["children"].pop(1)
+    top = [sub, *tree]  # the same lists under `sub`, one level up
+    rows = check_cold(top, "up a level")
+    assert [(r["value"], r["tree"]["level"], r["tree"]["parent"]) for r in rows[:2]] == [("sub", 0, None), ("b", 1, "sub")]
+
+
+def test_a_move_by_lists_changed_in_place_and_by_copies_shows_as_a_cold_build():
+    tree = movable_tree()
+    check_cold(tree)
+    moved_in_place(tree)
+    check_cold(tree, "in place")
+    check_cold(list(tree), "a new top list")
+    tree = movable_tree()
+    check_cold(tree)
+    check_cold(moved_by_copies(tree), "by copies")
+
+
+def test_a_leaf_that_gains_children_and_a_branch_that_loses_its_last():
+    tree = movable_tree()
+    check_cold(tree)
+    node = tree[1]["children"].pop()
+    tree[2]["children"] = [node]  # the leaf gains a `children` key, and `pics` has none left
+    rows = check_cold(tree, "in place")
+    assert [r["tree"]["branch"] for r in rows if r["value"] in ("pics", "leaf")] == [False, True]
+    check_cold(list(tree), "a new top list")
+
+
+def test_moving_back_and_forth_does_not_take_an_older_entry():
+    there = movable_tree()
+    first = check_cold(there)
+    back = moved_by_copies(there)
+    for _ in range(3):
+        check_cold(back, "moved")
+        assert check_cold(there, "undone") == first
+    moved_in_place(there)
+    check_cold(there, "the first list changed in place after it was remembered")
+
+
+def test_the_data_tables_keys_and_places_follow_a_move():
+    tree = movable_tree()
+    before = treetable.rows_of(tree, MOVE_OPEN, "name")
+    keys, places = datatable._keys_of(before, "value")
+    assert keys[places["sub"]] == "sub" and places["sub"] < places["pics"]
+    moved_in_place(tree)
+    after = treetable.rows_of(tree, MOVE_OPEN, "name")
+    keys, places = datatable._keys_of(after, "value")
+    assert keys == [r["value"] for r in after] and places["pics"] < places["sub"] < places["b"] < places["leaf"]
+    before[:] = after  # the same list object with other rows in it
+    assert datatable._keys_of(before, "value")[0] == keys
