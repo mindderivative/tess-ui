@@ -160,6 +160,21 @@ def _the_translator_does_not_outlive_its_test():
 
 
 @pytest.fixture(autouse=True)
+def _a_tests_apps_do_not_outlive_it():
+    """An `App` listens on its window and on the language, both through module state (`listeners._WINDOWS`, `i18n.translator.locale`), and a test does not close what it makes: every
+    app of a worker stayed in memory until the CI job was killed at its limit (exit 137). What a test adds to either is dropped after it; what was there before (a wider fixture's) stays."""
+    from tess_ui import i18n, listeners
+
+    windows = set(listeners._WINDOWS)
+    heard = list(i18n.translator.locale._subscribers)
+    yield
+    for key in set(listeners._WINDOWS) - windows:
+        del listeners._WINDOWS[key]
+    subscribers = i18n.translator.locale._subscribers
+    subscribers[:] = [callback for callback in subscribers if callback in heard]
+
+
+@pytest.fixture(autouse=True)
 def _the_apps_actions_do_not_outlive_its_test():
     """The `action_*` functions of an expression read the action table of the app made last (`tel._actions`, module state): a test starts and ends with none."""
     from tess_ui import tel
