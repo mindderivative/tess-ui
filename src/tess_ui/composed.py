@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, urls, viewport
+from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -331,6 +331,9 @@ class ComposedView(View):
         self._state_undos: list[Callable[[], None]] = []
         self._group_undos: list[Callable[[], None]] = []
         self._selection_undos: list[Callable[[], None]] = []
+        self._tree_anchor: dict[str, Any] = {}  # a windowed Tree's id -> the row a range starts from
+        self._tree_target: dict[str, Any] = {}  # and the row a key is taking the focus to
+        self._tree_notes: dict[str, InputNote] = {}  # and the last press or key it saw, kept across wirings
         self._active: dict[str, str] = {}  # a focus group's id -> the id of the item that holds its tab stop
         self._ahead = TypeAhead()
         self._observed: set[int] = set()
@@ -521,6 +524,7 @@ class ComposedView(View):
             untrack(self._wire_palettes)
             untrack(self._wire_range_pickers)
             untrack(self._wire_date_pickers)
+            untrack(lambda: treewindow.wire(self))
             untrack(lambda: datatable.wire(self))
             untrack(lambda: gridview.wire(self))
             untrack(lambda: swipeactions.wire(self))
@@ -1817,6 +1821,13 @@ class ComposedView(View):
             group = group.parent
         if group is None:
             return
+        windowed = treewindow.of(self, group)
+        if windowed is not None:  # the row wanted may not be built: the rows' data says which it is
+            focused = next((n for _, n in self._focus_items(group) if n.get("focused")), None)
+            found = windowed.around(key, is_open, is_branch, level, windowed.value_of(focused))
+            if found is not None:
+                windowed.go(found)
+            return
         items = self._focus_items(group)
         index = next((i for i, (_, node) in enumerate(items) if node.get("focused")), None)  # the row that has the focus (what the key was typed on)
         if index is None:
@@ -1892,10 +1903,13 @@ class ComposedView(View):
                 for other, (_, node) in enumerate(items):
                     node.set(tab_index=0 if other == index else -1)
 
-            def on_focus(event: Any, hold: Callable = hold, index_of: Callable = index_of) -> None:
+            def on_focus(event: Any, group: Instance = group, items: list = items, hold: Callable = hold, index_of: Callable = index_of) -> None:
                 index = index_of(event.target)
                 if index is not None:
                     hold(index)
+                    windowed = treewindow.of(self, group)
+                    if windowed is not None:  # the row with the focus stays built as the window moves
+                        windowed.assign(keep=items[index][0].value("selection_key"))
 
             def on_key(event: Any, group: Instance = group, items: list = items, hold: Callable = hold, index_of: Callable = index_of) -> None:
                 key = direction.step_key(getattr(event, "key", ""), event.target)  # in a right-to-left group Left is the next item
@@ -1907,6 +1921,13 @@ class ComposedView(View):
                 if current is None:
                     return
                 before, after = _GROUP_KEYS[group.focus_group]  # type: ignore[index]
+                windowed = treewindow.of(self, group)
+                if windowed is not None:  # the row wanted may not be built: the rows' data says which it is
+                    value = windowed.step(key, before, after, items[current][0].value("selection_key"), self._ahead)
+                    if value is not None:
+                        self._tree_target[group.id] = value
+                        windowed.go(value)
+                    return
                 stops = (group.focus_group or "").endswith("_stop")  # the ends hold: no wrap, no typing
                 if key in before:
                     target = max(current - 1, 0) if stops else (current - 1) % len(items)
@@ -2180,7 +2201,8 @@ class ComposedView(View):
                     self._built.nodes[sub.id].set(item_selectable=bool(sub.value("item_selectable")) if "item_selectable" in sub.props else True)
             announce = group.value("selection_announce") if "selection_announce" in group.props else ""
             every = group.value("select_all_key") if "select_all_key" in group.props else True
-            box.set(selection_mode=mode, select_all_key=bool(every), selection_announce=announce or None)
+            windowed = treewindow.of(self, group)  # its rows are not all built, so it chooses ranges and every row itself
+            box.set(selection_mode=mode, select_all_key=bool(every) and windowed is None, selection_announce=announce or None)
             held = group.models.get("selection")
 
             def keys(group: Instance = group) -> list[Any]:
@@ -2191,22 +2213,51 @@ class ComposedView(View):
                 if list(box.get("selection")) != chosen:
                     box.set(selection=chosen)
 
-            note = InputNote()
+            note = InputNote() if windowed is None else self._tree_notes.setdefault(group.id, InputNote())  # a windowed Tree is wired again while a key is still being handled
 
-            def changed(event: Any, rows: dict = rows, keys: Callable = keys, held: Any = held, note: InputNote = note, group: Instance = group, box: Any = box) -> None:
+            def changed(event: Any, rows: dict = rows, keys: Callable = keys, held: Any = held, note: InputNote = note, group: Instance = group, box: Any = box,
+                        windowed: Any = windowed) -> None:
                 chosen = list(event.selection or [])
                 shown = [key for key, node in rows.items() if node in chosen]
                 source = getattr(event, "selection_source", None) or "api"
+                if windowed is not None and source == "api":
+                    return  # the engine lost a row that stopped being built: what is chosen is in the keys, which `push` writes back
                 kept = [] if source == "pointer" and note.plain_press else [key for key in keys() if key not in rows]
                 new = [*kept, *shown]
+                detail = note.detail(source, not new, box)
+                if windowed is not None:
+                    target = self._tree_target.pop(group.id, None) if note.kind == "key" else windowed.value_of(getattr(note.event, "target", None))
+                    if target is None:
+                        target = windowed.value_of(next((n for _, n in self._focus_items(group) if n.get("focused")), None))
+                    if detail == "range":
+                        ranged = windowed.chosen(keys(), self._tree_anchor.get(group.id, target), target)
+                        new = new if ranged is None else ranged
+                    elif target is not None:
+                        self._tree_anchor[group.id] = target
                 if held is not None and new != keys():
                     name, scope = held
                     scope.assign(name, new)
                 if "on_selection_change" in group.handlers and group.id not in self._disabled_on:
                     anchor = event.anchor
-                    told = SimpleNamespace(reason=source, detail=note.detail(source, not new, box), count=len(new), selection=new,
-                                           anchor=next((key for key, node in rows.items() if node == anchor), None))
+                    told = SimpleNamespace(reason=source, detail=detail, count=len(new), selection=new,
+                                           anchor=self._tree_anchor.get(group.id) if windowed is not None else next((key for key, node in rows.items() if node == anchor), None))
                     group.fire("on_selection_change", told)
+
+            if windowed is not None and mode == "multiple" and every:
+
+                def choose_all(event: Any, keys: Callable = keys, held: Any = held, group: Instance = group, windowed: Any = windowed) -> None:
+                    if getattr(event, "key", "") != "a" or not getattr(event, "ctrl", False) or getattr(event, "alt", False):
+                        return
+                    new = windowed.every(keys())
+                    if new == keys():
+                        return
+                    if held is not None:
+                        name, scope = held
+                        scope.assign(name, new)
+                    if "on_selection_change" in group.handlers and group.id not in self._disabled_on:
+                        group.fire("on_selection_change", SimpleNamespace(reason="keyboard", detail="all", count=len(new), selection=new, anchor=self._tree_anchor.get(group.id)))
+
+                self._selection_undos.append(self._listen(box, "key_down", choose_all))
 
             self._selection_undos.append(self._listen(box, "pointer_down", note.pointer))
             self._selection_undos.append(self._listen(box, "key_down", note.key))
@@ -2552,7 +2603,7 @@ class ComposedView(View):
             undo()
         for undo in self._overlay_undos:
             undo()
-        for undo in (*self._handler_undos, *self._state_undos, *self._group_undos):
+        for undo in (*self._handler_undos, *self._state_undos, *self._group_undos, *self.__dict__.pop("_tree_window_undos", [])):
             undo()
         self._handler_undos, self._state_undos, self._group_undos = [], [], []
         self._typing_wired = set()

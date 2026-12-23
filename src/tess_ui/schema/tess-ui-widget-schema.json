@@ -507,6 +507,11 @@
       "signature": "tree_to_load(nodes, before, now)",
       "doc": "The values of the lazy branches (`lazy: true`, no children yet) that are open in `now` and were not in `before`: the ones a tree has to ask its app to load."
     },
+    "tree_window": {
+      "type": "function",
+      "signature": "tree_window(nodes, expanded, virtual, first, last, keep, height)",
+      "doc": "The rows a `Tree` builds: all of them, or when it is windowed those from place `first` to `last` and the row `keep` (the one with the focus or the tab stop), wherever it is."
+    },
     "treetable_column": {
       "type": "function",
       "signature": "treetable_column(columns, tree_column='')",
@@ -520,7 +525,7 @@
     "treetable_rows": {
       "type": "function",
       "signature": "treetable_rows(nodes, expanded, tree_column)",
-      "doc": "The records of the rows that show, in order."
+      "doc": "The records of the rows that show, in order (see `RowsCache`)."
     },
     "treetable_to_load": {
       "type": "function",
@@ -37906,6 +37911,9 @@
             ],
             "description": "40 pixel rows instead of 56."
           },
+          "virtual": {
+            "description": "Build only the rows in view (of the `ScrollView` around the tree, else of the window) and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual."
+          },
           "movable": {
             "anyOf": [
               {
@@ -37981,6 +37989,7 @@
             "opened",
             "on_load",
             "compact",
+            "virtual",
             "movable",
             "on_move",
             "label"
@@ -38040,6 +38049,10 @@
             "doc": "40 pixel rows instead of 56.",
             "default": false
           },
+          "virtual": {
+            "type": "any",
+            "doc": "Build only the rows in view (of the `ScrollView` around the tree, else of the window) and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual."
+          },
           "movable": {
             "type": "boolean",
             "doc": "Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it).",
@@ -38059,6 +38072,18 @@
           },
           "toggles": {
             "type": "object",
+            "doc": ""
+          },
+          "window_first": {
+            "type": "number",
+            "doc": ""
+          },
+          "window_last": {
+            "type": "number",
+            "doc": ""
+          },
+          "keep": {
+            "type": "string",
             "doc": ""
           }
         }

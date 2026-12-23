@@ -8,7 +8,7 @@ What this module adds is the flat records the table is given. A node is `{value,
 from __future__ import annotations
 
 import operator
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 __all__ = ["column_of", "rows_of", "to_load", "toggled"]
 
@@ -43,9 +43,6 @@ def _copy(node: Any) -> dict[str, Any]:
     return held
 
 
-_CACHE: dict[int, _Entry] = {}  # id(a list of sibling nodes) -> its entry (the entry keeps the list, so the id is not reused)
-_RECENT: list[_Entry] = []  # the entries of the last few trees asked for: what is kept
-_KEPT = [0]  # how many entries the last cleaning kept
 _EMPTY = _Entry((), (), 0, None, "", frozenset())
 
 
@@ -57,105 +54,130 @@ def _same_value(a: Any, b: Any) -> bool:
     return a is b or (type(a) is type(b) and a == b)
 
 
+#: What makes the record of one row: `(node, column, level, parent, position, size, branch, open, siblings)`, where `siblings` is the values of the branches in the row's own list.
+Record = Callable[[Any, str, int, Any, int, int, bool, bool, list[Any]], dict[str, Any]]
+
+
+class RowsCache:
+    """The rows of trees, remembered for each list of sibling nodes (`record` says what a row is). The Tree Table and the Tree each keep one.
+
+    Only open branches are walked, so the work is the rows that show, not the nodes there are. The records of a list of sibling nodes (and of what is open under it) are remembered while the list, its nodes,
+    its place (level and parent), the tree column and the open state of the branches it holds are the same: opening or closing one branch, or replacing one node and the lists above it, makes the rows of those
+    lists again and reuses the rest. A node changed in place (or a list of children changed in place) is seen too: each remembered list keeps a copy of its nodes and is checked against it, which costs a pass
+    over the rows that show; only a replaced node is cheaper, as the lists that did not change are not made again."""
+
+    def __init__(self, record: Record) -> None:
+        self.record = record
+        self.cache: dict[int, _Entry] = {}  # id(a list of sibling nodes) -> its entry (the entry keeps the list, so the id is not reused)
+        self.recent: list[_Entry] = []  # the entries of the last few trees asked for: what is kept
+        self.kept = 0  # how many entries the last cleaning kept
+
+    def rows(self, nodes: Any, expanded: Any, tree_column: Any) -> list[dict[str, Any]]:
+        """The records of the rows that show, in order (a new list; the records are shared, so they are not to be changed)."""
+        from tess_ui import tel  # the Tree's own rules for a branch (tel imports this module)
+
+        column = str(tree_column or "")
+        opened = frozenset(expanded or ())
+        changed: dict[int, frozenset[Any]] = {}  # an older open state -> the branches whose state differs from now
+        checked: dict[int, bool] = {}  # id(entry) -> whether it, and every list open under it, is as it was made
+        record = self.record
+
+        def intact(entry: _Entry) -> bool:
+            known = checked.get(id(entry))
+            if known is None:
+                listed = list(entry.src)
+                kids = [n.get("children") for n in listed]
+                known = checked[id(entry)] = (
+                    len(listed) == len(entry.snap)
+                    and _same(entry.objs, (*listed, *kids))
+                    and entry.shape == tuple(map(bool, kids))
+                    and all(map(operator.eq, listed, entry.snap))
+                    and all(map(intact, entry.kids))
+                )
+            return known
+
+        def fresh(entry: _Entry, objs: tuple[Any, ...], level: int, parent: Any) -> bool:
+            if entry.level != level or entry.column != column or not _same_value(entry.parent, parent) or not _same(entry.objs, objs) or not intact(entry):
+                return False
+            if entry.opened is opened:
+                return True
+            diff = changed.get(id(entry.opened))
+            if diff is None:
+                diff = changed[id(entry.opened)] = opened ^ entry.opened
+            return diff.isdisjoint(entry.branches)
+
+        def build(src: Any, level: int, parent: Any) -> _Entry:
+            listed = list(src or ())
+            if not listed:
+                return _EMPTY
+            objs = (*listed, *(n.get("children") for n in listed))
+            cacheable = isinstance(src, (list, tuple))
+            held = self.cache.get(id(src)) if cacheable else None
+            if held is not None and held.src is src and fresh(held, objs, level, parent):
+                return held
+            entry = _Entry(src, objs, level, parent, column, opened)
+            entry.snap = [_copy(n) for n in listed]
+            entry.shape = tuple(bool(n.get("children")) for n in listed)
+            size = len(listed)
+            siblings = [n["value"] for n in listed if tel._is_branch(n)]
+            branches = set(siblings)
+            out: list[dict[str, Any]] = entry.records
+            for position, node in enumerate(listed, 1):
+                branch = tel._is_branch(node)
+                is_open = branch and node["value"] in opened
+                out.append(record(node, column, level, parent, position, size, branch, is_open, siblings))
+                if is_open:
+                    below = build(node.get("children") or [], level + 1, node["value"])
+                    if below.records:
+                        out.extend(below.records)
+                        entry.kids.append(below)
+                        branches |= below.branches
+            entry.branches = frozenset(branches)
+            if cacheable:
+                self.cache[id(src)] = entry
+            return entry
+
+        root = build(nodes, 0, None)
+        if root is not _EMPTY:
+            if root in self.recent:
+                self.recent.remove(root)
+            self.recent.append(root)
+            del self.recent[:-4]
+            if len(self.cache) > 2 * self.kept + 64:
+                self._clean()
+        return list(root.records)
+
+    def _clean(self) -> None:
+        """Forgets the entries no recent tree reaches (the lists an edit replaced)."""
+        live: dict[int, _Entry] = {}
+        stack = list(self.recent)
+        while stack:
+            entry = stack.pop()
+            if id(entry.src) not in live:
+                live[id(entry.src)] = entry
+                stack.extend(entry.kids)
+        self.cache.clear()
+        self.cache.update(live)
+        self.kept = len(live)
+
+
+def _table_record(node: Any, column: str, level: int, parent: Any, position: int, size: int, branch: bool, is_open: bool, siblings: list[Any]) -> dict[str, Any]:
+    record = {k: v for k, v in node.items() if k != "children"}
+    if column and column not in record:
+        record[column] = node.get("label", "")
+    icon = node.get("icon", "")
+    if icon and column:
+        record["icons"] = {**(record.get("icons") or {}), column: icon}
+    record["tree"] = {"level": level, "branch": branch, "open": is_open, "parent": parent, "set_size": size, "pos_in_set": position, "loading": bool(node.get("loading", False))}
+    return record
+
+
+_TABLE = RowsCache(_table_record)
+
+
 def rows_of(nodes: Any, expanded: Any, tree_column: Any) -> list[dict[str, Any]]:
-    """The records of the rows that show, in order. Only open branches are walked, so the work is the rows that show, not the nodes there are.
-
-    The records of a list of sibling nodes (and of what is open under it) are remembered while the list, its nodes, its place (level and parent), the tree column and the open state of the branches it holds
-    are the same: opening or closing one branch, or replacing one node and the lists above it, makes the rows of those lists again and reuses the rest. A node changed in place (or a list of children changed
-    in place) is seen too: each remembered list keeps a copy of its nodes and is checked against it, which costs a pass over the rows that show; only a replaced node is cheaper, as the lists that did not
-    change are not made again."""
-    from tess_ui import tel  # the Tree's own rules for a branch (tel imports this module)
-
-    column = str(tree_column or "")
-    opened = frozenset(expanded or ())
-    changed: dict[int, frozenset[Any]] = {}  # an older open state -> the branches whose state differs from now
-
-    checked: dict[int, bool] = {}  # id(entry) -> whether it, and every list open under it, is as it was made
-
-    def intact(entry: _Entry) -> bool:
-        known = checked.get(id(entry))
-        if known is None:
-            listed = list(entry.src)
-            kids = [n.get("children") for n in listed]
-            known = checked[id(entry)] = (
-                len(listed) == len(entry.snap)
-                and _same(entry.objs, (*listed, *kids))
-                and entry.shape == tuple(map(bool, kids))
-                and all(map(operator.eq, listed, entry.snap))
-                and all(map(intact, entry.kids))
-            )
-        return known
-
-    def fresh(entry: _Entry, objs: tuple[Any, ...], level: int, parent: Any) -> bool:
-        if entry.level != level or entry.column != column or not _same_value(entry.parent, parent) or not _same(entry.objs, objs) or not intact(entry):
-            return False
-        if entry.opened is opened:
-            return True
-        diff = changed.get(id(entry.opened))
-        if diff is None:
-            diff = changed[id(entry.opened)] = opened ^ entry.opened
-        return diff.isdisjoint(entry.branches)
-
-    def build(src: Any, level: int, parent: Any) -> _Entry:
-        listed = list(src or ())
-        if not listed:
-            return _EMPTY
-        objs = (*listed, *(n.get("children") for n in listed))
-        cacheable = isinstance(src, (list, tuple))
-        held = _CACHE.get(id(src)) if cacheable else None
-        if held is not None and held.src is src and fresh(held, objs, level, parent):
-            return held
-        entry = _Entry(src, objs, level, parent, column, opened)
-        entry.snap = [_copy(n) for n in listed]
-        entry.shape = tuple(bool(n.get("children")) for n in listed)
-        size = len(listed)
-        branches = {n["value"] for n in listed if tel._is_branch(n)}
-        out: list[dict[str, Any]] = entry.records
-        for position, node in enumerate(listed, 1):
-            branch = tel._is_branch(node)
-            is_open = branch and node["value"] in opened
-            record = {k: v for k, v in node.items() if k != "children"}
-            if column and column not in record:
-                record[column] = node.get("label", "")
-            icon = node.get("icon", "")
-            if icon and column:
-                record["icons"] = {**(record.get("icons") or {}), column: icon}
-            record["tree"] = {"level": level, "branch": branch, "open": is_open, "parent": parent, "set_size": size, "pos_in_set": position, "loading": bool(node.get("loading", False))}
-            out.append(record)
-            if is_open:
-                below = build(node.get("children") or [], level + 1, node["value"])
-                if below.records:
-                    out.extend(below.records)
-                    entry.kids.append(below)
-                    branches |= below.branches
-        entry.branches = frozenset(branches)
-        if cacheable:
-            _CACHE[id(src)] = entry
-        return entry
-
-    root = build(nodes, 0, None)
-    if root is not _EMPTY:
-        if root in _RECENT:
-            _RECENT.remove(root)
-        _RECENT.append(root)
-        del _RECENT[:-4]
-        if len(_CACHE) > 2 * _KEPT[0] + 64:
-            _clean()
-    return list(root.records)
-
-
-def _clean() -> None:
-    """Forgets the entries no recent tree reaches (the lists an edit replaced)."""
-    live: dict[int, _Entry] = {}
-    stack = list(_RECENT)
-    while stack:
-        entry = stack.pop()
-        if id(entry.src) not in live:
-            live[id(entry.src)] = entry
-            stack.extend(entry.kids)
-    _CACHE.clear()
-    _CACHE.update(live)
-    _KEPT[0] = len(live)
+    """The records of the rows that show, in order (see `RowsCache`)."""
+    return _TABLE.rows(nodes, expanded, tree_column)
 
 
 def toggled(expanded: Any, key: Any, opened: Any) -> list[Any]:

@@ -1,0 +1,157 @@
+"""A large `Tree` builds only the rows in view (`treewindow`): what it costs, and that keys, type-ahead, choosing several and the drag still reach every row. Headless (`simulate` and the window's clock);
+a real window, a touch screen and a screen reader are not tested here (UNVERIFIED)."""
+
+from tess_ui import App, Signal, tel
+from tests.helpers import timed_against_workload
+from tests.test_tree_move import ROW, VM, drag, on_row, opened, press, row, settle
+
+FOLDERS = 100
+EACH = 99  # with the folders, 10000 rows
+
+
+def big(folders=FOLDERS):
+    return [{"value": f"d{d}", "label": f"Folder {d}", "children": [{"value": f"d{d}f{i}", "label": f"File {d}-{i}"} for i in range(EACH)]} for d in range(folders)]
+
+
+def large(tmp_path, monkeypatch, folders=FOLDERS, more=()):
+    return opened(tmp_path, monkeypatch, nodes=[*big(folders), *more], setup=lambda vm: vm.open.set([f"d{d}" for d in range(folders)]), scroller=440)
+
+
+def built(view):
+    return [i.split(".row[")[1][:-1] for i in view._built.nodes if i.endswith("]") and ".row[" in i]
+
+
+def scroller(view):
+    return view._built.outer["root.sv"]
+
+
+def where(view):
+    return [v for v in built(view) if row(view, v).get("focused")]
+
+
+def test_ten_thousand_rows_build_and_move_within_a_workload_budget(tmp_path, monkeypatch):
+    (view, vm), units = timed_against_workload(lambda: large(tmp_path, monkeypatch))
+    assert units < 30, units  # when it built every row, this was over a hundred units
+    assert 0 < len(built(view)) < 60
+    on_row(view, "d0f1")
+    _, units = timed_against_workload(lambda: press(view, "arrow_up", alt=True))
+    assert units < 10, units  # it was some thirty units
+    assert vm.moves == [("d0f1", "d0", 0, "before", "keyboard")] and where(view) == ["d0f1"]
+
+
+def test_building_does_not_grow_with_the_rows_that_show(tmp_path, monkeypatch):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    _, small = timed_against_workload(lambda: large(tmp_path / "a", monkeypatch, folders=10))
+    _, huge = timed_against_workload(lambda: large(tmp_path / "b", monkeypatch, folders=80))
+    assert huge < 3 * small + 3, (small, huge)  # eight times the rows: in proportion, it would be eight times the time
+
+
+def test_the_rows_cache_keeps_the_lists_a_move_did_not_touch():
+    """The records of a list of siblings are kept by the list itself, not by where its rows are: a replaced list is made again, the others are the same records even though their rows moved."""
+    nodes = big(3)
+    all_open = ["d0", "d1", "d2"]
+    before = {r["value"]: r for r in tel._tree_rows(nodes, all_open)}
+    files = list(nodes[0]["children"])
+    after_nodes = [{**nodes[0], "children": files[1:]}, {**nodes[1], "children": [*nodes[1]["children"], files[0]]}, nodes[2]]
+    after = {r["value"]: r for r in tel._tree_rows(after_nodes, all_open)}
+    assert all(after[f"d2f{i}"] is before[f"d2f{i}"] for i in range(EACH))  # untouched: not made again
+    assert after["d0f1"] is not before["d0f1"] and after["d0f1"]["pos_in_set"] == 1
+    assert after["d0f0"]["parent"] == "d1" and after["d0f0"]["pos_in_set"] == EACH + 1
+    after_nodes[2]["children"][0]["label"] = "Changed in place"
+    assert next(r for r in tel._tree_rows(after_nodes, all_open) if r["value"] == "d2f0")["label"] == "Changed in place"
+
+
+def test_scrolling_builds_the_rows_that_come_into_view(tmp_path, monkeypatch):
+    view, _ = large(tmp_path, monkeypatch, folders=3)
+    assert "d0f0" in built(view) and "d1f50" not in built(view)
+    scroller(view).set(scroll_offset=151 * ROW)
+    settle(view)
+    assert "d1f50" in built(view) and "d0f0" not in built(view) and len(built(view)) < 60
+    assert -ROW < row(view, "d1f50").get("layout_y") - scroller(view).get("layout_y") < 440
+
+
+def test_the_keys_and_typing_reach_rows_that_are_not_built(tmp_path, monkeypatch):
+    view, vm = large(tmp_path, monkeypatch, folders=3, more=[{"value": "zz", "label": "Zebra"}, {"value": "last", "label": "Last"}])
+    on_row(view, "d0")
+    press(view, "end")
+    assert where(view) == ["last"] and len(built(view)) < 60
+    press(view, "home")
+    assert where(view) == ["d0"]
+    press(view, "arrow_up")  # the focus group wraps
+    assert where(view) == ["last"]
+    press(view, "arrow_up")
+    press(view, "arrow_up")
+    assert where(view) == ["d2f98"]
+    press(view, "arrow_left")
+    assert where(view) == ["d2"]
+    press(view, "arrow_right")
+    assert where(view) == ["d2f0"]
+    press(view, "home")
+    press(view, "z")
+    assert where(view) == ["zz"]  # type-ahead: the next row that starts with what was typed, though it is not built
+    press(view, "arrow_up")
+    press(view, "arrow_left")
+    press(view, "arrow_right")
+    for _ in range(30):
+        press(view, "arrow_down")
+    assert where(view) == ["d2f30"] and vm.events == []
+
+
+def test_scrolling_away_keeps_the_focused_row(tmp_path, monkeypatch):
+    view, _ = large(tmp_path, monkeypatch, folders=3)
+    on_row(view, "d0f1")
+    scroller(view).set(scroll_offset=200 * ROW)
+    settle(view)
+    assert where(view) == ["d0f1"]
+    press(view, "arrow_down")
+    assert where(view) == ["d0f2"]
+
+
+class Several(VM):
+    views = "main"
+
+    def __init__(self):
+        super().__init__()
+        self.picked = Signal([])
+
+
+def test_ranges_and_select_all_reach_rows_that_are_not_built(tmp_path):
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Main_View.tdl").write_text("""---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+ScrollView {
+  Name: main
+  Style { Height: 440, Width: 100% }
+  Children {
+    Tree { Name: t, Nodes: <| tree |>, Expanded: <| open |>, Multiple: true, Selection: <| picked |> }
+  }
+}
+""")
+    app = App(root=tmp_path, width=400, height=480)
+    app.bind(Several)
+    view = app.open_view("Main")
+    vm = app.bindings.viewmodel_for("main")
+    vm.tree.set(big(3))
+    vm.open.set(["d0", "d1", "d2"])
+    app.show("main")
+    settle(view)
+    on_row(view, "d0f1")
+    press(view, "space")
+    press(view, "end", shift=True)
+    picked = vm.picked.get()
+    assert len(picked) == 300 - 2 and picked[0] == "d0f1" and picked[-1] == "d2f98", (len(picked), picked[:3])
+    press(view, "home")
+    press(view, "a", ctrl=True)
+    assert len(vm.picked.get()) == 300
+
+
+def test_a_row_can_be_dragged_in_a_windowed_tree(tmp_path, monkeypatch):
+    view, vm = large(tmp_path, monkeypatch, folders=3)
+    scroller(view).set(scroll_offset=148 * ROW)
+    settle(view)
+    drag(view, "d1f48", "d1f52", part=0.9)
+    assert vm.moves == [("d1f48", "d1", 52, "after", "pointer")], vm.moves
