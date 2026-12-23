@@ -66,6 +66,16 @@ from tess_ui.viewmodel import Bindings, ViewHandle, open_view
 __all__ = ["ComposedView", "builtin_actions", "open_composed"]
 
 
+def _moves_rows(group: Instance) -> bool:
+    """Whether a focus group is a `Tree { Movable: true }`."""
+    if "on_key" not in group.handlers or not any(i.widget == "Tree" and i.part is None for i in group.identities):
+        return False
+    try:
+        return bool(group.handlers["on_key"][1].lookup("movable"))
+    except KeyError:
+        return False
+
+
 def _is_text_input(node: Any) -> bool:
     try:
         return node.get("kind") == "text_input"
@@ -1891,6 +1901,8 @@ class ComposedView(View):
                 key = direction.step_key(getattr(event, "key", ""), event.target)  # in a right-to-left group Left is the next item
                 if getattr(event, "alt", False) and "reorderable" in group.props and group.value("reorderable"):
                     return  # Alt with an arrow moves the item (`reorder`), not the focus
+                if getattr(event, "alt", False) and not (event.ctrl or event.shift) and _moves_rows(group):
+                    return  # Alt with an arrow moves the row of a `Movable` Tree (`treedrag`), not the focus
                 current = index_of(event.target)
                 if current is None:
                     return

@@ -1,6 +1,6 @@
 # Design: dragging a Tree Table row to another parent
 
-Status: built; how to use it is in [Tree tables](../guide/tree-table.md#moving-rows). The open questions were answered: one row per move, no built-in "Move to…" command, hover-opened branches stay open, the plain `Tree` later.
+Status: built; how to use it is in [Tree tables](../guide/tree-table.md#moving-rows). The open questions were answered: one row per move, no built-in "Move to…" command, hover-opened branches stay open, the plain `Tree` later (now built the same way: `tess_ui/treeviewdrag.py`; see [Trees](../components/trees.md)).
 The note below is as written before it was built. It covers moving one row before, after or into another, by pointer and by
 keyboard. A move among the same siblings is part of it.
 
