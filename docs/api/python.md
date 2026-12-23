@@ -539,7 +539,7 @@ The marks of a piece of text. `color` is a theme role or a CSS color, `link` an 
 class RichDoc(
     text: str = '',
     marks: Iterable[tuple[int, int, Marks]] = (),
-    lists: Iterable[tuple[int, str]] = (),
+    lists: Iterable[tuple[int, str] | tuple[int, str, int]] = (),
     headings: Iterable[tuple[int, int]] = ()
 ) -> None
 ```
@@ -559,9 +559,12 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `heading_at(pos: int) -> int`: The heading level (1 to 3) of the paragraph a caret at `pos` is in, 0 when it is no heading.
 - `heading_items` *(property)*: `(paragraph, level)` of each heading (the `headings` argument of the constructor).
 - `headings` *(property)*: The heading level of each paragraph, in order: 0 for a paragraph that is no heading, else 1 to 3.
+- `indent(start: int, end: int, delta: int) -> bool`: Moves every list item the range touches `delta` levels (1 deeper, -1 shallower; a paragraph that is no item is left alone).
+- `level_at(pos: int) -> int`: The level of the list item a caret at `pos` is in (0 for a paragraph that is no list item).
+- `levels` *(property)*: The level of each paragraph, in order: 0 to `LIST_LEVEL_MAX` for a list item (0 is the outermost), 0 for any other paragraph.
 - `list_at(pos: int) -> str | None`: The list format of the paragraph a caret at `pos` is in.
 - `list_items` *(property)*: `(paragraph, kind)` of each paragraph that is a list item (the `lists` argument of the constructor).
-- `list_numbers() -> list[int]`: The number each paragraph shows: its place in a run of numbered paragraphs that follow each other (1 for the first), 0 for a paragraph that is not numbered.
+- `list_numbers() -> list[int]`: The number each paragraph shows: its place in a run of numbered items of its own level that follow each other (1 for the first), 0 for a paragraph that is not numbered.
 - `lists` *(property)*: The list format of each paragraph, in order: `None`, `"bullet"` or `"number"` (`None` for a heading too).
 - `marks` *(property)*: The marked ranges, `(start, end, Marks)`, in order, with equal neighbors joined; the plain text between them is left out.
 - `marks_at(pos: int) -> Marks`: The marks of the character before `pos` (of the first character at 0; plain in an empty doc): the format at a caret.
@@ -570,8 +573,9 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `paragraph_range(index: int) -> tuple[int, int]`: `(start, end)` of paragraph `index` in characters, its line feed left out.
 - `replace(start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool`: Replaces the range with `text`.
 - `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own.
-- `set_format(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was.
+- `set_format(start: int, end: int, kind: str | None, level: int | None = None) -> bool`: Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was.
 - `set_heading(start: int, end: int, level: int | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a heading of `level` (1 to 3; a list item becomes a heading), or, for 0 or `None`, a plain paragraph when it is a heading (a list item is left as it is).
+- `set_level(start: int, end: int, level: int) -> bool`: Makes every list item the range touches level `level` (0 to `LIST_LEVEL_MAX`), lowered to what the item before it allows.
 - `set_list(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a `kind` item (a heading becomes an item), or, for `None`, a plain paragraph when it is a list item (a heading is left as it is).
 - `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color` and `family` a text, `link` an http, https or mailto address or an `app:name` link (`ValueError` for any other), `size` a number of pixels, or `None` to take them off.
 - `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`).
@@ -583,11 +587,20 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `to_markdown() -> str`: The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, a list item as a line that starts `- ` or `1.
 - `toggle(start: int, end: int, name: str) -> bool`: Sets the flag `name` (`bold`, `italic`, `underline`, `strike`) on the range, or clears it when every character already has it.
 
+### `list_marker`
+
+```python
+list_marker(kind: str, level: int, number: int = 1) -> str
+```
+
+The marker an item shows. A bullet is `•`, `◦` or `▪` by level (levels 3 to 5 use the three again); a numbered item is `number` as digits (`1.`) at levels 0 and 3, as letters (`a.`, `b.`, `z.`, `aa.`) at levels 1 and 4 and as lower-case Roman numerals (`i.`, `iv.`) at levels 2 and 5 (digits again above 3999), where `number` is what `RichDoc.list_numbers()` gives.
+
 **Constants**
 
 - `HEADING_LEVELS` = `(1, 2, 3)`
 - `HEADING_SIZES` = `{1: 28.0, 2: 22.0, 3: 18.0}`
 - `LIST_KINDS` = `('bullet', 'number')`
+- `LIST_LEVEL_MAX` = `5`
 - `MARK_NAMES` = `('bold', 'italic', 'underline', 'strike', 'color', 'link', 'size', 'family')`
 
 ## Forms

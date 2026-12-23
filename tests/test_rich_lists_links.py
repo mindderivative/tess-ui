@@ -175,7 +175,7 @@ def test_markdown_writes_and_reads_list_items_and_escapes_what_looks_like_one():
     assert RichDoc.from_markdown("-no space\n10.x").lists == (None, None)
     assert RichDoc("one line").to_markdown() == "one line"
     nested = RichDoc.from_markdown("- a\n    - b")
-    assert nested.lists == ("bullet", None) and nested.text == "a\n    - b"  # no nesting: an indented marker stays text
+    assert nested.lists == ("bullet", "bullet") and nested.text == "a\nb" and nested.levels == (0, 1)  # an indented marker is a nested item (tests/test_rich_nested_model.py)
 
 
 # -- the link address ---------------------------------------------------------------------------------------------------------------
