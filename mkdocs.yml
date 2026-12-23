@@ -337,6 +337,7 @@ nav:
       - Actions: design/action-model.md
       - Drag and drop: design/drag-and-drop.md
       - Translation: design/i18n.md
+      - Global menu: design/global-menu.md
       - Inspector: design/inspector.md
       - Settings store: design/settings-store.md
       - Undo stack: design/undo-stack.md
