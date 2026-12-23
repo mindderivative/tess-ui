@@ -163,7 +163,7 @@ def test_the_lists_are_stored_in_json_and_a_doc_without_lists_has_no_key():
 
 
 def test_markdown_writes_and_reads_list_items_and_escapes_what_looks_like_one():
-    doc = RichDoc.from_markdown("Shopping:\n- **milk**\n+ eggs\n1. first\n7. second\n  3. third\n* star")
+    doc = RichDoc.from_markdown("Shopping:\n- **milk**\n+ eggs\n1. first\n7. second\n3. third\n* star")
     assert doc.text == "Shopping:\nmilk\neggs\nfirst\nsecond\nthird\nstar"
     assert doc.lists == (None, "bullet", "bullet", "number", "number", "number", "bullet")
     assert doc.to_markdown() == "Shopping:\n- **milk**\n- eggs\n1. first\n2. second\n3. third\n- star"

@@ -218,8 +218,9 @@ def test_the_indent_command_nests_the_selected_items_and_refuses_a_bad_delta(tmp
     rig = nested(tmp_path)
     rig.select(4, 13)
     assert rig.command("rich_indent", 1) is True and rig.doc.levels == (0, 1, 1)
+    assert rig.command("rich_indent", 1) is True and rig.doc.levels == (0, 1, 2)  # the second item goes one deeper than the first, which cannot
     assert rig.command("rich_indent", 1) is False
-    assert rig.command("rich_indent", -1) is True and rig.doc.levels == (0, 0, 0)
+    assert rig.command("rich_indent", -1) is True and rig.doc.levels == (0, 0, 1)
     for bad in (0, 2, True, None):
         with pytest.raises(ValueError, match="rich_indent"):
             rig.command("rich_indent", bad)
