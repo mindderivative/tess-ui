@@ -80,26 +80,36 @@ def read_filters(filters: Iterable[Any] | None) -> list[Filter]:
     return found
 
 
+#: The units of a file's size, written in English here and translated with the context `file size unit` where the size is written.
+_DATE_FORMAT = N_("%Y-%m-%d %H:%M")
+_UNITS = (N_("B"), N_("KB"), N_("MB"), N_("GB"), N_("TB"))
+
+
+def _unit(unit: str) -> str:
+    return translate(unit, context="file size unit")
+
+
 def size_text(size: int | None) -> str:
     """`1.5 KB`: a file's size as a person reads it (empty for a folder)."""
     if size is None:
         return ""
     if size < 1024:
-        return f"{size} B"
+        return f"{size} {_unit(_UNITS[0])}"
     value = float(size)
-    for unit in ("KB", "MB", "GB", "TB"):
+    for unit in _UNITS[1:]:
         value /= 1024
-        if value < 1024 or unit == "TB":
-            return f"{value:.0f} {unit}" if value >= 10 else f"{value:.1f} {unit}"
+        if value < 1024 or unit == _UNITS[-1]:
+            return f"{value:.0f} {_unit(unit)}" if value >= 10 else f"{value:.1f} {_unit(unit)}"
     raise AssertionError("unreachable")
 
 
 def time_text(seconds: float | None) -> str:
-    """`2026-11-13 09:30`, in local time (empty when the time is not known or not one a calendar has)."""
+    """`2026-11-13 09:30`, in local time, in the order of the message `%Y-%m-%d %H:%M` (context `file date format`) in the app's language (empty when the time is not known or not one a calendar has).
+    Only the numeric directives (`%Y %m %d %H %M`) are for a translator: the names of months and weekdays are `format_date`'s."""
     if seconds is None:
         return ""
     try:
-        return time.strftime("%Y-%m-%d %H:%M", time.localtime(seconds))
+        return time.strftime(translate(_DATE_FORMAT, context="file date format"), time.localtime(seconds))
     except (OverflowError, OSError, ValueError):
         return ""
 

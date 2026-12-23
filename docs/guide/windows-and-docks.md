@@ -102,7 +102,7 @@ app.run()  # live reload of the view files is on by default
 
 | Key | Values | Default | `App()` argument | Applies |
 | --- | --- | --- | --- | --- |
-| `Title` | text that is not empty | `Tesserae App` | `title` | live |
+| `Title` | text that is not empty | `Tesserae App` (in the app's language, see [Translation](translation.md)) | `title` | live |
 | `Width`, `Height` | a whole number of dp, at least the minimum size | 480 and 320 | `width`, `height` | when the window first opens |
 | `Icon` | the path of an image file | none | `icon` | live |
 | `Resizable` | `true` or `false` | `true` | `resizable` | live |

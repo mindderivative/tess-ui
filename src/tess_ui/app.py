@@ -55,6 +55,8 @@ if TYPE_CHECKING:
 #: How often `run(keepalive=True)` ticks, in seconds: about 50 times a second,
 #: which costs about half a percent of one core while a window is idle.
 KEEPALIVE_INTERVAL = 0.02
+#: The title of a window that was given none, in the app's language.
+_DEFAULT_TITLE = i18n.N_("Tesserae App")
 
 
 def inspector_wanted(flag: bool | None, max_frames: int | None, environ: Any = None) -> bool:
@@ -352,10 +354,11 @@ class App:
         theme_seed, dark, density = reading.values.get("theme_seed"), reading.get("dark"), reading.get("density") or None
         if "theme" not in explicit and reading.values.get("theme"):
             custom_theme = self.project.find("theme", reading.values["theme"])
-        width, height, title = int(reading.get("width") or 480), int(reading.get("height") or 320), reading.get("title") or "Tesserae App"
+        width, height, title = int(reading.get("width") or 480), int(reading.get("height") or 320), reading.get("title") or ""
         self._width = width
         self._height = height
-        self._title = title
+        self._title = title  # the default title is in the app's language, once the locale is known (below)
+        self._default_title = not title
         self._theme_seed = theme_seed
         #: The density level (`default`, `compact`, `dense`: the spec's Spacing and Density) that components follow, read as `<| app.density.get() |>`; `""` (no `density=`) is the Material sizes
         #: the components always had, so an app that does not ask for a level looks as it did. A component may be given its own.
@@ -370,6 +373,8 @@ class App:
         if domain is not None and locale_dir is not None:
             i18n.translator.add_catalog_dir(domain, locale_dir)
         i18n.translator.set_locale(i18n.resolve_locale(locale))
+        if self._default_title:
+            self._title = i18n.translate(_DEFAULT_TITLE)
         self.locale = Computed(i18n.translator.locale.get)
         #: The way text runs, `ltr` or `rtl`, for a view to read as `<| app.direction.get() |>` or `direction()`: `App(direction=)` or the `Window`'s `Direction`. `locale` (the default; `auto` is its
         #: old name) is the direction of the locale's language and follows `set_locale`; `ltr` and `rtl` are fixed. An engine with right-to-left support also lays the window out that way (`tess_ui.direction`).
@@ -415,7 +420,7 @@ class App:
         # M37: the app's one window exists from the start, so screens are built
         # straight into it. Like a `Window.from_view` root: no padding, and a
         # screen root with no size of its own is sized to its content.
-        self._window: Window = Window(width=width, height=height, title=title, decorations=not borderless)
+        self._window: Window = Window(width=width, height=height, title=self._title, decorations=not borderless)
         self._window.root.set(padding_top=0, padding_right=0, padding_bottom=0, padding_left=0,
                               align_items="flex_start")
         if _direction.supported():
@@ -668,6 +673,7 @@ class App:
         try:
             if key == "title":
                 self._title = value
+                self._default_title = False
                 self._window.set(title=value)
             elif key == "icon":
                 self._apply_icon(value, strict=False)
@@ -984,6 +990,10 @@ class App:
         if name == self._locale_seen:
             return
         self._locale_seen = name
+        window = getattr(self, "_window", None)
+        if self._default_title and window is not None:  # the title nobody gave follows the language
+            self._title = i18n.translate(_DEFAULT_TITLE)
+            window.set(title=self._title)
         if self._direction_setting == "locale":
             self._apply_direction(_direction.locale_direction(name))
 
@@ -1418,7 +1428,7 @@ class App:
         if "fullscreen" in options:
             self.fullscreen = bool(options["fullscreen"])
         if resize and options.get("remember"):
-            key = options["remember"] if isinstance(options["remember"], str) else (self._title or "app")
+            key = options["remember"] if isinstance(options["remember"], str) else (("Tesserae App" if self._default_title else self._title) or "app")
             self.remember_window(key)
 
     def remember_window(self, key: str) -> None:

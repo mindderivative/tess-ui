@@ -26,6 +26,9 @@ from pathlib import Path
 from string import Template
 from typing import Optional, Sequence
 
+from loguru import logger
+
+from tess_ui.i18n import N_, T
 from tess_ui.project import sibling_file
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -35,9 +38,9 @@ LOAD_MARKER = "# (tesserae add screen adds each new screen's lines above this li
 SCHEMAS = Path(__file__).parent / "schema"
 #: Each JSON schema and what it describes: the data a `.tdl` file of that kind loads to.
 SCHEMA_FILES = {
-    "tess-ui-widget-schema.json": "a view, `*_View.tdl`",
-    "tess-ui-stylesheet-schema.json": "a stylesheet of rules, `*_Stylesheet.tdl`",
-    "tess-ui-theme-schema.json": "a theme, `*_Theme.tdl`",
+    "tess-ui-widget-schema.json": N_("a view, `*_View.tdl`"),
+    "tess-ui-stylesheet-schema.json": N_("a stylesheet of rules, `*_Stylesheet.tdl`"),
+    "tess-ui-theme-schema.json": N_("a theme, `*_Theme.tdl`"),
 }
 #: Where `--project` writes the schema of the project's own views, under the project.
 PROJECT_SCHEMA = Path(".tesserae") / "tess-ui-widget-schema.json"
@@ -64,7 +67,7 @@ def screen_route(name: str) -> str:
 
 def _write(path: Path, text: str) -> None:
     if path.exists():
-        raise CliError(f"{path} already exists; nothing was overwritten")
+        raise CliError(T("{path} already exists; nothing was overwritten", path=path))
     path.write_text(text, encoding="utf-8")
 
 
@@ -80,8 +83,8 @@ def _make_venv(folder: Path) -> None:
         subprocess.run([str(python), "-m", "pip", "install", "-q", "tesserae-ui"], check=True, capture_output=True)
     except (subprocess.CalledProcessError, OSError) as exc:
         detail = (getattr(exc, "stderr", b"") or b"").decode(errors="replace").strip().splitlines()[-1:] or [str(exc)]
-        raise CliError(f"made the project, but its virtual environment failed ({detail[0]}); in {folder} run "
-                       "`python -m venv .venv`, then `.venv/bin/pip install tesserae-ui`") from None
+        raise CliError(T("made the project, but its virtual environment failed ({detail}); in {folder} run "
+                         "`python -m venv .venv`, then `.venv/bin/pip install tesserae-ui`", detail=detail[0], folder=folder)) from None
 
 
 def new(name: str, parent: Path, custom_title_bar: bool = False, venv: bool = True, window: bool = False) -> Path:
@@ -90,13 +93,13 @@ def new(name: str, parent: Path, custom_title_bar: bool = False, venv: bool = Tr
     `window` makes the app a `widget: Window` view with `Main` and `Settings` screens in it; `custom_title_bar`
     (with `window`) makes its window borderless, so its own title bar is the window's."""
     if custom_title_bar and not window:
-        raise CliError("--custom-title-bar goes with --window: the window's title bar is the title bar "
-                       "(without it, put a `widget: TitleBar` in a view)")
+        raise CliError(T("--custom-title-bar goes with --window: the window's title bar is the title bar "
+                         "(without it, put a `widget: TitleBar` in a view)"))
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", name):
-        raise CliError(f"{name!r} isn't a project name: start with a letter; then letters, digits, - or _")
+        raise CliError(T("{name} isn't a project name: start with a letter; then letters, digits, - or _", name=repr(name)))
     folder = parent / name
     if folder.exists() and any(folder.iterdir()):
-        raise CliError(f"{folder} isn't empty")
+        raise CliError(T("{folder} isn't empty", folder=folder))
     folder.mkdir(parents=True, exist_ok=True)
     for sub in PROJECT_FOLDERS:
         (folder / sub).mkdir(exist_ok=True)
@@ -124,16 +127,16 @@ def add_screen(name: str, folder: Path) -> list[str]:
     to the app in `folder`, and its lines to `app.py` at the markers.
     Returns the lines it couldn't add (no `app.py`, or no markers)."""
     if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", name):
-        raise CliError(f"{name!r} isn't a screen name: CamelCase, starting with a capital (Settings, UserProfile)")
+        raise CliError(T("{name} isn't a screen name: CamelCase, starting with a capital (Settings, UserProfile)", name=repr(name)))
     if not folder.is_dir():
-        raise CliError(f"{folder} isn't a folder")
+        raise CliError(T("{folder} isn't a folder", folder=folder))
     laid_out = (folder / "Views").is_dir() and (folder / "ViewModels").is_dir()  # a project, or the flat layout
     in_window = laid_out and sibling_file(folder / "Views" / "Window_View.tdl", "view", "Window") is not None  # a window project: its screens have no ViewModel of their own
     view = folder / "Views" / f"{name}_View.tdl" if laid_out else folder / f"{name}_View.tdl"
     viewmodel = folder / "ViewModels" / f"{name}_ViewModel.py" if laid_out else folder / f"{name}_ViewModel.py"
     for path in (view,) if in_window else (view, viewmodel):  # both checked first, so a refusal writes neither
         if path.exists():
-            raise CliError(f"{path} already exists; nothing was overwritten")
+            raise CliError(T("{path} already exists; nothing was overwritten", path=path))
     title = " ".join(w.capitalize() for w in _words(name))
     if in_window:
         _write(view, _render("WindowScreen_View.tdl.tmpl", name=name, title=title))
@@ -167,42 +170,42 @@ def _version() -> str:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="tesserae", description="Scaffolding for Tesserae apps.")
-    parser.add_argument("--version", action="version", version=f"tesserae {_version()}")
+    parser = argparse.ArgumentParser(prog="tesserae", description=T("Scaffolding for Tesserae apps."))
+    parser.add_argument("--version", action="version", version=T("tesserae {version}", version=_version()))
     commands = parser.add_subparsers(dest="command", required=True)
-    new_cmd = commands.add_parser("new", help="make a new app")
-    new_cmd.add_argument("name", help="the app's folder name, e.g. notes or my-notes")
+    new_cmd = commands.add_parser("new", help=T("make a new app"))
+    new_cmd.add_argument("name", help=T("the app's folder name, e.g. notes or my-notes"))
     new_cmd.add_argument("--window", action="store_true",
-                         help="make the app one `widget: Window` view: title bar, rail, and two routed screens")
-    new_cmd.add_argument("--dir", type=Path, default=Path("."), help="where to make it (default: here)")
-    new_cmd.add_argument("--no-venv", action="store_true", help="don't make a virtual environment in the project")
+                         help=T("make the app one `widget: Window` view: title bar, rail, and two routed screens"))
+    new_cmd.add_argument("--dir", type=Path, default=Path("."), help=T("where to make it (default: here)"))
+    new_cmd.add_argument("--no-venv", action="store_true", help=T("don't make a virtual environment in the project"))
     new_cmd.add_argument("--custom-title-bar", action="store_true",
-                         help="with --window: no OS title bar; the window's own title bar is the title bar")
-    add_cmd = commands.add_parser("add", help="add to an app")
+                         help=T("with --window: no OS title bar; the window's own title bar is the title bar"))
+    add_cmd = commands.add_parser("add", help=T("add to an app"))
     what = add_cmd.add_subparsers(dest="what", required=True)
-    screen_cmd = what.add_parser("screen", help="add a screen: a View/ViewModel pair")
-    screen_cmd.add_argument("name", help="the screen's CamelCase name, e.g. Settings")
-    screen_cmd.add_argument("--dir", type=Path, default=Path("."), help="the app's folder (default: here)")
-    schema_cmd = commands.add_parser("schema", help="where the JSON schemas for editor tools are")
+    screen_cmd = what.add_parser("screen", help=T("add a screen: a View/ViewModel pair"))
+    screen_cmd.add_argument("name", help=T("the screen's CamelCase name, e.g. Settings"))
+    screen_cmd.add_argument("--dir", type=Path, default=Path("."), help=T("the app's folder (default: here)"))
+    schema_cmd = commands.add_parser("schema", help=T("where the JSON schemas for editor tools are"))
     schema_cmd.add_argument("--project", nargs="?", const=Path("."), type=Path, metavar="DIR",
-                            help="also know the views DIR (here by default) has of its own: writes DIR/.tesserae/tess-ui-widget-schema.json")
-    build_cmd = commands.add_parser("build", help="build the app into one executable (needs tesserae-ui[build])")
+                            help=T("also know the views DIR (here by default) has of its own: writes DIR/.tesserae/tess-ui-widget-schema.json"))
+    build_cmd = commands.add_parser("build", help=T("build the app into one executable (needs tesserae-ui[build])"))
     build_cmd.add_argument("app", nargs="?", type=Path, default=Path("app.py"),
-                           help="the app's entry point (default: app.py)")
-    build_cmd.add_argument("--name", help="the executable's name (default: the app's folder name)")
-    build_cmd.add_argument("--icon", type=Path, help="an icon file (.ico on Windows, .icns on macOS)")
-    build_cmd.add_argument("--console", action="store_true", help="keep a console window (Windows and macOS)")
+                           help=T("the app's entry point (default: app.py)"))
+    build_cmd.add_argument("--name", help=T("the executable's name (default: the app's folder name)"))
+    build_cmd.add_argument("--icon", type=Path, help=T("an icon file (.ico on Windows, .icns on macOS)"))
+    build_cmd.add_argument("--console", action="store_true", help=T("keep a console window (Windows and macOS)"))
     build_cmd.add_argument("--include", action="append", default=[], metavar="GLOB",
-                           help="bundle files the scan skips, e.g. .config (repeatable)")
+                           help=T("bundle files the scan skips, e.g. .config (repeatable)"))
     build_cmd.add_argument("--exclude", action="append", default=[], metavar="GLOB",
-                           help="leave files out, e.g. 'notes/*.md' (repeatable)")
-    build_cmd.add_argument("--check", action="store_true", help="run the executable briefly to check it starts")
+                           help=T("leave files out, e.g. 'notes/*.md' (repeatable)"))
+    build_cmd.add_argument("--check", action="store_true", help=T("run the executable briefly to check it starts"))
     build_cmd.add_argument("--installer", action="store_true",
-                           help="make this platform's installer (macOS: a .app in a .dmg)")
-    build_cmd.add_argument("--app-version", default="0.1.0", help="the installer's version, e.g. 1.2.0")
-    build_cmd.add_argument("--identifier", help="reverse-DNS, e.g. com.yourcompany.notes")
-    build_cmd.add_argument("--publisher", default="", help="who makes the app")
-    build_cmd.add_argument("--description", default="", help="a line about the app")
+                           help=T("make this platform's installer (macOS: a .app in a .dmg)"))
+    build_cmd.add_argument("--app-version", default="0.1.0", help=T("the installer's version, e.g. 1.2.0"))
+    build_cmd.add_argument("--identifier", help=T("reverse-DNS, e.g. com.yourcompany.notes"))
+    build_cmd.add_argument("--publisher", default="", help=T("who makes the app"))
+    build_cmd.add_argument("--description", default="", help=T("a line about the app"))
     return parser
 
 
@@ -217,7 +220,7 @@ def project_schema_data(folder: Path) -> dict:
     from tess_ui.spec.widgets import json_schema
 
     if not folder.is_dir():
-        raise CliError(f"{folder} isn't a folder")
+        raise CliError(T("{folder} isn't a folder", folder=folder))
     try:
         names = Project(folder, recursive=True).index("view")
     except ProjectError as exc:
@@ -250,7 +253,7 @@ def project_schema(folder: Path) -> Path:
     path = folder / PROJECT_SCHEMA
     for link in (path.parent, path):  # a link there would send the write somewhere else (a project that is someone else's)
         if link.is_symlink():
-            raise CliError(f"{link} is a symbolic link; remove it, and `tesserae schema --project` will write there")
+            raise CliError(T("{link} is a symbolic link; remove it, and `tesserae schema --project` will write there", link=link))
     path.parent.mkdir(exist_ok=True)
     import tempfile
 
@@ -270,14 +273,14 @@ def _schema(args: argparse.Namespace) -> int:
     """Prints where the JSON schemas are and what each describes; with `--project`, writes the project's own first."""
     missing = [name for name in SCHEMA_FILES if not (SCHEMAS / name).is_file()]
     if missing:
-        raise CliError(f"this install has no {', '.join(missing)}")
+        raise CliError(T("this install has no {files}", files=", ".join(missing)))
     places = {name: SCHEMAS / name for name in SCHEMA_FILES}
     if args.project is not None:
         places["tess-ui-widget-schema.json"] = project_schema(args.project.resolve())
     for name, what in SCHEMA_FILES.items():
-        print(f"{places[name]}\n    for {what}")
-    print("\nJSON Schema (draft-07) of the data a .tdl file loads to, for a tool that checks or completes one. `--project` adds the views of your own project. "
-          "See https://mindderivative.github.io/tess-ui/guide/editor-support/")
+        print(T("{path}\n    for {what}", path=places[name], what=T(what)))
+    print(T("\nJSON Schema (draft-07) of the data a .tdl file loads to, for a tool that checks or completes one. `--project` adds the views of your own project. "
+            "See https://mindderivative.github.io/tess-ui/guide/editor-support/"))
     return 0
 
 
@@ -292,30 +295,38 @@ def _build(args: argparse.Namespace) -> int:
     except build.BuildError as exc:
         raise CliError(str(exc)) from None
     executable = built.executable
-    print(f"built {executable}")
+    print(T("built {path}", path=executable))
     for made in built.installers:
-        print(f"made {made}")
+        print(T("made {path}", path=made))
     for skipped in built.skipped:
-        print(f"skipped {skipped}")
+        print(T("skipped {what}", what=skipped))
     if args.installer and info.placeholder_identifier:
-        print(f"note: the identifier is a placeholder, {info.identifier}; give yours with --identifier "
-              "before releasing")
+        print(T("note: the identifier is a placeholder, {identifier}; give yours with --identifier "
+                "before releasing", identifier=info.identifier))
     if args.check:
         result = build.check(executable)
         if result.returncode != 0:
-            print(f"tesserae: {executable.name} exited with {result.returncode}:\n{result.stderr}", file=sys.stderr)
+            print("tesserae: " + T("{name} exited with {code}:\n{error}", name=executable.name, code=result.returncode, error=result.stderr), file=sys.stderr)
             return 1
         if result.frames == 0:
-            print(f"tesserae: {executable.name} exited cleanly but drew no frames: is there a display to open "
-                  f"a window on?\n{result.stderr}", file=sys.stderr)
+            print("tesserae: " + T("{name} exited cleanly but drew no frames: is there a display to open a window on?\n{error}",
+                             name=executable.name, error=result.stderr), file=sys.stderr)
             return 1
-        print(f"checked: it drew {result.frames} frames and exited cleanly")
+        print(T("checked: it drew {frames} frames and exited cleanly", frames=result.frames))
     return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """The `tesserae` command. Returns its exit code: 2 for a mistake,
     reported on one line."""
+    logger.disable("tess_ui.i18n")  # a message with no translation is noted at debug level, which a command line would print (`LANG=en_US` has no catalog to look in)
+    try:
+        return _run(argv)
+    finally:
+        logger.enable("tess_ui.i18n")
+
+
+def _run(argv: Optional[Sequence[str]]) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "build":
@@ -327,20 +338,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                          venv=not args.no_venv)
             activate = "source .venv/bin/activate" if os.name != "nt" else r".venv\Scripts\activate"
             steps = f"cd {folder}\n    " + (f"{activate}\n    " if not args.no_venv else "") + "python app.py"
-            print(f"made {folder}; run it with\n\n    {steps}\n")
+            print(T("made {folder}; run it with\n\n    {steps}\n", folder=folder, steps=steps))
         else:
             missing = add_screen(args.name, args.dir)
             if missing and sibling_file(args.dir / "Views" / "Window_View.tdl", "view", "Window") is not None:
-                print(f"added {args.name}_View.tdl (a screen of the window has no ViewModel of its own: its names are in "
-                      "ViewModels/Window_ViewModel.py); add this under the `screens` node's `Children` in Views/Window_View.tdl, "
-                      f"and a rail item `Item {{ Label: {args.name}, Icon: home, Screen: {args.name} }}` under `nav`'s `Items`:\n\n    " + missing[0] + "\n")
+                print(T("added {name}_View.tdl (a screen of the window has no ViewModel of its own: its names are in "
+                        "ViewModels/Window_ViewModel.py); add this under the `screens` node's `Children` in Views/Window_View.tdl, "
+                        "and a rail item `Item {{ Label: {name}, Icon: home, Screen: {name} }}` under `nav`'s `Items`:\n\n    {line}\n", name=args.name, line=missing[0]))
             elif missing:
-                print(f"added {args.name}_View.tdl and {args.name}_ViewModel.py; app.py has no markers, "
-                      "so add these lines to it:\n\n    " + "\n    ".join(missing) + "\n")
+                print(T("added {name}_View.tdl and {name}_ViewModel.py; app.py has no markers, so add these lines to it:\n\n    {lines}\n",
+                        name=args.name, lines="\n    ".join(missing)))
             else:
-                print(f"added {args.name}_View.tdl and {args.name}_ViewModel.py, and opened it in app.py "
-                      f"with the route {screen_route(args.name)!r}")
+                print(T("added {name}_View.tdl and {name}_ViewModel.py, and opened it in app.py with the route {route}",
+                        name=args.name, route=repr(screen_route(args.name))))
     except CliError as exc:
-        print(f"tesserae: {exc}", file=sys.stderr)
+        print("tesserae: " + str(exc), file=sys.stderr)
         return 2
     return 0

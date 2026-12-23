@@ -178,7 +178,7 @@ class Translator:
             count = int(n) if float(n) == int(n) else 2
         found = self._find(msgid, plural, count, context)
         if found is None:
-            if self.locale.get() != SOURCE_LOCALE:
+            if languages(self.locale.get())[-1] != SOURCE_LOCALE:  # English of any region is the text as written: nothing is missing
                 self._note(("miss", msgid), "i18n: no {} translation of {!r}", self.locale.get(), msgid)
             found = msgid if plural is None or count == 1 else plural
         return self._fill(found, params, n)

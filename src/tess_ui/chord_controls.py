@@ -64,7 +64,7 @@ class ChordRecorder(Mind):
     def _show(self, value: str) -> None:
         """The view holds `value`: show it as it is. One that is not a chord is `invalid`; the empty one is a shortcut that is not set."""
         self.value.set(value)
-        self.draft.set(value)
+        self.draft.set(key_chords.display(value))  # the words of the app's language; a hand-written value stays as written
         bad = value != "" and key_chords.normalise(value) is None
         self.invalid.set(bad)
         self.message.set(T("{chord} is not a key chord", chord=value) if bad else "")
@@ -72,7 +72,7 @@ class ChordRecorder(Mind):
     def _set(self, chord: str) -> None:
         """The person made `chord` (or the empty one): it is the value, written in its canonical form, and the field shows it."""
         self.value.set(chord)
-        self.draft.set(chord)
+        self.draft.set(key_chords.display(chord))
         self.invalid.set(False)
         self.message.set("")
         self._finish(chord)
@@ -103,7 +103,7 @@ class ChordRecorder(Mind):
         if key_chords.is_modifier_key(name):
             now = {m for m, flag in (("Ctrl", held["ctrl"]), ("Alt", held["alt"]), ("Shift", held["shift"]), ("Meta", held["meta"])) if flag}
             now.add(key_chords.modifier_of(name) or "")  # the key itself counts, whether or not the engine sets its flag on its own press
-            self.preview.set("".join(f"{m}+" for m in key_chords.MODIFIERS if m in now))
+            self.preview.set("".join(f"{key_chords.word(m)}+" for m in key_chords.MODIFIERS if m in now))
             return
         if name == "escape" and bare:
             self.recording.set(False)
@@ -136,7 +136,7 @@ class ChordRecorder(Mind):
             self.invalid.set(True)
             self.message.set(T("{chord} is not a key chord: write the modifiers (Ctrl, Alt, Shift, Meta) and one key, joined by +, such as Ctrl+Shift+F1", chord=text))
             return
-        if chord != self.value.get() or self.invalid.get() or text != chord:
+        if chord != self.value.get() or self.invalid.get() or text not in (chord, key_chords.display(chord)):
             self._set(chord)
 
     def _sync(self) -> None:
