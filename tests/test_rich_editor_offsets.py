@@ -96,7 +96,7 @@ def test_the_real_engine_finds_the_offset_and_the_link_of_a_point(tmp_path):
     rig = Rig(tmp_path, RichDoc("héllo world", [(0, 5, Marks(link="terms"))]))
     if not (callable(getattr(rig.field, "offset_at", None)) and "link" in richtext.engine_keys(rig.view.window)):
         pytest.skip("the engine's text input has no offset_at or no link in its spans")
-    binding_ = rig.view._rich["root.notes.editor"][1]
+    binding_ = rig.view._rich["root.notes.body.editor"][1]
     left, top, width, height = rig.field.text_rects(0, 1)[0]
     assert binding_.offset_at(left + 1, top + height / 2) == 0
     assert binding_.offset_at(left + 1000, top + height / 2) == 11  # past the end of the row: the end of the text

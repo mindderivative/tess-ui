@@ -546,7 +546,8 @@ def test_empty_markers_are_text():
 
 def test_backslash_escapes_are_text_and_other_markdown_is_left_alone():
     assert from_md(r"\*not\* \_this\_ \[x\](y) \\").text == "*not* _this_ [x](y) \\"
-    assert from_md("# Heading\n- item\n`code`").text == "# Heading\n- item\n`code`"
+    assert from_md("# Heading\n> quote\n`code`").text == "# Heading\n> quote\n`code`"
+    assert from_md("# Heading\n- item\n`code`").text == "# Heading\nitem\n`code`"  # a list item is a paragraph format now, not text
     assert from_md("a\\b").text == "a\\b"  # a backslash before a letter is a backslash
 
 

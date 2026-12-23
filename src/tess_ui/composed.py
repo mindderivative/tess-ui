@@ -121,7 +121,7 @@ def _app_actions(view: Any) -> Any:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -137,7 +137,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda *args: swipeactions.act(view, scope, path, *args)
         if path == "scroll_to_index":
             return lambda name, index, align="nearest": view.scroll_to_index(name, index, align, scope)
-        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection"):
+        if path in ("code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_ask_link", "rich_apply_link", "rich_remove_link"):
             return lambda name, *args: getattr(view, path)(name, *args, scope=scope)
         if path == "tree_focus":
             return lambda key, is_open, is_branch, level: view.tree_focus(key, bool(is_open), bool(is_branch), int(level))
@@ -213,7 +213,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_ask_link", "rich_apply_link", "rich_remove_link", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -2417,7 +2417,7 @@ class ComposedView(View):
         """The rich-text binding of the input called `name` (a `RichEditor` is its `editor` input), or `ValueError` when there is none on the screen."""
         inst = self._named(scope, name)
         if inst is not None and inst.widget != "TextInput" and any(i.widget == "RichEditor" and i.part is None for i in inst.identities):
-            held = self._rich.get(f"{inst.id}.editor")
+            held = self._rich.get(f"{inst.id}.body.editor")
         else:
             held = self._rich.get(inst.id) if inst is not None else None
         if held is None:
@@ -2444,6 +2444,22 @@ class ComposedView(View):
     def rich_set_family(self, name: str, family: Any, scope: Any = None) -> bool:
         """Sets the font family of the selection of the rich-text editor called `name` (null takes it off). Nothing changes with no selection. An engine whose text input has no spans with a family keeps it in the document and does not draw it."""
         return self._rich_input("rich_set_family", name, scope).set_family(family or None)
+
+    def rich_toggle_list(self, name: str, kind: str, scope: Any = None) -> bool:
+        """Makes the paragraphs of the selection of the rich-text editor called `name` bulleted (`bullet`) or numbered (`number`) list items, or plain paragraphs when they all are such items already."""
+        return self._rich_input("rich_toggle_list", name, scope).toggle_list(kind)
+
+    def rich_ask_link(self, name: str, scope: Any = None) -> bool:
+        """Gets the rich-text editor called `name` ready for its link dialog (the toolbar's link button calls it): the selection is kept and an earlier refusal forgotten. Returns whether there is a selection to link."""
+        return self._rich_input("rich_ask_link", name, scope).ask_link()
+
+    def rich_apply_link(self, name: str, url: Any, scope: Any = None) -> bool:
+        """Makes the selection of the rich-text editor called `name` a link to `url` when it is an `http:`, `https:` or `mailto:` address; any other text is refused and the reason is the editor's `link_error`. It is only stored, never opened."""
+        return self._rich_input("rich_apply_link", name, scope).apply_link(url)
+
+    def rich_remove_link(self, name: str, scope: Any = None) -> bool:
+        """Takes the link off the selection of the rich-text editor called `name`."""
+        return self._rich_input("rich_remove_link", name, scope).remove_link()
 
     def rich_selection(self, name: str, scope: Any = None) -> list[int]:
         """The selection of the rich-text editor called `name` as `[start, end]` in characters of its text (equal for a caret)."""

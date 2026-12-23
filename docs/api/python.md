@@ -536,7 +536,11 @@ The marks of a piece of text. `color` is a theme role or a CSS color, `link` a n
 ### `RichDoc`
 
 ```python
-class RichDoc(text: str = '', marks: Iterable[tuple[int, int, Marks]] = ()) -> None
+class RichDoc(
+    text: str = '',
+    marks: Iterable[tuple[int, int, Marks]] = (),
+    lists: Iterable[tuple[int, str]] = ()
+) -> None
 ```
 
 A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped.
@@ -547,13 +551,20 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `edit_from(new_text: str, *, caret: int | None = None, marks: Marks | None = None) -> tuple[int, int, int]`: Makes the doc's text `new_text`, for a field that reports only its new text: the edit is what lies between the common start and the common end of the two texts.
 - `from_dict(data: Any) -> RichDoc`: The doc of `to_dict`.
 - `from_json(text: str) -> RichDoc`: The doc of `to_json`; bad JSON is a `ValueError` too.
-- `from_markdown(text: str) -> RichDoc`: The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)` and backslash escapes.
+- `from_markdown(text: str) -> RichDoc`: The doc of Markdown with `**bold**`, `*italic*` or `_italic_`, `~~strike~~`, `[text](href)`, backslash escapes and list items (a line that starts `- `, `+ `, `* ` or `1.
 - `has(start: int, end: int, name: str) -> bool`: Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set.
+- `list_at(pos: int) -> str | None`: The list format of the paragraph a caret at `pos` is in.
+- `list_items` *(property)*: `(paragraph, kind)` of each paragraph that is a list item (the `lists` argument of the constructor).
+- `list_numbers() -> list[int]`: The number each paragraph shows: its place in a run of numbered paragraphs that follow each other (1 for the first), 0 for a paragraph that is not numbered.
+- `lists` *(property)*: The format of each paragraph, in order: `None`, `"bullet"` or `"number"`.
 - `marks` *(property)*: The marked ranges, `(start, end, Marks)`, in order, with equal neighbors joined; the plain text between them is left out.
 - `marks_at(pos: int) -> Marks`: The marks of the character before `pos` (of the first character at 0; plain in an empty doc): the format at a caret.
 - `marks_in(start: int, end: int) -> Marks`: What every character of the range has in common: a flag is true when it is true everywhere, `color`, `link`, `size` and `family` are kept when they are the same everywhere (else `None`).
+- `paragraph_at(pos: int) -> int`: The paragraph (from 0) a caret at `pos` is in: a position right after a line feed is in the paragraph that line feed starts.
+- `paragraph_range(index: int) -> tuple[int, int]`: `(start, end)` of paragraph `index` in characters, its line feed left out.
 - `replace(start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool`: Replaces the range with `text`.
 - `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color`, `link`, `font_size` and `font_family`.
+- `set_list(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a `kind` item, or a plain paragraph for `None`.
 - `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color`, `link` and `family` a text, `size` a number of pixels, or `None` to take them off.
 - `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks (to copy inside the app; the OS clipboard gets `.text`).
 - `spans() -> list[list[Any]]`: `[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`).
@@ -561,11 +572,12 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `text` *(property)*: The text.
 - `to_dict() -> dict[str, Any]`: `{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds.
 - `to_json(indent: int | None = None) -> str`: `to_dict` as JSON text (non-ASCII kept as it is).
-- `to_markdown() -> str`: The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`.
+- `to_markdown() -> str`: The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, and a list item as a line that starts `- ` or `1.
 - `toggle(start: int, end: int, name: str) -> bool`: Sets the flag `name` (`bold`, `italic`, `underline`, `strike`) on the range, or clears it when every character already has it.
 
 **Constants**
 
+- `LIST_KINDS` = `('bullet', 'number')`
 - `MARK_NAMES` = `('bold', 'italic', 'underline', 'strike', 'color', 'link', 'size', 'family')`
 
 ## Forms

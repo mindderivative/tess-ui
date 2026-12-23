@@ -8,7 +8,10 @@ Tesserae: "0.6"
 # by the field, and the person's typing and formatting are written to it. With a selection a button or key flips the mark over the selection; with only a caret it sets the format of the next typed text
 # (a move of the caret drops it). `Text` is the plain text, kept in step with the document. Commands for the host to call from a handler: `rich_toggle(name, mark)`, `rich_set_link(name, href)`,
 # `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)` and `rich_selection(name)`, with `name` the name this view has where it is used. `Undo_Stack` (a `tess_ui.history.UndoStack`) makes each formatting change one undoable step.
-# Not built: a button for links (the command exists), a color picker, lists, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
+# A link button and Ctrl+K ask for the address in a small dialog (`rich_apply_link`: only http, https and mailto are taken; the address is only stored, never opened by the editor). Bulleted and numbered lists (one level) are
+# paragraph formats of the document: two buttons, Ctrl+Shift+8 and Ctrl+Shift+7, Enter goes on in a list, Enter in an empty item ends it, Backspace at the start of an item takes it out of the list. Their markers are drawn
+# in a gutter beside the text (not in the text), on the side each paragraph starts on. `rich_toggle_list(name, kind)`, `rich_ask_link(name)`, `rich_apply_link(name, url)` and `rich_remove_link(name)` are commands too.
+# Not built: nested lists, a color picker, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
 Container {
   Params {
     Document { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled." }
@@ -22,7 +25,7 @@ Container {
     On_Change { Type: handler, Doc: "Called after the person has changed the text (the document already holds it)." }
     On_Link { Type: handler, Doc: "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called." }
   }
-  State { Format: null }
+  State { Format: null, Link_Open: false, Link_Url: "" }
   Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
   Children {
     If <| toolbar |> {
@@ -68,25 +71,153 @@ Container {
             Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'strike' |>] } } }
           }
+          IconButton {
+            Name: link
+            Icon: link
+            Label: <| T('Link') |>
+            Disabled: <| read_only or document is None |>
+            Handlers {
+              On_Click {
+                Call { Action: "rich_ask_link", Args: [<| 'editor' |>] }
+                Set { Target: link_url, Value: <| (format or {}).get('link', '') |> }
+                Set { Target: link_open, Value: <| (format or {}).get('can_link', False) |> }
+              }
+            }
+          }
+          IconButton {
+            Name: bulleted
+            Icon: format_list_bulleted
+            Toggle: true
+            Selected: <| (format or {}).get('list', '') == 'bullet' |>
+            Label: <| T('Bulleted list') |>
+            Disabled: <| read_only or document is None |>
+            Handlers { On_Click { Call { Action: "rich_toggle_list", Args: [<| 'editor' |>, <| 'bullet' |>] } } }
+          }
+          IconButton {
+            Name: numbered
+            Icon: format_list_numbered
+            Toggle: true
+            Selected: <| (format or {}).get('list', '') == 'number' |>
+            Label: <| T('Numbered list') |>
+            Disabled: <| read_only or document is None |>
+            Handlers { On_Click { Call { Action: "rich_toggle_list", Args: [<| 'editor' |>, <| 'number' |>] } } }
+          }
         }
       }
     }
-    TextInput {
-      Name: editor
-      Text: <| text |>
-      Multiline: true
-      Rich_Doc: <| document |>
-      Rich_State: <| format |>
-      Undo_Stack: <| undo_stack |>
-      Wrap: <| 'word' if wrap == 'WORD' else 'none' |>
-      Read_Only: <| read_only |>
-      Typography_Role: <| typography_role |>
-      Handlers {
-        On_Change { Call { Action: "on_change" } }
-        On_Link { Call { Action: "on_link", Args: [<| event |>] } }
+    Container {
+      Name: body
+      Style { Flex_Direction: horizontal, Flex: expand_vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
+      Children {
+        Container {
+          Name: gutter_left
+          A11y { Hidden: true }
+          Style { Width: <| (format or {}).get('gutter_left', 0) |>, Flex: none, Clip_Children: true, Pointer_Events: none }
+          Children {
+            For m In <| (format or {}).get('markers_left', []) |> Key <| m['line'] |> {
+              Text {
+                Name: marker_left
+                Text: <| m['label'] |>
+                Typography_Role: <| typography_role |>
+                Text_Align: end
+                Style { Position: absolute, X: 0, Y: <| m['y'] |>, Width: 100%, Foreground: on_surface_variant, Direction: ltr }
+              }
+            }
+          }
+        }
+        TextInput {
+          Name: editor
+          Text: <| text |>
+          Multiline: true
+          Rich_Doc: <| document |>
+          Rich_State: <| format |>
+          Undo_Stack: <| undo_stack |>
+          Wrap: <| 'word' if wrap == 'WORD' else 'none' |>
+          Read_Only: <| read_only |>
+          Typography_Role: <| typography_role |>
+          Handlers {
+            On_Change { Call { Action: "on_change" } }
+            On_Link { Call { Action: "on_link", Args: [<| event |>] } }
+            On_Key {
+              Set { Target: link_url, Value: <| (format or {}).get('link', '') if (event.ctrl and not event.alt and not event.shift and event.key == 'k' and (format or {}).get('can_link', False)) else link_url |> }
+              Set { Target: link_open, Value: <| True if (event.ctrl and not event.alt and not event.shift and event.key == 'k' and (format or {}).get('can_link', False)) else link_open |> }
+            }
+          }
+          A11y { Label: <| T('Rich text editor') if label is None else label |>, Description: <| (format or {}).get('description', '') |> }
+          Style { Flex: fill, Min_Width: 0, Min_Height: 0, Direction: ltr }
+        }
+        Container {
+          Name: gutter_right
+          A11y { Hidden: true }
+          Style { Width: <| (format or {}).get('gutter_right', 0) |>, Flex: none, Clip_Children: true, Pointer_Events: none }
+          Children {
+            For m In <| (format or {}).get('markers_right', []) |> Key <| m['line'] |> {
+              Text {
+                Name: marker_right
+                Text: <| m['label'] |>
+                Typography_Role: <| typography_role |>
+                Text_Align: start
+                Style { Position: absolute, X: 0, Y: <| m['y'] |>, Width: 100%, Foreground: on_surface_variant, Direction: ltr }
+              }
+            }
+          }
+        }
       }
-      A11y { Label: <| T('Rich text editor') if label is None else label |>, Description: <| (format or {}).get('description', '') |> }
-      Style { Flex: expand_vertical, Width: 100%, Min_Height: 0, Direction: ltr }
+    }
+    Dialog {
+      Name: link_dialog
+      Open: <| link_open |>
+      Headline: <| T('Link') |>
+      Initial_Focus: link_address
+      Children {
+        Container {
+          Style { Flex_Direction: vertical, Gap: 12, Width: 100% }
+          Children {
+            TextField {
+              Name: link_address
+              Label: <| T('Web or email address') |>
+              Placeholder: https://
+              Text: <| link_url |>
+              Error: <| (format or {}).get('link_error', '') |>
+              Handlers {
+                On_Submit {
+                  Call { Action: "rich_apply_link", Args: [<| 'editor' |>, <| link_url |>] }
+                  Set { Target: link_open, Value: <| (format or {}).get('link_error', '') != '' |> }
+                }
+              }
+            }
+            Container {
+              Style { Flex_Direction: horizontal, Gap: 8, Align_Content: right, Width: 100% }
+              Children {
+                Button {
+                  Name: link_remove
+                  Label: <| T('Remove link') |>
+                  Variant: text
+                  Disabled: <| (format or {}).get('link', '') == '' |>
+                  Handlers {
+                    On_Click {
+                      Call { Action: "rich_remove_link", Args: [<| 'editor' |>] }
+                      Set { Target: link_open, Value: <| False |> }
+                    }
+                  }
+                }
+                Button { Name: link_cancel, Label: <| T('Cancel') |>, Variant: text, Handlers { On_Click { Set { Target: link_open, Value: <| False |> } } } }
+                Button {
+                  Name: link_apply
+                  Label: <| T('Apply') |>
+                  Variant: filled
+                  Handlers {
+                    On_Click {
+                      Call { Action: "rich_apply_link", Args: [<| 'editor' |>, <| link_url |>] }
+                      Set { Target: link_open, Value: <| (format or {}).get('link_error', '') != '' |> }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -77,7 +77,7 @@ class Rig:
 
     @property
     def field(self):
-        return self.view.node("root.notes.editor")
+        return self.view.node("root.notes.body.editor")
 
     def type(self, text):
         for char in text:
@@ -99,7 +99,7 @@ class Rig:
         self.settle(2)
 
     def vm_state(self):
-        return dict(self.view.rich_state("notes")) if hasattr(self.view, "rich_state") else dict(self.view._rich["root.notes.editor"][1].state)
+        return dict(self.view.rich_state("notes")) if hasattr(self.view, "rich_state") else dict(self.view._rich["root.notes.body.editor"][1].state)
 
     def styles(self):
         return [(a, b, dict(s)) for a, b, s in self.field.get("style_spans")]

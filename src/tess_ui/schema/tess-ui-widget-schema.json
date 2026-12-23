@@ -26927,6 +26927,14 @@
           "format": {
             "type": "any",
             "doc": ""
+          },
+          "link_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "link_url": {
+            "type": "string",
+            "doc": ""
           }
         }
       }

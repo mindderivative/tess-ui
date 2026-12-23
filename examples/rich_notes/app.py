@@ -24,7 +24,7 @@ vm = app.bindings.viewmodel_for("Notes")
 window = app.show("Notes")
 window.advance(16)
 
-editor = view.node("root.editor.editor")
+editor = view.node("root.editor.body.editor")
 doc = vm.doc.get()
 text = doc.text
 assert text == "Meeting notes: call Sam, then skip the review."
