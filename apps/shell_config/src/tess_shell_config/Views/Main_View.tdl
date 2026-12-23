@@ -8,7 +8,7 @@ Tesserae: "0.6"
 Container {
   Name: main
   Style { Flex_Direction: vertical, Width: 100%, Height: 100%, Background: surface }
-  A11y { Role: group, Label: "Tesserae Shell configuration" }
+  A11y { Role: group, Label: <| T('Tesserae Shell configuration') |> }
   Handlers {
     On_Key { Call { Action: "key_pressed", Args: [<| event.key |>, <| event.ctrl |>, <| event.shift |>, <| event.alt |>] } }
   }
@@ -36,7 +36,7 @@ Container {
     }
     Toolbar {
       Name: toolbar
-      Label: Actions
+      Label: <| T('Actions') |>
       Items: <| tool_items |>
       Chosen: <| toolbar_chosen |>
       On_Pick: "run_command(toolbar_chosen)"
@@ -56,7 +56,7 @@ Container {
               Label: <| view_shells_label |>
               Variant: outlined
               Size: xs
-              A11y { Label: <| view_shells_label |>, Description: "Choose which shell files of the folder the View draws; by default the shell file that is open. Shown while the View tab is." }
+              A11y { Label: <| view_shells_label |>, Description: <| T('Choose which shell files of the folder the View draws; by default the shell file that is open. Shown while the View tab is.') |> }
               Handlers {
                 On_Click { Set { Target: view_shells_open, Value: <| not view_shells_open |> } }
                 On_Key { Set { Target: view_shells_open, Value: <| True if event.key == 'arrow_down' else view_shells_open |> } }
@@ -83,7 +83,7 @@ Container {
       Children {
         DockPanel {
           Name: files_panel
-          Title: Files
+          Title: <| T('Files', context='panel') |>
           Style { Zone: left, Width: 240 }
           Children {
             Container {
@@ -91,8 +91,8 @@ Container {
               Density: dense
               A11y {
                 Role: group
-                Label: Files
-                Description: "The files of the configuration folder by type. Enter opens a file; New, Duplicate, Rename and Delete act on the chosen file."
+                Label: <| T('Files', context='panel') |>
+                Description: <| T('The files of the configuration folder by type. Enter opens a file; New, Duplicate, Rename and Delete act on the chosen file.') |>
               }
               Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0, Gap: 4, Background: surface_container_low, Corner_Radius: 12, Padding: 8 }
               Children {
@@ -109,8 +109,8 @@ Container {
                   Name: files_actions
                   A11y {
                     Role: group
-                    Label: "File actions"
-                    Description: "New file from a type, duplicate, rename and delete (to the trash folder) the chosen file."
+                    Label: <| T('File actions') |>
+                    Description: <| T('New file from a type, duplicate, rename and delete (to the trash folder) the chosen file.') |>
                   }
                   Style { Flex_Direction: horizontal, Align_Content: left, Gap: 0, Width: 100% }
                   Children {
@@ -118,8 +118,8 @@ Container {
                       Name: file_new_button
                       Icon: plus
                       Size: xs
-                      Label: "New file from a type (Ctrl+N)"
-                      A11y { Label: "New file from a type", Description: "New file from a type (Ctrl+N)" }
+                      Label: <| T('New file from a type (Ctrl+N)') |>
+                      A11y { Label: <| T('New file from a type') |>, Description: <| T('New file from a type (Ctrl+N)') |> }
                       Handlers {
                         On_Click: file_new
                       }
@@ -128,8 +128,8 @@ Container {
                       Name: file_duplicate_button
                       Icon: content_copy
                       Size: xs
-                      Label: "Duplicate the file (Ctrl+Alt+D)"
-                      A11y { Label: "Duplicate the file", Description: "Duplicate the file (Ctrl+Alt+D)" }
+                      Label: <| T('Duplicate the file (Ctrl+Alt+D)') |>
+                      A11y { Label: <| T('Duplicate the file') |>, Description: <| T('Duplicate the file (Ctrl+Alt+D)') |> }
                       Disabled: <| not can_file_duplicate |>
                       Handlers {
                         On_Click: file_duplicate
@@ -139,8 +139,8 @@ Container {
                       Name: file_rename_button
                       Icon: pencil
                       Size: xs
-                      Label: "Rename the file (F2)"
-                      A11y { Label: "Rename the file", Description: "Rename the file (F2)" }
+                      Label: <| T('Rename the file (F2)') |>
+                      A11y { Label: <| T('Rename the file') |>, Description: <| T('Rename the file (F2)') |> }
                       Disabled: <| not can_file_rename |>
                       Handlers {
                         On_Click: file_rename
@@ -150,10 +150,10 @@ Container {
                       Name: file_delete_button
                       Icon: delete
                       Size: xs
-                      Label: "Delete the file: it goes to the trash folder (Delete in the Files area)"
+                      Label: <| T('Delete the file: it goes to the trash folder (Delete in the Files area)') |>
                       A11y {
-                        Label: "Delete the file: it goes to the trash folder"
-                        Description: "Delete the file: it goes to the trash folder (Delete in the Files area)"
+                        Label: <| T('Delete the file: it goes to the trash folder') |>
+                        Description: <| T('Delete the file: it goes to the trash folder (Delete in the Files area)') |>
                       }
                       Disabled: <| not can_file_delete |>
                       Handlers {
@@ -169,7 +169,7 @@ Container {
                   Children {
                     Tree {
                       Name: files_tree
-                      Label: Files
+                      Label: <| T('Files', context='panel') |>
                       Nodes: <| file_nodes |>
                       Expanded: <| file_expanded |>
                       Selected: <| file_selected |>
@@ -183,7 +183,7 @@ Container {
         }
         DockPanel {
           Name: structure_panel
-          Title: Structure
+          Title: <| T('Structure', context='panel') |>
           Style { Zone: left }
           Children {
             Container {
@@ -191,8 +191,8 @@ Container {
               Density: dense
               A11y {
                 Role: group
-                Label: Structure
-                Description: "The blocks of the open file as a tree. Arrow keys move, Enter selects; Alt+Up and Alt+Down move a block."
+                Label: <| T('Structure', context='panel') |>
+                Description: <| T('The blocks of the open file as a tree. Arrow keys move, Enter selects; Alt+Up and Alt+Down move a block.') |>
               }
               Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0, Gap: 4, Background: surface_container_low, Corner_Radius: 12, Padding: 8 }
               Children {
@@ -208,8 +208,8 @@ Container {
                   Name: structure_actions
                   A11y {
                     Role: group
-                    Label: "Structure actions"
-                    Description: "Add a child, remove, move, duplicate the selected block, or open the menu of these."
+                    Label: <| T('Structure actions') |>
+                    Description: <| T('Add a child, remove, move, duplicate the selected block, or open the menu of these.') |>
                   }
                   Style { Flex_Direction: horizontal, Align_Content: left, Gap: 0, Width: 100% }
                   Children {
@@ -217,8 +217,8 @@ Container {
                       Name: add_button
                       Icon: add
                       Size: xs
-                      Label: "Add a child block (Ctrl+Shift+N)"
-                      A11y { Label: "Add a child block", Description: "Add a child block (Ctrl+Shift+N)" }
+                      Label: <| T('Add a child block (Ctrl+Shift+N)') |>
+                      A11y { Label: <| T('Add a child block') |>, Description: <| T('Add a child block (Ctrl+Shift+N)') |> }
                       Disabled: <| not can_add |>
                       Handlers {
                         On_Click: structure_add
@@ -228,8 +228,8 @@ Container {
                       Name: remove_button
                       Icon: delete
                       Size: xs
-                      Label: "Remove the block (Delete)"
-                      A11y { Label: "Remove the block", Description: "Remove the block (Delete)" }
+                      Label: <| T('Remove the block (Delete)') |>
+                      A11y { Label: <| T('Remove the block') |>, Description: <| T('Remove the block (Delete)') |> }
                       Disabled: <| not can_remove |>
                       Handlers {
                         On_Click: structure_remove
@@ -239,8 +239,8 @@ Container {
                       Name: up_button
                       Icon: arrow_up
                       Size: xs
-                      Label: "Move the block up (Alt+Up)"
-                      A11y { Label: "Move the block up", Description: "Move the block up (Alt+Up)" }
+                      Label: <| T('Move the block up (Alt+Up)') |>
+                      A11y { Label: <| T('Move the block up') |>, Description: <| T('Move the block up (Alt+Up)') |> }
                       Disabled: <| not can_move_up |>
                       Handlers {
                         On_Click: structure_move_up
@@ -250,8 +250,8 @@ Container {
                       Name: down_button
                       Icon: arrow_down
                       Size: xs
-                      Label: "Move the block down (Alt+Down)"
-                      A11y { Label: "Move the block down", Description: "Move the block down (Alt+Down)" }
+                      Label: <| T('Move the block down (Alt+Down)') |>
+                      A11y { Label: <| T('Move the block down') |>, Description: <| T('Move the block down (Alt+Down)') |> }
                       Disabled: <| not can_move_down |>
                       Handlers {
                         On_Click: structure_move_down
@@ -261,8 +261,8 @@ Container {
                       Name: move_button
                       Icon: folder
                       Size: xs
-                      Label: "Move the block into another block (Ctrl+Shift+M)"
-                      A11y { Label: "Move the block into another block", Description: "Move the block into another block (Ctrl+Shift+M)" }
+                      Label: <| T('Move the block into another block (Ctrl+Shift+M)') |>
+                      A11y { Label: <| T('Move the block into another block') |>, Description: <| T('Move the block into another block (Ctrl+Shift+M)') |> }
                       Disabled: <| not can_move_to |>
                       Handlers {
                         On_Click: structure_move_to
@@ -272,8 +272,8 @@ Container {
                       Name: duplicate_button
                       Icon: content_copy
                       Size: xs
-                      Label: "Duplicate the block (Ctrl+Shift+D)"
-                      A11y { Label: "Duplicate the block", Description: "Duplicate the block (Ctrl+Shift+D)" }
+                      Label: <| T('Duplicate the block (Ctrl+Shift+D)') |>
+                      A11y { Label: <| T('Duplicate the block') |>, Description: <| T('Duplicate the block (Ctrl+Shift+D)') |> }
                       Disabled: <| not can_duplicate |>
                       Handlers {
                         On_Click: structure_duplicate
@@ -283,8 +283,8 @@ Container {
                       Name: menu_button
                       Icon: dots_vertical
                       Size: xs
-                      Label: "Structure menu (Menu key)"
-                      A11y { Label: "Structure menu", Description: "Structure menu (Menu key)" }
+                      Label: <| T('Structure menu (Menu key)') |>
+                      A11y { Label: <| T('Structure menu') |>, Description: <| T('Structure menu (Menu key)') |> }
                       Disabled: <| not has_tree |>
                       Handlers {
                         On_Click: structure_menu
@@ -295,7 +295,7 @@ Container {
                 If <| has_file and not has_tree |> {
                   Text {
                     Name: structure_off
-                    Text: "The structure is off: this file has syntax errors. It follows when the text parses."
+                    Text: <| T('The structure is off: this file has syntax errors. It follows when the text parses.') |>
                     Typography_Role: body_medium
                     Style { Width: 100% }
                   }
@@ -308,7 +308,7 @@ Container {
                     Children {
                       Tree {
                         Name: structure_tree
-                        Label: Structure
+                        Label: <| T('Structure', context='panel') |>
                         Nodes: <| structure_nodes |>
                         Expanded: <| structure_expanded |>
                         Selected: <| structure_selected |>
@@ -323,7 +323,7 @@ Container {
         }
         DockPanel {
           Name: form_panel
-          Title: Properties
+          Title: <| T('Properties', context='panel') |>
           Style { Zone: right, Width: 380, Flex_Direction: vertical }
           Children {
            DockPanel {
@@ -335,8 +335,8 @@ Container {
               Name: form_pane
               A11y {
                 Role: group
-                Label: Properties
-                Description: "The keys of the selected block in groups. Enter on a group header opens or closes it; Enter in a field writes it."
+                Label: <| T('Properties', context='panel') |>
+                Description: <| T('The keys of the selected block in groups. Enter on a group header opens or closes it; Enter in a field writes it.') |>
               }
               Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0, Gap: 4, Background: surface_container_low, Corner_Radius: 12, Padding: 8 }
               Children {
@@ -378,7 +378,7 @@ Container {
                                     Role: button
                                     Label: <| item['label'] |>
                                     Expanded: <| item['open'] |>
-                                    Description: <| item['present'] |> of <| item['count'] |> keys set
+                                    Description: <| T('{present} of {count} keys set', present=item['present'], count=item['count']) |>
                                   }
                                   Handlers {
                                     On_Click { Call { Action: "form_group", Args: [<| item['label'] |>] } }
@@ -404,7 +404,7 @@ Container {
                                     }
                                     Text {
                                       Name: group_count
-                                      Text: <| item['present'] |> of <| item['count'] |> set
+                                      Text: <| T('{present} of {count} set', present=item['present'], count=item['count']) |>
                                       Typography_Role: label_small
                                       Style { Foreground: on_surface_variant }
                                     }
@@ -440,7 +440,7 @@ Container {
                                                 Icon: plus
                                                 Size: xs
                                                 Variant: tonal
-                                                Label: Add an item to <| item['label'] |>
+                                                Label: <| T('Add an item to {name}', name=item['label']) |>
                                                 Handlers {
                                                   On_Click { Set { Target: add_n, Value: <| add_n + 1 |> } }
                                                 }
@@ -451,7 +451,7 @@ Container {
                                         If <| item['missing'] |> {
                                           Text {
                                             Name: required
-                                            Text: required
+                                            Text: <| T('required') |>
                                             Typography_Role: label_small
                                             Style { Foreground: error }
                                           }
@@ -583,7 +583,7 @@ Container {
                                                       ChoicePicker {
                                                         Name: unit_button
                                                         Hug: true
-                                                        Label: <| item['label'] |> unit
+                                                        Label: <| T('{name} unit', name=item['label']) |>
                                                         Value: <| cell['unit'] |>
                                                         Picked: <| picked_value |>
                                                         Options: <| [{'value': u['value'], 'label': u['label']} for u in cell['units']] |>
@@ -595,7 +595,7 @@ Container {
                                                     If <| cell['browse'] |> {
                                                       Button {
                                                         Name: browse
-                                                        Label: Browse
+                                                        Label: <| T('Browse', context='button') |>
                                                         Variant: outlined
                                                         Size: xs
                                                         Handlers {
@@ -732,11 +732,11 @@ Container {
                                                     If <| cell['can_link'] |> {
                                                       Button {
                                                         Name: link_button
-                                                        Label: <| 'Linked' if linked else 'Separate' |>
+                                                        Label: <| T('Linked') if linked else T('Separate') |>
                                                         Variant: text
                                                         Size: xs
                                                         A11y {
-                                                          Label: <| item['label'] + ': one value for all sides, or one for each' |>
+                                                          Label: <| T('{name}: one value for all sides, or one for each', name=item['label']) |>
                                                           Description: <| item['doc'] |>
                                                         }
                                                         Handlers {
@@ -792,7 +792,7 @@ Container {
                                                   Value: <| draft |>
                                                   Icons_Folder: <| cell['icons_folder'] |>
                                                   Label: <| item['label'] |>
-                                                  Placeholder: <| cell['placeholder'] if cell['placeholder'] != '' else 'Choose an icon' |>
+                                                  Placeholder: <| cell['placeholder'] if cell['placeholder'] != '' else T('Choose an icon') |>
                                                   On_Change: "form_commit(cell['id'], {'text': draft})"
                                                 }
                                               }
@@ -838,8 +838,8 @@ Container {
                                                   Value: <| token |>
                                                   Groups: <| cell['token_groups'] |>
                                                   Preferred: <| cell['token_preferred'] |>
-                                                  Label: Theme token for <| item['label'] |>
-                                                  Placeholder: "$ token"
+                                                  Label: <| T('Theme token for {name}', name=item['label']) |>
+                                                  Placeholder: <| T('$ token') |>
                                                   Width: 360
                                                   On_Pick: "form_token(cell['id'], token)"
                                                 }
@@ -852,8 +852,8 @@ Container {
                                                   Size: xs
                                                   Style { Width: 32, Min_Width: 32, Height: 32, Padding: 0 }  # square like the reset arrow beside it, so the round shape is a circle
                                                   A11y {
-                                                    Label: Expression for <| item['label'] |>
-                                                    Description: "Swap the widget for a field that holds an expression, written between double braces"
+                                                    Label: <| T('Expression for {name}', name=item['label']) |>
+                                                    Description: <| T('Swap the widget for a field that holds an expression, written between double braces') |>
                                                     Pressed: <| cell['expression'] |>
                                                   }
                                                   Handlers {
@@ -865,7 +865,7 @@ Container {
                                                 Name: reset_button
                                                 Icon: undo
                                                 Size: xs
-                                                Label: Reset <| item['label'] |> to its default
+                                                Label: <| T('Reset {name} to its default', name=item['label']) |>
                                                 Disabled: <| not cell['present'] |>
                                                 Handlers {
                                                   On_Click { Call { Action: "form_reset", Args: [<| cell['id'] |>] } }
@@ -901,12 +901,12 @@ Container {
            }
            DockPanel {
             Name: details_half
-            Title: Details
+            Title: <| T('Details') |>
             Style { Height: 150 }
             Children {
              Container {
               Name: details_pane
-              A11y { Role: group, Label: Details, Description: "What the focused property is: its description, and whether a module sets it." }
+              A11y { Role: group, Label: <| T('Details') |>, Description: <| T('What the focused property is: its description, and whether a module sets it.') |> }
               Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0, Gap: 4, Background: surface_container_low, Corner_Radius: 12, Padding: 8 }
               Children {
                Text {
@@ -937,12 +937,12 @@ Container {
         }
         DockPanel {
           Name: text_panel
-          Title: Editor
+          Title: <| T('Editor', context='panel') |>
           Style { Zone: center }
           Children {
             Container {
               Name: text_pane
-              A11y { Role: group, Label: Editor, Description: "The open file as TDL text. Edit it by hand; the structure follows when it parses." }
+              A11y { Role: group, Label: <| T('Editor', context='panel') |>, Description: <| T('The open file as TDL text. Edit it by hand; the structure follows when it parses.') |> }
               Style {
                 Flex_Direction: vertical
                 Gap: 4
@@ -961,19 +961,19 @@ Container {
                   Language: TDL
                   Wrap: <| 'WORD' if word_wrap else 'NONE' |>
                   Read_Only: <| read_only or not has_file |>
-                  Label: "TDL text of the open file"
+                  Label: <| T('TDL text of the open file') |>
                   On_Change: text_edited
                   Style { Flex: expand_vertical, Width: 100%, Min_Height: 120 }
                 }
                 If <| len(error_rows) > 0 |> {
                   Container {
                     Name: errors
-                    A11y { Role: group, Label: "Syntax errors" }
+                    A11y { Role: group, Label: <| T('Syntax errors') |> }
                     Style { Flex_Direction: vertical, Gap: 2, Width: 100%, Background: error_container, Corner_Radius: 8, Padding: 8 }
                     Children {
                       Text {
                         Name: errors_heading
-                        Text: <| len(error_rows) |> syntax error(s): the structure is off until the text parses
+                        Text: <| T('{n} syntax error: the structure is off until the text parses', '{n} syntax errors: the structure is off until the text parses', len(error_rows)) |>
                         Typography_Role: label_large
                         Style { Foreground: on_error_container }
                       }
@@ -1005,12 +1005,12 @@ Container {
         }
         DockPanel {
           Name: view_panel
-          Title: View
+          Title: <| T('View', context='panel') |>
           Style { Zone: center }
           Children {
             Container {
               Name: view_pane
-              A11y { Role: group, Label: "Shell preview", Description: "A picture of the shell's surfaces (bars, panels, frame) as the files describe them. Not interactive." }
+              A11y { Role: group, Label: <| T('Shell preview') |>, Description: <| T("A picture of the shell's surfaces (bars, panels, frame) as the files describe them. Not interactive.") |> }
               Style { Flex_Direction: vertical, Width: 100%, Flex: expand_vertical, Min_Height: 0, Background: surface_container_low, Corner_Radius: 12, Padding: 8 }
               Children {
                 Container {
@@ -1024,12 +1024,12 @@ Container {
         }
         DockPanel {
           Name: problems_panel
-          Title: Problems
+          Title: <| T('Problems', context='panel') |>
           Style { Zone: bottom, Height: 160 }
           Children {
         Container {
           Name: problems_pane
-          A11y { Role: group, Label: Problems, Description: "What check found in the files on disk. Enter on a finding selects its block and key." }
+          A11y { Role: group, Label: <| T('Problems', context='panel') |>, Description: <| T('What check found in the files on disk. Enter on a finding selects its block and key.') |> }
           Style { Flex_Direction: vertical, Gap: 2, Padding { Left: 8, Right: 8, Top: 4, Bottom: 4 }, Width: 100% }
           Children {
             Text {
@@ -1046,7 +1046,7 @@ Container {
                 Children {
                   Container {
                     Name: problems_list
-                    A11y { Role: list, Label: "Findings of check" }
+                    A11y { Role: list, Label: <| T('Findings of check') |> }
                     Style { Flex_Direction: vertical, Width: 100%, Gap: 0 }
                     Children {
                       For problem In <| problems |> Key <| problem['id'] |> {
@@ -1099,7 +1099,7 @@ Container {
     If <| has_disk_change |> {
       Container {
         Name: disk_banner
-        A11y { Role: group, Label: "File changed on disk" }
+        A11y { Role: group, Label: <| T('File changed on disk') |> }
         Style { Flex_Direction: horizontal, Align_Content: left, Gap: 8, Padding: 8, Width: 100%, Background: tertiary_container, Corner_Radius: 8 }
         Children {
           Icon {
@@ -1116,7 +1116,7 @@ Container {
           }
           Button {
             Name: disk_reload_button
-            Label: Reload
+            Label: <| T('Reload', context='button') |>
             Variant: filled
             Size: xs
             Handlers {
@@ -1125,7 +1125,7 @@ Container {
           }
           Button {
             Name: disk_keep_button
-            Label: "Keep mine"
+            Label: <| T('Keep mine', context='button') |>
             Variant: outlined
             Size: xs
             Handlers {
@@ -1137,7 +1137,7 @@ Container {
     }
     Container {
       Name: status_bar
-      A11y { Role: group, Label: Status, Description: "What the last action did, and whether a shell is running." }
+      A11y { Role: group, Label: <| T('Status') |>, Description: <| T('What the last action did, and whether a shell is running.') |> }
       Style { Flex_Direction: horizontal, Align_Content: left, Gap: 8, Padding: 8, Width: 100% }
       Children {
         If <| status_is_error |> {
@@ -1223,7 +1223,7 @@ Container {
         Headline: <| prompt_title |>
         Width: 440
         Actions {
-          Item { Label: Cancel, Value: cancel }
+          Item { Label: <| T('Cancel') |>, Value: cancel }
         }
         Children {
           For row In <| prompt_rows |> Key <| row['id'] |> {
@@ -1238,7 +1238,7 @@ Container {
                   Name: prompt_field
                   Text: <| typed |>
                   Typography_Role: body_medium
-                  A11y { Label: <| prompt_title |>, Description: "Letters, digits and underscores, starting with a letter" }
+                  A11y { Label: <| prompt_title |>, Description: <| T('Letters, digits and underscores, starting with a letter') |> }
                   Style { Width: 100%, Height: 36, Padding { Left: 8, Right: 8, Top: 4, Bottom: 4 } }
                   Handlers {
                     On_Submit { Call { Action: "prompt_accept", Args: [<| typed |>] } }
@@ -1255,7 +1255,7 @@ Container {
                 }
                 Button {
                   Name: prompt_ok
-                  Label: OK
+                  Label: <| T('OK') |>
                   Variant: filled
                   Handlers {
                     On_Click { Call { Action: "prompt_accept", Args: [<| typed |>] } }
