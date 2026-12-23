@@ -116,7 +116,8 @@ class RichBinding:
                           ("compose_start", self._compose_start), ("compose_end", self._compose_end), ("pointer_move", self._hover),
                           ("pointer_leave", self._hover), ("text_scroll", self._moved)):
             self._undos.append(listen(node, event, fn))
-        self._undos.append(listen_window(window, "frame", self._frame))
+        if window is not None:
+            self._undos.append(listen_window(window, "frame", self._frame))
         self._effect = Effect(self._follow_doc)
         self._show_text()
         self._apply()
@@ -524,7 +525,7 @@ class RichBinding:
 
     def _markers_soon(self) -> None:
         """The markers are made once for all that came before the next frame (a scroll sends an event for each pointer move)."""
-        if not self._soon and not self._gone:
+        if not self._soon and not self._gone and (self.doc.list_items or self._markers["markers_left"] or self._markers["markers_right"]):
             self._soon = True
             self.window.after(0, self._flush_markers)
 
