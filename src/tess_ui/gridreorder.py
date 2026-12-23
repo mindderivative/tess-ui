@@ -107,7 +107,7 @@ class _GridDrag:
         gap = float(_read(scope, "gap", 8) or 0)
         count = gridview.columns_of(box[2], _read(scope, "min_tile_width", 120), gap, _read(scope, "columns", 0))
         tile_h = float(_read(scope, "tile_height", 120) or 0)
-        layout = gridview.Layout.of(items, count, _read(scope, "group_by", ""))
+        layout = gridview.Layout.of(items, count, _read(scope, "group_by", ""), _read(scope, "span_field", ""))
         return _Sizes(layout, box, float(body.get("scroll_offset") or 0.0), tile_h + gap, gridview.tile_width(box[2], count, gap, _read(scope, "min_tile_width", 120)), tile_h, gap, direction.is_rtl(node))
 
     # -- pointer -------------------------------------------------------------------------------------------------------------------
@@ -178,12 +178,12 @@ class _GridDrag:
             self._forget()
             return
         layout = sizes.layout
-        col = payload.index - layout.bounds(layout.line_of(payload.index))[0]
-        run = col * (sizes.tile_w + sizes.gap)
-        origin = (sizes.box[0] + sizes.box[2] - run - sizes.tile_w if sizes.rtl else sizes.box[0] + run, sizes.box[1] + layout.row_of(payload.index) * sizes.row_h - sizes.offset)  # where the tile is in the window
+        cells = layout.width_of(payload.index)  # a tile that spans cells is as wide as them and the gaps between
+        run, wide = layout.cell_of(payload.index) * (sizes.tile_w + sizes.gap), cells * sizes.tile_w + (cells - 1) * sizes.gap
+        origin = (sizes.box[0] + sizes.box[2] - run - wide if sizes.rtl else sizes.box[0] + run, sizes.box[1] + layout.row_of(payload.index) * sizes.row_h - sizes.offset)  # where the tile is in the window
         scheme = view._scheme or tokens.BASELINE
         fill = scheme["surface_container_high"]
-        self.ghost = Ghost(view.window, (sizes.tile_w, sizes.tile_h), (*fill[:3], 235), gridview.label_of(items[payload.index]), scheme["on_surface"], view._tip_text("body_medium"))
+        self.ghost = Ghost(view.window, (wide, sizes.tile_h), (*fill[:3], 235), gridview.label_of(items[payload.index]), scheme["on_surface"], view._tip_text("body_medium"))
         self.grab = (session.origin[0] - origin[0], session.origin[1] - origin[1])
         self.line = DropLine(view.window, scheme["primary"])
         node.capture_pointer()
@@ -229,8 +229,7 @@ class _GridDrag:
         if sizes is None or found is None or drag.move_target(payload.index, found.slot) == payload.index:
             line.hide()
             return
-        first, stop = sizes.layout.bounds(found.line)
-        x = gridview.gap_x(found.col, stop - first, sizes.box[0], sizes.box[2], sizes.tile_w, sizes.gap, sizes.rtl)
+        x = gridview.gap_x(sizes.layout.gap_cell(found.line, found.col), sizes.layout.row_cells(found.line), sizes.box[0], sizes.box[2], sizes.tile_w, sizes.gap, sizes.rtl)
         line.show(x, sizes.box[1] + sizes.layout.line_row(found.line) * sizes.row_h - sizes.offset, sizes.tile_h, vertical=True)
 
     def _clear_line(self) -> None:

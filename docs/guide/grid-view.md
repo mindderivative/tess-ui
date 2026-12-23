@@ -5,6 +5,31 @@ A `GridView` is a collection of tiles that wraps to the width it has: files as i
 
 ## The spec
 
+**Tiles of different widths (`Span_Field`).** This is the newest part of the spec and is written first. A record may cover more than one column: `Span_Field: span` names the field of the records that holds the number of columns its tile covers
+(`{label: "Banner", span: 3}`). A span is a whole number from 1 to the number of tiles in a row (`Columns`, or what fits the width); a bigger number is the whole row, and a number below 1, a record with no such field and a value that is not a number
+(`"wide"`, a list, `NaN`) are 1. A text of digits (`"2"`) and a number with a fraction (`2.9` is 2) count as their whole number. A function of the record is not a parameter: the app writes the field (it is a list of records the app owns, so a computed span is a field it
+sets). With no `Span_Field` every tile is one column and nothing below applies.
+
+*Packing.* The tiles are packed **in order and in order only**: a tile goes in the row that is open if it fits in the columns left in it, else it starts the next row and the columns it did not fill stay empty. A later, smaller tile is never moved back into that room, and the
+records are never reordered, so the order of `Items` is always the order of reading (a gap at the end of a row is the price of that). The columns stay as wide as they were (the width shared by `count` tiles), a tile of `n` columns is `n` of them and the `n - 1` gaps between (`3 x 128 + 2 x 8 = 400` in a row of three), and every row of tiles is as tall as before: `Tile_Height` and `Gap`.
+A group (`Group_By`) starts a new row, so the last row of a group may have room left, and a heading is a row of its own, the whole width, as before.
+
+*Row span is not built.* A tile that is taller than a row (two or more rows) would overlap the row below it, and the body is the engine's virtual list of rows of one height: which rows are in view, how far a row is down the list and which tiles are built all come from one number, the height of
+a row. Rows of different heights, or a tile that reaches into the next row, would make the built tiles depend on the tiles of the rows above them (the 100000-tile grid builds 18 because a row is found by division). It is left out, with a native two-dimensional virtual grid in the engine as the way to build it. Taller tiles are `Tile_Height`, which is all tiles'.
+
+*The keys.* Left and Right go from tile to tile, as before. **Up and Down pick the tile that holds the same column**: the tile in the row above or below that covers the first column of the current tile (a tile starts at column 1, 2, 3, ...; the row's tiles run from column 1 one after another, so there is at most one). If the row above or below is shorter and no tile covers
+it, the last tile of that row. Page Up and Page Down do the same over a viewport of whole rows. Home and End go to the first and last tile of the **row of tiles** (with Ctrl, of the grid), as before. The column is not remembered between two moves: Down and then Up from a wide tile may land on a different tile than it left.
+Alt with Up or Down, in a `Reorderable` grid, moves the tile to the place the arrow would go to.
+
+*The drop and the tile under a point.* The drop math is the pure functions of the reorder (`drop_at`, `tile_at`, `gap_x`) with the width a tile has: a tile is as wide as its columns and the gaps between, so the gap the pointer is nearest is the first tile of the row plus the number of tiles whose
+**middle** the pointer is past (the middle of a tile that covers columns `c` to `c + n - 1` is at `c x pitch + (n x pitch - gap) / 2`, `pitch` being a tile's width and a gap). A pointer on the room a row left empty is the end of that row. The line shows at the edge of the tile that ends the row, or in the middle of the
+gap between two tiles; in a right-to-left grid all of it is counted from the right edge and mirrored, and the ghost of the dragged tile is as wide as the tile. With no spans the arithmetic is the one it was (the tests compare the two).
+
+*Accessibility.* `set_size` and `pos_in_set` stay the tile counts of the whole collection (a tile that covers three columns is one item of ten, not three). The grid has no `colspan` and the rows are layout, so how a screen reader speaks a wide tile is UNVERIFIED.
+
+*The remembered rows.* The cut is remembered for each count and span field, and the spans as they were are remembered with it and compared on each use, in the way the groups' fields are: a span changed in place (the same list, the same record) is seen, as is a record replaced, added or removed.
+A span that is clamped to the same value (7 and 5 in a row of three) does not make the rows again. A grid with no `Span_Field` does none of this and remembers no spans.
+
 **Declared.** `GridView { Items: <| items |>, Min_Tile_Width: 140, Tile_Height: 120 }`. `Items` is a list of records `{label}` with optionally `icon`, `image` (the path of a picture), `caption` and any fields the host wants back.
 A tile is `Min_Tile_Width` dp wide or more and `Tile_Height` tall, `Gap` dp from the next across and down. The tile is drawn by the view: the picture (or the icon) over the label and the caption, unless you give a tile of your own ([Tile template](#tile-template)); the record is what `On_Activate` gives back.
 
@@ -38,7 +63,7 @@ list. The rules are the `DataTable`'s, taken from it (not copied): a press choos
 carries `{selection, count, reason, detail, anchor}`; a change the user makes is announced once as "4 selected".
 
 **Keyboard.** One Tab stop with a current tile. Left and Right move to the previous and next tile (swapped in a right-to-left grid by `direction.step_key`, so Left is "forward" there), Up and Down to the tile above and below;
-Down from a row above a shorter last row goes to the last tile; the arrows stop at the ends. Home and End go to the ends of the row of tiles (a row ends where its group does), with Ctrl to the ends of the whole grid; Page Up and Page Down move a viewport less 10 percent,
+Down from a row above a shorter last row goes to the last tile; the arrows stop at the ends (with `Span_Field`, Up and Down pick the tile over the same column, as written above). Home and End go to the ends of the row of tiles (a row ends where its group does), with Ctrl to the ends of the whole grid; Page Up and Page Down move a viewport less 10 percent,
 in whole rows, keeping the column. Enter activates (`On_Activate` with `{key, index, item}`, also on a double press), Space chooses or toggles, Ctrl+A chooses every tile (`MULTIPLE`), and Shift with a movement chooses the range.
 Moving scrolls the tile's row into view by the least distance. With groups the arrows skip the headings, which take no focus: Left and Right go from tile to tile through the groups, Up and Down keep the column and stop at the last tile of a row
 that is short (a group's last row), whichever group it is in, and a page is that many rows of tiles.
@@ -70,6 +95,10 @@ Alt and an arrow move the current tile as an arrow does.
 *The remembered rows.* The cut of `Items` into rows is remembered while the list holds the same items in the same places; the app's reorder, in place or by a new list, changes the places, so the rows are cut again on the next use. The check is kept as it
 was, and the groups' check also compares each record's `Group_By` field. The only addition is that each remembered row of tiles also says where its group starts and ends, which the groups rule above reads.
 
+**Public behavior (spans).** `Span_Field` (default empty) is a new parameter of `GridView`; a grid that does not set it is as before: the rows, the keys, the drop and the cache are the ones they were and no span is read or remembered. Setting it changes the layout of that grid only: a tile may be wider than a column, a row may leave room at its end, and Up and Down pick the tile over the
+same column. The Python side gains `tess_ui.gridview.pack`, `tile_span` and `Layout.cells`, `Layout.widths`, `Layout.cell_of`, `Layout.width_of`, `Layout.row_cells`, `Layout.gap_cell`, `Layout.slot_at` and `Layout.tile_in`; `rows_of` and `Layout.of` take a fourth argument `span_field`, `tile_width` a fifth, `span`, and a `Layout` may be made with seven lists of lines (the last two
+the cells and spans). The expression function `grid_span(item, span_field, count)` is new, and `grid_rows` and `grid_tile_width` take the added argument. All of the old calls keep working. The release pin is unchanged and the engine needs nothing new: a wide tile is a tile with a wider `Width`.
+
 **Public behavior.** `Reorderable` (default `false`) and `On_Reorder` are new parameters of `GridView`; a grid that does not set them is as before: no listener is added to it and no tile moves by Alt+arrow. With `Reorderable: true` Alt with an arrow no longer moves the current tile, it
 moves the tile itself (it did the same as the arrow before, the Alt being ignored). The built-in action `grid_key` takes an optional fourth argument, `alt`; a view of your own that calls it with three keeps working. `tess_ui.gridview` gains `Layout.shift`, `Layout.span_of` and
 the rest of the row arithmetic, `drop_at`, `tile_at`, `gap_x`, `Drop` and `reorder`; `Layout` may be made with five lists of lines instead of three (what `Layout.of` gives). The pinned engine is enough: the drag uses the pointer events and capture `Tabs` use and no `reorder_*` event of
@@ -86,7 +115,9 @@ remembered while the list and the width are the same; a change of width that lea
 
 **Right to left.** Left and Right swap as before, the rows start at the right, and a heading's text sits at the start edge. Up and Down keep the column counted from the start edge, in each group.
 
-**Cost.** Without `Group_By` nothing changes: the rows are cut as before and the arrows are arithmetic. With it the cut and where each row of tiles starts are remembered, together with the field of every record, while the list, the width and
+**Cost.** With `Span_Field` each use compares the spans of the list with the ones remembered, one pass over the list, as the groups' fields are compared (about 2 ms for 10000 tiles and 25 ms for 100000 on the machine the numbers in the pull request were taken on; a cut that has to be made again is 5 and 60 ms). A grid with no `Span_Field` is not slower: its rows are cut as before.
+
+**Cost (groups).** Without `Group_By` nothing changes: the rows are cut as before and the arrows are arithmetic. With it the cut and where each row of tiles starts are remembered, together with the field of every record, while the list, the width and
 the fields are the same; each use compares them (one pass over the list), and a change of any field, a replaced record or a new list cuts again. A grid of 10000 tiles in groups of 50 builds 15 tiles, as a plain one builds 18.
 
 **Translation.** None beyond "Items" (the default name), "No items" and "4 selected", which the `DataTable` has.
@@ -153,6 +184,6 @@ GridView {
 
 ## Not built
 
-Tiles of different sizes, sticky headings, groups that fold, moving a tile into another group (the app does that by editing the record), moving several chosen tiles at once, a dimmed tile where the dragged one was, an animation of the others making room (nothing animates, so reduced motion has
+Tiles that are taller than a row (a row span: see above for why), tiles of different sizes chosen by the grid rather than by a field, a span that is a function, filling the room a row left with a later tile (that would reorder the reading), sticky headings, groups that fold, moving a tile into another group (the app does that by editing the record), moving several chosen tiles at once, a dimmed tile where the dragged one was, an animation of the others making room (nothing animates, so reduced motion has
 nothing to turn off), and a drag by touch with a long press (the drag is the pointer's: how a finger behaves on a scrolling grid is UNVERIFIED). A native two-dimensional virtual grid in the engine would suit very wide tiles. UNVERIFIED in a real window: that a pointer drag across rows lands where the arithmetic says (it is
 tested with the pointer events the engine sends in a headless window and with the pure function, not with a pointer on a screen), the autoscroll's speed, the drop line's look in right to left, the click that follows a drag on a real pointer, and what a screen reader says for `Moved to position N of M` and for the grid after the list changed. How the scroll feels with a wheel or a touch pan on a real window is UNVERIFIED.

@@ -26,7 +26,7 @@ def old_tree_rows(nodes, expanded, tree_column):
     return out
 
 
-def old_grid_rows(items, count, group_by=""):
+def old_grid_rows(items, count, group_by="", span_field=""):  # the view passes the span field too; the plain cut has none
     count = max(1, int(count or 1))
     listed = list(items) if hasattr(items, "__iter__") and not isinstance(items, (str, bytes)) else []
     if group_by:  # a heading row, then the tiles of the run `count` to a row, cut from scratch every time
