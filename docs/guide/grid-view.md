@@ -25,7 +25,7 @@ Moving scrolls the tile's row into view by the least distance.
 collection (`pos_in_set` of `set_size`). The grid names the current tile (`active_descendant`), so a tile whose row is not built can still be current. The engine has no tile or `listbox` grid role that is two-dimensional;
 `grid` is the closest. The rows are the view's layout, so a screen reader hears them as rows of the grid.
 
-**Large collections.** The body is a virtual list of rows (more than 100 tiles is virtual unless `Virtual` says otherwise), 3 rows past each edge: a grid of 10000 tiles three to a row builds 18 tiles. The cut into rows is
+**Large collections.** The body is a virtual list of rows (more than 100 tiles is virtual unless `Virtual` says otherwise), 3 rows past each edge: a grid of 10000 tiles three to a row builds 18 tiles. A grid that grows past 100 tiles drops the rows out of view and builds none; one that comes back down to 100 or fewer builds the rows it did not have once, and nothing else is built again. Setting `Virtual` keeps the mode from changing with the count. The cut into rows is
 remembered while the list and the width are the same; a change of width that leaves the tiles in a row as they were does nothing, and a new list is cut once, however many rows the view asks for. A tile changed in place shows at once too; the list is only checked against a copy of its tiles, so replacing the list is not needed.
 
 **Translation.** None beyond "Items" (the default name), "No items" and "4 selected", which the `DataTable` has.
