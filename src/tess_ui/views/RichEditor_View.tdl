@@ -11,7 +11,9 @@ Tesserae: "0.6"
 # A link button and Ctrl+K ask for the address in a small dialog (`rich_apply_link`: only http, https and mailto are taken; the address is only stored, never opened by the editor). Bulleted and numbered lists (one level) are
 # paragraph formats of the document: two buttons, Ctrl+Shift+8 and Ctrl+Shift+7, Enter goes on in a list, Enter in an empty item ends it, Backspace at the start of an item takes it out of the list. Their markers are drawn
 # in a gutter beside the text (not in the text), on the side each paragraph starts on. `rich_toggle_list(name, kind)`, `rich_ask_link(name)`, `rich_apply_link(name, url)` and `rich_remove_link(name)` are commands too.
-# Not built: nested lists, a color picker, headings, images, spans that move with an edit on every engine, text drawn over an IME composition.
+# Headings 1 to 3 are paragraph formats too: a style button opens a menu (Paragraph, Heading 1 to 3) and Ctrl+Alt+1 to 3 toggle them (Ctrl+Alt+0 makes a plain paragraph); `rich_set_heading(name, level)` is the command.
+# A color button opens a small palette of theme colors (and one to take the color off): `rich_ask_color(name)` and `rich_apply_color(name, color)`. The color is a mark of the document and never the only carrier of meaning.
+# Not built: nested lists, a custom color entry, images, spans that move with an edit on every engine, text drawn over an IME composition.
 Container {
   Params {
     Document { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled." }
@@ -25,7 +27,7 @@ Container {
     On_Change { Type: handler, Doc: "Called after the person has changed the text (the document already holds it)." }
     On_Link { Type: handler, Doc: "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called." }
   }
-  State { Format: null, Link_Open: false, Link_Url: "" }
+  State { Format: null, Link_Open: false, Link_Url: "", Heading_Open: false, Heading_Pick: 0, Color_Open: false }
   Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
   Children {
     If <| toolbar |> {
@@ -35,6 +37,15 @@ Container {
         Focus_Group: both
         Style { Flex_Direction: horizontal, Align_Content: center, Gap: 4 }
         Children {
+          Button {
+            Name: heading
+            Label: <| T('Paragraph') if (format or {}).get('heading', 0) == 0 else T('Heading {level}', level=(format or {}).get('heading', 0)) |>
+            Variant: text
+            Size: xs
+            Disabled: <| read_only or document is None |>
+            A11y { Label: <| T('Paragraph style') |>, Expanded: <| heading_open |> }
+            Handlers { On_Click { Set { Target: heading_open, Value: <| not heading_open |> } } }
+          }
           IconButton {
             Name: bold
             Icon: format_bold
@@ -70,6 +81,19 @@ Container {
             Label: <| T('Strikethrough') |>
             Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'strike' |>] } } }
+          }
+          IconButton {
+            Name: color
+            Icon: palette
+            Label: <| T('Text color') |>
+            Disabled: <| read_only or document is None |>
+            A11y { Expanded: <| color_open |> }
+            Handlers {
+              On_Click {
+                Call { Action: "rich_ask_color", Args: [<| 'editor' |>] }
+                Set { Target: color_open, Value: <| not color_open |> }
+              }
+            }
           }
           IconButton {
             Name: link
@@ -158,6 +182,77 @@ Container {
                 Typography_Role: <| typography_role |>
                 Text_Align: start
                 Style { Position: absolute, X: 0, Y: <| m['y'] |>, Width: 100%, Foreground: on_surface_variant, Direction: ltr }
+              }
+            }
+          }
+        }
+      }
+    }
+    Menu {
+      Name: heading_menu
+      Open: <| heading_open |>
+      Anchor: heading
+      Placement: below
+      Label: <| T('Paragraph style') |>
+      Chosen: <| heading_pick |>
+      Items: <| [{'value': n, 'label': T('Paragraph') if n == 0 else T('Heading {level}', level=n), 'checked': (format or {}).get('heading', 0) == n} for n in range(4)] |>
+      On_Pick: "heading_open = False; rich_set_heading('editor', heading_pick); focus('editor')"
+    }
+    Overlay {
+      Name: color_popup
+      Open: <| color_open |>
+      Anchor: color
+      Placement: below
+      Focus_First: true
+      Children {
+        Container {
+          Name: palette
+          A11y { Role: group, Label: <| T('Text color') |> }
+          Focus_Group: horizontal
+          Style { Flex_Direction: vertical, Gap: 4, Padding: 8 }
+          Children {
+            Container {
+              Name: swatches
+              Focus_Group: horizontal
+              Style { Flex_Direction: horizontal, Gap: 4 }
+              Children {
+                For c In <| [{'role': 'primary', 'label': T('Primary color')}, {'role': 'secondary', 'label': T('Secondary color')}, {'role': 'tertiary', 'label': T('Tertiary color')}, {'role': 'error', 'label': T('Error color')}, {'role': 'on_surface_variant', 'label': T('Muted color')}] |> Key <| c['role'] |> {
+                  IconButton {
+                    Name: swatch
+                    Icon: circle
+                    Tint: <| c['role'] |>
+                    Toggle: true
+                    Selected: <| (format or {}).get('color', '') == c['role'] |>
+                    Label: <| c['label'] |>
+                    Handlers {
+                      On_Click {
+                        Call { Action: "rich_apply_color", Args: [<| 'editor' |>, <| c['role'] |>] }
+                        Set { Target: color_open, Value: <| False |> }
+                        Call { Action: "focus", Args: [<| 'editor' |>] }
+                      }
+                    }
+                  }
+                }
+                IconButton {
+                  Name: color_clear
+                  Icon: close
+                  Label: <| T('Default color') |>
+                  Handlers {
+                    On_Click {
+                      Call { Action: "rich_apply_color", Args: [<| 'editor' |>, <| None |>] }
+                      Set { Target: color_open, Value: <| False |> }
+                      Call { Action: "focus", Args: [<| 'editor' |>] }
+                    }
+                  }
+                }
+              }
+            }
+            If <| (format or {}).get('color_low_contrast', False) |> {
+              Text {
+                Name: color_warning
+                Text: <| T('This color is hard to read on the background. Do not rely on color alone.') |>
+                Typography_Role: label_small
+                Style { Width: 240, Foreground: error }
               }
             }
           }
