@@ -6,6 +6,8 @@
 
   **Behavior change.** In a window lower than about 570 pixels the picker is shortened and scrolls; **Apply** and the warning stay below it. It follows a window that is resized. The palette has a new part, `custom_scroll`, and the picker is inside it: its node path is now `color_popup.palette.custom_scroll.custom_picker`.
 
+- **A clearer print error in headless tests:** a picture asked for inside `Window.simulate` or `Window.advance` still fails (the engine's `Already borrowed`), and the `PrintError` now says why and what to do. Under `App.run()` printing from a handler works; a test on a private compositor checks it. See [Printing from a handler, and in tests](guide/printing.md#printing-from-a-handler-and-in-tests).
+
 - **The tray icon follows a tray host that starts late or restarts (UI-9):** an app started before the panel now gets its icon when the `org.kde.StatusNotifierWatcher` appears, and is registered again after a restart. See [Tray Icon](guide/tray.md#a-tray-host-that-starts-late-or-restarts). Not tried with a real desktop.
 
   **Behavior change.** `Tray.visible` can now turn `True` after `App.tray` returned, and back to `False` while the tray is open. Without a watcher the tray keeps its session bus connection until `close()`. A custom connection needs `watch_name` to get this.

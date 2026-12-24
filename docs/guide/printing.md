@@ -96,6 +96,12 @@ failed (`"failed"`, with the reason in the log). `print_window` makes its PDF in
 `tesserae-ui[desktop]` and a desktop that has a print portal backend. `print_window` makes the dialogs belong to the window it prints (the main one, or `window=`) where the engine can
 (see [the parent window](portals.md#the-parent-window)); `print_pdf` takes `parent=` for the same.
 
+## Printing from a handler, and in tests
+
+Under `App.run()` a click handler, a timer and the `print_window` action can all print. In a headless test they cannot: `Window.simulate` and `Window.advance` stand for the loop and keep the engine's window
+borrowed while a callback runs, so a picture asked for from inside one is refused (`Already borrowed`, a `PrintError`, and `on_error("failed")`). Test what your handler asks for by replacing
+`app.print_window`, and take real pictures (`export_window`, `snapshot_raster`) outside those two calls.
+
 ## Errors
 
 Everything the app can get wrong is a `PrintError` (a `ValueError`) with a message that says what and how to put it right: a bad `PageSetup`, no pictures, a picture whose bytes are not

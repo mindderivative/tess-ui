@@ -688,3 +688,23 @@ def test_print_window_uses_the_apps_page_setup_when_it_is_given_none(tmp_path, m
     app.print_window()
     app.print_window(PageSetup("A5"))
     assert seen == [None, PageSetup("Letter"), PageSetup("A5")]
+
+
+def test_a_picture_asked_for_inside_the_headless_loop_says_why_it_was_refused(tmp_path):
+    app = themed_app(tmp_path, dark=False)
+    try:
+        snapshot_raster(app.window, scale=1.0)
+    except PrintError as exc:
+        pytest.skip(f"this machine cannot draw a snapshot: {exc}")
+    heard = []
+
+    def take():
+        try:
+            snapshot_raster(app.window, scale=1.0)
+            heard.append("taken")
+        except PrintError as exc:
+            heard.append(str(exc))
+
+    app.window.after(1, take)
+    app.window.advance(16)
+    assert heard == ["taken"] or "Window.advance" in heard[0]  # "taken" the day the engine lets a callback take one
