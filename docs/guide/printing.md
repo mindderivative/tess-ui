@@ -27,8 +27,17 @@ which does not exist yet.
 - **A table.** A data table is cut into pages by `paginate_rows(row_heights, available_height, header=...)`, which says which rows go on which page, never splits a row and can leave room for a header
   that repeats. It is plain arithmetic: you draw each page's rows (as a node each) and print them as pages. A row taller than a page has a page of its own and is marked `clipped`.
 
-What is drawn is only what is in the window's tree: content a `ScrollView` has not drawn, or a list that builds only the rows in view, is not in the picture. To print all of a long document, give
-each page its own node, or scroll and print in parts.
+A picture of the window shows what the window shows. To print all of a long `ScrollView`, give the view itself as a node, on an engine that cuts a node into pages (below):
+
+```python
+export_window(app.window, "log.pdf", setup, nodes=[view.node("root.log")])   # "root.log" is the ScrollView
+```
+
+`view.node` of a `ScrollView` is the box that holds its content, so all of it is printed, wherever it is scrolled to. A box that **holds** a `ScrollView` is printed with that view still cut to what
+it shows. A `VirtualList`, and any list, tree or table that builds only the rows in view, has blanks where no row is built: cut such data into pages with `paginate_rows` and draw each page. With an engine
+that cannot cut a node into pages, a long `ScrollView` is cut where the window ends: give each page its own node, or scroll and print in parts.
+
+**A dark theme.** A node is drawn alone, with nothing behind it, on a white page: in a dark theme its light text is all but invisible. Print from the light theme.
 
 **A node taller than the window, in pages.** With an engine that can cut a node into pages (`has_pages(window)` is true: it has `Window.snapshot_pages`), `export_window(..., nodes=[node])` prints
 the node whole, however tall, even where the window shows only a part of it. The engine draws the node alone at its own size and cuts it into pages as tall as the body holds (at the scale that
