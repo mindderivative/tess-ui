@@ -35,8 +35,8 @@ Facts from `rich_images.py` and `rich_editor.py`: when what is held is over the 
 - Test (no window): a fake store and a recorded `_submit` show the order; a fake window shows a send before the queue is empty.
 - Acceptance: repeat the offscreen measurement and report the number of boxes and the time.
 
-**Result** (dev14, offscreen at scale factor 3.0, one machine, five runs each, before and after in turn): 4 boxes at the start both times; they were shown 0.49 to 0.67 s before and 0.47 to 0.54 s after, so hardly shorter. In one
-traced run 3 boxes were left after 0.37 s and none after 0.55 s. A change the plan above did not have was needed: the pictures that stayed were scaled down only once the pixels already held passed the total, so they waited
+**Result** (dev14, offscreen at scale factor 3.0, one machine, five runs each, before and after in turn): 4 boxes at the start both times; the old code showed them for 490 to 670 ms and the new code for 470 to 540 ms, so hardly shorter. In one
+traced run 3 boxes were left at 370 ms and none at 550 ms. A change the plan above did not have was needed: the pictures that stayed were scaled down only once the pixels already held passed the total, so they waited
 for the others to be decoded; now what is still to come counts too. The 4 boxes are pictures whose pixels were dropped from the cache when the three that stayed were decoded larger, so they must be decoded again. Removing
 the boxes would mean keeping those pixels, and the earlier copies of the ones that stayed, at the cost of memory; that is not built.
 
