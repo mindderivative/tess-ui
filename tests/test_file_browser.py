@@ -1,5 +1,7 @@
 """#299: the file dialog's rules, with no window: `FileBrowser` over `tmp_path` trees and a fake file system for the errors."""
 
+import contextlib
+import gc
 import os
 import time
 
@@ -136,12 +138,34 @@ def test_a_selected_file_that_a_filter_hides_is_no_longer_selected(tmp_path):
     assert browser.selection == [] and browser.cursor == -1
 
 
-def test_a_big_folder_is_one_listing_and_every_row_is_there(tmp_path):
+def test_a_big_folder_is_one_listing_and_every_row_is_there(tmp_path, monkeypatch):
     for i in range(10_000):
         (tmp_path / f"file{i:05d}.dat").write_text("")
-    browser, units = timed_against_workload(lambda: FileBrowser(start=str(tmp_path)))
+    with os.scandir(tmp_path) as scan:
+        found = list(scan)
+    for item in found:
+        item.stat()  # an entry keeps its stat, so the timed listings below read nothing from the disk
+    listed = []
+
+    def scandir(path):
+        listed.append(path)
+        return contextlib.nullcontext(found)
+
+    # The budget is for the browser's own work: how long a runner's disk takes over 10000 stats says nothing about it, and the workload cannot measure it.
+    with monkeypatch.context() as patched:
+        patched.setattr(filesystem.os, "scandir", scandir)
+        samples = []
+        gc.collect()
+        gc.disable()  # a collection of the whole test process's heap inside one sample would swamp it
+        try:
+            for _ in range(3):
+                browser, units = timed_against_workload(lambda: FileBrowser(start=str(tmp_path)))
+                samples.append(units)
+        finally:
+            gc.enable()
+    assert listed == [str(tmp_path)] * 3  # one listing for each browser
     assert len(browser.rows) == 10_000 and browser.rows[0]["name"] == "file00000.dat" and browser.rows[-1]["name"] == "file09999.dat"
-    assert units < 6, units  # one scandir and a stat each is about 1; looking each row up in the list of those before it is about 10
+    assert min(samples) < 3, samples  # about 1; looking each row up in the list of those before it is about 5 (in the browser) or 13 (in the listing)
     browser.press("end")
     assert browser.cursor == 9_999
     assert browser.reveal(0.0) == 9_999 * 40 + 40 - 8 * 40
