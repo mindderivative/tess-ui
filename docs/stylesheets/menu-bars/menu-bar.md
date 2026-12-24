@@ -26,6 +26,17 @@ Styles {
       Corner_Radius: 4
     }
   }
+  Rule {
+    Widget: MenuBar
+    Part: more
+    Style {
+      Height: <| 40 if density == '' else density_token(density, 'control_height') |>
+      Padding: <| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' else density_token(density, 'field_padding_x'), 'top': 0, 'bottom': 0} |>
+      Align_Content: center
+      Corner_Radius: 4
+    }
+  }
+  Rule { Widget: MenuBar, Part: more_icon, Style { Foreground: on_surface, Width: 20, Height: 20 } }
   Rule { Widget: MenuBar, Part: label, Style { Foreground: on_surface } }
 }
 ```
@@ -51,6 +62,23 @@ Each rule names `Widget: MenuBar` and may add the properties the view declares (
 | always | `Padding` | `<\| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' …` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
 | always | `Align_Content` | `center` | Where its children sit: `top_left`, `Top`, `top_right`, `Left`, `center`, `Right`, `bottom_left`, `Bottom` or `bottom_right`. Not set, they fill the space across the layout. |
 | always | `Corner_Radius` | `4` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+
+### `more` (Container)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Height` | `<\| 40 if density == '' else density_token(density, 'control_height') \|>` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Padding` | `<\| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' …` | Space inside it: one number, or `{Left, Right, Top, Bottom}`. |
+| always | `Align_Content` | `center` | Where its children sit: `top_left`, `Top`, `top_right`, `Left`, `center`, `Right`, `bottom_left`, `Bottom` or `bottom_right`. Not set, they fill the space across the layout. |
+| always | `Corner_Radius` | `4` | Pixels, or a shape token (`none` to `extra_large`, or `full` for a pill or circle). Per corner: a list `[top_left, top_right, bottom_right, bottom_left]`, or a mapping of corners and edges (`Top`, `Right`, `Bottom`, `Left`) with the rest square. |
+
+### `more_icon` (Icon)
+
+| When | Field | Value | What it does |
+| --- | --- | --- | --- |
+| always | `Foreground` | `on_surface` | Its text or glyph color: a theme role, `#RRGGBB`, any CSS color, or a gradient. |
+| always | `Width` | `20` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
+| always | `Height` | `20` | Pixels, `auto` (its content's size, or stretched), `fit-content`, a percentage of the parent such as `50%`, or a sum such as `calc(100% - 16)` or `100% - 16` (a space each side of `+` and `-`; `16px` may be written inside a sum). |
 
 ### `label` (Text)
 

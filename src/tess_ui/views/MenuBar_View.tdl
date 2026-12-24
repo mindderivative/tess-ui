@@ -21,9 +21,10 @@ Container {
       Doc: "on_alt: the underlines show while the bar is active; always: at rest too; never: not at all (the Alt+letter keys still work)."
     }
     Menu_Width { Type: float, Default: 240, Doc: "How wide each menu is, from 112 to 280 pixels." }
+    Overflow_Label { Type: str, Default: null, Doc: "The accessible name of the item holding the titles that do not fit. Left out, it reads More menus, in the app's language." }
     On_Pick { Type: handler, Doc: "Called after a row has been chosen (`chosen` holds its value): what the application does with the command." }
   }
-  State { Open_Menu: -1, Keyed: false, Active: false }
+  State { Open_Menu: -1, Keyed: false, Active: false, Cut: -2 }  # `cut`: how many titles show (`tess_ui.menubar`)
   A11y { Role: group, Label: <| T('Menu bar') if label is None else label |> }
   Style {
     Flex_Direction: horizontal
@@ -39,8 +40,9 @@ Container {
         For i, m In <| enumerate(menus) |> Key <| i |> {
           Container {
             Name: title
+            Visible: <| cut < 0 or i < cut |>
             Interaction: true
-            Disabled: <| m.get('disabled', False) |>
+            Disabled: <| m.get('disabled', False) or (cut >= 0 and i >= cut) |>  # a title that does not show is off the arrow keys too
             Classes: [menubar_title]
             A11y {
               Role: menuitem
@@ -76,6 +78,47 @@ Container {
                 Handlers {
                   On_Dismiss { Set { Target: open_menu, Value: <| -1 if open_menu == i else open_menu |> } }
                 }
+              }
+            }
+          }
+        }
+        Container {
+          Name: more
+          Visible: <| cut == -2 or (cut >= 0 and cut < len(menus)) |>
+          Disabled: <| not (cut == -2 or (cut >= 0 and cut < len(menus))) |>
+          Interaction: true
+          Classes: [menubar_title]
+          A11y {
+            Role: menuitem
+            Label: <| T('More menus') if overflow_label is None else overflow_label |>
+            Expanded: <| open_menu == len(menus) |>
+          }
+          Handlers {
+            On_Press { Set { Target: keyed, Value: <| False |> } }
+            On_Click { Set { Target: open_menu, Value: <| -1 if open_menu == len(menus) else len(menus) |> } }
+            On_Hover_Enter { Set { Target: open_menu, Value: <| len(menus) if open_menu >= 0 else open_menu |> } }
+            On_Key {
+              Set { Target: keyed, Value: <| True if event.key in ('arrow_down', 'arrow_up', 'enter', ' ') else keyed |> }
+              Set { Target: open_menu, Value: <| len(menus) if event.key in ('arrow_down', 'arrow_up') else open_menu |> }
+            }
+          }
+          Children {
+            Icon {
+              Name: more_icon
+              Icon: dots_horizontal
+            }
+            Menu {
+              Name: more_menu
+              Open: <| open_menu == len(menus) |>
+              Focus_First: <| keyed |>
+              Anchor: parent
+              Placement: below
+              Items: <| [{'value': 'menubar:' + str(i), 'label': mnemonic_plain(m['label']), 'submenu': m['items'], 'disabled': m.get('disabled', False)} for i, m in enumerate(menus) if cut >= 0 and i >= cut] |>
+              Chosen: <| chosen |>
+              Width: <| menu_width |>
+              On_Pick: "open_menu = -1; active = False; on_pick()"
+              Handlers {
+                On_Dismiss { Set { Target: open_menu, Value: <| -1 if open_menu == len(menus) else open_menu |> } }
               }
             }
           }

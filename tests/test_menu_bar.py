@@ -168,7 +168,7 @@ def test_choosing_a_row_closes_the_menu_and_sets_chosen(rig):
     rig.settle()
     rig.view.window.simulate("click", node=rig.view.node(menu_row(0, 1)))
     rig.settle()
-    assert rig.open_menus() == [] and rig.state() == {"open_menu": -1, "keyed": False, "active": False}
+    assert rig.open_menus() == [] and rig.state() == {"open_menu": -1, "keyed": False, "active": False, "cut": 3}
 
 
 def test_f10_and_a_bare_alt_focus_the_first_title_and_the_same_again_gives_the_focus_back_AC_MBR_8(rig):

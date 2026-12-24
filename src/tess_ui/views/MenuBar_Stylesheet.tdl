@@ -17,5 +17,16 @@ Styles {
       Corner_Radius: 4
     }
   }
+  Rule {
+    Widget: MenuBar
+    Part: more
+    Style {
+      Height: <| 40 if density == '' else density_token(density, 'control_height') |>
+      Padding: <| {'left': 12 if density == '' else density_token(density, 'field_padding_x'), 'right': 12 if density == '' else density_token(density, 'field_padding_x'), 'top': 0, 'bottom': 0} |>
+      Align_Content: center
+      Corner_Radius: 4
+    }
+  }
+  Rule { Widget: MenuBar, Part: more_icon, Style { Foreground: on_surface, Width: 20, Height: 20 } }
   Rule { Widget: MenuBar, Part: label, Style { Foreground: on_surface } }
 }

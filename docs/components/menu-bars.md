@@ -18,7 +18,12 @@ menu); Left in a submenu closes that submenu and Escape closes one level at a ti
 alone, or F10, focus the first title and make the bar active (the same again, or Escape, gives the focus back); Alt and the mnemonic letter open that menu from anywhere in the window. The bar
 and its titles are as high as a control of the density (40, 32, 28), and its menus take the same density. A shortcut shown in a row is the caller's to bind; the menu only shows it.
 
-Not built yet: the overflow ("More") item for titles that do not fit, and Up opening the menu at its last row (it opens at the first). The role is `group` named `Label` until the engine has `menubar`.
+**Titles that do not fit** move, from the end, into one last title, More (three dots, named `Overflow_Label`, `More menus` when left out); no title is cut or shrunk, and there is nothing to turn on. Its menu has a row for each hidden
+title, without the `&`, with that title's items as a submenu, dimmed when the title is disabled; `Chosen` and `On_Pick` work as before. Left, Right, Home and End reach More as they do any title, and Alt and a hidden title's
+letter opens it. When what is hidden changes (the window or the bar is resized), an open menu closes and the focus on a title that goes moves to More. A stylesheet rule for `Part: title` does not reach More: its parts are
+`more` and `more_icon`. Not tried with a real window or screen reader.
+
+Not built yet: Alt and the letter of a hidden title opening its submenu at once (it opens More), and Up opening the menu at its last row (it opens at the first). The role is `group` named `Label` until the engine has `menubar`.
 
 ## How it is built
 
@@ -35,9 +40,10 @@ The desktop menu bar: a row of titles (File, Edit, View ...) across the top of a
 | `Label` | `str` |  | The bar's accessible name. Left out, it reads Menu bar, in the app's language. |
 | `Mnemonics` | `on_alt` or `always` or `never` | `on_alt` | on_alt: the underlines show while the bar is active; always: at rest too; never: not at all (the Alt+letter keys still work). |
 | `Menu_Width` | `float` | `240` | How wide each menu is, from 112 to 280 pixels. |
+| `Overflow_Label` | `str` |  | The accessible name of the item holding the titles that do not fit. Left out, it reads More menus, in the app's language. |
 | `On_Pick` | `handler` |  | Called after a row has been chosen (`Chosen` holds its value): what the application does with the command. |
 
-Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `strip` (Container), `title` (Container), `label` (Text), `menu` (Menu).
+Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `strip` (Container), `title` (Container), `label` (Text), `menu` (Menu), `more` (Container), `more_icon` (Icon), `more_menu` (Menu).
 
 Its look is in [`MenuBar_Stylesheet.tdl`](../stylesheets/menu-bars/menu-bar.md).
 
@@ -68,7 +74,7 @@ To restyle it in your whole app, write rules for it in your app's stylesheet, or
 Styles {
   Rule {
     Widget: MenuBar
-    Part: label
+    Part: more_icon
     Style { Foreground: tertiary }
   }
 }

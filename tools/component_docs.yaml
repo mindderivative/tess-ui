@@ -1427,7 +1427,12 @@ components:
       alone, or F10, focus the first title and make the bar active (the same again, or Escape, gives the focus back); Alt and the mnemonic letter open that menu from anywhere in the window. The bar
       and its titles are as high as a control of the density (40, 32, 28), and its menus take the same density. A shortcut shown in a row is the caller's to bind; the menu only shows it.
 
-      Not built yet: the overflow ("More") item for titles that do not fit, and Up opening the menu at its last row (it opens at the first). The role is `group` named `Label` until the engine has `menubar`.
+      **Titles that do not fit** move, from the end, into one last title, More (three dots, named `Overflow_Label`, `More menus` when left out); no title is cut or shrunk, and there is nothing to turn on. Its menu has a row for each hidden
+      title, without the `&`, with that title's items as a submenu, dimmed when the title is disabled; `Chosen` and `On_Pick` work as before. Left, Right, Home and End reach More as they do any title, and Alt and a hidden title's
+      letter opens it. When what is hidden changes (the window or the bar is resized), an open menu closes and the focus on a title that goes moves to More. A stylesheet rule for `Part: title` does not reach More: its parts are
+      `more` and `more_icon`. Not tried with a real window or screen reader.
+
+      Not built yet: Alt and the letter of a hidden title opening its submenu at once (it opens More), and Up opening the menu at its last row (it opens at the first). The role is `group` named `Label` until the engine has `menubar`.
     usage_view: |
       Container {
         Name: window

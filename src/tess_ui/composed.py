@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Iterator, Optional
 
-from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, form_summary, gridreorder, gridview, swipeactions, context_menu, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
+from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, form_summary, gridreorder, gridview, swipeactions, context_menu, menubar, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
 from tess_ui.forms import FieldSignal
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
@@ -2341,11 +2341,18 @@ class ComposedView(View):
             return
         held = self._menubar_held  # kept between wirings: a change of the bar's state wires it again
 
-        def titles(bar: Instance) -> list[tuple[int, Instance, dict[str, Any]]]:
+        def menus_in(bar: Instance) -> list[Any]:
             ident = next(i for i in bar.identities if i.widget == "MenuBar" and i.part is None)
-            menus = list(ident.get("menus") or ())
-            found = [inst for inst in bar.walk() if inst.name == "title" and inst.id in self._built.nodes]
-            return [(i, found[i], menus[i]) for i in range(min(len(found), len(menus)))]
+            return list(ident.get("menus") or ())
+
+        def titles(bar: Instance) -> list[tuple[int, Instance, dict[str, Any]]]:
+            """The titles that show, More (its index is the number of menus) after them when some do not fit."""
+            menus, cut = menus_in(bar), bar.state["cut"].get()
+            found, more = menubar.parts(self, bar)
+            shown = [(i, found[i], menus[i]) for i in range(min(len(found), len(menus))) if cut < 0 or i < cut]
+            if 0 <= cut < len(menus) and more is not None:
+                shown.append((len(menus), more, {"label": ""}))
+            return shown
 
         def enabled(bar: Instance) -> list[int]:
             return [i for i, _, menu in titles(bar) if not menu.get("disabled")]
@@ -2401,9 +2408,10 @@ class ComposedView(View):
                 if alt and not (ctrl or meta) and len(key) == 1:
                     from tess_ui.tokens import mnemonic_of
 
-                    for i, _, menu in titles(bar):
-                        if i in enabled(bar) and mnemonic_of(str(menu.get("label", ""))) == key:
-                            open_menu(bar, i)
+                    cut = bar.state["cut"].get()
+                    for i, menu in enumerate(menus_in(bar)):
+                        if not menu.get("disabled") and mnemonic_of(str(menu.get("label", ""))) == key:
+                            open_menu(bar, i if cut < 0 or i < cut else len(menus_in(bar)))  # a title that does not fit is in More
                             return
                 current = state["open_menu"].get()
                 if current >= 0 and key in ("arrow_left", "arrow_right") and not (alt or ctrl or meta or shift):
@@ -2435,6 +2443,14 @@ class ComposedView(View):
                 if inst.widget == "Overlay" and inst.id in self._built.nodes and menus_of(inst, bar) >= 1:
                     self._menubar_undos.append(self._listen(self._built.nodes[inst.id], "key_down", key_down))
         self._menubar_undos.append(self._listen(self.window.root, "key_up", key_up))
+
+        def fit() -> None:
+            for bar in bars:  # after the layout, when the titles have their widths
+                ident = next(i for i in bar.identities if i.widget == "MenuBar" and i.part is None)
+                self.timers.after(0, lambda bar=bar, ident=ident: menubar.measure(self, bar, menus_in(bar), str(ident.get("density") or "")), name=f"menubar:{bar.id}")
+
+        fit()
+        self._menubar_undos.append(listen_window(self.window, "resize", lambda event: fit()))
 
     def _wire_menu_keys(self) -> None:
         """Left in a submenu of a `Menu` closes that submenu only (Escape does the same through the layer's own `dismiss`): the layer hides and the focus goes back to the row that held it
