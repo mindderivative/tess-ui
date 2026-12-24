@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Long jumps up a large `Tree` are fast (fix):** in a windowed tree, Home from the end (and every other jump back up: type-ahead, an arrow wrapping round, a far scroll) built every row on the way. Headless at 4000 rows Home went from about 12 s to 0.02 s. Nothing else changes.
+
 - **A `Tree` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not; `pos_in_set` and `set_size` still count siblings. New parameters `Row_Position` (off by default) and, on `TreeNode`, `Position_Text`. See [Trees](components/trees.md#row-k-of-n). Not tried with a screen reader.
 
   **Behavior change.** A `Tooltip` now becomes the description of a node whose view declares an empty one (a `Tree` or table that is not `Movable`); before, the node had no description. A tray tooltip that is `None` or only whitespace is now sent to the host as empty.

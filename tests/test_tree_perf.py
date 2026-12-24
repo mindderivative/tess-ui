@@ -4,6 +4,7 @@ a real window, a touch screen and a screen reader are not tested here (UNVERIFIE
 import gc
 
 from tess_ui import App, Signal, tel
+from tess_ui.typeahead import TypeAhead
 from tests.helpers import timed_against_workload
 from tests.test_tree_move import ROW, VM, drag, on_row, opened, press, row, settle
 
@@ -54,6 +55,43 @@ def test_building_does_not_grow_with_the_rows_that_show(tmp_path, monkeypatch):
     samples = [(units(f"small{turn}", 10), units(f"huge{turn}", 80)) for turn in range(3)]
     small, huge = (min(column) for column in zip(*samples))
     assert huge < 4 * small, samples  # eight times the rows: in proportion, it would be about ten times the time
+
+
+def jump(view, key):
+    """The units of work one key press takes, with the type-ahead started afresh (it reads the real clock) and no collection inside the sample."""
+    view._ahead = TypeAhead()
+    gc.collect()
+    gc.disable()
+    try:
+        return timed_against_workload(lambda: press(view, key))[1]
+    finally:
+        gc.enable()
+
+
+def test_every_jump_across_ten_thousand_rows_stays_within_a_workload_budget(tmp_path, monkeypatch):
+    """A jump builds only the rows where it lands. Going up built every row on the way (Home from the end: some forty seconds, hundreds of units)."""
+    view, _ = large(tmp_path, monkeypatch, more=[{"value": "zz", "label": "Zebra"}])
+    on_row(view, "d0")
+    for key, lands in [("end", "zz"), ("home", "d0"), ("arrow_up", "zz"), ("arrow_down", "d0"), ("end", "zz"), ("page_up", None), ("home", "d0"),
+                       ("page_down", None), ("z", "zz"), ("f", "d0")]:
+        before = where(view)
+        units = jump(view, key)
+        assert units < 4, (key, units)
+        assert where(view) == [lands] if lands else where(view) not in ([], before), (key, where(view))
+        assert len(built(view)) < 60, (key, len(built(view)))
+
+
+def test_a_jump_from_the_end_to_the_start_does_not_grow_with_the_rows(tmp_path, monkeypatch):
+    def units(name, folders):
+        (tmp_path / name).mkdir()
+        view, _ = large(tmp_path / name, monkeypatch, folders=folders)
+        on_row(view, "d0")
+        samples = [jump(view, "end") + jump(view, "home") for _ in range(3)]
+        assert where(view) == ["d0"]
+        return min(samples)
+
+    small, huge = units("small", 20), units("huge", 80)
+    assert huge < 4 * small, (small, huge)  # four times the rows: when the rows between were built, it was some sixteen times the time
 
 
 def test_the_rows_cache_keeps_the_lists_a_move_did_not_touch():

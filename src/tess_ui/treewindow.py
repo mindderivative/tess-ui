@@ -11,6 +11,7 @@ from typing import Any, Optional
 from tess_ui import drag, tel, tokens
 from tess_ui.datatable import _read, page_rows
 from tess_ui.listeners import listen_window
+from tess_ui.reactive import batch
 from tess_ui.spec.compose import Instance
 
 __all__ = ["OVERSCAN", "TreeWindow", "of", "row_height", "tree_of", "wire"]
@@ -92,7 +93,8 @@ class TreeWindow:
         near = OVERSCAN // 2
         if held_first <= max(0, first - near) and held_last >= last + near and held_last - held_first <= wanted[1] - wanted[0] + 4 * OVERSCAN:
             return
-        self.assign(window_first=wanted[0], window_last=wanted[1])
+        # one change, not two: between them the window would run from the new first row to the old last one (Home from the end would build every row)
+        batch(lambda: self.assign(window_first=wanted[0], window_last=wanted[1]))
 
     def assign(self, **values: Any) -> None:
         for name, value in values.items():
