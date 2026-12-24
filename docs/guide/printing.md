@@ -102,4 +102,4 @@ UNVERIFIED, because each needs a real printer, a PDF viewer or a desktop:
 - non-Latin header and footer text: the default font has Latin letters only, and `font=` with a font for the script has not been tried;
 - a very large window: a page larger than the GPU can draw is a `PrintError`, but where that limit is has not been measured.
 
-Not built: a vector PDF, tagged (accessible) PDF, a `print` host command for handlers and a print preview.
+Not built: a vector PDF, tagged (accessible) PDF, a `print` host command for handlers and a print preview (proposed in the [printing tails](../design/printing-tails.md) note).
