@@ -1711,8 +1711,8 @@ class App:
         `set_menu`, `close`, the `visible` signal). `icon` is an icon name from the desktop's theme (the normal way; `icon_pixmap=(width, height, argb_bytes)`
         is for one the theme lacks), `title` defaults to the app's, `menu` is a list of `Item`, `Separator` (or `"-"`), `Submenu` and `ActionItem` (an action of
         `app.actions`). `on_activate(x, y)` is a click on the icon, `on_secondary(x, y)` a middle click and `on_scroll(delta, orientation)` the wheel; all run on
-        the event-loop thread, as do menu handlers. Needs the extra `tesserae-ui[desktop]` (`ImportError` without it); with no tray host the handle does
-        nothing and one debug line is logged (a host that appears later is not followed). Closed when `run()` returns."""
+        the event-loop thread, as do menu handlers. Needs the extra `tesserae-ui[desktop]` (`ImportError` without it); with no tray host the handle shows
+        nothing and one debug line is logged, and the icon appears when a host does (it is followed when it restarts too). Closed when `run()` returns."""
         from tess_ui.tray import Tray
 
         tray = Tray(None, self._title or "", icon, title, tooltip, menu, on_activate=on_activate, on_secondary=on_secondary, on_scroll=on_scroll,

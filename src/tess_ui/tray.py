@@ -16,9 +16,10 @@ at `/MenuBar`, and tells the `org.kde.StatusNotifierWatcher` about itself with `
 'tesserae-ui[desktop]'` (`jeepney`, pure Python), imported only when `App.tray` is called: without it that call raises `ImportError` naming the extra, and the rest
 of the toolkit never needs it.
 
-Without a tray host (no session bus, or nobody owns `org.kde.StatusNotifierWatcher`) `App.tray` returns a handle that does nothing and logs once at debug level;
-a missing tray is never an error at run time. A watcher that appears later is not followed: the app is not registered again, so an app that must show a tray
-icon after the desktop's panel starts late has to call `App.tray` again. `Tray.visible` is a signal that is True once a host has been told about the icon.
+Without a tray host (no session bus, or nobody owns `org.kde.StatusNotifierWatcher`) `App.tray` returns a handle that shows nothing and logs once at debug
+level; a missing tray is never an error at run time. The watcher's name is followed (`NameOwnerChanged`): the icon is registered when a watcher appears (a
+panel that starts after the app), taken back when it goes and registered again with the next one. `Tray.visible` is a signal that is True while a watcher has
+been told about the icon. Without a session bus there is nothing to follow.
 
 The icon is a theme icon name (`icon="mail-unread"`), which every host can show at its own size and in its own style; that is the normal path. `icon_pixmap`
 is for an icon the theme does not have: `(width, height, data)` with `data` the ARGB32 pixels, four bytes each in the order alpha, red, green, blue (network
@@ -249,7 +250,7 @@ class Tray:
         self.connection: ExportingConnection = JeepneyConnection() if connection is None else connection
         #: The name of the object on the bus.
         self.service = f"org.kde.StatusNotifierItem-{os.getpid()}-{next(_counter)}"
-        #: True once a tray host was told about the icon; False without a host and after `close()`.
+        #: True while a tray host has been told about the icon; False without a host and after `close()`.
         self.visible: Signal = Signal(False)
         self.app_name = app_name
         self.on_activate, self.on_secondary, self.on_scroll = on_activate, on_secondary, on_scroll
@@ -263,6 +264,8 @@ class Tray:
         self._lock = threading.Lock()
         self._jobs: queue.SimpleQueue[Callable[[], None] | None] | None = None
         self._live = False
+        self._owner = ""  # the watcher the registration was made with
+        self._unwatch: Callable[[], None] | None = None  # stops following the watcher's name; None when it is not followed
         self._closed = False
         self._said = False
         # the menu
@@ -369,38 +372,89 @@ class Tray:
             logger.warning("a tray icon call failed: {!r}", exc)
 
     def _start(self) -> None:
-        """Takes the name, serves the objects and registers with the watcher; nobody owning the watcher is the normal case of a desktop without a tray."""
-        connection = self.connection
+        """Follows the watcher's name, then registers with the watcher if there is one; nobody owning it is the normal case of a desktop without a tray."""
         try:
-            (owned,) = connection.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "s", (WATCHER,))
-            if not owned:
-                raise ServiceUnavailable(f"nobody owns {WATCHER}: no tray on this desktop")
+            watch = getattr(self.connection, "watch_name", None)  # a connection without it registers once, here
+            if watch is not None:
+                self._unwatch = watch(WATCHER, self._watcher_signal)  # before asking, so a watcher that appears in between is not missed
+            self._register()
+        finally:
+            if self._unwatch is None and not self._live:
+                self._disconnect()  # nothing will ever register: no bus, or no way to follow the watcher
+
+    def _register(self) -> None:
+        """Serves the objects, takes the name and tells the watcher about it."""
+        connection = self.connection
+        (owned,) = connection.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "s", (WATCHER,))
+        if not owned:
+            raise ServiceUnavailable(f"nobody owns {WATCHER}: no tray on this desktop (yet)")
+        owner = ""
+        if self._unwatch is not None:
+            (owner,) = connection.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", "s", (WATCHER,))
+        named = False
+        try:
             connection.export(ITEM_PATH, ITEM_INTERFACE, ITEM_XML, self._item_call)
             connection.export(MENU_PATH, MENU_INTERFACE, MENU_XML, self._menu_call)
-            if not connection.own_name(self.service):
+            named = connection.own_name(self.service)
+            if not named:
                 raise ServiceUnavailable(f"the bus name {self.service} is taken")
             connection.call(WATCHER, WATCHER_PATH, WATCHER, "RegisterStatusNotifierItem", "s", (self.service,))
         except BaseException:
-            self._release(False)
+            self._unregister(named)
             raise
-        self._live = True
+        self._live, self._owner = True, owner
+        self._show()
+
+    def _unregister(self, owns_name: bool) -> None:
+        """Stops serving and gives the name back."""
+        self.connection.unexport(ITEM_PATH)
+        self.connection.unexport(MENU_PATH)
+        if owns_name:
+            self.connection.release_name(self.service)
+
+    def _disconnect(self) -> None:
+        closer = getattr(self.connection, "close", None)
+        if closer is not None:
+            closer()
+
+    def _show(self) -> None:
         self._deliver(lambda: self.visible.set(self._live))  # what is true when the event loop gets to it (a tray closed meanwhile is not visible)
+
+    def _watcher_signal(self, owner: str) -> None:
+        """The watcher's name changed hands (on the connection's reading thread, so the calls are left to the worker)."""
+
+        def job() -> None:
+            self._watcher_changed(owner)
+
+        if not self._background:
+            self._submit(job)
+            return
+        with self._lock:  # `close` marks the tray closed under this lock before it queues the end of the worker
+            if not self._closed and self._jobs is not None:
+                self._jobs.put(job)
+
+    def _watcher_changed(self, owner: str) -> None:
+        """`owner` has the watcher's name now; `""` when nobody does."""
+        if self._closed:
+            return
+        if self._live:
+            if owner == self._owner:
+                return  # the watcher that was registered with: it appeared while the tray was starting
+            self._live, self._owner = False, ""
+            self._show()
+            self._unregister(True)
+        if owner:
+            self._register()
 
     def _shutdown(self) -> None:
         live, self._live = self._live, False
-        self._release(live)
-
-    def _release(self, owns_name: bool) -> None:
-        """Stops serving, gives the name back (the watcher sees it go) and closes the connection."""
+        unwatch, self._unwatch = self._unwatch, None
         try:
-            self.connection.unexport(ITEM_PATH)
-            self.connection.unexport(MENU_PATH)
-            if owns_name:
-                self.connection.release_name(self.service)
+            if unwatch is not None:
+                unwatch()
+            self._unregister(live)  # the watcher sees the name go
         finally:
-            closer = getattr(self.connection, "close", None)
-            if closer is not None:
-                closer()
+            self._disconnect()
 
     def _announce(self, member: str, signature: str = "", args: tuple[Any, ...] = (), path: str = ITEM_PATH, interface: str = ITEM_INTERFACE) -> None:
         self._submit(lambda: self._emit(path, interface, member, signature, args))
