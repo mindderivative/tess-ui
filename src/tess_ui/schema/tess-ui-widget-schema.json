@@ -22151,6 +22151,18 @@
             ],
             "description": "How wide each menu is, from 112 to 280 pixels."
           },
+          "overflow_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of the item holding the titles that do not fit. Left out, it reads More menus, in the app's language."
+          },
           "on_pick": {
             "anyOf": [
               {
@@ -22196,6 +22208,7 @@
             "label",
             "mnemonics",
             "menu_width",
+            "overflow_label",
             "on_pick"
           ]
         },
@@ -22224,6 +22237,10 @@
             "doc": "How wide each menu is, from 112 to 280 pixels.",
             "default": 240
           },
+          "overflow_label": {
+            "type": "string",
+            "doc": "The accessible name of the item holding the titles that do not fit. Left out, it reads More menus, in the app's language."
+          },
           "on_pick": {
             "type": "any",
             "doc": "Called after a row has been chosen (`chosen` holds its value): what the application does with the command."
@@ -22238,6 +22255,10 @@
           },
           "active": {
             "type": "boolean",
+            "doc": ""
+          },
+          "cut": {
+            "type": "number",
             "doc": ""
           }
         }

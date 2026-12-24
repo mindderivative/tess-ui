@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A menu bar's titles that do not fit move into More:** `MenuBar` ends in an overflow item holding them, each with its menu as a submenu; `Overflow_Label` names it. See [Menu bars](components/menu-bars.md). Not tried with a real window or screen reader.
+
+  **Behavior change.** A `MenuBar` narrower than its titles now shows More where the titles ran off the bar, with nothing to turn on. Alt and the letter of a hidden title opens More. A stylesheet rule for `Part: title` does not restyle More: its parts are `more` and `more_icon`.
+
 - **`Menu.attach_context` hears a long press and the Menu key:** as well as a right-click. See [Menus](components/menus.md). Not tried on a real touch screen or desktop.
 
   **Behavior change.** An app that calls `attach_context(node)` now also opens the menu on a long press (at the finger) and on the Menu key or Shift+F10 while the focus is in the node (below it); those events stop at the node. A long press on a text input inside it is left to the input.
