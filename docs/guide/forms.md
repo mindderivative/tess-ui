@@ -97,14 +97,14 @@ If <| form.error_count > 0 |> {
   Container {
     Children {
       For item In <| form.summary |> Key <| item.name |> {
-        Link { Text: <| item.label + ': ' + item.message |>, Handlers { On_Click { focus(item.name) } } }
+        Link { Text: <| item.label + ': ' + item.message |>, Handlers { On_Click: "focus(item.name)" } }
       }
     }
   }
 }
 ```
 
-`focus(name)` in a handler moves the focus to the node of that `Name`, and the node must carry the field's name (`TextField { Name: email }`). From Python, `ComposedView.focus_name(name)` does the same and says whether the focus moved, and `form.focus_first_invalid(view)` moves it to the first field with a problem:
+`focus(name)` in a handler moves the focus to the node of that `Name`, and the node must carry the field's name (`TextField { Name: email }`). A composed control such as a text field or a picker takes the focus at the first thing in it that can. From Python, `ComposedView.focus_name(name)` does the same and says whether the focus moved, and `form.focus_first_invalid(view)` moves it to the first field with a problem:
 
 ```python
 self.form.submit(self.send, on_invalid=lambda errors: self.form.focus_first_invalid(self.view))

@@ -5049,3 +5049,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Decisions: the listener is on the input, not the field root (the root hears the bubbled `unfocus` too, but also the reveal button's). The touch waits for the next frame and is dropped when the input was removed, since the engine says `unfocus` then too.
 - Not built: `Autocomplete` and non-text controls do not touch on leaving; `FormSummary` needs a design note first (a component's `focus()` cannot reach the caller's fields).
 - Tests: `tests/test_forms_blur.py`.
+
+## 2026-12-24 Forms: focus(name) reaches composed controls (FormSummary PR 1, feat/forms-focus-test)
+
+- Found: `focus(name)` focused the outer box of a `TextField`, `Autocomplete`, `ChoicePicker` or an app's component; the Forms page's summary snippet (`On_Click { focus(item.name) }`) did not load at all.
+- Fixed: `ComposedView.focus` goes into a node that cannot take the focus itself when something inside can; otherwise as before. The guide's block is now loaded from the page by `tests/test_focus_composed.py`.
+- Next (docs/design/form-summary.md): the registry and `Form.focus_field`, then `FormSummary`, then touch on leaving for other controls.

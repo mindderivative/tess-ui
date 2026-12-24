@@ -1,6 +1,6 @@
 # Design: an error summary for forms (`FormSummary`)
 
-Status: proposed; nothing here is built. It follows [Forms](../guide/forms.md) and the leaving-a-field work (a text field touches its form field when it loses the focus). The open questions at the end each carry a recommendation.
+Status: the open questions are settled as recommended. PR 1 of the build order is built: `focus(name)` did not reach a composed control, and now does; the guide's snippet also did not load. The rest is not built. The note below is as written before that. It follows [Forms](../guide/forms.md) and the leaving-a-field work (a text field touches its form field when it loses the focus). The open questions at the end each carry a recommendation.
 
 Three kinds of statement are marked:
 
@@ -58,7 +58,7 @@ FormSummary {
 A hand-written list, with a built-in action:
 
 ```text
-On_Click { focus_field(form, item.name) }
+On_Click: "focus_field(form, item.name)"
 ```
 
 That a built-in action can receive the `Form` object as an argument from a view expression is **UNVERIFIED**.
