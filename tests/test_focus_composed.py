@@ -42,7 +42,8 @@ SUMMARY
 
 # the summary is the block the Forms page shows, so that the page keeps loading and working
 GUIDE = (Path(__file__).resolve().parent.parent / "docs" / "guide" / "forms.md").read_text(encoding="utf-8")
-SUMMARY = GUIDE.split("## An error summary and the focus", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+BLOCKS = GUIDE.split("## An error summary and the focus", 1)[1].split("```text\n")[1:]
+SUMMARY = next(block.split("```", 1)[0] for block in BLOCKS if block.startswith("If "))  # the list written by hand
 
 
 class VM(ViewModel):
