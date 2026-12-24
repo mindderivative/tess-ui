@@ -183,7 +183,7 @@ self.doc = Signal(RichDoc("Sale: now"))
 - `Undo_Stack` takes a `tess_ui.history.UndoStack`: typing, Enter and Backspace in a list and each formatting change are steps, and Ctrl+Z in the editor is the stack's undo (see [The undo history](rich-text-editor.md#the-undo-history)).
 - The same binding works on any `TextInput` with `Rich_Doc: <| doc |>` (and `Rich_State`, the format at the caret, for your own toolbar), when the toolbar of `RichEditor` is not wanted.
 - Size and family are marks of the document (`Marks(size=..., family=...)`, kept in its JSON, left out of its Markdown). Where the engine's input has no spans with a size or a family they stay in the document and are not drawn.
-- Not checked in a real window: composing text with an input method over marked text, and the painting of marks under the colors of a syntax. Not built: a custom color entry and nested lists.
+- Not checked in a real window: composing text with an input method over marked text, and the painting of marks under the colors of a syntax. Not built: a custom color entry ([proposed](../design/rich-text-blocks.md)).
 
 ### What uses what from the engine
 
