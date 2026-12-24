@@ -1753,7 +1753,8 @@ class ComposedView(View):
         return self._built.outer[inst.id] if inst.widget == "Link" else self._built.nodes[inst.id]
 
     def focus(self, scope: Any, name: str) -> None:
-        """`focus(name)` in a handler: gives the focus to the node called `name` in the view the handler was written in."""
+        """`focus(name)` in a handler: gives the focus to the node called `name` in the view the handler was written in. A composed control (a text field, a picker, a component)
+        takes it at the first thing in it that can; a node that holds nothing focusable takes it itself."""
         origin = scope.nearest_instance() if scope is not None else None
         root = (origin.view_root or self.handle.composition.root) if origin is not None else self.handle.composition.root
         for inst in root.walk():
@@ -1761,7 +1762,8 @@ class ComposedView(View):
                 node = self._focus_node(inst)
                 if node is None:
                     raise ValueError(f"focus({name!r}): that node is not on the screen")
-                node.focus()
+                if node.get("focusable") or not self._focus_into(inst):
+                    node.focus()
                 return
         raise ValueError(f"focus({name!r}): no node by that name in this view")
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`focus(name)` reaches a text field, a picker or a component (fix):** it focused the outer box of a composed control, where no typing or key arrives. The error summary on the [Forms](guide/forms.md#an-error-summary-and-the-focus) page also did not load as written (`On_Click { ... }`), and is fixed.
+
+  **Behavior change.** When the node called `name` cannot take the focus itself but something inside it can, `focus(name)` moves it to the first such thing. A node with nothing focusable in it takes the focus as before. Not tried with a real window or screen reader.
+
 - **A text field marks its form field as touched when it is left (UI-21):** a `TextField` or `TextInput` whose `Text` is two-way with a `tess_ui.forms` field's `value` calls `touch()` when it loses the focus, so the validation message shows without a handler in the app. See [Leaving a field](guide/forms.md#leaving-a-field). Not tried with a real window, keyboard or screen reader.
 
   **Behavior change.** The error of such a field now shows as soon as the field loses the focus, not only after `submit()` or a `touch()` of your own; a message that appears can move the controls below it.
