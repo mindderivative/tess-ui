@@ -208,15 +208,20 @@ def test_a_name_that_is_no_node_raises(tmp_path):
         opened(tmp_path, PAGE.replace("Context_Target: file", "Context_Target: nothing"))
 
 
-@pytest.mark.skipif(not direction.supported(), reason="the engine has no right-to-left support")
-def test_right_to_left_the_keyboard_menu_lines_up_with_the_other_edge(tmp_path):
-    view, vm = opened(tmp_path)
-    view.window.root.set(direction="rtl")
-    settle(view)
+#: The page inset from the window's edges, where the layer's own edge margin does not move the menu.
+INSET = PAGE.replace("Width: 400, Height: 300 }", "Width: 400, Height: 300, Padding: 24 }")
+
+
+@pytest.mark.parametrize("way", ["ltr", pytest.param("rtl", marks=pytest.mark.skipif(not direction.supported(), reason="the engine has no right-to-left support"))])
+def test_the_keyboard_menu_lines_up_with_the_start_edge_of_the_target(tmp_path, way):
+    view, vm = opened(tmp_path, INSET)
+    if way == "rtl":
+        view.window.root.set(direction="rtl")
+        settle(view)
     key(view, "content", "context_menu")
     layer, target = view._built.nodes["root.menu"], node(view, "")
-    assert vm.menu.get() is True
-    assert abs((layer.get("layout_x") + layer.get("layout_width")) - (target.get("layout_x") + target.get("layout_width"))) <= 1
+    edge = lambda n: n.get("layout_x") + (n.get("layout_width") if way == "rtl" else 0)  # noqa: E731
+    assert vm.menu.get() is True and abs(edge(layer) - edge(target)) <= 1
 
 
 SWIPE = PAGE.replace("""    Menu {
