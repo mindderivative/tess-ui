@@ -123,6 +123,7 @@ nav:
           - Progress indicators: components/progress-indicators.md
           - Snackbars: components/snackbars.md
           - Banners: components/banners.md
+          - Form summary: components/form-summary.md
           - Tooltips: components/tooltips.md
       - Containment:
           - Cards: components/cards.md

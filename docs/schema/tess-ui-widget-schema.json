@@ -602,6 +602,7 @@
         "FontList",
         "FontListPanel",
         "FormRow",
+        "FormSummary",
         "Gauge",
         "GraphNode",
         "GridView",
@@ -14924,6 +14925,237 @@
           "within": {
             "type": "boolean",
             "doc": ""
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "widget": {
+            "const": "FormSummary"
+          }
+        },
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "widget": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "if": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          },
+          "style": {
+            "$ref": "#/definitions/style"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handlers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "a11y": {
+            "type": "object"
+          },
+          "interaction": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "ltr",
+              "rtl",
+              "inherit",
+              "auto"
+            ]
+          },
+          "window_region": {
+            "enum": [
+              "drag",
+              "none"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "focus_group": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "both",
+              "horizontal_stop",
+              "vertical_stop"
+            ]
+          },
+          "tooltip": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "params": {
+            "type": [
+              "array",
+              "object"
+            ]
+          },
+          "expects": {
+            "type": "object"
+          },
+          "tesserae": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The release series of Tesserae this file was written for (0.6)."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#"
+            }
+          },
+          "form": {
+            "description": "The `tess_ui.forms.Form` whose errors are listed."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The heading. Left out, it reads There is a problem, in the app's language."
+          },
+          "take_focus": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A failed submit also moves the focus to the heading."
+          },
+          "picked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of the field whose entry was pressed, written before `on_reveal` is called: bind it to a name the caller reads in its `On_Reveal`."
+          },
+          "on_reveal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Called when the pressed entry's field has no control on screen (a closed tab or section): show it."
+          }
+        },
+        "required": [
+          "widget"
+        ],
+        "propertyNames": {
+          "enum": [
+            "widget",
+            "name",
+            "if",
+            "for",
+            "key",
+            "slot",
+            "state",
+            "style",
+            "classes",
+            "handlers",
+            "a11y",
+            "interaction",
+            "visible",
+            "direction",
+            "window_region",
+            "route",
+            "focus_group",
+            "tooltip",
+            "params",
+            "expects",
+            "tesserae",
+            "children",
+            "form",
+            "title",
+            "take_focus",
+            "picked",
+            "on_reveal"
+          ]
+        },
+        "x-names": {
+          "form": {
+            "type": "any",
+            "doc": "The `tess_ui.forms.Form` whose errors are listed."
+          },
+          "title": {
+            "type": "string",
+            "doc": "The heading. Left out, it reads There is a problem, in the app's language."
+          },
+          "take_focus": {
+            "type": "boolean",
+            "doc": "A failed submit also moves the focus to the heading.",
+            "default": false
+          },
+          "picked": {
+            "type": "string",
+            "doc": "The name of the field whose entry was pressed, written before `on_reveal` is called: bind it to a name the caller reads in its `On_Reveal`.",
+            "default": ""
+          },
+          "on_reveal": {
+            "type": "any",
+            "doc": "Called when the pressed entry's field has no control on screen (a closed tab or section): show it."
           }
         }
       }
