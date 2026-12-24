@@ -23,6 +23,7 @@ from urllib.parse import unquote, urlsplit
 from loguru import logger
 
 from tess_ui import tokens
+from tess_ui.colour import format_hex
 from tess_ui.follow import app_of
 from tess_ui.i18n import T
 from tess_ui.listeners import listen_window
@@ -1026,6 +1027,7 @@ class RichBinding:
             return False
         start, end = self.selection()
         self._asked = (start, end, self.doc.text) if start != end else None
+        self._publish()  # the picker starts at the color here, in the theme of now
         return True
 
     def apply_color(self, color: str | None) -> bool:
@@ -1100,13 +1102,16 @@ class RichBinding:
         """The doc's marks as the input's `style_spans`, when they are not what it has. A link is drawn as one, and its name goes to the engine when its text input keeps it (then a Ctrl+click on it,
         a click in a read-only field, is a `link` event); a size and a family go to the engine when its spans take them, and are left out when they do not."""
         scheme = self._scheme() or tokens.baseline_scheme()
-        def color(name: str) -> tuple[int, int, int, int]:
-            r, g, b, a = tokens.resolve_color(name, scheme)
+        def color(name: str) -> tuple[int, int, int, int] | None:
+            try:
+                r, g, b, a = tokens.resolve_color(name, scheme)
+            except (ValueError, KeyError, TypeError):
+                return None  # a stored color that cannot be read is not drawn; the doc keeps it
             return (r, g, b, a)
 
         taken = richtext.engine_keys(self.window)
         spans = [(start, end, {key: value for key, value in style.items() if key not in richtext.ENGINE_KEYS or key in taken})
-                 for start, end, style in self.doc.style_spans(color, color("primary"))]
+                 for start, end, style in self.doc.style_spans(color, tokens.resolve_color("primary", scheme))]
         spans = [span for span in spans if span[2]]
         if spans != self._spans:
             self.node.set(style_spans=spans)
@@ -1204,6 +1209,17 @@ class RichBinding:
         except (ValueError, KeyError, TypeError):
             return False
 
+    def _color_hex(self, color: str | None) -> str:
+        """`color` (a role or a CSS color) as the `#rrggbb` the picker starts at: the text's own color, `on_surface`, when there is none or it cannot be read."""
+        scheme = self._scheme() or tokens.baseline_scheme()
+        for name in (color, "on_surface"):
+            if name is not None:
+                try:
+                    return format_hex(*tokens.resolve_color(name, scheme)[:3])
+                except (ValueError, KeyError, TypeError):
+                    pass
+        return "#000000"
+
     def _publish(self, force: bool = False) -> None:
         """The state the view shows: the flags of the format at the caret or in the selection, its link and color, a description for assistive technology, the selection, the list format and the heading level of the
         caret's paragraph, whether its color is of low contrast, whether there is something to make a link of, the link dialog's refusal, and the list markers with the width of their gutters."""
@@ -1225,7 +1241,7 @@ class RichBinding:
         if near is not None:
             described.append(T("Image: {alt}", alt=near[1].alt))
         pick = self._pick
-        state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "color_low_contrast": self._low_contrast(marks.color), "heading": level, "size": marks.size or 0.0, "family": marks.family or "",
+        state = {**{name: bool(getattr(marks, name)) for name in FLAGS}, "link": marks.link or "", "color": marks.color or "", "color_low_contrast": self._low_contrast(marks.color), "color_hex": self._color_hex(marks.color), "heading": level, "size": marks.size or 0.0, "family": marks.family or "",
                  "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "list_level": self.doc.level_at(start), "can_link": not self.read_only and self._range_to_link() is not None,
                  "link_error": self._link_error, "images": self._offered and self._pictures is not None,
                  "image_mode": "" if pick is None else pick["mode"], "image_file": "" if pick is None else pick["file"], "image_error": "" if pick is None else pick["error"],

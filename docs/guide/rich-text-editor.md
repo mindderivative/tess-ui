@@ -80,7 +80,9 @@ that starts with one to three `#` and a space (up to three spaces in) as a headi
 written `\# `. `RichEditor`'s toolbar has two new controls at its start and after Strikethrough (the style button `heading` and the color button `color`), so the first button in the toolbar is no longer Bold; `Rich_State` has `heading` and `color_low_contrast`; new commands `rich_set_heading`, `rich_ask_color` and `rich_apply_color`;
 `RichDoc` has `headings`, `heading_items`, `heading_at`, `set_heading`, `formats` and `set_format`, `HEADING_LEVELS` and `HEADING_SIZES`, and `lists`, `list_items` and `list_at` keep reporting only the list formats (a heading is `None` in them). `rich_editor` has `COLOR_PALETTE`, `LOW_CONTRAST` and `contrast_ratio`.
 
-**Not built.** A custom color entry (hex or a picker; the commands take any color), a background (highlight) color, headings of level 4 to 6, space above and below a heading, a heading's role and level in the accessibility tree, and an HTML export.
+**Custom color.** Under the swatches, **Custom color** shows a [`ColourPickerPanel`](../components/colour-pickers.md) without alpha and swatches, starting at the color at the caret (else `on_surface`), and **Apply**. Nothing changes before Apply; Escape or a press outside discards the choice. The color is stored as `#rrggbb`: it does not follow light, dark or high contrast as a swatch's role does, and the low-contrast warning applies to it. A stored color that cannot be read is not drawn and stays in the document.
+
+**Not built.** A background (highlight) color, headings of level 4 to 6, space above and below a heading, a heading's role and level in the accessibility tree, and an HTML export.
 
 **UNVERIFIED.** Typing in a real window: that Ctrl+Alt+1 to 3 reach the field without typing a character and are not taken by the desktop (the engine's key names for a digit with Alt are assumed to be `1`, `2`, `3`, as the list keys' digits are; how an engine names the shifted digits is still UNVERIFIED), and that the caret and the pending color survive the
 popover's closing; an input method over a heading; a screen reader on the heading description, the menu and the palette; how headings look (the sizes, the line height of a larger row, wrapped heading lines, the popover's placement and the swatches' tint on a selected button); and the color swatches in a real theme.
@@ -319,6 +321,6 @@ and a selection set from a program is read at the next move.
 
 ## What it does not do yet
 
-Not built: a custom color entry, resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, and other block formats (see the specs above). The custom color, quotes and code blocks are [proposed](../design/rich-text-blocks.md). UNVERIFIED, because they need a real window and the headless checks do not show them:
+Not built: resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, and other block formats (see the specs above). Quote and code block controls are [proposed](../design/rich-text-blocks.md). UNVERIFIED, because they need a real window and the headless checks do not show them:
 composing text with an input method over marked text, the painting of marks under the colors of a syntax, the look of the toolbar, and whether a real keyboard's Ctrl+B, Ctrl+I and Ctrl+U reach the field without
 also typing a letter.

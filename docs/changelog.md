@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A custom text color in the rich-text editor:** the Text color popup has a **Custom color** button that shows a color picker and an **Apply** button; nothing changes before Apply, and one choice is one undo step. The color is stored as `#rrggbb` and does not follow the theme. `ColourPickerPanel` has two new parameters, `Alpha` and `Swatches`. See [Headings and text color](guide/rich-text-editor.md#the-spec-headings-and-text-color). Not tried with a real window.
+
+  **Behavior change.** A stored color that cannot be read is no longer drawn, and stays in the document (before, the editor passed on a `ValueError`). `RichDoc.style_spans` takes a `color` function that answers `None` for a color to leave out. `Rich_State` has `color_hex`.
+
 - **A tooltip that becomes blank takes its description with it (fix):** when a tooltip's text changed to nothing (set to empty, or translated to blank), the node kept the old text as its accessibility description. The description now follows the text, also when nothing else in the view changes.
 - **Long jumps up a large `Tree` are fast (fix):** in a windowed tree, Home from the end (and every other jump back up: type-ahead, an arrow wrapping round, a far scroll) built every row on the way. Headless at 4000 rows Home went from about 12 s to 0.02 s. Nothing else changes.
 

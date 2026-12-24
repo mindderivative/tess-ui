@@ -2150,7 +2150,7 @@ components:
       something they make, here from a square of saturation and value, a strip of hues and a strip of alpha, as colour editors do, and from the colours of the theme.
     built: |
       Two views and four controls. `ColourPicker` is the view you use: the picker inline, or (`Popup: true`) a 40 pixel swatch of the colour that opens it in a layer next to it.
-      `ColourPickerPanel` is the inside of it, with no surface and no trigger, for an app that lays the parts out itself. `ColourArea`, `ColourStrip`, `ColourField` and
+      `ColourPickerPanel` is the inside of it, with no surface and no trigger, for an app that lays the parts out itself (`Alpha: false` leaves out the alpha strip and number and keeps the value opaque, `Swatches: false` the row of roles). `ColourArea`, `ColourStrip`, `ColourField` and
       `ColourSwatches` are Tesserae controls (`tess_ui.colour_controls`): the parts of the panel, each of which can be used alone.
 
       `Value` is the colour as text, and is two-way: `'#rrggbb'`, or `'#rrggbbaa'` when the alpha is below 1 (lowercase; a fully opaque colour never has the alpha digits). Capitals

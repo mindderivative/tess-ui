@@ -10,7 +10,7 @@ something they make, here from a square of saturation and value, a strip of hues
 ## In Tesserae
 
 Two views and four controls. `ColourPicker` is the view you use: the picker inline, or (`Popup: true`) a 40 pixel swatch of the colour that opens it in a layer next to it.
-`ColourPickerPanel` is the inside of it, with no surface and no trigger, for an app that lays the parts out itself. `ColourArea`, `ColourStrip`, `ColourField` and
+`ColourPickerPanel` is the inside of it, with no surface and no trigger, for an app that lays the parts out itself (`Alpha: false` leaves out the alpha strip and number and keeps the value opaque, `Swatches: false` the row of roles). `ColourArea`, `ColourStrip`, `ColourField` and
 `ColourSwatches` are Tesserae controls (`tess_ui.colour_controls`): the parts of the panel, each of which can be used alone.
 
 `Value` is the colour as text, and is two-way: `'#rrggbb'`, or `'#rrggbbaa'` when the alpha is below 1 (lowercase; a fully opaque colour never has the alpha digits). Capitals
@@ -64,7 +64,7 @@ Its look is in [`ColourPicker_Stylesheet.tdl`](../stylesheets/colour-pickers/col
 
 ### `ColourPickerPanel`
 
-The inside of a colour picker, with no surface and no trigger: a square of saturation and value for the hue, a hue strip, an alpha strip, the hex text, the red, green, blue and alpha numbers, and a row of the theme's colour roles. `Value` is two-way and holds the colour as '#rrggbb' text, or '#rrggbbaa' when its alpha is below 1 (lowercase). Every part reads and writes `Value`, so they stay in step, and the hue the picker remembers (kept in `Hue`, for a grey or a black, which have none of their own) is shared by the square and the hue strip. `On_Change` is called after each change the user makes, while a drag is still going. Tab goes square, hue, alpha, hex, red, green, blue, alpha, swatches.
+The inside of a colour picker, with no surface and no trigger: a square of saturation and value for the hue, a hue strip, an alpha strip, the hex text, the red, green, blue and alpha numbers, and a row of the theme's colour roles. `Value` is two-way and holds the colour as '#rrggbb' text, or '#rrggbbaa' when its alpha is below 1 (lowercase). Every part reads and writes `Value`, so they stay in step, and the hue the picker remembers (kept in `Hue`, for a grey or a black, which have none of their own) is shared by the square and the hue strip. `Alpha: false` leaves out the alpha strip and number and keeps the value opaque; `Swatches: false` leaves out the row of roles. `On_Change` is called after each change the user makes, while a drag is still going. Tab goes square, hue, alpha, hex, red, green, blue, alpha, swatches.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -72,6 +72,8 @@ The inside of a colour picker, with no surface and no trigger: a square of satur
 | `Roles` | `list` | `[]` | The theme color roles in the row of swatches, in order; empty for primary, secondary, tertiary, error, surface, on_surface, primary_container and secondary_container. |
 | `Label` | `str` |  | What a screen reader calls the picker. Left out, it reads Color, in the app's language. |
 | `Disabled` | `bool` | `false` | Dimmed and not editable. |
+| `Alpha` | `bool` | `true` | The alpha strip and number. False: there are none, and a hex text with alpha digits loses them. |
+| `Swatches` | `bool` | `true` | The row of theme color roles. |
 | `On_Change` | `handler` |  | Called after each change the user makes. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `square` (ColourArea), `hue_strip` (ColourStrip), `alpha_strip` (ColourStrip), `hex` (ColourField), `channels` (Container), `red` (ColourField), `green` (ColourField), `blue` (ColourField), `alpha` (ColourField), `swatches` (ColourSwatches).
@@ -93,7 +95,7 @@ A strip with a handle that picks a colour's hue or its alpha: drag it, or use th
 
 | Property | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Channel` | `hue` or `alpha` | `hue` | `Hue` is the rainbow, 0 to 360 degrees; `alpha` is clear to the colour over a chequerboard, 0 to 100 percent. |
+| `Channel` | `hue` or `alpha` | `hue` | `Hue` is the rainbow, 0 to 360 degrees; `Alpha` is clear to the colour over a chequerboard, 0 to 100 percent. |
 | `Value` | `str` | `"#000000"` | The colour: '#rrggbb', or '#rrggbbaa' when its alpha is below 1 (lowercase; capitals are read and written back lowercase). Two-way. |
 | `Hue` | `float` |  | The hue in degrees the picker remembers for a colour with none of its own (a grey, a black), so a drag to a corner and back keeps the hue; bind a `State:` name shared by the area and the hue strip. Two-way. |
 | `Label` | `str` |  | What a screen reader calls it. |
