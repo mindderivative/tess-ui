@@ -32,7 +32,7 @@ from __future__ import annotations
 import weakref
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y, direction
+from tess_ui import _tip_watch as tip_watch, a11y, direction
 from tess_ui.i18n import T
 from tess_ui.listeners import handled, listen_window
 from tess_ui.theme import Theme
@@ -138,6 +138,7 @@ class Overlay:
             return
         self._unresize()
         self._before_close()
+        tip_watch.drop_inside(self.node)  # before the layer goes: the tooltip that the returning focus may open stays
         self.window.hide_layer(self.node)
         if self._scrim is not None:
             self._scrim.hidden()
@@ -508,6 +509,8 @@ class Tooltip(Overlay):
             widget.node.set(width=widget.part("text").get("width") + 16.0)
         a11y.describe(self.node, hidden=True)
         self._timer = _Timer(window)
+        self._at: Any = None  # the node it is showing for, or waiting to
+        tip_watch.watch(self)
 
     def attach(self, anchor: Any) -> Callable[[], None]:
         """Shows it for `anchor` on hover and keyboard focus. Returns the
@@ -517,8 +520,13 @@ class Tooltip(Overlay):
         if not anchor.get("label"):
             a11y.describe(anchor, label=self.text)
         listen = self.widget.view._listen
+
+        def rest(event: Any) -> None:
+            self._at, top = anchor, tip_watch.top_of(anchor)
+            self._timer.after(self.DELAY_MS, lambda: self.open(anchor) if tip_watch.stayed(anchor, top) else None)
+
         undo = [
-            listen(anchor, "pointer_enter", lambda e: self._timer.after(self.DELAY_MS, lambda: self.open(anchor))),
+            listen(anchor, "pointer_enter", rest),
             listen(anchor, "pointer_leave", lambda e: self._hide()),
             listen(anchor, "focus", lambda e: self.open(anchor) if e.focus_visible and e.target == anchor else None),
             listen(anchor, "unfocus", lambda e: self._hide()),
@@ -529,11 +537,18 @@ class Tooltip(Overlay):
     def open(self, anchor: Any = None, placement: str = "below") -> None:
         """As `Overlay.open`, except that a tooltip whose text is empty or only whitespace never opens."""
         if str(self.text or "").strip():
+            self._at = anchor
             super().open(anchor, placement)
 
     def _hide(self) -> None:
         self._timer.cancel()
         self.close()
+
+    def _drop_tips(self, matches: Callable[[Any], bool], detail: str) -> None:
+        """`_tip_watch`: hides it, or stops it waiting, when `matches` says its node is going out of sight."""
+        if self._at is not None and matches(self._at):
+            self._at = None
+            self._hide()
 
 
 class Popover(Overlay):

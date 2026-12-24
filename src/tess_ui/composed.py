@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
+from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
 from tess_ui.forms import FieldSignal
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
@@ -353,6 +353,7 @@ class ComposedView(View):
         self._firing: list[Instance] = []
         self._split_dragging: set[str] = set()
         self._tips: dict[str, tuple[Any, Callable[[], None]]] = {}  # tooltips showing: the node id -> its layer and the Escape listener's undo
+        self._tip_waiting: set[str] = set()  # hovered: the node ids that may have a tooltip waiting for its delay
         #: Who listens to the tooltips opening and closing (`on_tooltip_before_change`, `on_tooltip_change`; the behavior standard's events)
         self.tooltips = behavior.Gate()
         #: The tooltips wired: the node id -> what its listeners were made for `(the instance, its node, the text it shows)` and their undos. A pass wires again only the ones that differ.
@@ -543,6 +544,7 @@ class ComposedView(View):
             untrack(lambda: reorder.wire(self))
             untrack(lambda: dragdrop.wire(self))
             untrack(lambda: self.root.get("visible") != visible and self.root.set(visible=visible))
+            untrack(tip_watch.drop_hidden)  # after everything that shows and hides, this view's and what a parent hid around another's
         finally:
             self._syncing = False
 
@@ -1196,6 +1198,7 @@ class ComposedView(View):
         `description` where it has none."""
         wired: dict[str, tuple[tuple[Any, Any, str], list[Callable[[], None]]]] = {}
         live: set[str] = set()
+        tip_watch.watch(self)
         tipped = list(self.handle.composition.walk()) + [_SpecTip(node_id, spec["tooltip"]) for node_id, spec in self._built.specs.items()
                                                          if isinstance(spec.get("tooltip"), dict)]
         for inst in tipped:  # the instances that have a `tooltip:`, and the generated nodes (a title bar's buttons) whose spec says so
@@ -1210,6 +1213,8 @@ class ComposedView(View):
                 untrack(lambda: self._describe_tip(inst, node))  # a rebuild may have written the node's properties again
                 continue
             if kept is not None:
+                if kept[0][1] != node:  # the node was made anew (a reload): the pointer and the focus were on the old one
+                    self._drop_tip(inst.id, "hidden")
                 for undo in kept[1]:
                     undo()
             undos: list[Callable[[], None]] = []
@@ -1217,14 +1222,20 @@ class ComposedView(View):
             # the description follows the text also when nothing is rebuilt (a value or the language changed)
             undos.append(Effect(lambda inst=inst, node=node: self._describe_tip(inst, node), deferred=True).dispose)
 
-            def start(event: Any = None, inst: Instance = inst) -> None:
+            def start(event: Any = None, inst: Instance = inst, node: Any = node) -> None:
                 if not self._tip_shown_text(inst):  # blank: nothing to wait for (the text may be an expression that is blank now and not later: it is asked again at the next hover)
                     return
                 if inst.id in self._tips:  # back on the trigger while it is open (or closing after the grace): it stays
                     self.timers.cancel(f"tipclose:{inst.id}")
                     return
-                self.timers.after(float(self._tip_value(inst, "delay", self.TIP_DELAY)), lambda: self._show_tip(inst, "pointer", "hover"),
-                                  name=f"tip:{inst.id}")
+                self._tip_waiting.add(inst.id)
+                top = tip_watch.top_of(node)
+
+                def due(inst: Instance = inst, node: Any = node, top: Any = top) -> None:
+                    if tip_watch.stayed(node, top):  # not taken off or hidden by hand, which nothing tells of
+                        self._show_tip(inst, "pointer", "hover")
+
+                self.timers.after(float(self._tip_value(inst, "delay", self.TIP_DELAY)), due, name=f"tip:{inst.id}")
 
             def now(event: Any = None, inst: Instance = inst) -> None:
                 if getattr(event, "focus_visible", True) and self._tip_shown_text(inst):  # a mouse click that focuses it is not a reason to show it
@@ -1234,6 +1245,7 @@ class ComposedView(View):
                 self._show_tip(inst, "pointer", "long_press")
 
             def away(event: Any = None, inst: Instance = inst, reason: str = "api", detail: str = "") -> None:
+                self._tip_waiting.discard(inst.id)
                 self.timers.cancel(f"tip:{inst.id}")
                 self._hide_tip(inst.id, reason, detail)
 
@@ -1256,11 +1268,25 @@ class ComposedView(View):
                 undos.append(self._listen(node, event_name, fn))
         for gone_id, (_, gone_undos) in self._tip_wired.items():  # a tooltip that is no more: its listeners go (the ones changed above went already)
             if gone_id not in wired:
+                self.timers.cancel(f"tip:{gone_id}")
                 for undo in gone_undos:
                     undo()
         self._tip_wired = wired
         for gone in set(self._tips) - live:
             self._hide_tip(gone)
+
+    def _drop_tip(self, inst_id: str, detail: str) -> None:
+        """Takes away the tooltip of `inst_id`, showing or still waiting for its delay."""
+        self._tip_waiting.discard(inst_id)
+        self.timers.cancel(f"tip:{inst_id}")
+        self._hide_tip(inst_id, "api", detail)
+
+    def _drop_tips(self, matches: Callable[[Any], bool], detail: str) -> None:
+        """`_tip_watch`: takes away the tooltips whose node `matches` says is going out of sight."""
+        for inst_id in {*self._tips, *self._tip_waiting}:
+            wired = self._tip_wired.get(inst_id)
+            if wired is not None and matches(wired[0][1]):
+                self._drop_tip(inst_id, detail)
 
     def _tip_text(self, role: str, **extra: Any) -> dict[str, Any]:
         """The text properties of a type role as the theme has it (its `typography:` override included), for a tooltip's text (AC-TYP-3, AC-TIP-13)."""
@@ -1663,25 +1689,11 @@ class ComposedView(View):
         if undo is not None:
             undo()
         if layer is not None:
-            self._drop_tips_in(layer)  # before the layer goes: the tooltip that the returning focus may open stays
+            tip_watch.drop_inside(layer)  # before the layer goes: the tooltip that the returning focus may open stays
             self.window.hide_layer(layer)
             scrim = self._scrims.get(inst_id)
             if scrim is not None:
                 scrim.hidden()
-
-    def _drop_tips_in(self, layer: Any) -> None:
-        """Takes away the tooltip of every node inside `layer`, showing or still waiting for its delay. A hidden layer keeps its nodes and they hear no
-        `pointer_leave` or `unfocus` for it, so nothing else would."""
-        for inst_id, (wired, _) in list(self._tip_wired.items()):
-            node = wired[1]
-            try:
-                while node is not None and node != layer:
-                    node = node.parent()
-            except ValueError:  # the node is gone; the wiring that follows disposes its tooltip
-                continue
-            if node is not None:
-                self.timers.cancel(f"tip:{inst_id}")
-                self._hide_tip(inst_id, "api", "overlay")
 
     def _dismiss_layer(self, inst: Instance) -> None:
         """The user closed the layer: hide it, and write false to the Signal `open` is bound to (else keep it closed until `open` goes false)."""
@@ -2722,6 +2734,7 @@ class ComposedView(View):
             self._hide_tip(inst_id)
         for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *(u for _, undos in self._inst_wired.values() for u in undos), *self._link_undos, *self._field_undos):
             undo()
+        self._tip_wired = {}
         for inst_id in list(self._shown_layers):
             self._hide_layer(inst_id)
         for undo in (*self._menubar_undos, *self._menu_key_undos):

@@ -443,8 +443,9 @@ that focuses it does not show it). It goes when the pointer leaves, when the nod
 pointer or a press. A plain tooltip is the inverse surface and cannot be entered; a rich one (a title or actions) is a raised surface with the title above the text, and it
 stays while the pointer moves onto it, going a moment after the pointer has left both. Pressing an action runs its handler and closes the tooltip. A touch
 held in place shows it too. The text is also given to a screen reader as the node's `Description` where the node has none. A tooltip on a view call goes to
-the root of the view called. The actions are for the pointer: the keyboard shows the tooltip and Escape closes it. A tooltip inside an
-`Overlay` (a dialog, a sheet, a menu) goes when that layer is hidden, one still waiting for its delay included.
+the root of the view called. The actions are for the pointer: the keyboard shows the tooltip and Escape closes it. A tooltip goes, one still waiting
+for its delay included, when its node goes out of sight: the `Overlay` (a dialog, a sheet, a menu) it is in is hidden, it is no longer `visible`, or
+the screen changes.
 
 ## Accessibility
 
