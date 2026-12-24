@@ -223,6 +223,18 @@ class AtspiEnvironment:
         )
         return data[0]["data"] if data else None
 
+    def description(self, destination, path):
+        data = self.call(
+            destination,
+            path,
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            "ss",
+            "org.a11y.atspi.Accessible",
+            "Description",
+        )
+        return data[0]["data"] if data else None
+
     def states(self, destination, path):
         """The AT-SPI state numbers (`ATSPI_STATE_*`: 12 focused, 23 selected) an accessible has,
         as a set."""

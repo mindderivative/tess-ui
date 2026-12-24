@@ -44,7 +44,12 @@ In right to left Left and Right swap. The focus goes to the moved row.
 
 Not checked with a real pointer, a real window, touch or a screen reader. Not built: a "Move to…" command (the app's to offer), dragging several rows at once, dragging between two trees and a context menu.
 
-A proposal to say a row's place in the whole tree, beside its place among its siblings, is in the [design note](../design/tree-row-count.md). It is not built.
+## Row k of N
+
+`pos_in_set` and `set_size` count a row's siblings ("2 of 7"). With `Row_Position: true` each built row also has the description `Row {k} of {n}`: its place among all the rows that show (disabled ones count), whether or not
+they are built, in the app's language. A screen reader that speaks descriptions then says both places, so it is off by default. When the number of rows changes, every built row is described again: cheap for a windowed tree, but with `Virtual: false` and 1000 rows, opening a branch took about four times as long headless. `TreeTable` has nothing of the kind. See the [design note](../design/tree-row-count.md).
+
+Not checked with a screen reader: whether it speaks the description on each arrow move, or again after Right and Left. Not built: the row count on the tree node, and the same text on `TreeTable` rows.
 
 ## Large trees
 
@@ -78,6 +83,7 @@ A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to
 | `Opened` | `any` |  | The value of the lazy branch that has just opened, written before `On_Load` is called. Two-way: give it a bare reference and the view writes it back. |
 | `On_Load` | `handler` |  | Called when the user opens a lazy branch (a node with `lazy: true` and no children), once for each such branch (`*` can open several), with its value in `Opened`. The app sets the node's `Loading: true`, loads, then gives the node `children` (or clears `lazy` when there are none) and clears `Loading`. |
 | `Compact` | `bool` | `false` | 40 pixel rows instead of 56. |
+| `Row_Position` | `bool` | `false` | Describe each row to a screen reader as "Row k of N": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places. |
 | `Virtual` | `any` |  | Build only the rows in view (of the `ScrollView` around the tree, else of the window) and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual. |
 | `Movable` | `bool` | `false` | Rows may be moved: dragged before, after or into another row, or moved with Alt and an arrow key. A node may say `Movable: false` (it cannot be picked up) or `accepts_children` (`true`: rows may be dropped into it though it has no children; `false`: nothing may be dropped into it). |
 | `On_Move` | `handler` |  | With `Movable`: called when a person moves a row, with `event.source`, `event.source_path`, `event.parent`, `event.parent_path`, `event.index`, `event.from_parent`, `event.from_index`, `event.position` (`before`, `after` or `into`) and `event.reason` (`pointer` or `keyboard`). The app changes `Nodes` (the tree does not), or calls `event.refuse(text)`. |
@@ -96,6 +102,7 @@ One row of a tree: a leaf or a branch with a chevron that turns a quarter when i
 | `Level` | `int` | `0` | How deep it is: 0 for the top. |
 | `Set_Size` | `int` | `0` | How many siblings the row has (itself included): a screen reader says "3 of 7". 0 leaves it unsaid. |
 | `Pos_In_Set` | `int` | `0` | Which of its siblings the row is, from 1. 0 leaves it unsaid. |
+| `Position_Text` | `str` |  | What a screen reader is told about the row besides its name: its description. A `Tree` with `Row_Position` fills it with "Row k of N". Empty: none (a tooltip then describes the row). |
 | `Branch` | `bool` | `false` | It has children: a chevron shows. |
 | `Expanded` | `bool` | `false` | For a branch: whether its children show. |
 | `Loading` | `bool` | `false` | For a branch: its children are being loaded; a small progress ring takes the chevron's place and a screen reader hears the row as busy. |

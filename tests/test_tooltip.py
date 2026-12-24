@@ -2,8 +2,10 @@
 
 import pytest
 
-from tess_ui import App, Signal, ViewModel, a11y, tokens
+from tess_ui import App, Signal, ViewModel, a11y, i18n, tokens
+from tess_ui.i18n_tools import write_mo
 from tess_ui.spec.nodes import LoadError, parse_view
+from tests.test_tray import make
 
 
 class VM(ViewModel):
@@ -671,3 +673,62 @@ def test_a_text_that_becomes_blank_is_not_shown_and_one_that_stops_being_blank_i
     hover(view)
     run(view, 700)
     assert texts(view) == ["Go"]
+
+
+# -- no blank tooltip by any path (owner rule) ---------------------------------------------------------------------------------
+
+
+def nothing_shows(view, name="b", description=None):
+    """Hover, keyboard focus and a long press on `name`: no timer, no layer, and no blank description."""
+    node = view.node(f"root.{name}")
+    hover(view, name)
+    assert not any(key.startswith("tip:") for key in view.timers._timers)
+    run(view, 1000)
+    node.focus()
+    view.window.simulate("key_down", key="tab")
+    run(view, 100)
+    view._show_tip(next(i for i in view.handle.composition.walk() if i.name == name), "pointer", "long_press")
+    assert not view._tips
+    assert node.get("description") == description
+
+
+@pytest.mark.parametrize("tdl", ["Tooltip: <| None |>", 'Tooltip: "\\n"', "Tooltip { Text: <| None |>, Title: Heading }"], ids=["none", "newline", "none-with-a-title"])
+def test_a_tooltip_of_none_or_a_newline_is_never_shown_AC_TIP_24(tmp_path, tdl):
+    view, _ = opened(tmp_path, tdl)
+    nothing_shows(view)
+
+
+def test_a_blank_tooltip_on_a_node_that_declares_an_empty_description_is_never_shown_AC_TIP_24(tmp_path):
+    view, vm = opened(tmp_path, 'Tooltip: "  "', "      A11y { Description: <| None |> }\n")
+    nothing_shows(view)
+
+
+def test_a_tooltip_translated_to_blank_is_never_shown_AC_TIP_24(tmp_path):
+    write_mo(tmp_path / "locale" / "de" / "LC_MESSAGES" / "tess_ui.mo", {"Hint": " \n "})
+    view, _ = opened(tmp_path, "Tooltip: <| T('Hint') |>")
+    i18n.translator.add_catalog_dir("tess_ui", tmp_path / "locale")  # after the App, which starts the translator over
+    i18n.translator.set_locale("de")
+    view.window.advance(16)
+    nothing_shows(view, description="Hint")  # written while the text still read "Hint": stale, never blank
+
+
+@pytest.mark.parametrize("position", ["", "Row 1 of 1"], ids=["position-text-off", "position-text-on"])
+def test_a_blank_tooltip_on_a_tree_row_is_never_shown_AC_TIP_24(tmp_path, position):
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Main_View.tdl").write_text(TDL + f'Container {{ Name: main, Style {{ Width: 300, Height: 200 }}, Children {{ TreeNode {{ Name: lone, Label: Lone, Position_Text: "{position}", Tooltip: " \\n " }} }} }}\n')
+    app = App(root=tmp_path)
+    app.bind(VM)
+    view = app.open_view("Main")
+    app.show("main")
+    view.window.advance(16)
+    hover(view, "lone")
+    run(view, 1000)
+    assert not view._tips and view.node("root.lone").get("description") == (position or None)
+
+
+def test_the_tray_sends_no_blank_tooltip():
+    for blank in (None, "", "   ", "\n"):
+        bus, tray = make(tooltip=blank)
+        assert bus.prop("ToolTip")[1][2:] == ("", ""), repr(blank)
+        tray.set_tooltip(blank, title=blank)
+        assert bus.prop("ToolTip")[1][2:] == ("", ""), repr(blank)

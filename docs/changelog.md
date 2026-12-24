@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A `Tree` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not; `pos_in_set` and `set_size` still count siblings. New parameters `Row_Position` (off by default) and, on `TreeNode`, `Position_Text`. See [Trees](components/trees.md#row-k-of-n). Not tried with a screen reader.
+
+  **Behavior change.** A `Tooltip` now becomes the description of a node whose view declares an empty one (a `Tree` or table that is not `Movable`); before, the node had no description. A tray tooltip that is `None` or only whitespace is now sent to the host as empty.
+
 - **Pictures in rich text after an undo:** when an undo brings deleted pictures back, the ones that stayed are scaled down at once, the largest first, and the pictures are shown as soon as there is room, before all are loaded.
 
   **Behavior change.** A long load can now send the pictures to the field once more than before. Some can still be boxes for a moment (about half a second in the measured case of 100 large pictures).

@@ -1,6 +1,6 @@
 # Design: a Tree row's place in the whole tree ("row k of N")
 
-Status: proposed; nothing is built. It adds the count of all the rows that show to what a screen reader hears on a [`Tree`](../components/trees.md) row, without changing `pos_in_set` or `set_size`, which count siblings.
+Status: built, with the open questions settled as recommended (below); see [Trees](../components/trees.md#row-k-of-n). The tooltip wiring treats an empty declared description as none. A view's `T()` does pass named values. The note below is as written before it was built. It adds the count of all the rows that show to what a screen reader hears on a [`Tree`](../components/trees.md) row, without changing `pos_in_set` or `set_size`, which count siblings.
 
 Three kinds of statement are marked:
 
