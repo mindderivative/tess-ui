@@ -514,7 +514,7 @@
     },
     "tree_window": {
       "type": "function",
-      "signature": "tree_window(nodes, expanded, virtual, first, last, keep, height)",
+      "signature": "tree_window(nodes, expanded, virtual, first, last, keep, height, counted=False)",
       "doc": "The rows a `Tree` builds: all of them, or when it is windowed those from place `first` to `last` and the row `keep` (the one with the focus or the tab stop), wherever it is."
     },
     "treetable_column": {
@@ -38025,6 +38025,18 @@
             ],
             "description": "40 pixel rows instead of 56."
           },
+          "row_position": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Describe each row to a screen reader as \"Row k of N\": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places."
+          },
           "virtual": {
             "description": "Build only the rows in view (of the `ScrollView` around the tree, else of the window) and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual."
           },
@@ -38103,6 +38115,7 @@
             "opened",
             "on_load",
             "compact",
+            "row_position",
             "virtual",
             "movable",
             "on_move",
@@ -38161,6 +38174,11 @@
           "compact": {
             "type": "boolean",
             "doc": "40 pixel rows instead of 56.",
+            "default": false
+          },
+          "row_position": {
+            "type": "boolean",
+            "doc": "Describe each row to a screen reader as \"Row k of N\": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places.",
             "default": false
           },
           "virtual": {
@@ -38382,6 +38400,18 @@
             ],
             "description": "Which of its siblings the row is, from 1. 0 leaves it unsaid."
           },
+          "position_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "What a screen reader is told about the row besides its name: its description. A `Tree` with `Row_Position` fills it with \"Row k of N\". Empty: none (a tooltip then describes the row)."
+          },
           "branch": {
             "anyOf": [
               {
@@ -38502,6 +38532,7 @@
             "level",
             "set_size",
             "pos_in_set",
+            "position_text",
             "branch",
             "expanded",
             "loading",
@@ -38537,6 +38568,11 @@
             "type": "number",
             "doc": "Which of its siblings the row is, from 1. 0 leaves it unsaid.",
             "default": 0
+          },
+          "position_text": {
+            "type": "string",
+            "doc": "What a screen reader is told about the row besides its name: its description. A `Tree` with `Row_Position` fills it with \"Row k of N\". Empty: none (a tooltip then describes the row).",
+            "default": ""
           },
           "branch": {
             "type": "boolean",

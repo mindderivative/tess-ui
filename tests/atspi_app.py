@@ -46,6 +46,7 @@ TREE_VIEW = f"""Container {{
       {TREE_NODES}
       Expanded: <| open |>
       Selected: <| sel |>
+      Row_Position: true
     }}
   }}
 }}
