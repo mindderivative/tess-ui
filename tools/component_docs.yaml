@@ -1294,8 +1294,13 @@ components:
       focusable has no keyboard route, so give the same commands a button or a shortcut. A name that is no node in the view raises, as `Anchor` does. Not tried on a real touch screen, desktop or screen reader.
 
       ```tdl
-      ListItem { Name: file, Headline: report.txt }
-      Menu { Context_Target: file, Open: <| file_menu |>, Label: report.txt, Chosen: <| command |>, Items: <| file_commands |>, On_Pick: "run(command)" }
+      Container {
+        Name: files
+        Children {
+          ListItem { Name: file, Headline: report.txt }
+          Menu { Context_Target: file, Label: report.txt, Items { Item { Value: rename, Label: Rename }, Item { Value: delete, Label: Delete } } }
+        }
+      }
       ```
 
       `Action: name` on a `MenuItem` takes the label, the icon, the shortcut text (`Trailing_Text`) and the checked state from the action `name` of `app.actions`, follows its enabled state (the row is disabled while the action is) and runs the action on a
