@@ -6,6 +6,10 @@
 
   **Behavior change.** A `Tooltip` now becomes the description of a node whose view declares an empty one (a `Tree` or table that is not `Movable`); before, the node had no description. A tray tooltip that is `None` or only whitespace is now sent to the host as empty.
 
+- **Pictures in rich text after an undo:** when an undo brings deleted pictures back, the ones that stayed are scaled down at once, the largest first, and the pictures are shown as soon as there is room, before all are loaded.
+
+  **Behavior change.** A long load can now send the pictures to the field once more than before. Some can still be boxes for a moment (about half a second in the measured case of 100 large pictures).
+
 - **PageUp and PageDown move through a `Tree` (fix):** the keys move the focus by a page of rows and scroll to it, in windowed and small trees alike; with `Multiple`, Shift with them chooses a range of that page. Before, they moved nothing (Shift with them in a `Multiple` tree chose far past the page). See [Trees](components/trees.md). Not tried with a real window.
 
 - **A swipe row has a context menu (UI-18):** a `SwipeActions` row offers its start and end actions as a menu on a right-click, a long press, the Menu key or Shift+F10. New parameters `Context_Menu` (on by default) and `Menu_Label`; one new built-in word, `Actions`. `MenuItem` gains `Destructive` (and a menu's rows a `destructive` key), `Menu` gains `Modal`, and `Overlay` gains `Scrim` (`Modal: true, Scrim: false` blocks input but keeps its size and anchor). See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen, pointer or screen reader.

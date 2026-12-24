@@ -5,6 +5,7 @@ import io
 import threading
 import time
 from concurrent.futures import Future
+from types import SimpleNamespace
 
 import pytest
 from helpers import timed_against_workload
@@ -12,6 +13,7 @@ from PIL import Image as Pillow
 from PIL import ImageFile
 
 from tess_ui import rich_images
+from tess_ui.rich_editor import RichBinding
 from tess_ui.rich_images import MAX_PICTURE_PIXELS, PictureError, Pictures, decode_scaled, read_header, target_size
 from tess_ui.richtext_model import OBJECT, Image
 
@@ -258,3 +260,44 @@ def test_fitting_a_hundred_pictures_again_and_again_is_cheap():
     load(pictures, images, text)
     _, units = timed_against_workload(lambda: [pictures.wants_more(images) for _ in range(100)])
     assert units < 20 and not pictures.pending
+
+
+def test_room_is_made_for_what_comes_back_and_the_largest_pictures_are_decoded_first(manual, monkeypatch):
+    monkeypatch.setattr(rich_images, "MAX_PIXELS", 100 * 100 + 1)
+    monkeypatch.setattr(rich_images, "WORKERS", 3)
+    pictures = Pictures(Store(small_jpg=picture((40, 40)), large_jpg=picture((100, 100)), stayed_jpg=picture((100, 100))))
+    images, text = doc(Image("small.jpg", "s"), Image("large.jpg", "l"), Image("stayed.jpg", "k"))
+    def finish(shown, at):
+        for _ in range(20):
+            pictures.entries(shown, at, COLORS)
+            pictures.step(shown)
+            manual.run()
+            pictures.step(shown)
+            if not pictures.pending:
+                return
+
+    finish(images, text)
+    finish(images[2:], text[2:])  # the other two are deleted: the one that stayed is held in full, and their pixels are dropped to make room for it
+    assert not pictures.oversized(images[2:]) and pictures.entries(images[2:], text[2:], COLORS)[0][0][1][1] == 100
+    del manual.jobs[:]
+    entries, _ = pictures.entries(images, text, COLORS)  # the delete is undone
+    assert entries[2][1][1] == 100 and pictures.oversized(images)  # shown as it is, and to be scaled down before there is room for the others
+    pictures.step(images)
+    assert [args[1].args[0].source for _, _, args in manual.jobs] == ["stayed.jpg", "large.jpg", "small.jpg"]  # not the document's order
+    manual.run()
+    pictures.step(images)
+    assert not pictures.oversized(images)
+    entries, placeholder = pictures.entries(images, text, COLORS)
+    assert not placeholder and sum(e[1][1] * e[1][2] for e in entries) <= rich_images.MAX_PIXELS
+
+
+@pytest.mark.parametrize("crowded, oversized, sends", [(True, False, 1), (True, True, 0), (False, False, 0)])
+def test_the_pictures_are_sent_before_the_load_ends_once_nothing_holds_too_many_pixels(crowded, oversized, sends):
+    """`RichBinding._load_step` with a stand-in for the binding: no window."""
+    sent = []
+    binding = SimpleNamespace(
+        _polling=True, _gone=False, _composing=False, _arrived=0, _crowded=crowded, doc=SimpleNamespace(images=(), text=""), _text=lambda: "",
+        _pictures=SimpleNamespace(step=lambda images: True, pending=True, oversized=lambda images: oversized),
+        _measure=lambda: None, _send_images=lambda: sent.append(True), _markers_soon=lambda: None, _watch=lambda: None)
+    RichBinding._load_step(binding)
+    assert len(sent) == sends
