@@ -400,7 +400,7 @@ class Pictures:
         if sum(wanted) + unknown * MAX_PICTURE_PIXELS > MAX_PIXELS and any(key[0] not in self._natural for key in self._queue):
             return changed
         fit = self._fit(images)
-        for key in list(self._queue):
+        for key in self._largest_first():
             if len(self._flight) >= WORKERS:
                 break
             source = key[0]
@@ -427,6 +427,14 @@ class Pictures:
             self._flight[key] = _submit(decode_scaled, data, partial(target_size, image, scale=self.scale, room=self.room, share=_share_of(fit, self._full(image, natural))))
         return changed
 
+    def _largest_first(self) -> list[Key]:
+        """The queued pictures by the pixels they hold now, then by the pixels they want, the most first: scaling down one that holds too many makes the most room for the others."""
+        def size(key: Key) -> tuple[int, int]:
+            held, natural = self._pixels.get(key), self._natural.get(key[0])
+            return 0 if held is None else held[1] * held[2], 0 if natural is None else self._full(self._queue[key], natural)
+
+        return sorted(self._queue, key=size, reverse=True)
+
     def _read(self, source: str) -> bytes | None:
         """The file of the picture, its header checked and its size noted, or `None` when it cannot be used."""
         try:
@@ -440,11 +448,18 @@ class Pictures:
         return data
 
     def _wrong_size(self, images: Sequence[tuple[int, Image]], fit: Fit) -> dict[Key, Image]:
-        """The pictures held with fewer pixels than they are now shown with, and, when what is held is over the limit on pixels, those held with more."""
-        held_together = 0
+        """The pictures held with fewer pixels than they are now shown with, and, when what is held and what is still to come are over the limit on pixels together, those held with more. (Counting what is to
+        come matters after an undo: the pictures that stayed have to make room for those that are read again.)"""
+        together = 0
         for _, image in images[:MAX_IMAGES]:
             held = self._pixels.get(self._key(image))
-            held_together += 0 if held is None else held[1] * held[2]
+            if held is not None:
+                together += held[1] * held[2]
+                continue
+            natural = self._natural.get(image.source)
+            if natural is not None:
+                wide, high = self._target(image, natural, fit)
+                together += wide * high
         found: dict[Key, Image] = {}
         for _, image in images[:MAX_IMAGES]:
             key, natural = self._key(image), self._natural.get(image.source)
@@ -452,9 +467,20 @@ class Pictures:
             if held is None or natural is None:
                 continue
             wide, high = self._target(image, natural, fit)
-            if wide > held[1] or high > held[2] or (held_together > MAX_PIXELS and (wide < held[1] or high < held[2])):
+            if wide > held[1] or high > held[2] or (together > MAX_PIXELS and (wide < held[1] or high < held[2])):
                 found[key] = image
         return found
+
+    def oversized(self, images: Sequence[tuple[int, Image]]) -> bool:
+        """Whether a picture is held with more pixels than there is room for, so that another may have to be a box until it is scaled down."""
+        fit = self._fit(images)
+        for key, image in self._wrong_size(images, fit).items():
+            held, natural = self._pixels[key], self._natural[image.source]
+            if natural is not None:
+                wide, high = self._target(image, natural, fit)
+                if held[1] > wide or held[2] > high:
+                    return True
+        return False
 
     def wants_more(self, images: Sequence[tuple[int, Image]]) -> bool:
         """Queues the pictures that are held with another number of pixels than they are now to have (another scale factor, a wider field, a picture deleted). The ones held are shown until then. Returns whether any was

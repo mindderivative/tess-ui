@@ -1,6 +1,6 @@
 # Design: a color picker and block formats in rich text
 
-Status: proposed. Nothing here is built. It covers the rest of the "Not built" lists of the [rich text editor guide](../guide/rich-text-editor.md): a custom text color from a picker, block quotes and code blocks. It also carries
+Status: part 0 is built (see its Result below); the rest is proposed. It covers the rest of the "Not built" lists of the [rich text editor guide](../guide/rich-text-editor.md): a custom text color from a picker, block quotes and code blocks. It also carries
 one small fix of [images](rich-text-images.md) (part 0).
 
 Three kinds of statement are marked:
@@ -33,7 +33,12 @@ Facts from `rich_images.py` and `rich_editor.py`: when what is held is over the 
 - `_start` takes the queued pictures whose size is known by the pixels they hold now, then by the pixels they want, largest first. The oversized ones free the most room, so they are scaled down first.
 - Order alone changes nothing on screen until something is sent. So `_load_step` also sends as soon as no held picture is over its new size, without waiting for the rest of the queue.
 - Test (no window): a fake store and a recorded `_submit` show the order; a fake window shows a send before the queue is empty.
-- Acceptance: repeat the offscreen measurement and report the number of boxes and the time. The total is never exceeded, so the boxes may only get fewer or shorter, not go away (**UNVERIFIED**).
+- Acceptance: repeat the offscreen measurement and report the number of boxes and the time.
+
+**Result** (dev14, offscreen at scale factor 3.0, one machine, five runs each, before and after in turn): 4 boxes at the start both times; they were shown 0.49 to 0.67 s before and 0.47 to 0.54 s after, so hardly shorter. In one
+traced run 3 boxes were left after 0.37 s and none after 0.55 s. A change the plan above did not have was needed: the pictures that stayed were scaled down only once the pixels already held passed the total, so they waited
+for the others to be decoded; now what is still to come counts too. The 4 boxes are pictures whose pixels were dropped from the cache when the three that stayed were decoded larger, so they must be decoded again. Removing
+the boxes would mean keeping those pixels, and the earlier copies of the ones that stayed, at the cost of memory; that is not built.
 
 ## Model
 

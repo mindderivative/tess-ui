@@ -153,6 +153,7 @@ class RichBinding:
         self._box_colors: tuple[Any, Any] | None = None  # the colors of the placeholders the engine has, when it has any
         self._polling = False  # a turn of loading the pictures is due
         self._arrived = 0  # turns since a picture was loaded and not yet sent (0: none waits)
+        self._crowded = False  # the pictures last sent held more pixels than there is room for, and some are being scaled down
         self._shape: tuple[float, float] | None = None  # the scale factor and field width the pictures were last looked at for
         self._pick: dict[str, Any] | None = None  # what the image dialog is about
         self._offered = False  # the toolbar has been told there are pictures (a frame after the start: what is published while the view is built is not followed)
@@ -291,6 +292,7 @@ class RichBinding:
         entries, placeholder = self._pictures.entries(self.doc.images, self.doc.text, self._placeholder_colors)
         self._sent = self._images_key()
         self._box_colors = self._placeholder_colors() if placeholder else None
+        self._crowded = self._pictures.oversized(self.doc.images)
         self._watch()
         return entries
 
@@ -321,8 +323,8 @@ class RichBinding:
             self.window.after(_POLL_MS, self._load_step)
 
     def _load_step(self) -> None:
-        """One turn of loading. What has arrived is sent when nothing more is to come, or every `_SEND_TURNS` turns in a long load: each send gives the engine all the pixels again, so not one for each
-        picture."""
+        """One turn of loading. What has arrived is sent when nothing more is to come, as soon as the pictures that held too many pixels have all been scaled down (there is room for others then), or
+        every `_SEND_TURNS` turns in a long load: each send gives the engine all the pixels again, so not one for each picture."""
         self._polling = False
         if self._gone or self._pictures is None:
             return
@@ -331,7 +333,8 @@ class RichBinding:
             self._arrived = 1
         elif self._arrived:
             self._arrived += 1
-        if self._arrived and (not self._pictures.pending or self._arrived > _SEND_TURNS) and not self._composing and self._text() == self.doc.text:
+        freed = self._crowded and not self._pictures.oversized(self.doc.images)
+        if self._arrived and (not self._pictures.pending or freed or self._arrived > _SEND_TURNS) and not self._composing and self._text() == self.doc.text:
             self._arrived = 0
             self._sent = None
             self._send_images()
