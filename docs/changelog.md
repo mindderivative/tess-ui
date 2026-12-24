@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A tooltip goes with a node that goes out of sight (fix):** as with a closed dialog, a tooltip stayed, or appeared later, after a `visible:` turned false, the screen changed, an overlay opened from Python was closed, or a reload replaced the node or took its `Tooltip` away. This holds for a view's tooltips and for `overlays.Tooltip`.
+
+  **Behavior change.** Each of these now takes the tooltip, shown or waiting; a change of screen takes every tooltip of the main window. `on_tooltip_change` reports one as closed with the reason `api` and the detail `hidden` or `screen` (`overlay` for a closed layer). A node hidden or removed by hand (`node.set(visible=False)`, `node.remove()`) tells nothing: a tooltip still waiting never shows, one already showing stays until the pointer or the focus moves.
+
 - **A tooltip goes with the dialog it is in (fix):** closing a dialog, a sheet or any other `Overlay` of a view from code left the tooltip of a node in it on screen (a full-screen dialog's **Close** stayed until something else took it), and a tooltip still waiting for its delay appeared after the dialog had gone.
 
   **Behavior change.** Hiding the layer now takes those tooltips with it, shown or waiting. `on_tooltip_change` reports a shown one as closed with the reason `api` and the detail `overlay`.
