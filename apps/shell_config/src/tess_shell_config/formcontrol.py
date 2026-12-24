@@ -125,10 +125,35 @@ class FormController:
         """Say the form again in the language now (`set_locale` changed it), on the window's next turn. The locale is one per process, so a window that no longer runs hears of it too: building its
         rows again there would compose a window nobody draws (it took down a test worker); with a turn to wait for, only a running window does it. Before the window exists there is nothing to say again."""
         if self.timer is not None:
-            self.timer(0, lambda: batch(self._reword_now))
+            self.timer(0, self._reword_now)
 
     def _reword_now(self) -> None:
-        """Build the form again and say the Details pane again: a row whose words changed has a new key, so it is found by its id. A refusal already shown under a field stays as it was said."""
+        """Build the form again in the language now. A row whose words changed is a new row, so the widget that has the focus is found again, with what was typed in it and not yet committed, and the caret."""
+        held = self._focused()
+        typed = self._typed(held)
+        self._busy = True  # the old field losing its focus is not a commit
+        try:
+            batch(self._reword_rows)
+        finally:
+            self._busy = False
+        self._restore(held)
+        focused = self._focused()
+        if typed and focused is not None:
+            node = self.vm.shortcuts.view.node(focused)
+            node.set(**typed)
+
+    def _typed(self, node_id: str | None) -> dict[str, Any]:
+        """The text and the selection of the node `node_id`, where it is a text field; else nothing."""
+        if node_id is None:
+            return {}
+        node = self.vm.shortcuts.view.node(node_id)
+        try:
+            return {name: node.get(name) for name in ("text", "selection")}
+        except (KeyError, ValueError):
+            return {}
+
+    def _reword_rows(self) -> None:
+        """The rows and the Details pane again: a row whose words changed has a new key, so it is found by its id. A refusal already shown under a field stays as it was said."""
         self.refresh()
         if self._details_key is None:
             self.details_text.set(details_hint())

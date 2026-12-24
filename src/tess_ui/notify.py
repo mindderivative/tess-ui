@@ -105,7 +105,10 @@ Handler = Callable[[str, str, tuple[Any, ...]], tuple[str, tuple[Any, ...]]]
 
 class ExportingConnection(Connection, Protocol):
     """A `Connection` that also owns a name on the bus and serves objects (what a tray icon needs): the one connection that owns the name, answers the
-    calls and sends the signals. Method calls to the bus daemon itself (`NameHasOwner`) go through `call`."""
+    calls and sends the signals. Method calls to the bus daemon itself (`NameHasOwner`) go through `call`.
+
+    A connection may also have `watch_name(name, callback)`, which calls `callback(new_owner)` (`""`: nobody) when `name` changes hands and returns the
+    function that stops it. A tray without it registers once and does not follow the tray watcher."""
 
     def export(self, path: str, interface: str, introspection: str, handler: Handler) -> None:
         """Serves the object at `path`: every call to it (its `interface`, `org.freedesktop.DBus.Properties`, ...) goes to `handler(interface, member, args)`;
@@ -383,6 +386,26 @@ class JeepneyConnection:
                 if not found:
                     self._watchers.pop(key, None)
 
+        return stop
+
+    def watch_name(self, name: str, callback: Callable[[str], None]) -> Callable[[], None]:
+        """Calls `callback(new_owner)` (`""`: nobody) each time the bus name `name` changes hands (`NameOwnerChanged`), on the reading thread, which must
+        not be made to wait for a reply. Returns the function that stops it. `ServiceUnavailable` when there is no bus."""
+        j = self._j
+        rule = j.MatchRule(type="signal", sender="org.freedesktop.DBus", interface="org.freedesktop.DBus", member="NameOwnerChanged",
+                           path="/org/freedesktop/DBus")
+        rule.add_arg_condition(0, name)
+
+        def changed(owned: str, _old: str, new: str) -> None:
+            if owned == name:
+                callback(new)
+
+        stop = self.watch("/org/freedesktop/DBus", "NameOwnerChanged", changed)
+        try:
+            j.wrappers.unwrap_msg(self._send(j.message_bus.AddMatch(rule), wait=True))
+        except BaseException:
+            stop()
+            raise
         return stop
 
     def close(self) -> None:

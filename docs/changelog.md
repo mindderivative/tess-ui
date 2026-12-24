@@ -4,6 +4,10 @@
 
 - **A clearer print error in headless tests:** a picture asked for inside `Window.simulate` or `Window.advance` still fails (the engine's `Already borrowed`), and the `PrintError` now says why and what to do. Under `App.run()` printing from a handler works; a test on a private compositor checks it. See [Printing from a handler, and in tests](guide/printing.md#printing-from-a-handler-and-in-tests).
 
+- **The tray icon follows a tray host that starts late or restarts (UI-9):** an app started before the panel now gets its icon when the `org.kde.StatusNotifierWatcher` appears, and is registered again after a restart. See [Tray Icon](guide/tray.md#a-tray-host-that-starts-late-or-restarts). Not tried with a real desktop.
+
+  **Behavior change.** `Tray.visible` can now turn `True` after `App.tray` returned, and back to `False` while the tray is open. Without a watcher the tray keeps its session bus connection until `close()`. A custom connection needs `watch_name` to get this.
+
 - **A `print_window` action for view handlers (UI-19):** `print_window()`, `print_window('log')` or `print_window(['a', 'b'], 'Title')` in a handler prints the window or the named nodes. See [Printing in the view language](guide/view-language.md#printing). Not tried with a real print dialog or screen reader.
 
   **Behavior change.** `print_window` is now a built-in action name; a ViewModel method of that name is still the one called. A handler's print that fails is announced as "Could not print". New `app.page_setup`: the paper of the action, and of `app.print_window` without a setup.
