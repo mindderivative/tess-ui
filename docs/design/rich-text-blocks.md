@@ -1,6 +1,6 @@
 # Design: a color picker and block formats in rich text
 
-Status: part 0 is built (see its Result below); the rest is proposed. It covers the rest of the "Not built" lists of the [rich text editor guide](../guide/rich-text-editor.md): a custom text color from a picker, block quotes and code blocks. It also carries
+Status: part 0 and step 1 (model and Markdown) are built; the color picker and the editor are proposed. It covers the rest of the "Not built" lists of the [rich text editor guide](../guide/rich-text-editor.md): a custom text color from a picker, block quotes and code blocks. It also carries
 one small fix of [images](rich-text-images.md) (part 0).
 
 Three kinds of statement are marked:

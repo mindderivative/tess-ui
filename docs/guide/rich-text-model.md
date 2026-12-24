@@ -126,7 +126,7 @@ line feed, so each line of a marked paragraph is marked on its own. Backslash, `
 and a space in an href is written `%20`.
 
 `RichDoc.from_markdown(text)` reads the same four marks (and `_italic_`), backslash escapes and list items. A marker with no partner is text, so is `_` inside a word (`snake_case`), and a link whose
-href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). A list item may be indented to nest it (below). Images are read too ([Images](#images)). Anything else in Markdown (deeper headings, quotes, code) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
+href has a space or is empty. A link to anything but an `http`, `https` or `mailto` address (`[x](javascript:...)`, `[x](/docs)`) keeps its visible text and has no link. Headings of level 1 to 3 and list items are paragraph formats (below). A list item may be indented to nest it (below). Images are read too ([Images](#images)). Quotes and fenced code blocks are read too ([Quotes and code](#quotes-and-code)). Anything else in Markdown (deeper headings, inline code, indented code) stays as text. It never fails on a text; a `from_markdown(doc.to_markdown())` is `doc` for bold,
 italic, strike and links, apart from the edge spaces above. Ranges that cross (bold "one two" and italic "two three") are written with markers that close and open again.
 
 ## Paragraphs and lists
@@ -150,6 +150,25 @@ A list item has a level, 0 to `LIST_LEVEL_MAX` (5), 0 the outermost: `doc.levels
 under it up with it. A plain paragraph and a heading are level 0. `list_numbers()` numbers each level on its own (1, then `a.` nested, a bullet of the same level or a plain paragraph starts the count again; `list_marker(kind, level, number)` gives the marker: a disc, a circle and a small square for bullets, digits, letters and Roman
 numerals for numbers). `replace` gives a new paragraph the level of the one it was typed in, a pasted doc brings its levels, `slice` starts at level 0 and keeps the depth below it, and `copy`, `assign` and `==` carry the levels. JSON writes `[paragraph, kind, level]` for a nested item and `[paragraph, kind]` for level 0 (a document stored before levels reads as level 0).
 Markdown writes four spaces for each level and reads two spaces, four spaces or a tab for each, by the indent of the item before it (a line that is not an item ends the list; the first item is level 0; levels stop at 5). The spec and the editor's keys are in [Rich Text Editor](rich-text-editor.md#the-spec-nested-lists).
+
+## Quotes and code
+
+A code block is a run of paragraphs with the format `code`: `doc.set_format(start, end, "code")` makes them, `doc.formats` shows them and `set_format(start, end, None)` takes them back. A code paragraph has **no marks**: making one takes them off, `set_marks` and `toggle` skip it, typed and pasted text is plain there, and a paragraph joined to one loses them. It has **no image**: over a paragraph with an image `set_format` changes nothing and returns `False`, and an image brought into code becomes its description. No language is stored.
+
+A quote is a second property of a paragraph, one level deep, so a quote can hold plain paragraphs, headings, lists and code. A list starts again at a quote's edge: the first item inside is level 0 and numbered 1. A new line keeps the quote.
+
+| | |
+| --- | --- |
+| `RichDoc(..., code=[paragraph, ...], quotes=[paragraph, ...])` | paragraph numbers, after `images`; a code paragraph with a list item, a heading or an image is a `ValueError` |
+| `doc.set_quote(start, end, on)` | puts the paragraphs the range touches in a quote, or takes them out |
+| `doc.quotes`, `doc.quote_at(pos)` | whether each paragraph, or the caret's, is in a quote |
+| `CODE_FAMILY` | the family `runs()`, `spans()` and `style_spans()` give code text |
+
+A quote has no form in `runs()` or `spans()`: it is a property of the paragraph, not of a range of characters.
+
+JSON has `"code": [1, 2]` and `"quotes": [0]`, each absent when empty.
+
+In Markdown a quoted paragraph is `> ` and what it would be unquoted (`> - item`), an empty one `>`. Reading takes `>` or `> ` up to three spaces in; a second `>` is text, and a line without one ends the quote. A code block is written between fences of backticks (longer than any run of backticks that starts a line of the code), its lines unchanged. Reading takes a fence of three or more backticks or tildes, ignores any word after it and ends it at a fence of the same character at least as long. A fence that is never closed is text.
 
 ## Images
 
@@ -193,5 +212,5 @@ key, is a `ValueError` that names `images[i]`.
 
 ## Not here
 
-Headings of level 4 and up, quotes and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
+Headings of level 4 and up, nested quotes, inline code, a code block's language and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
 is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

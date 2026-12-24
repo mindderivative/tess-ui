@@ -444,9 +444,9 @@ def test_an_edit_in_a_long_nested_list_makes_right_only_the_paragraphs_it_touche
     visited: list[int] = []
     real = model._clamped
 
-    def counting(kinds, levels, start, stop):
+    def counting(kinds, levels, quotes, start, stop):
         visited.append(stop - start)
-        return real(kinds, levels, start, stop)
+        return real(kinds, levels, quotes, start, stop)
 
     monkeypatch.setattr(model, "_clamped", counting)
     at = len(doc.text) // 2
