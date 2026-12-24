@@ -546,7 +546,9 @@ def test_empty_markers_are_text():
 
 def test_backslash_escapes_are_text_and_other_markdown_is_left_alone():
     assert from_md(r"\*not\* \_this\_ \[x\](y) \\").text == "*not* _this_ [x](y) \\"
-    assert from_md("#### Heading\n> quote\n`code`").text == "#### Heading\n> quote\n`code`"  # a heading of level 4 is text; levels 1 to 3 are a paragraph format (see test_rich_headings_color.py)
+    assert from_md("#### Heading\n`code`").text == "#### Heading\n`code`"  # a heading of level 4 is text; levels 1 to 3 are a paragraph format (see test_rich_headings_color.py)
+    quoted = from_md("\\> no\n> quote")
+    assert quoted.text == "> no\nquote" and quoted.quotes == (False, True)  # an escaped `>` is text (see test_rich_blocks_model.py)
     assert from_md("# Heading\n- item\n`code`").text == "Heading\nitem\n`code`"  # a heading and a list item are paragraph formats now, not text
     assert from_md("a\\b").text == "a\\b"  # a backslash before a letter is a backslash
 
