@@ -1818,6 +1818,27 @@ class ComposedView(View):
             except KeyError:
                 return
 
+    def _tree_range(self, group: Instance, tree: Any, start: Any, target: Any) -> None:
+        """Shift+PageUp and Shift+PageDown in a `Multiple` Tree: chooses the rows from the range's start (`start`, the row the key was pressed on, when there is none) to `target`."""
+        keys = list(group.value("selection") or []) if "selection" in group.props else []
+        anchor = self._tree_anchor.get(group.id)
+        if anchor is None:
+            anchor = start
+        new = tree.chosen(keys, anchor, target)
+        if new is None:  # the range's start no longer shows
+            anchor, new = start, tree.chosen(keys, start, target)
+        if new is None:
+            return
+        self._tree_anchor[group.id] = anchor
+        if new == keys:
+            return
+        held = group.models.get("selection")
+        if held is not None:
+            name, scope = held
+            scope.assign(name, new)
+        if "on_selection_change" in group.handlers and group.id not in self._disabled_on:
+            group.fire("on_selection_change", SimpleNamespace(reason="keyboard", detail="range", count=len(new), selection=new, anchor=anchor))
+
     def tree_focus(self, key: str, is_open: bool, is_branch: bool, level: int) -> None:
         """The tree's arrow keys that move the focus (the Tree note): Right on an open branch goes to its first child, Left on a leaf or a closed branch that is not a root goes
         to its parent. It acts on the row that has the focus; what the tree's key handler knows of it is passed in (`is_open`, `is_branch`, `level` as of the key press, before the handler opens or closes anything)."""
@@ -1928,6 +1949,18 @@ class ComposedView(View):
                 if current is None:
                     return
                 before, after = _GROUP_KEYS[group.focus_group]  # type: ignore[index]
+                if key in ("page_up", "page_down") and not (event.ctrl or event.alt):
+                    tree = treewindow.tree_of(self, group)
+                    if tree is not None:  # a page of rows, from the rows' data: the row wanted may not be built
+                        start = items[current][0].value("selection_key")
+                        value = tree.page(key, start)
+                        shift = event_shift(event)
+                        if value is None or (shift and not self._selects_many(group)):
+                            return
+                        if shift:  # after the engine's own range for this key, which `changed` leaves out
+                            self.window.after(0, lambda: self._tree_range(group, tree, start, value))
+                        tree.go(value)
+                        return
                 windowed = treewindow.of(self, group)
                 if windowed is not None:  # the row wanted may not be built: the rows' data says which it is
                     value = windowed.step(key, before, after, items[current][0].value("selection_key"), self._ahead)
@@ -2222,13 +2255,16 @@ class ComposedView(View):
 
             note = InputNote() if windowed is None else self._tree_notes.setdefault(group.id, InputNote())  # a windowed Tree is wired again while a key is still being handled
 
-            def changed(event: Any, rows: dict = rows, keys: Callable = keys, held: Any = held, note: InputNote = note, group: Instance = group, box: Any = box,
+            def changed(event: Any, push: Callable = push, rows: dict = rows, keys: Callable = keys, held: Any = held, note: InputNote = note, group: Instance = group, box: Any = box,
                         windowed: Any = windowed) -> None:
                 chosen = list(event.selection or [])
                 shown = [key for key, node in rows.items() if node in chosen]
                 source = getattr(event, "selection_source", None) or "api"
                 if windowed is not None and source == "api":
                     return  # the engine lost a row that stopped being built: what is chosen is in the keys, which `push` writes back
+                if note.kind == "key" and source != "api" and getattr(note.event, "shift", False) and getattr(note.event, "key", "") in ("page_up", "page_down") and any(i.widget == "Tree" and i.part is None for i in group.identities):
+                    self.window.after(0, push)  # the engine pages by the height of the whole tree; `_tree_range` pages by what is in view
+                    return
                 kept = [] if source == "pointer" and note.plain_press else [key for key in keys() if key not in rows]
                 new = [*kept, *shown]
                 detail = note.detail(source, not new, box)
@@ -2241,6 +2277,8 @@ class ComposedView(View):
                         new = new if ranged is None else ranged
                     elif target is not None:
                         self._tree_anchor[group.id] = target
+                elif source != "api":  # the engine's own range start, which `_tree_range` extends from
+                    self._tree_anchor[group.id] = next((key for key, node in rows.items() if node == event.anchor), None)
                 if held is not None and new != keys():
                     name, scope = held
                     scope.assign(name, new)
