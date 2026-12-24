@@ -514,7 +514,9 @@ class Notifier:
     `post` is the event loop's `call_soon` and `background` is on.
 
     `portal` (a `tess_ui.portal.Portal`) is the other service, and `native` (`"auto"`, `True` or `False`) picks between them; without a `portal` only the freedesktop
-    service is used, and `True` does nothing. `activate(token)` is called before `on_action("default")` of a portal notification, with the activation token or `None`.
+    service is used, and `True` does nothing. `activate(token)` focuses the app's window for a click on a notification itself (the action `"default"`). The portal
+    calls it before `on_action`, with the token or `None`. The freedesktop service sends the token in a signal of its own (`ActivationToken`): `activate` is called
+    before `on_action` when the signal came first, after it when it came later, and not at all without one.
     """
 
     def __init__(self, connection: Connection | None = None, app_name: str = "", *, desktop_entry: str | None = None,
@@ -536,6 +538,9 @@ class Notifier:
         self.native = native
         self.activate = activate
         self._shown: dict[str, Notification] = {}  # the portal's: key -> the newest handle
+        # `ActivationToken` and `ActionInvoked` are paired by id, whichever comes first.
+        self._tokens: dict[int, str] = {}  # a token waiting for its click
+        self._awaiting: dict[int, bool] = {}  # a click waiting for its token: whether it was on the notification itself
 
     # -- what the app asks for ---------------------------------------------------------------------------------------------------------------------
 
@@ -619,6 +624,7 @@ class Notifier:
 
     def _subscribe(self) -> None:
         if not self._subscribed:
+            self.connection.subscribe("ActivationToken", self._token_signal)
             self.connection.subscribe("ActionInvoked", self._action_signal)
             self.connection.subscribe("NotificationClosed", self._closed_signal)
             self._subscribed = True
@@ -683,6 +689,7 @@ class Notifier:
         with self._lock:
             if note._id and self._live.get(note._id) is note:
                 del self._live[note._id]
+                self._tokens.pop(note._id, None)
             note._id = new_id
             self._live[new_id] = note
 
@@ -704,6 +711,9 @@ class Notifier:
         else:
             self._post(fn)
 
+    def _token_signal(self, notification_id: int, token: str) -> None:
+        self._deliver(lambda: self._token(notification_id, token))
+
     def _action_signal(self, notification_id: int, key: str) -> None:
         self._deliver(lambda: self._action(notification_id, key))
 
@@ -723,23 +733,46 @@ class Notifier:
             note = self._shown.get(key)
         if note is None:
             return
-        if action == "default" and self.activate is not None:
-            try:
-                self.activate(token)
-            except Exception as exc:  # the click is still the app's to hear
-                logger.debug("the window could not be activated: {!r}", exc)
+        if action == "default":
+            self._focus(token)
         if note.on_action is not None:
             note.on_action(action)
 
+    def _focus(self, token: str | None) -> None:
+        if self.activate is None:
+            return
+        try:
+            self.activate(token)
+        except Exception as exc:  # the click is still the app's to hear
+            logger.debug("the window could not be activated: {!r}", exc)
+
+    def _token(self, notification_id: int, token: str) -> None:
+        with self._lock:
+            clicked = self._awaiting.pop(notification_id, None)
+            if clicked is None and notification_id in self._live:
+                self._tokens[notification_id] = str(token)
+        if clicked:  # it came after the click, which may already have closed the notification
+            self._focus(str(token))
+
     def _action(self, notification_id: int, key: str) -> None:
+        default = key == "default"
         with self._lock:
             note = self._live.get(notification_id)
-        if note is not None and note.on_action is not None:
+            token = self._tokens.pop(notification_id, None)
+            self._awaiting.pop(notification_id, None)
+            if note is not None and token is None:
+                self._awaiting[notification_id] = default
+        if note is None:
+            return
+        if default and token is not None:
+            self._focus(token)
+        if note.on_action is not None:
             note.on_action(str(key))
 
     def _gone(self, notification_id: int, reason: int) -> None:
         with self._lock:
             note = self._live.pop(notification_id, None)
+            self._tokens.pop(notification_id, None)  # not `_awaiting`: a late token may follow the close
         if note is None:
             return
         note._reason = CLOSE_REASONS.get(int(reason), "undefined")

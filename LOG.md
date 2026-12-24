@@ -5089,3 +5089,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Found: `_focus_into` walked composition instances only, so a `SpinBox`'s own nodes were missed. The engine sends a popup's nodes no `unfocus` when closing it gives the focus back. The leaving rule took a popup's panel for the control (`ColourPicker`).
 - Not reproduced: an open `TimePicker` took the focus in every headless way tried (signal, Enter, click, open from the start).
 - Fixed: `_tab_node` in the focus walk; `_hide_layer` looks again at the controls of a popup that had the focus; `_field_controls` drops what another control's popup holds. Tests: `tests/test_focus_spinbox_pickers.py`.
+
+## 2026-12-24 Notifications: the freedesktop activation token (feat/notify-activation-token)
+
+- Built: `Notifier` reads `ActivationToken` and pairs it with `ActionInvoked` by id, in either order; a click on the notification itself focuses the window where the engine has `Window.activate`.
+- Decision: a button click does not focus, as with the portal. A token that comes after its click still focuses, also after `NotificationClosed`.
+- Not tried on a real desktop. Tests: `tests/test_notify.py`.

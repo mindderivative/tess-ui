@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A click on a freedesktop notification can focus the window:** `Notifier` now reads the `ActivationToken` signal. See [A click on a freedesktop notification](guide/notifications.md#a-click-on-a-freedesktop-notification). Not tried on a real desktop.
+
+  **Behavior change.** With an engine that has `Window.activate` (the development engine; no effect on the pinned release), a click on a notification itself, on a desktop that sends a token, now asks the compositor to focus the main window. A click on a button does not.
+
 - **`focus(name)`, `focus_name` and `focus_first` reach a `SpinBoxField` (fix):** `focus(name)` focused its outer box, and the other two moved nothing. A dialog or menu with `focus_first` now also takes a spin box into account.
 
   **Behavior change.** These move the focus to the spin box's input, and where a spin box comes first under the node, `focus_first` picks it rather than a later control. Not tried with a real window or screen reader.
