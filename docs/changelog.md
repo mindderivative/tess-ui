@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Code blocks and quotes in the rich-text model:** `RichDoc` takes `code` and `quotes`, `set_format` takes `"code"`, and there are `set_quote`, `quote_at`, `quotes` and `CODE_FAMILY`; JSON and Markdown carry both. A code paragraph has no marks and no image. See [Quotes and code](guide/rich-text-model.md#quotes-and-code). The editor has no buttons or looks for them yet.
+
+  **Behavior change.** `from_markdown` now reads a line that starts `>` as a quote and a closed fence of backticks or tildes as a code block; both were text, and marks inside a fence are no longer read. `formats` can be `"code"`. A document with a quote or code is refused by an earlier release (unknown key).
+
 - **Pictures in rich text after an undo:** when an undo brings deleted pictures back, the ones that stayed are scaled down at once, the largest first, and the pictures are shown as soon as there is room, before all are loaded.
 
   **Behavior change.** A long load can now send the pictures to the field once more than before. Some can still be boxes for a moment (about half a second in the measured case of 100 large pictures).
