@@ -1,6 +1,7 @@
-"""A windowed `Tree` (more than `tel.TREE_VIRTUAL_ROWS` rows showing, or `Virtual: true`): only the rows in view are built (`tel._tree_window`), so what the engine and the focus group do over the built rows
+"""The keys that move a `Tree`'s focus by the rows' data, and a windowed `Tree` (more than `tel.TREE_VIRTUAL_ROWS` rows showing, or `Virtual: true`): only the rows in view are built (`tel._tree_window`), so what the engine and the focus group do over the built rows
 is done here over the rows' data. It keeps the window on what shows as the `ScrollView` around the tree scrolls, moves the focus to any row (arrows, Home, End, type-ahead, Right and Left), and, with `Multiple`,
 chooses ranges and every row. The rows come from `tel._tree_rows`, which remembers them per list of siblings.
+PageUp and PageDown (`page`) work the same in every `Tree`, windowed or not (`tree_of`).
 """
 
 from __future__ import annotations
@@ -8,11 +9,11 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from tess_ui import drag, tel, tokens
-from tess_ui.datatable import _read
+from tess_ui.datatable import _read, page_rows
 from tess_ui.listeners import listen_window
 from tess_ui.spec.compose import Instance
 
-__all__ = ["OVERSCAN", "TreeWindow", "of", "row_height", "wire"]
+__all__ = ["OVERSCAN", "TreeWindow", "of", "row_height", "tree_of", "wire"]
 
 OVERSCAN = 10
 _SCROLLERS = ("ScrollView", "VirtualList")
@@ -27,7 +28,7 @@ def row_height(scope: Any) -> float:
 
 
 class TreeWindow:
-    """One windowed tree."""
+    """One tree (`tree_of`), or one windowed tree (`of`)."""
 
     def __init__(self, view: Any, inst: Instance, scope: Any) -> None:
         self.view, self.inst, self.scope = view, inst, scope
@@ -66,6 +67,15 @@ class TreeWindow:
             above = above.parent
         return found
 
+    def shown(self) -> tuple[float, float]:
+        """The top and bottom, in window coordinates, of where the rows can be seen: the window, cut by the scrolling views above the tree."""
+        top, bottom = 0.0, float(self.view.window.get("height"))
+        for scroller in self.scrollers():
+            box = drag.rect_of(scroller)
+            if box is not None:
+                top, bottom = max(top, box[1]), min(bottom, box[1] + box[3])
+        return top, bottom
+
     def update(self) -> None:
         """Sets the window to the rows in view and `OVERSCAN` past each edge, when what shows is no longer well inside it."""
         if self.view.handle.closed or self.inst.id not in self.view._built.outer:
@@ -73,11 +83,7 @@ class TreeWindow:
         box = drag.rect_of(self.view._built.outer[self.inst.id])
         if box is None:
             return
-        top, bottom = 0.0, float(self.view.window.get("height"))
-        for scroller in self.scrollers():
-            shown = drag.rect_of(scroller)
-            if shown is not None:
-                top, bottom = max(top, shown[1]), min(bottom, shown[1] + shown[3])
+        top, bottom = self.shown()
         tall = row_height(self.scope)
         first = max(0, int((top - box[1]) // tall))
         last = max(first, int((max(bottom, top) - box[1]) // tall))
@@ -131,6 +137,21 @@ class TreeWindow:
             return None if found is None else rows[found]["value"]
         return None
 
+    def page(self, key: str, value: Any) -> Any:
+        """The value of the row PageUp or PageDown moves to from the row `value`: a page of rows away (`datatable.page_rows`, as in a `TreeTable`), not past the ends. A disabled row is
+        passed over, onward first, else back toward `value`. None: the key moves nothing."""
+        rows = self.rows()
+        at = next((i for i, r in enumerate(rows) if r["value"] == value), None)
+        if at is None:
+            return None
+        top, bottom = self.shown()
+        step = page_rows(max(bottom - top, 0.0), row_height(self.scope))
+        way = 1 if key == "page_down" else -1
+        target = max(0, min(at + way * step, len(rows) - 1))
+        onward = range(target, len(rows) if way > 0 else -1, way)
+        back = range(target - way, at, -way)
+        return next((rows[i]["value"] for places in (onward, back) for i in places if i != at and not rows[i]["disabled"]), None)
+
     def around(self, key: str, is_open: bool, is_branch: bool, level: int, value: Any) -> Any:
         """Right on an open branch: its first child. Left on a leaf or a closed branch below the top: its parent."""
         rows = self.rows()
@@ -161,13 +182,17 @@ class TreeWindow:
         return [k for k in keys if k not in shown] + [r["value"] for r in rows if r["selectable"] and not r["disabled"]]
 
 
-def of(view: Any, inst: Instance) -> Optional[TreeWindow]:
-    """The window of `inst` when it is a Tree with more rows than it builds, else none."""
+def tree_of(view: Any, inst: Instance) -> Optional[TreeWindow]:
+    """`inst`'s rows and focus when it is a Tree, else none."""
     if inst.id not in view._built.outer or "on_key" not in inst.handlers or not any(i.widget == "Tree" and i.part is None for i in inst.identities):
         return None
-    scope = inst.handlers["on_key"][1]
-    found = TreeWindow(view, inst, scope)
-    return found if tel._tree_is_virtual(len(found.rows()), _read(scope, "virtual")) else None
+    return TreeWindow(view, inst, inst.handlers["on_key"][1])
+
+
+def of(view: Any, inst: Instance) -> Optional[TreeWindow]:
+    """The window of `inst` when it is a Tree with more rows than it builds, else none."""
+    found = tree_of(view, inst)
+    return found if found is not None and tel._tree_is_virtual(len(found.rows()), _read(found.scope, "virtual")) else None
 
 
 def wire(view: Any) -> None:
