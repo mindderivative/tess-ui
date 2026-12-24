@@ -554,3 +554,137 @@ def test_the_picture_of_a_dark_app_is_the_light_apps_picture(tmp_path, monkeypat
     dark.print_window()
     assert before != wanted and taken == [wanted]  # light at once, though the style eases its colors
     assert snapshot_raster(dark.window, scale=1.0).rgba == before  # and dark again at once
+
+
+# -- the print_window action of a view -----------------------------------------------------------------------------------------------------------------
+
+ACTION = """---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {
+  Name: main
+  Style { Flex_Direction: vertical, Width: 200, Height: 120 }
+  Children {
+    Container { Name: whole, Style { Width: 100, Height: 20 }, Handlers { On_Click { Call { Action: print_window } } } }
+    Container { Name: one, Style { Width: 100, Height: 20 }, Handlers { On_Click { Call { Action: print_window, Args: [<| 'log' |>, <| 'Log' |>] } } } }
+    Container { Name: two, Style { Width: 100, Height: 20 }, Handlers { On_Click { Call { Action: print_window, Args: [<| ['log', 'whole'] |>] } } } }
+    Container { Name: wrong, Style { Width: 100, Height: 20 }, Handlers { On_Click { Call { Action: print_window, Args: [<| 'nothing' |>] } } } }
+    ScrollView { Name: log, Style { Width: 100, Height: 20 }, Children { Container { Style { Width: 100, Height: 80 } } } }
+  }
+}
+"""
+
+
+def acting_app(folder, viewmodel=VM, *, text=ACTION):
+    (folder / "Views").mkdir(parents=True)
+    (folder / "Views" / "Main_View.tdl").write_text(text)
+    app = App(root=folder, width=200, height=120, dark=False)
+    app.bind(viewmodel)
+    view = app.open_view("Main")
+    app.show("main")
+    app.window.advance(16)
+    asked, said = [], []
+    app.print_window = lambda setup=None, **kwargs: asked.append(kwargs)
+    return app, view, asked, said
+
+
+def press(view, name):
+    view.window.simulate("click", view.node(f"root.{name}"))
+
+
+def test_the_action_prints_the_window_on_the_next_turn_and_only_one_at_a_time(tmp_path):
+    app, view, asked, _ = acting_app(tmp_path)
+    press(view, "whole")
+    assert asked == []  # not before the loop's next turn
+    app.window.advance(16)
+    assert len(asked) == 1 and (asked[0]["window"], asked[0]["nodes"], asked[0]["title"]) == (None, None, "")
+    press(view, "whole")
+    app.window.advance(16)
+    assert len(asked) == 1  # the dialog has not answered
+    asked[0]["on_cancel"]()
+    press(view, "whole")
+    app.window.advance(16)
+    assert len(asked) == 2
+
+
+def test_the_action_prints_the_named_nodes_in_order_and_a_scroll_views_content(tmp_path):
+    app, view, asked, _ = acting_app(tmp_path)
+    press(view, "one")
+    app.window.advance(16)
+    assert asked[0]["title"] == "Log" and asked[0]["nodes"] == [view.node("root.log")]
+    asked[0]["on_done"]()
+    press(view, "two")
+    app.window.advance(16)
+    assert asked[1]["nodes"] == [view.node("root.log"), view.node("root.whole")]
+
+
+def test_the_action_with_a_name_no_node_has_is_an_error_that_names_it(tmp_path):
+    app, view, asked, _ = acting_app(tmp_path)
+    with pytest.raises(Exception, match="nothing"):
+        view.print_window(None, "nothing")
+    for wrong in (3, [], [1]):
+        with pytest.raises(ValueError, match="a node's name"):
+            view.print_window(None, wrong)
+    app.window.advance(16)
+    assert asked == []
+
+
+@pytest.mark.parametrize("how", ["reported", "raised"])
+def test_the_action_announces_a_failure_and_can_be_used_again(tmp_path, how, monkeypatch):
+    app, view, asked, said = acting_app(tmp_path)
+
+    def fail(setup=None, **kwargs):
+        asked.append(kwargs)
+        if how == "raised":
+            raise ImportError("no jeepney")
+        kwargs["on_error"]("unavailable")
+
+    app.print_window = fail
+    monkeypatch.setattr(type(app.window), "announce", lambda self, text, politeness: said.append(text), raising=False)
+    for _ in range(2):
+        press(view, "whole")
+        app.window.advance(16)
+    assert len(asked) == 2 and said == ["Could not print", "Could not print"]
+
+
+def test_a_view_models_own_print_window_wins_over_the_action(tmp_path):
+    calls = []
+
+    class Own(ViewModel):
+        views = "main"
+
+        def print_window(self):
+            calls.append("own")
+
+    app, view, asked, _ = acting_app(tmp_path, Own)
+    press(view, "whole")
+    app.window.advance(16)
+    assert calls == ["own"] and asked == []
+
+
+def test_the_action_on_a_second_window_prints_it_and_not_the_main_one_once_it_is_closed(tmp_path, monkeypatch):
+    app, _, asked, said = acting_app(tmp_path)
+    (tmp_path / "Views" / "Second_View.tdl").write_text(ACTION.replace("Name: main", "Name: second"))
+    second = app.open_window("Second")
+    monkeypatch.setattr(type(app.window), "announce", lambda self, text, politeness: said.append(text), raising=False)
+    second.view.print_window(None)
+    app.window.advance(16)
+    assert asked[0]["window"] is second
+    asked[0]["on_done"]()
+    second.view.print_window(None)
+    app._windows.clear()
+    app.window.advance(16)
+    assert len(asked) == 1 and said == ["Could not print"]
+
+
+def test_print_window_uses_the_apps_page_setup_when_it_is_given_none(tmp_path, monkeypatch):
+    app = themed_app(tmp_path, dark=False)
+    seen = []
+    monkeypatch.setattr(printing, "print_window", lambda _app, setup, **_kwargs: seen.append(setup))
+    app.print_window()
+    app.page_setup = PageSetup("Letter")
+    app.print_window()
+    app.print_window(PageSetup("A5"))
+    assert seen == [None, PageSetup("Letter"), PageSetup("A5")]

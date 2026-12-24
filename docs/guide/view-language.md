@@ -396,6 +396,22 @@ Link {
 }
 ```
 
+### Printing
+
+`print_window()` prints the window the view is on. `print_window(name)` prints the node of that `Name` in the same view, and a list of names prints them in order, each from a new page; a second
+argument is the title of the job. A `ScrollView` prints all of its content (on an engine that cuts a node into pages, see [Printing](printing.md)). A name no node on the screen has is an error.
+
+```tdl
+Container {
+  Handlers { On_Click { Call { Action: print_window, Args: [<| 'log' |>, <| 'Log' |>] } } }
+}
+```
+
+It does what `app.print_window` does, on the loop's next turn so that a menu it came from can close first: the same light theme, the same desktop dialog, and `app.page_setup` for the paper (A4
+without one). While its dialog is open another call does nothing. A handler hears nothing back: when the print fails or there is no print portal, "Could not print" is announced to assistive
+technology (nothing is shown), and the reason is logged. An app that shows its own message calls `app.print_window` with `on_error` from its ViewModel. A ViewModel method named `print_window`
+is called instead of this action.
+
 ## Tooltips
 
 Any node can have a `Tooltip`. A plain one is text; a rich one adds a title, up to two actions, or both to the text, which every tooltip needs.

@@ -32,6 +32,7 @@ from tess_re import App as _TreApp
 from tess_re import Window
 
 from tess_ui.actions import ActionTable
+from tess_ui.i18n import T
 from tess_ui.follow import alive, app_of, forget_window as forget_app_window, register_app, register_window, retheme
 from tess_ui.listeners import Listeners, forget_window as forget_listeners, listen_window
 from tess_ui.project import Project, is_name, view_stem
@@ -50,6 +51,7 @@ from tess_ui.viewmodel import Bindings, check_view
 from tess_ui.spec.watch import ComposedWatcher, FileWatcher
 
 if TYPE_CHECKING:
+    from tess_ui.printing import PageSetup
     from tess_ui.settings import Settings
     from tess_ui.notify import Notification, Notifier
     from tess_ui.portal import DialogHandle, Dialogs, Filter, Portal, Result
@@ -402,6 +404,9 @@ class App:
         #: The appearance in use. "system" starts with the OS's, once the window
         #: exists to ask (M53), and dark where the OS can't say yet (M38 Q3).
         self._dark: bool = True if dark == "system" else bool(dark)
+        #: The paper of `print_window` when it is given no setup (the `print_window()` of a view's handler never is): a `tess_ui.printing.PageSetup`, or None for A4.
+        self.page_setup: PageSetup | None = None
+        self._printing = False  # a handler's `print_window()` whose dialog has not answered
         self._default_theme_spec = _file_or_spec("App", "default_theme", default_theme, default_theme_spec, load_theme)
         self._custom_theme_spec = _file_or_spec("App", "custom_theme", custom_theme, custom_theme_spec, load_theme)
         #: The theme files, for `run(hot_reload=True)` to watch (M31).
@@ -1662,11 +1667,42 @@ class App:
     def print_window(self, setup: Any = None, *, title: str = "", nodes: Iterable[Any] | None = None, window: Any = None, light: bool = True,
                      on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any:
         """Prints what the main window draws, or `window` (an `AppWindow` from `open_window`), or `nodes` of that window (a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is
-        removed when the dialog has answered. `setup` is a `tess_ui.printing.PageSetup`. `on_done()` says the job was handed over, `on_cancel()` that the person closed the dialog, `on_error(reason)`
+        removed when the dialog has answered. `setup` is a `tess_ui.printing.PageSetup` (without one, `app.page_setup`, else A4). `on_done()` says the job was handed over, `on_cancel()` that the person closed the dialog, `on_error(reason)`
         that there is no portal (`"unavailable"`) or that the picture or the call failed (`"failed"`). A dark app is pictured in its light theme, for white paper; `light=False` keeps the dark one. The pages are pictures, not text. Needs `tesserae-ui[desktop]` (`ImportError` without it)."""
         from tess_ui import printing
 
-        return printing.print_window(self, setup, title=title, nodes=nodes, window=window, light=light, on_done=on_done, on_cancel=on_cancel, on_error=on_error, **options)
+        return printing.print_window(self, self.page_setup if setup is None else setup, title=title, nodes=nodes, window=window, light=light, on_done=on_done, on_cancel=on_cancel, on_error=on_error, **options)
+
+    def _print_from_view(self, window: Any, nodes: Callable[[], list[Any] | None], title: str) -> None:
+        """The `print_window()` of a handler on `window`: `print_window` on the loop's next turn, so that a menu the handler came from can close before the picture is taken. One at a time, until
+        its dialog has answered. A failure of any kind is announced on `window`, as a handler has no `on_error` to hear it."""
+        if self._printing:
+            return
+        self._printing = True
+
+        def over() -> None:
+            self._printing = False
+
+        def failed(_reason: str = "") -> None:
+            over()
+            announce = getattr(window, "announce", None)
+            if announce is not None:
+                with contextlib.suppress(ValueError, RuntimeError):  # the window has closed meanwhile
+                    announce(T("Could not print"), "polite")
+
+        def go() -> None:
+            try:
+                other = None if window == self._window else self._appwindow_for(window)
+                if other is None and window != self._window:  # closed since the handler ran: the main window is not printed in its place
+                    logger.warning("print_window(): the window to print is closed")
+                    failed()
+                    return
+                self.print_window(title=title, nodes=nodes(), window=other, on_done=over, on_cancel=over, on_error=failed)
+            except Exception:  # a missing extra, a node that has gone: the person is told, and the next press works
+                logger.exception("print_window() failed")
+                failed()
+
+        self._window.after(1, go)
 
     def tray(self, icon: str = "", title: str = "", tooltip: str = "", menu: Iterable[MenuItem] = (), *, on_activate: Callable[[int, int], Any] | None = None,
              on_secondary: Callable[[int, int], Any] | None = None, on_scroll: Callable[[int, str], Any] | None = None, category: str = "ApplicationStatus",
