@@ -47,9 +47,9 @@ Not checked with a real pointer, a real window, touch or a screen reader. Not bu
 ## Row k of N
 
 `pos_in_set` and `set_size` count a row's siblings ("2 of 7"). With `Row_Position: true` each built row also has the description `Row {k} of {n}`: its place among all the rows that show (disabled ones count), whether or not
-they are built, in the app's language. A screen reader that speaks descriptions then says both places, so it is off by default. When the number of rows changes, every built row is described again: cheap for a windowed tree, but with `Virtual: false` and 1000 rows, opening a branch took about four times as long headless. `TreeTable` has nothing of the kind. See the [design note](../design/tree-row-count.md).
+they are built, in the app's language. A screen reader that speaks descriptions then says both places, so it is off by default. When the number of rows changes, every built row is described again: cheap for a windowed tree, but with `Virtual: false` and 1000 rows, opening a branch took about four times as long headless. A [`TreeTable`](tree-table.md#row-k-of-n) takes `Row_Position` too. See the [design note](../design/tree-row-count.md).
 
-Not checked with a screen reader: whether it speaks the description on each arrow move, or again after Right and Left. Not built: the row count on the tree node, and the same text on `TreeTable` rows.
+Not checked with a screen reader: whether it speaks the description on each arrow move, or again after Right and Left. Not built: the row count on the tree node.
 
 ## Large trees
 

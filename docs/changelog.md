@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A `TreeTable` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not, as a `Tree`'s is; `pos_in_set` and `set_size` still count siblings. New parameter `Row_Position` (off by default) on `TreeTable` and on `DataTable`, which uses it only with `Tree_Column`. See [Tree table](components/tree-table.md#row-k-of-n). Not tried with a screen reader.
+
 - **The custom color popup fits a low window (fix):** the rich-text editor's **Custom color** picker was 500 pixels high and did not scroll, so **Apply** and the low-contrast warning could be outside the window.
 
   **Behavior change.** In a window lower than about 570 pixels the picker is shortened and scrolls; **Apply** and the warning stay below it. It follows a window that is resized. The palette has a new part, `custom_scroll`, and the picker is inside it: its node path is now `color_popup.palette.custom_scroll.custom_picker`.

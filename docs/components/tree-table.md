@@ -37,6 +37,14 @@ to translate beyond the `DataTable`'s.
 *Large trees.* The rows that show are a virtual list, as for `DataTable` (more than 100 rows that show is virtual unless `Virtual` says otherwise): a tree of 10000 nodes all open builds the rows in view and 10 past each
 edge (17 rows on a 300 dp table), and the change of one branch walks only the rows that show.
 
+## Row k of N
+
+`pos_in_set` and `set_size` count a row's siblings ("2 of 7"). With `Row_Position: true` each built row also has the description `Row {k} of {n}`: its place among all the rows that show (disabled ones count; the header
+row is not counted), whether or not they are built, in the app's language. As for a [`Tree`](trees.md#row-k-of-n), a screen reader that speaks descriptions then says both places, so it is off by default. A row that is
+not asked to say it has no description. When the number of rows changes, every built row is described again: cheap for a virtual table, more work with `Virtual: false` and many rows.
+
+Not checked with a screen reader: whether it speaks the description on each arrow move, or again after Right and Left.
+
 The rules are in `tess_ui/treetable.py` (the records), and the tree keys in `tess_ui/datatable.py`.
 
 Not built: a tree-table with no first column indent (the chevron is always in the tree column), and a `treegrid` role for the engine.
@@ -61,6 +69,7 @@ A tree with columns (the WAI-ARIA treegrid pattern, drawn by the same code as `D
 | `Sort_Direction` | `NONE` or `ASCENDING` or `DESCENDING` | `NONE` | The direction of the sort. Two-way. Two-way: give it a bare reference and the view writes it back. |
 | `Selection_Mode` | `NONE` or `SINGLE` or `MULTIPLE` | `NONE` | NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules. |
 | `Selected` | `list` | `[]` | The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it. Two-way: give it a bare reference and the view writes it back. |
+| `Row_Position` | `bool` | `false` | Describe each row to a screen reader as "Row k of N": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places. |
 | `Virtual` | `any` |  | Build only the rows in view and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual. |
 | `Empty_Text` | `str` |  | Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language. |
 | `Loading` | `bool` | `false` | The nodes are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |

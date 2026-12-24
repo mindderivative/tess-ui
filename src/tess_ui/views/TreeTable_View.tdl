@@ -22,6 +22,7 @@ Container {
     Sort_Direction { Type: enum, Choices: [NONE, ASCENDING, DESCENDING], Default: NONE, Model: true, Doc: "The direction of the sort. Two-way." }
     Selection_Mode { Type: enum, Choices: [NONE, SINGLE, MULTIPLE], Default: NONE, Doc: "NONE: no row is chosen; SINGLE: one row; MULTIPLE: a checkbox column and the Shift and Ctrl rules." }
     Selected { Type: list, Default: [], Model: true, Doc: "The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it." }
+    Row_Position { Type: bool, Default: false, Doc: "Describe each row to a screen reader as \"Row k of N\": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places." }
     Virtual { Type: any, Default: null, Doc: "Build only the rows in view and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual." }
     Empty_Text { Type: str, Default: null, Doc: "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language." }
     Loading { Type: bool, Default: false, Doc: "The nodes are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
@@ -58,6 +59,7 @@ Container {
       On_Column_Resize: "on_column_resize(event)"
       Movable: <| movable |>
       Tree_Nodes: <| nodes |>
+      Row_Position: <| row_position |>
       On_Move: "on_move(event)"
       Style { Width: 100%, Height: 100% }
     }
