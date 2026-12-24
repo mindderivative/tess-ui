@@ -4315,7 +4315,7 @@ The view box `name`'s path is drawn in: MDI's 24 x 24 for an MDI icon, Material 
 **Constants**
 
 - `ICON_VIEW_BOX` = `(0.0, -960.0, 960.0, 960.0)`
-- `ICONS` = `dict of 171`
+- `ICONS` = `dict of 173`
 - `MDI_VIEW_BOX` = `(0.0, 0.0, 24.0, 24.0)`
 
 ## Translation

@@ -374,7 +374,7 @@ def test_a_left_to_right_and_a_right_to_left_item_nest_in_their_own_gutters(tmp_
 def test_an_engine_without_line_rect_keeps_the_levels_and_draws_no_markers(tmp_path):
     rig = Rig(tmp_path, RichDoc("one\ntwo", lists=[(0, "bullet"), (1, "bullet", 1)]))
     rig.binding.node = SimpleNamespace(get=lambda name: 0.0)
-    assert rig.binding._made_markers() == {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
+    assert rig.binding._made_markers() == {"markers_left": [], "markers_right": [], "bars_left": [], "bars_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
     assert rig.doc.levels == (0, 1)
 
 

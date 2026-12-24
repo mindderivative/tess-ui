@@ -124,9 +124,22 @@ The link dialog is a `dialog` named "Link" with a labeled field and buttons; the
 **Public behavior changes.** `RichDoc.from_markdown` used to leave `- item` as text: a line that starts with a list marker is now a list item with the marker taken off the text, and `to_markdown` writes a list item back with its marker. A stored Markdown that has such a line therefore opens as a list. The text input of a `RichEditor`
 is now inside a row that holds the marker columns, so its node id is `root.<name>.body.editor` (it was `root.<name>.editor`), and `RichEditor` has the new commands above; `Rich_State` has `list`, `can_link`, `link_error` and the marker keys.
 
-**Not built.** Other block formats (quotes, code), a list's indent in the text, a start number other than 1, and a link's text edited in the dialog (only the address).
+**Not built.** A list's indent in the text, a start number other than 1, and a link's text edited in the dialog (only the address).
 
 **UNVERIFIED.** Typing in a real window (that Ctrl+K, Ctrl+Shift+7 and Ctrl+Shift+8 reach the field without typing a letter, and the names an engine gives the shifted digits), an input method over a list item, a screen reader on the list description and the dialog, the look of the marker column (its size is an estimate of the glyph widths), and the markers while a long document scrolls.
+
+## The spec: quotes and code blocks
+
+The model is in [Quotes and code](rich-text-model.md#quotes-and-code). In the editor:
+
+- **Buttons and keys.** **Quote** (Ctrl+Shift+9) and **Code block** (Ctrl+Alt+Shift+C) toggle the paragraphs of the selection, or the caret's, and show pressed. The commands are `rich_toggle_quote(name)` and `rich_toggle_code(name)`. Code block is disabled when a touched paragraph holds a picture. Both are refused in a read-only editor and do nothing while an input method composes.
+- **In a code block** Bold, Italic, Underline, Strikethrough, Text color, Link and Insert image are disabled, and their keys and commands do nothing. A heading or list button turns the block into that format.
+- **Enter** in the empty last paragraph of a quote ends the quote. In a code block, the third Enter (the last two lines empty) turns them into one plain paragraph after the block. No line is added.
+- **Backspace** at the start of the first paragraph of a quote unquotes it, and at the start of the first line of a code block makes that line plain. Nothing is joined. A list's rules come first.
+- **Looks.** A quote has a bar in the gutter on the side its paragraph starts on; a code block has a narrower bar of another color on the left, and the monospace face where the engine's input takes `font_family` in spans. On the pinned engine the bar is the only sign. Without `line_rect` there is no bar.
+- **Undo.** "Quote", "Remove quote", "Code block", "Remove code block", "End quote" and "End code block" are one step each of `Undo_Stack`; undo gives back the marks and levels too.
+- **Copy and paste.** The clipboard has plain text, with no `>` and no fences. Pasted text takes the caret's paragraph's format.
+- **Accessibility.** The field's description starts with the block at the caret, "Quote" first. The bars are hidden from assistive technology.
 
 ## The document is the model
 
@@ -184,6 +197,8 @@ From a handler, these commands act on an editor by the `Name` it has where it is
 | `rich_apply_color(name, color)` | Colors the range the palette was opened on, else the selection, or the text typed next with none (`None` takes the color off). |
 | `rich_selection(name)` | The selection as `[start, end]` in characters. |
 | `rich_toggle_list(name, kind)` | Makes the selection's paragraphs `bullet` or `number` items, or plain when they all are such items. |
+| `rich_toggle_quote(name)` | Puts the selection's paragraphs in a quote, or takes them out when they all are in one. |
+| `rich_toggle_code(name)` | Makes the selection's paragraphs a code block, or plain when they all are code; false when one holds a picture. |
 | `rich_indent(name, delta)` | Makes the selection's list items one level deeper (`delta` 1) or shallower (-1), as Tab and Shift+Tab do; returns whether anything changed. |
 | `rich_ask_link(name)` | Gets the editor ready for its link dialog (the Link button calls it); returns whether there is a selection. |
 | `rich_apply_link(name, url)` | Makes the selection a link to `url` when it is an `http`, `https` or `mailto` address (else the reason is `link_error` and nothing changes). |
@@ -315,12 +330,12 @@ Container {
 }
 ```
 
-`format` is a map with `bold`, `italic`, `underline`, `strike`, `link`, `color`, `color_low_contrast`, `heading` (0 to 3), `description`, `selection` (`[start, end]` in characters), `list` (`""`, `bullet` or `number`), `list_level` (0 to 5), `can_link` and `link_error`, and the markers
+`format` is a map with `bold`, `italic`, `underline`, `strike`, `link`, `color`, `color_low_contrast`, `heading` (0 to 3), `description`, `selection` (`[start, end]` in characters), `list` (`""`, `bullet` or `number`), `list_level` (0 to 5), `can_link` and `link_error`, `quote`, `code` and `can_code`, the bars (`bars_left`, `bars_right`: each has `key`, `kind`, `x`, `y`, `w`, `h` and `color`), and the markers
 (`markers_left`, `markers_right`, `gutter_left`, `gutter_right`: what a custom layout needs to draw the lists itself; each marker has `line`, `y`, `h`, `label`, `level`, `x` and `w`). It follows the caret and the selection as the person moves them,
 and a selection set from a program is read at the next move.
 
 ## What it does not do yet
 
-Not built: resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, and other block formats (see the specs above). Quote and code block controls are [proposed](../design/rich-text-blocks.md). UNVERIFIED, because they need a real window and the headless checks do not show them:
-composing text with an input method over marked text, the painting of marks under the colors of a syntax, the look of the toolbar, and whether a real keyboard's Ctrl+B, Ctrl+I and Ctrl+U reach the field without
+Not built: resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, nested quotes, a code block's language and syntax colors. UNVERIFIED, because they need a real window and the headless checks do not show them:
+composing text with an input method over marked text, the painting of marks under the colors of a syntax, the look of the toolbar, the bars beside a wrapped last paragraph, the key names a real keyboard sends for the quote and code chords, and whether a real keyboard's Ctrl+B, Ctrl+I and Ctrl+U reach the field without
 also typing a letter.

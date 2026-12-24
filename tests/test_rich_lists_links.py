@@ -329,7 +329,7 @@ def test_a_right_to_left_paragraph_has_its_marker_on_the_right(tmp_path):
 def test_an_engine_without_line_rect_keeps_the_lists_and_draws_no_markers(tmp_path):
     rig = Rig(tmp_path, RichDoc("one", lists=[(0, "bullet")]))
     rig.binding.node = SimpleNamespace(get=lambda name: 0.0)
-    assert rig.binding._made_markers() == {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
+    assert rig.binding._made_markers() == {"markers_left": [], "markers_right": [], "bars_left": [], "bars_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
     assert rig.doc.lists == ("bullet",)
 
 

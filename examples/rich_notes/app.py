@@ -56,6 +56,16 @@ window.simulate("click", node=view.node("root.actions.reset_button"))
 window.advance(16)
 assert doc.text == text and editor.get("text") == text and not doc.has(0, 7, "bold")
 
+# Ctrl+Shift+9 quotes the caret's paragraph, Ctrl+Alt+Shift+C makes it a code block (its marks go) and the same keys take them off.
+editor.focus()
+editor.set(selection=(0, 0))
+window.simulate("key_down", key="9", ctrl=True, shift=True)
+window.advance(16)
+assert doc.quotes == (True,) and vm.markdown.get().startswith("> ")
+window.simulate("key_down", key="c", ctrl=True, alt=True, shift=True)
+window.advance(16)
+assert doc.formats == ("code",) and vm.markdown.get().startswith("> ```")
+
 logger.info(f"final markdown: {vm.markdown.get()!r}")
 
 app.run(max_frames=20)
