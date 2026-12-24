@@ -65,7 +65,7 @@ or the dialog was cancelled, and `handle.native` says whether the portal's dialo
 
 A desktop can show a portal's dialog over the window it belongs to, and may otherwise show it behind the app or away from it. With an engine that has
 `Window.export_handle` (the development engine; the pinned release does not) the three calls above and `print_window` tell the portal which window that is: the main
-window, or the `window=` of `choose_file`, `save_file_dialog` and `choose_folder`, an `AppWindow` from `open_window`:
+window, or the `window=` of `choose_file`, `save_file_dialog`, `choose_folder` and `print_window`, an `AppWindow` from `open_window`:
 
 ```python
 settings = app.open_window("Settings.tdl", "settings")

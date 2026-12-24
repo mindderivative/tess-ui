@@ -158,7 +158,7 @@ class App(
 - `portal` *(property)*: The app's `tess_ui.portal.Portal`, made on first use: the desktop portals' file chooser (`open_file`, `save_file`, `select_folder`), `open_uri`, `open_directory`, `pick_color` and `screenshot`, and `available(name)`.
 - `portal_parent(window: Any = None) -> str`: The `parent=` string of a direct `app.portal` call, so that the portal's dialog belongs to a window: the main one, or `window`, an `AppWindow` from `open_window`.
 - `present_mode` *(property)*: How frames are paced: `"vsync"` (one a display refresh, the default: an animating window uses a few percent of a core) or `"low_latency"` (the newest frame at once, and a whole core while something animates).
-- `print_window(setup: Any = None, *, title: str = '', nodes: Iterable[Any] | None = None, on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any`: Prints what the main window draws (or `nodes` of it, a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is removed when the dialog has answered.
+- `print_window(setup: Any = None, *, title: str = '', nodes: Iterable[Any] | None = None, window: Any = None, light: bool = True, on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any`: Prints what the main window draws, or `window` (an `AppWindow` from `open_window`), or `nodes` of that window (a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is removed when the dialog has answered.
 - `profile_nodes` *(property)*: Whether each node's drawing time is measured, so `frame_stats()["profile"]` says where it went.
 - `reduced_motion` *(property)*: Whether the app is to reduce motion: the user asked the OS for it (or the app says so).
 - `reduced_motion_mode` *(property)*: `"system"` (following the OS), or the app's fixed `True` or `False`.
@@ -431,6 +431,8 @@ print_window(
     *,
     title: str = '',
     nodes: Iterable[Any] | None = None,
+    window: Any = None,
+    light: bool = True,
     dpi: int = 150,
     scale: float = 2.0,
     font: str | None = None,
@@ -440,7 +442,7 @@ print_window(
 ) -> Any
 ```
 
-Exports what the app's window draws (or `nodes` of it) to a PDF in a temporary folder and opens the desktop's print dialog for it; the folder is removed when the dialog has answered. A picture that cannot be made is reported to `on_error("failed")` (the reason is logged) and never raises here.
+Exports what the app's window draws (or `nodes` of it) to a PDF in a temporary folder and opens the desktop's print dialog for it; the folder is removed when the dialog has answered. `window` is an `AppWindow` from `App.open_window` to print instead of the main one (the nodes are then its), and the dialog belongs to it.
 
 ### `render_pages`
 

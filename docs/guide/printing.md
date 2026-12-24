@@ -37,7 +37,11 @@ export_window(app.window, "log.pdf", setup, nodes=[view.node("root.log")])   # "
 it shows. A `VirtualList`, and any list, tree or table that builds only the rows in view, has blanks where no row is built: cut such data into pages with `paginate_rows` and draw each page. With an engine
 that cannot cut a node into pages, a long `ScrollView` is cut where the window ends: give each page its own node, or scroll and print in parts.
 
-**A dark theme.** A node is drawn alone, with nothing behind it, on a white page: in a dark theme its light text is all but invisible. Print from the light theme.
+**A dark theme.** `App.print_window` pictures a dark app in its light theme, for white paper: it switches, takes the pictures and switches back at once, and neither the chosen theme nor the stored
+choice changes. `light=False` keeps the dark theme. Colors written literally in a stylesheet or theme do not follow. `export_window` pictures the window as it is: there, a node drawn alone from a dark
+app has light text and nothing behind it, and is all but invisible on the white page, so switch the app to light first.
+
+**A second window.** `app.print_window(window=settings)` prints an `AppWindow` from `open_window`, and the dialogs belong to it. Pass `nodes` of that window's views together with it.
 
 **A node taller than the window, in pages.** With an engine that can cut a node into pages (`has_pages(window)` is true: it has `Window.snapshot_pages`), `export_window(..., nodes=[node])` prints
 the node whole, however tall, even where the window shows only a part of it. The engine draws the node alone at its own size and cuts it into pages as tall as the body holds (at the scale that
@@ -86,7 +90,7 @@ The engine gives a picture of a window (`Window.snapshot` returns RGBA bytes, dr
 
 `on_done()` says the job was handed over, not that it printed; `on_cancel()` that the person closed the dialog; `on_error(reason)` that there is no portal (`"unavailable"`) or that the picture or the call
 failed (`"failed"`, with the reason in the log). `print_window` makes its PDF in a temporary folder and removes it when the dialog has answered. Like the file dialogs, the portal needs
-`tesserae-ui[desktop]` and a desktop that has a print portal backend. `print_window` makes the dialogs belong to the main window where the engine can
+`tesserae-ui[desktop]` and a desktop that has a print portal backend. `print_window` makes the dialogs belong to the window it prints (the main one, or `window=`) where the engine can
 (see [the parent window](portals.md#the-parent-window)); `print_pdf` takes `parent=` for the same.
 
 ## Errors

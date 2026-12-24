@@ -1,6 +1,6 @@
 # Design: the printing tails (UI-19)
 
-Status: item 1 is built; the rest is not. The open questions are settled as recommended (below). It covers what [Printing & PDF Export](../guide/printing.md#not-checked) lists as not built (a vector PDF, tagged PDF, a print command for handlers, a print preview) and three
+Status: items 1 to 3 are built; the rest is not. The open questions are settled as recommended (below). It covers what [Printing & PDF Export](../guide/printing.md#not-checked) lists as not built (a vector PDF, tagged PDF, a print command for handlers, a print preview) and three
 gaps found while reading: long `ScrollView` content, a second window, and a dark theme.
 
 Unless an item says it was run, the text is as written before anything was built.
@@ -50,7 +50,7 @@ Limits to document:
 
 ### 2. A dark theme on white paper
 
-**Confirmed** on the dev engine: a node printed from a dark app has a fully transparent background and light text.
+**Confirmed** on the dev engine: a node printed from a dark app has a fully transparent background and light text. **Built,** under `transition.at_once()`, so that a color with a `Transition` does not ease into the picture.
 
 A node drawn alone has nothing behind it (the `scroll_view`'s own background is on the outer box, not on the content box), and the page is white. By reading, a dark theme therefore prints light text on white. A whole-window picture prints a dark page.
 
@@ -64,9 +64,11 @@ Proposal: `App.print_window(..., light=True)` switches the app to its light them
 | Behavior | **change:** a dark app prints in its light theme. `light=False` keeps today's |
 | Effort | small to medium |
 | Risks | colors written literally in a stylesheet do not follow the theme; a re-theme of a large app takes time, twice |
-| UNVERIFIED | that a switch and back draws no frame and leaves every bound value as it was |
+| UNVERIFIED | on a real window, that no frame is seen between the switch and back |
 
 ### 3. Printing a second window
+
+**Built.**
 
 `print_window(..., window=None)`: `None` is the main window, else an `AppWindow` from `open_window`. It is pictured and it is the dialog's parent, as `window=` of `choose_file`.
 

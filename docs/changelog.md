@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Printing a second window, and in the light theme (UI-19):** `App.print_window` takes `window=` (an `AppWindow` from `open_window`: it is pictured and the dialogs belong to it) and `light=`. See [Printing](guide/printing.md). Not tried with a real printer or desktop.
+
+  **Behavior change.** `print_window` pictures a dark app in its light theme, for white paper (it was the dark one). `light=False` keeps the dark theme. `export_window` is unchanged.
+
 - **Quotes and code blocks in the rich-text editor:** the toolbar has **Quote** and **Code block** buttons (Ctrl+Shift+9, Ctrl+Alt+Shift+C; `rich_toggle_quote`, `rich_toggle_code`), a bar beside each quoted or code paragraph, Enter and Backspace to leave a block, and one undo step for each change. Code text is monospace only on an engine whose text input takes `font_family` in spans. See [Quotes and code blocks](guide/rich-text-editor.md#the-spec-quotes-and-code-blocks). Not tried with a real window, keyboard or screen reader.
 
   **Behavior change.** `RichEditor`'s toolbar has two more buttons and wraps to a second row when it is too narrow. In a code block the marks, link, color and picture controls are off and their commands return false. A third Enter on empty lines, and Backspace at the start of a block, leave it. `Rich_State` has `quote`, `code`, `can_code`, `bars_left` and `bars_right`, `gutter_left` and `gutter_right` include the bars, and the accessible description can start with "Quote" or "Code block".

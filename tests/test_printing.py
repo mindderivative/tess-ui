@@ -448,3 +448,109 @@ def test_the_print_extra_names_pillow_and_the_base_dependencies_are_as_they_were
 
     project = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert [d.split(">")[0] for d in project["optional-dependencies"]["print"]] == ["Pillow"]
+
+
+# -- the light theme and a second window ---------------------------------------------------------------------------------------------------------------
+
+THEMED = """---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {
+  Name: main
+  Style { Flex_Direction: vertical, Width: 200, Height: 120, Background: surface, Transition { Background: 300 } }
+  Children {
+    Text { Text: Printed words, Typography_Role: title_large, Style { Foreground: on_surface, Transition { Foreground: 300 } } }
+  }
+}
+"""
+
+
+def themed_app(folder, *, dark):
+    (folder / "Views").mkdir(parents=True)
+    (folder / "Views" / "Main_View.tdl").write_text(THEMED)
+    app = App(root=folder, width=200, height=120, dark=dark)
+    app.bind(VM)
+    app.open_view("Main")
+    app.show("main")
+    for _ in range(3):
+        app.window.advance(16)
+    return app
+
+
+def printed(app, monkeypatch, **kwargs):
+    """What `print_window` pictures: the window and whether the app was dark then, for each export; no picture is taken."""
+    seen = []
+
+    def export(window, path, *_args, **_kwargs):
+        seen.append((window, app.dark))
+        return path
+
+    monkeypatch.setattr(printing, "export_window", export)
+    bus, app._portal = portal_with()
+    app.print_window(**kwargs)
+    return seen, bus
+
+
+def test_print_window_pictures_a_dark_app_in_the_light_theme_and_turns_it_back(tmp_path, monkeypatch):
+    app = themed_app(tmp_path, dark=True)
+    seen, _ = printed(app, monkeypatch)
+    assert seen == [(app.window, False)] and app.dark and app.dark_mode is True
+
+
+def test_print_window_turns_a_dark_app_back_when_the_picture_fails(tmp_path, monkeypatch):
+    app = themed_app(tmp_path, dark=True)
+
+    def refuse(*_args, **_kwargs):
+        raise PrintError("no GPU")
+
+    monkeypatch.setattr(printing, "export_window", refuse)
+    bus, app._portal = portal_with()
+    errors = []
+    assert app.print_window(on_error=errors.append) is None
+    assert errors == ["failed"] and app.dark and not bus.calls
+
+
+@pytest.mark.parametrize("dark,kwargs", [(True, {"light": False}), (False, {})])
+def test_print_window_leaves_the_theme_alone_with_light_false_or_in_a_light_app(tmp_path, monkeypatch, dark, kwargs):
+    app = themed_app(tmp_path, dark=dark)
+    switched = []
+    monkeypatch.setattr(app, "_retheme", lambda *args: switched.append(args))
+    seen, _ = printed(app, monkeypatch, **kwargs)
+    assert seen == [(app.window, dark)] and not switched
+
+
+def test_print_window_pictures_a_second_window_and_gives_it_the_dialog(tmp_path, monkeypatch):
+    app = themed_app(tmp_path, dark=False)
+    (tmp_path / "Views" / "Second_View.tdl").write_text(THEMED.replace("Name: main", "Name: second"))
+    second = app.open_window("Second")
+    monkeypatch.setattr("tess_ui.portal.window_handle", lambda window: "x11:2" if window is second.window else "x11:1")
+    seen, bus = printed(app, monkeypatch, window=second)
+    assert seen == [(second.window, False)] and bus.named("PreparePrint")[0][5][0] == "x11:2"
+
+
+def test_print_window_of_a_closed_window_reports_failed_and_asks_nothing(tmp_path, monkeypatch):
+    app = themed_app(tmp_path, dark=False)
+    (tmp_path / "Views" / "Second_View.tdl").write_text(THEMED.replace("Name: main", "Name: second"))
+    second = app.open_window("Second")
+    second.closed.set(True)
+    errors = []
+    seen, bus = printed(app, monkeypatch, window=second, on_error=errors.append)
+    assert errors == ["failed"] and seen == [] and not bus.calls
+
+
+def test_the_picture_of_a_dark_app_is_the_light_apps_picture(tmp_path, monkeypatch):
+    light = themed_app(tmp_path / "light", dark=False)
+    dark = themed_app(tmp_path / "dark", dark=True)
+    try:
+        wanted = snapshot_raster(light.window, scale=1.0).rgba
+    except PrintError as exc:
+        pytest.skip(f"this machine cannot draw a snapshot: {exc}")
+    before = snapshot_raster(dark.window, scale=1.0).rgba
+    taken = []
+    monkeypatch.setattr(printing, "export_window", lambda window, path, *a, **k: taken.append(snapshot_raster(window, scale=1.0).rgba) or path)
+    _, dark._portal = portal_with()
+    dark.print_window()
+    assert before != wanted and taken == [wanted]  # light at once, though the style eases its colors
+    assert snapshot_raster(dark.window, scale=1.0).rgba == before  # and dark again at once
