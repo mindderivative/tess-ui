@@ -9,7 +9,8 @@ is a one-day range; a pick after a complete range starts a new draft. While the 
 day with the keyboard; the preview changes no value. Days outside `min` and `max` are disabled, and while the end is to choose, so is every day more than `max_span` days (both ends
 counted) from the start.
 
-Dates are text, `year-month-day`. Not built here: right-to-left layout, the touch pitch of 48. The names of months and weekdays and the other words are translated (`tess_ui.i18n`) each time they are made.
+Dates are text, `year-month-day`. Not built: the touch pitch of 48. In right to left the view hands `key` the key with
+Left and Right swapped (`event.step_key`) and draws the band's sides the other way round; the rules here do not change. The names of months and weekdays and the other words are translated (`tess_ui.i18n`) each time they are made.
 """
 
 from __future__ import annotations
