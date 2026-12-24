@@ -120,6 +120,19 @@ def test_the_arrows_reach_more_and_go_from_its_menu_to_the_first_title(tmp_path)
     assert rig.state("open_menu") == 0
 
 
+def test_the_arrows_wrap_over_the_titles_that_show_and_no_other(tmp_path):
+    rig = Rig(tmp_path, 500)
+    rig.title(0).focus()
+    rig.key("arrow_left")
+    assert rig.focused() == ["root.bar.strip.title[6]"]
+    rig.resize(250)
+    rig.title(rig.state("cut") - 1).focus()
+    rig.key("arrow_right")
+    assert rig.focused() == ["root.bar.strip.more"]
+    rig.key("arrow_right")
+    assert rig.focused() == ["root.bar.strip.title[0]"]
+
+
 def test_narrowing_closes_the_open_menu_and_moves_the_focus_to_more(tmp_path):
     rig = Rig(tmp_path, 500)
     rig.title(6).focus()

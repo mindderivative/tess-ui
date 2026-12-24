@@ -42,7 +42,7 @@ Container {
             Name: title
             Visible: <| cut < 0 or i < cut |>
             Interaction: true
-            Disabled: <| m.get('disabled', False) |>
+            Disabled: <| m.get('disabled', False) or (cut >= 0 and i >= cut) |>  # a title that does not show is off the arrow keys too
             Classes: [menubar_title]
             A11y {
               Role: menuitem
@@ -85,6 +85,7 @@ Container {
         Container {
           Name: more
           Visible: <| cut == -2 or (cut >= 0 and cut < len(menus)) |>
+          Disabled: <| not (cut == -2 or (cut >= 0 and cut < len(menus))) |>
           Interaction: true
           Classes: [menubar_title]
           A11y {
