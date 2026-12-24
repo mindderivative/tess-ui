@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from test_printing import pdf_pages
-from tess_ui import App, ViewModel
+from tess_ui import App, Signal, ViewModel
 from tess_ui.printing import PageSetup, PrintError, Raster, export_window, has_pages, snapshot_page_rasters, snapshot_raster
 
 SETUP = PageSetup("A4", margin=36)  # a body of 523.28 x 769.89 points
@@ -195,3 +195,66 @@ def test_the_pdf_of_a_long_node_has_a_page_for_each_cut(tall, tmp_path):
     _, view = tall
     path = export_window(view.window, tmp_path / "long.pdf", PageSetup(footer="{page} / {pages}"), nodes=[view.node("root")], title="Long")
     assert pdf_pages(path)[0] >= 5
+
+
+# -- a ScrollView: its content, not the part it shows ----------------------------------------------------------------------------------------------------
+
+SCROLL_TO = 450
+
+
+def scroll_text():
+    colors = ["#00FF00", *("#FF0000" if i % 2 else "#0000FF" for i in range(1, BLOCKS - 1)), "#FFFF00"]  # the first block is green and the last is yellow
+    blocks = "\n".join(f'        Container {{ Name: b{i}, Style {{ Width: 200, Height: 100, Background: "{color}" }} }}' for i, color in enumerate(colors))
+    return f"""---
+TDL: 0.2
+Name: main
+Tesserae: "0.6"
+---
+Container {{
+  Name: main
+  Style {{ Flex_Direction: vertical, Width: 200, Height: 120, Background: "#FFFFFF" }}
+  Children {{
+    ScrollView {{
+      Name: log
+      Scroll_Offset: <| offset |>
+      Style {{ Width: 200, Height: 120 }}
+      Children {{
+{blocks}
+      }}
+    }}
+  }}
+}}
+"""
+
+
+class ScrollVM(ViewModel):
+    views = "main"
+
+    def __init__(self):
+        super().__init__()
+        self.offset = Signal(SCROLL_TO)
+
+
+def test_a_scroll_view_scrolled_to_the_middle_prints_all_of_its_content(tmp_path):
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Main_View.tdl").write_text(scroll_text())
+    app = App(root=tmp_path, width=200, height=120, dark=False)
+    app.bind(ScrollVM)
+    view = app.open_view("Main")
+    app.show("main")
+    for _ in range(3):
+        view.window.advance(16)
+    if not has_pages(view.window):
+        pytest.skip("this engine cannot cut a node into pages")
+    try:
+        window_picture = snapshot_raster(view.window, scale=1.0)
+    except PrintError as exc:
+        pytest.skip(f"this machine cannot draw a snapshot: {exc}")
+    assert tuple(window_picture.rgba[:3]) != (0, 255, 0)  # it is scrolled: the green first block is not what the window shows
+    content = view.node("root.log")
+    pages = snapshot_page_rasters(view.window, content, SETUP, scale=1.0)
+    assert len(pages) == 5  # two blocks of 100 to a page
+    assert tuple(pages[0].rgba[(50 * 200) * 4:(50 * 200) * 4 + 4]) == (0, 255, 0, 255)  # the first row, above the scroll position
+    assert tuple(pages[-1].rgba[(150 * 200) * 4:(150 * 200) * 4 + 4]) == (255, 255, 0, 255)  # the last, far below what shows
+    assert pdf_pages(export_window(view.window, tmp_path / "log.pdf", SETUP, nodes=[content], scale=1.0))[0] == 5
+    assert snapshot_raster(view.window, view.node("root"), scale=1.0).height == 120  # a box that holds the ScrollView is drawn with it still clipping

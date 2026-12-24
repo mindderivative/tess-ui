@@ -1,11 +1,13 @@
 # Design: the printing tails (UI-19)
 
-Status: proposed, nothing here is built. It covers what [Printing & PDF Export](../guide/printing.md#not-checked) lists as not built (a vector PDF, tagged PDF, a print command for handlers, a print preview) and three
+Status: item 1 is built; the rest is not. The open questions are settled as recommended (below). It covers what [Printing & PDF Export](../guide/printing.md#not-checked) lists as not built (a vector PDF, tagged PDF, a print command for handlers, a print preview) and three
 gaps found while reading: long `ScrollView` content, a second window, and a dark theme.
+
+Unless an item says it was run, the text is as written before anything was built.
 
 Three kinds of statement are marked:
 
-- A fact about this repository or the engine stubs was read there. Nothing was run. The stubs are those of the `tesserae-engine` release that `pyproject.toml` pins ("pinned") and of the development wheel the CI dev job installs ("dev").
+- A fact about this repository or the engine stubs was read there. The stubs are those of the `tesserae-engine` release that `pyproject.toml` pins ("pinned") and of the development wheel the CI dev job installs ("dev").
 - A choice is a proposal of this note.
 - **UNVERIFIED** needs a run, a real window, a printer, a desktop or an engine answer.
 
@@ -24,6 +26,8 @@ Three kinds of statement are marked:
 None of these needs an engine change. Items 1, 4 and 5 do most with the dev engine; on the pinned one the limits of a window picture remain.
 
 ### 1. Long `ScrollView` content
+
+**Built,** and run on the dev engine with a GPU: a `ScrollView` scrolled to the middle printed all of its content, so `printing.py` needed no change. A box that holds the view is still clipped.
 
 By reading, `export_window(app.window, path, nodes=[view.node("root.log")])`, with `log` a `ScrollView`, already prints all of it on the dev engine, wherever it is scrolled to: the content box is asked for, and its ancestor's clip and scroll are left out. So this is a test and a correction of the guide, not new code.
 
@@ -46,6 +50,8 @@ Limits to document:
 
 ### 2. A dark theme on white paper
 
+**Confirmed** on the dev engine: a node printed from a dark app has a fully transparent background and light text.
+
 A node drawn alone has nothing behind it (the `scroll_view`'s own background is on the outer box, not on the content box), and the page is white. By reading, a dark theme therefore prints light text on white. A whole-window picture prints a dark page.
 
 Proposal: `App.print_window(..., light=True)` switches the app to its light theme, takes the pictures and switches back, all in one call on the loop's thread, so that no frame is drawn in between. It does nothing in an app that is already light. `export_window` stays as it is (it has a window, not an app).
@@ -58,7 +64,7 @@ Proposal: `App.print_window(..., light=True)` switches the app to its light them
 | Behavior | **change:** a dark app prints in its light theme. `light=False` keeps today's |
 | Effort | small to medium |
 | Risks | colors written literally in a stylesheet do not follow the theme; a re-theme of a large app takes time, twice |
-| UNVERIFIED | the problem itself (measure it first, in PR 1); that a switch and back draws no frame and leaves every bound value as it was |
+| UNVERIFIED | that a switch and back draws no frame and leaves every bound value as it was |
 
 ### 3. Printing a second window
 
@@ -148,7 +154,9 @@ One small PR each, at most two open:
 
 P1 to P3 wait for the engine.
 
-## Open questions
+## Open questions, settled
+
+All five were confirmed as recommended; the vector PDF ask (P1) is to be sent to tess-re now.
 
 1. Should `print_window` use the light theme by default? Recommended: yes, paper is white; `light=False` for those who want the screen's colors.
 2. The action's name: `print_window`, or `print`? Recommended: `print_window`, as the Python call; `print` reads as Python's.
