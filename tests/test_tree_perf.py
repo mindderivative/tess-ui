@@ -57,20 +57,25 @@ def test_building_does_not_grow_with_the_rows_that_show(tmp_path, monkeypatch):
     assert huge < 4 * small, samples  # eight times the rows: in proportion, it would be about ten times the time
 
 
-def jump(view, key):
-    """The units of work one key press takes, with the type-ahead started afresh (it reads the real clock) and no collection inside the sample."""
-    view._ahead = TypeAhead()
+def units_of(run):
+    """The units of work `run()` takes, with no collection inside the sample."""
     gc.collect()
     gc.disable()
     try:
-        return timed_against_workload(lambda: press(view, key))[1]
+        return timed_against_workload(run)[1]
     finally:
         gc.enable()
 
 
+def jump(view, key):
+    """The units of work one key press takes, with the type-ahead started afresh (it reads the real clock)."""
+    view._ahead = TypeAhead()
+    return units_of(lambda: press(view, key))
+
+
 def test_every_jump_across_ten_thousand_rows_stays_within_a_workload_budget(tmp_path, monkeypatch):
     """A jump builds only the rows where it lands. Going up built every row on the way (Home from the end: some forty seconds, hundreds of units)."""
-    view, _ = large(tmp_path, monkeypatch, more=[{"value": "zz", "label": "Zebra"}])
+    view, vm = large(tmp_path, monkeypatch, more=[{"value": "zz", "label": "Zebra"}])
     on_row(view, "d0")
     for key, lands in [("end", "zz"), ("home", "d0"), ("arrow_up", "zz"), ("arrow_down", "d0"), ("end", "zz"), ("page_up", None), ("home", "d0"),
                        ("page_down", None), ("z", "zz"), ("f", "d0")]:
@@ -79,6 +84,15 @@ def test_every_jump_across_ten_thousand_rows_stays_within_a_workload_budget(tmp_
         assert units < 4, (key, units)
         assert where(view) == [lands] if lands else where(view) not in ([], before), (key, where(view))
         assert len(built(view)) < 60, (key, len(built(view)))
+    press(view, "home")
+
+    def close():
+        vm.open.set([v for v in vm.open.get() if v != "d0"])
+        settle(view)
+
+    units = units_of(close)
+    assert units < 4, units
+    assert "d0f0" not in built(view) and "d1" in built(view) and len(built(view)) < 60
 
 
 def test_a_jump_from_the_end_to_the_start_does_not_grow_with_the_rows(tmp_path, monkeypatch):
