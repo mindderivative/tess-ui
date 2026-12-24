@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any, Sequence
 
+from tess_ui.tokens import mnemonic_plain
+
 #: The `Cut` of a bar whose titles are being measured: all of them and More show.
 MEASURING = -2
 
@@ -40,6 +42,47 @@ def _padding(node: Any) -> float:
         value = node.get(name)
         total += float(value) if isinstance(value, (int, float)) else 0.0
     return total
+
+
+def hidden_names(inst: Any) -> list[str]:
+    """The names typing on the bar finds behind `inst`, when it is a bar's More: the hidden titles that are not disabled."""
+    if inst.name != "more":
+        return []
+    bar = inst.parent
+    while bar is not None:
+        ident = next((i for i in bar.identities if i.widget == "MenuBar" and i.part is None), None)
+        if ident is not None:
+            cut = bar.state["cut"].get()
+            return [] if cut < 0 else [mnemonic_plain(str(menu.get("label", ""))) for menu in list(ident.get("menus") or ())[cut:] if not menu.get("disabled")]
+        bar = bar.parent
+    return []
+
+
+def open_hidden(view: Any, bar: Any, row: int) -> None:
+    """Opens the submenu of row `row` of the open More menu, its first row in focus: what Alt and a hidden title's letter do."""
+    surface = next((inst for inst in bar.walk() if inst.name == "surface" and inst.parent is not None and _in_more(inst)), None)
+    if surface is None:
+        return
+    if surface.state["subrow"].get() == row:  # already open (the pointer opened it): only the focus moves
+        first = next((inst for inst in surface.walk() if inst.name == "item" and inst.id in view._built.nodes and _under(inst, "sub")), None)
+        if first is not None:
+            view._built.nodes[first.id].focus()
+        return
+    surface.state["keyed"].set(True)
+    surface.state["subrow"].set(row)
+
+
+def _under(inst: Any, name: str) -> bool:
+    while inst is not None:
+        if inst.name == name:
+            return True
+        inst = inst.parent
+    return False
+
+
+def _in_more(surface: Any) -> bool:
+    """Whether `surface` is the More menu's own (a submenu's is under a `sub`)."""
+    return _under(surface, "more_menu") and not _under(surface, "sub")
 
 
 def _holds_focus(view: Any, title: Any) -> bool:

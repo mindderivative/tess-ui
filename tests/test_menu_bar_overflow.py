@@ -142,11 +142,36 @@ def test_narrowing_closes_the_open_menu_and_moves_the_focus_to_more(tmp_path):
     assert rig.state("open_menu") == -1 and rig.focused() == ["root.bar.strip.more"]
 
 
-def test_alt_and_the_letter_of_a_hidden_title_opens_more(tmp_path):
+def submenu_row(rig, title):
+    return f"root.bar.strip.more.more_menu.surface.row[{NAMES.index(title) - rig.state('cut')}].sub.surface.row[0].item"
+
+
+def test_alt_and_the_letter_of_a_hidden_title_opens_its_submenu_at_once(tmp_path):
     rig = Rig(tmp_path, 250)
     rig.view.window.simulate("key_down", key="alt")
     rig.key("h", alt=True)
-    assert rig.state("open_menu") == len(NAMES)
+    assert rig.state("open_menu") == len(NAMES) and rig.focused() == [submenu_row(rig, "Help")]
+    rig.view.window.simulate("key_down", key="alt")
+    rig.key(NAMES[rig.state("cut")][0].lower(), alt=True)  # More is open: the other title's submenu
+    assert rig.focused() == [submenu_row(rig, NAMES[rig.state("cut")])]
+    rig.key("enter")
+    assert rig.chosen() == NAMES[rig.state("cut")].lower() and rig.state("open_menu") == -1
+
+
+def test_a_letter_typed_on_the_bar_finds_a_hidden_title_behind_more(tmp_path):
+    rig = Rig(tmp_path, 250)
+    rig.title(0).focus()
+    rig.key("h")
+    assert rig.focused() == ["root.bar.strip.more"]
+
+
+def test_a_letter_of_a_disabled_hidden_title_does_nothing(tmp_path):
+    rig = Rig(tmp_path, 250)
+    rig.title(0).focus()
+    rig.key("t")
+    assert rig.focused() == ["root.bar.strip.title[0]"]
+    rig.key("t", alt=True)
+    assert rig.state("open_menu") == -1
 
 
 def test_a_restyled_title_is_measured_as_it_is_drawn(tmp_path):

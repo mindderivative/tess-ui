@@ -1428,11 +1428,11 @@ components:
       and its titles are as high as a control of the density (40, 32, 28), and its menus take the same density. A shortcut shown in a row is the caller's to bind; the menu only shows it.
 
       **Titles that do not fit** move, from the end, into one last title, More (three dots, named `Overflow_Label`, `More menus` when left out); no title is cut or shrunk, and there is nothing to turn on. Its menu has a row for each hidden
-      title, without the `&`, with that title's items as a submenu, dimmed when the title is disabled; `Chosen` and `On_Pick` work as before. Left, Right, Home and End reach More as they do any title, and Alt and a hidden title's
-      letter opens it. When what is hidden changes (the window or the bar is resized), an open menu closes and the focus on a title that goes moves to More. A stylesheet rule for `Part: title` does not reach More: its parts are
+      title, without the `&`, with that title's items as a submenu, dimmed when the title is disabled; `Chosen` and `On_Pick` work as before. Left, Right, Home and End reach More as they do any title. Typing the first letter of a hidden title on the bar moves to More, and Alt and a hidden title's
+      mnemonic letter opens More with that title's submenu open and its first row in focus. When what is hidden changes (the window or the bar is resized), an open menu closes and the focus on a title that goes moves to More. A stylesheet rule for `Part: title` does not reach More: its parts are
       `more` and `more_icon`. Not tried with a real window or screen reader.
 
-      Not built yet: Alt and the letter of a hidden title opening its submenu at once (it opens More), and Up opening the menu at its last row (it opens at the first). The role is `group` named `Label` until the engine has `menubar`.
+      Not built yet: Up opening the menu at its last row (it opens at the first). The role is `group` named `Label` until the engine has `menubar`.
     usage_view: |
       Container {
         Name: window

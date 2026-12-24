@@ -2411,7 +2411,11 @@ class ComposedView(View):
                     cut = bar.state["cut"].get()
                     for i, menu in enumerate(menus_in(bar)):
                         if not menu.get("disabled") and mnemonic_of(str(menu.get("label", ""))) == key:
-                            open_menu(bar, i if cut < 0 or i < cut else len(menus_in(bar)))  # a title that does not fit is in More
+                            if cut < 0 or i < cut:
+                                open_menu(bar, i)
+                            else:  # a title that does not fit: More, with its submenu open once More is built
+                                open_menu(bar, len(menus_in(bar)))
+                                self.timers.after(0, lambda bar=bar, row=i - cut: menubar.open_hidden(self, bar, row), name=f"menubar_sub:{bar.id}")
                             return
                 current = state["open_menu"].get()
                 if current >= 0 and key in ("arrow_left", "arrow_right") and not (alt or ctrl or meta or shift):
@@ -2573,7 +2577,14 @@ class ComposedView(View):
 
     def _typeahead(self, key: str, current: int, items: list[tuple[Instance, Any]]) -> Optional[int]:
         """The item whose name starts with what has been typed (`tess_ui.typeahead`), searching on from the current one."""
-        return self._ahead.find(key, current, [self._item_label(inst, node) for inst, node in items])
+        labels, owners = [], []  # a menu bar's More also answers to the names of the titles it holds
+        for index, (inst, node) in enumerate(items):
+            for label in (self._item_label(inst, node), *menubar.hidden_names(inst)):
+                labels.append(label)
+                owners.append(index)
+        here = max((at for at, owner in enumerate(owners) if owner == current), default=current)  # its last name: the same letter again goes on from it
+        found = self._ahead.find(key, here, labels)
+        return None if found is None else owners[found]
 
     def _enforce_input(self, inst: Instance, node: Any) -> None:
         """A `TextInput`'s `max_length` and `read_only`, which the engine's input does not have: an edit that breaks either is put right as it
