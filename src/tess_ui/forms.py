@@ -15,7 +15,7 @@ form.submit(save, on_invalid=lambda errors: focus(form.first_invalid()))
 
 A `Field` is a `name`, a `value` (a `Signal` a text field can bind two ways), an `initial` value and its `validators`. Its signals, all readable in a binding:
 
-- `value`, `initial`, `touched` (set by `touch()`, `touch_all()` and `submit()`; a text field bound to `value` calls `touch()` when it loses the focus, any other control needs the app to), `validating` (an async check is running or waiting out its debounce).
+- `value`, `initial`, `touched` (set by `touch()`, `touch_all()` and `submit()`; a control bound to `value` calls `touch()` when the focus leaves it), `validating` (an async check is running or waiting out its debounce).
 - `dirty`: `value` differs from `initial`. `problem`: the first failing message whatever the timing (`""` for none). `show_error`: there is a problem and the field was touched or a
   submit was tried. `error`: the problem when `show_error`, else `""`, which is what `Error:` binds. `valid`: no problem and nothing validating.
 
@@ -303,7 +303,7 @@ class Field:
     # -- the person's side --
 
     def touch(self) -> None:
-        """Marks the field as visited; its error may show from now on. A text field bound to `value` calls this itself when it loses the focus."""
+        """Marks the field as visited; its error may show from now on. A control bound to `value` calls this itself when the focus leaves it."""
         self.touched.set(True)
 
     def set(self, value: Any) -> None:
