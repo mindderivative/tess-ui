@@ -1680,7 +1680,7 @@ class ComposedView(View):
     def _show_layer(self, inst: Instance, layer: Any) -> None:
         self._fit_layer(inst, layer)
         scrimmed = self._scrimmed(inst)
-        asked = self._context_at.get(inst.id)  # a context menu request: below the point, or the target (from the keyboard), modal with no scrim
+        asked = self._context_at.get(inst.id)  # a context menu request: below the point, or the target (from the keyboard); modal, with no scrim, while a long press is held
         anchor = None if scrimmed or asked is not None else self._anchor_node(inst)
         beside, side = anchor, inst.value("placement") or "below"  # `beside` says which way the layer reads
         if asked is not None:
@@ -1692,7 +1692,7 @@ class ComposedView(View):
         if inst.value("flip") is False:
             extra["flip"] = False
         direction.follow_anchor(self.window, layer, beside)
-        self.window.show_layer(layer, anchor=anchor, placement=direction.place(side, beside), modal=asked is not None or bool(inst.value("modal")),
+        self.window.show_layer(layer, anchor=anchor, placement=direction.place(side, beside), modal=(asked is not None and asked[3]) or bool(inst.value("modal")),
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
         if scrimmed:
@@ -1716,6 +1716,18 @@ class ComposedView(View):
         self._start_layer_timeout(inst, layer)
         if scrimmed:  # the scrim follows the window's size while it is up
             self._layer_resize[inst.id] = listen_window(self.window, "resize", lambda event, inst=inst, layer=layer: self._fit_layer(inst, layer))
+
+    def _reshow_layer(self, inst_id: str) -> None:
+        """Shows a context menu's layer again with the modality it has now (none, once the long press is over), the focus where it was."""
+        inst = next((i for i in self.handle.composition.walk() if i.id == inst_id), None)
+        layer = self._shown_layers.get(inst_id)
+        if inst is None or layer is None:
+            return
+        focused = next((n for n in self._built.nodes.values() if n.get("focused") is True), None)
+        self.window.hide_layer(layer)
+        self._show_layer(inst, layer)
+        if focused is not None:
+            focused.focus()
 
     def _fade_sheet(self, inst: Instance, fade_ms: int) -> None:
         """The first child (the palette's surface) fades in with the scrim, over `fade_ms` (no time under reduced motion)."""

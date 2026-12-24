@@ -93,7 +93,7 @@ def menu(window: "Window", items: list[Any], width: float = 200.0, *,
          theme: "Theme | None" = None) -> overlays.Menu:
     """MD3's menu (`tess_ui.overlays.Menu`) of `menu_item(...)`s or
     `(label, fn)` pairs. `open(anchor)` below a node, `open_at(x, y)`, or
-    `attach_context(node)` for a right-click."""
+    `attach_context(node)` for a context menu (right-click, long press, the Menu key, Shift+F10)."""
     return overlays.Menu(window, items, width=width, theme=theme)
 
 

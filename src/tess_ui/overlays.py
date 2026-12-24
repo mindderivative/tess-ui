@@ -93,6 +93,7 @@ class Overlay:
 
     modal = False
     dismissible = True
+    _held_modal = False  # modal, with no scrim, while the finger of a long press that opened a context `Menu` is down
 
     def __init__(self, window: Any, widget: Widget) -> None:
         self.window = window
@@ -123,7 +124,8 @@ class Overlay:
         self._fit(*self._window_size())
         self._before_open()
         direction.follow_anchor(self.window, self.node, anchor)
-        self.window.show_layer(self.node, anchor=anchor, placement=direction.place(placement, anchor), modal=self.modal,
+        self._shown_at = (anchor, direction.place(placement, anchor))
+        self.window.show_layer(self.node, anchor=anchor, placement=self._shown_at[1], modal=self.modal or self._held_modal,
                                dismissible=self.dismissible)
         self._open = True
         if self._scrim is not None:
@@ -237,8 +239,8 @@ class Menu(Overlay):
     closes the menu; the up and down arrows move between items (Home and End
     go to the first and last, typing the start of a label jumps to it); an
     outside press or Escape closes it. `open(anchor)` shows it below `anchor`,
-    `open_at(x, y)` at a point, and `attach_context(node)` opens it at the
-    pointer on a right-click. `role="menu"`, items `menuitem`.
+    `open_at(x, y)` at a point, and `attach_context(node)` makes it a node's
+    context menu (right-click, long press, the Menu key, Shift+F10). `role="menu"`, items `menuitem`.
 
     An item opens a submenu when its second part is a list of items instead of a
     function (`("Share", [("Mail", send), ("Link", copy)])`), or when it is a
@@ -367,7 +369,20 @@ class Menu(Overlay):
             self._open_sub = None
         a11y.describe(self.items[i], expanded=False)
 
+    def _release_modal(self) -> None:
+        """The finger lifted: shows the layer again without the modality, under which the rows of a submenu (a layer above it) would get no click."""
+        if not (self.is_open and self._held_modal):
+            return
+        self._held_modal = False
+        focused = next((item for item in self.items if item.get("focused") is True), None)
+        anchor, placement = self._shown_at
+        self.window.hide_layer(self.node)
+        self.window.show_layer(self.node, anchor=anchor, placement=placement, modal=False, dismissible=self.dismissible)
+        if focused is not None:
+            focused.focus()
+
     def _before_close(self) -> None:
+        self._held_modal = False
         self._hide_sub()
 
     def _key(self, event: Any, i: int) -> None:
@@ -407,9 +422,43 @@ class Menu(Overlay):
         self.open()
 
     def attach_context(self, node: Any) -> Callable[[], None]:
-        """Makes this `node`'s context menu: a right-click opens it at the pointer."""
-        return self.widget.view._listen(node, "secondary_click",
-                                        handled(lambda e: self.open_at(e.window_x or 0.0, e.window_y or 0.0)))
+        """Makes this `node`'s context menu: a right-click or a long press on it opens it at the pointer or finger, the Menu key or Shift+F10 (the focus in the node) below it. After a long press it is modal with no
+        scrim until the finger lifts, so the lift is no click. A long press on a text input inside the node is left to the input. Returns the function that detaches it."""
+        def ask(event: Any, below: bool, touch: bool = False) -> None:
+            stop = getattr(event, "stop", None)
+            if stop is not None:
+                stop()
+            if self.is_open:
+                return
+            self._held_modal = touch
+            x, y = getattr(event, "window_x", None), getattr(event, "window_y", None)
+            if below or x is None or y is None:
+                self.open(node)
+            else:
+                self.open_at(x, y)
+
+        def held(event: Any) -> None:
+            target = getattr(event, "target", None)
+            if target is None or target.get("kind") != "text_input":
+                ask(event, False, True)
+
+        def lifted(event: Any) -> None:
+            if self.is_open and self._held_modal:
+                self.window.after(0, self._release_modal)
+
+        def keyed(event: Any) -> None:
+            if event.key == "context_menu" or (event.key == "f10" and getattr(event, "shift", False)):
+                ask(event, True)
+
+        listen = self.widget.view._listen
+        undos = [listen(node, "secondary_click", lambda event: ask(event, False)), listen(node, "long_press", held), listen(node, "key_down", keyed),
+                 listen(node, "touch_end", lifted), listen(node, "touch_cancel", lifted)]
+
+        def detach() -> None:
+            for undo in undos:
+                undo()
+
+        return detach
 
 
 def _submenu_of(item: Any) -> Optional[list[Any]]:
