@@ -1,9 +1,11 @@
 """The context menu opener of `Menu` (`Context_Target`, design/menus-tails.md): the triggers (right-click, long press, the Menu key, Shift+F10), where it opens, who wins, when there is none, focus, a target that goes
-and right to left. With no window: `simulate` and the window's clock."""
+right to left, and the widget `Menu.attach_context`. With no window: `simulate` and the window's clock."""
 
 import pytest
+import tess_re
 
 from tess_ui import App, Signal, ViewModel, direction
+from tess_ui.widgets import menu
 
 
 class VM(ViewModel):
@@ -239,3 +241,123 @@ def test_a_swipe_row_that_is_the_target_yields_to_the_declared_menu(tmp_path):
     view.window.simulate("secondary_click", view._built.outer["root.row.face"])
     settle(view)
     assert vm.menu.get() is True and view._built.nodes.get("root.row.context_menu.surface") is None
+
+
+def test_a_submenu_of_a_context_menu_opens_and_is_chosen_from(tmp_path):
+    view, vm = opened(tmp_path, setup=lambda vm: vm.items.set([{"value": "share", "label": "Share", "submenu": [{"value": "mail", "label": "Mail"}]}]))
+    key(view, "content", "context_menu")
+    view.window.simulate("key_down", key="arrow_right")
+    settle(view)
+    row = view._built.nodes["root.menu.surface.row[0].sub.surface.row[0].item"]
+    assert row.get("focused") is True
+    view.window.simulate("click", row)
+    settle(view)
+    assert vm.picked.get() == "mail" and vm.menu.get() is False
+
+
+def widgets(*items):
+    """A window with a focusable box that holds a text input, and a widget menu attached to the box."""
+    window = tess_re.Window(width=400, height=300)
+    window.root.set(padding_top=0, padding_right=0, padding_bottom=0, padding_left=0, gap=0, align_items="flex_start", flex_direction="vertical")
+    box = window.create("box", width=200, height=60, focusable=True)
+    entry = window.create("text_input", width=100, height=30)
+    box.add_child(entry)
+    window.root.add_child(box)
+    window.advance(16)
+    m = menu(window, list(items) or [("Rename", None)])
+    detach = m.attach_context(box)
+    return window, box, entry, m, detach
+
+
+def test_the_widget_menu_opens_at_the_pointer_and_is_not_modal():
+    window, box, entry, m, detach = widgets()
+    window.simulate("secondary_click", x=150, y=12)
+    window.advance(16)
+    assert m.is_open and not m._held_modal and (m.node.get("layout_x"), m.node.get("layout_y")) == (150.0, 12.0)
+    m.close()
+    detach()
+    window.simulate("secondary_click", x=150, y=12)
+    assert not m.is_open
+
+
+@pytest.mark.parametrize("pressed", [("context_menu", {}), ("f10", {"shift": True})])
+def test_the_menu_keys_open_the_widget_menu_below_the_node_and_escape_returns_the_focus(pressed):
+    window, box, entry, m, _ = widgets()
+    box.focus()
+    window.simulate("key_down", key=pressed[0], **pressed[1])
+    window.advance(16)
+    assert m.is_open and m.items[0].get("focused") is True and m.node.get("layout_y") >= 60
+    window.simulate("key_down", key="escape")
+    window.advance(16)
+    assert not m.is_open and box.get("focused") is True
+
+
+def test_a_held_touch_opens_the_widget_menu_and_the_lift_does_not_click():
+    window, box, entry, m, _ = widgets()
+    clicks = []
+    box.on("click", lambda event: clicks.append("click"))
+    window.simulate("touch_start", box, x=180, y=20)
+    window.advance(600)
+    window.simulate("touch_end", box, x=390, y=290)
+    window.advance(16)
+    assert m.is_open and clicks == []
+
+
+def test_a_held_touch_on_a_text_input_is_left_to_the_input():
+    window, box, entry, m, _ = widgets()
+    window.simulate("touch_start", entry, x=10, y=10)
+    window.advance(600)
+    window.simulate("touch_end", entry, x=10, y=10)
+    window.advance(16)
+    assert not m.is_open
+
+
+def test_a_submenu_of_the_widget_menu_works_over_the_modal_layer():
+    chosen = []
+    window, box, entry, m, _ = widgets(("Share", [("Mail", lambda: chosen.append("mail"))]))
+    box.focus()
+    window.simulate("key_down", key="context_menu")
+    window.advance(16)
+    window.simulate("key_down", key="arrow_right")
+    window.advance(16)
+    assert m.submenus[0].items[0].get("focused") is True
+    window.simulate("click", node=m.submenus[0].items[0])
+    assert chosen == ["mail"] and not m.is_open
+
+
+def rows_click(window, row):
+    x, y = row.get("layout_x") + 20, row.get("layout_y") + 20
+    window.simulate("click", x=x, y=y)
+
+
+def test_after_a_long_press_the_submenu_rows_take_a_click():
+    chosen = []
+    window, box, entry, m, _ = widgets(("Share", [("Mail", lambda: chosen.append("mail"))]))
+    window.simulate("touch_start", box, x=180, y=20)
+    window.advance(600)
+    assert m._held_modal
+    window.simulate("touch_end", box, x=390, y=290)
+    for _ in range(4):
+        window.advance(16)
+    assert m.is_open and not m._held_modal
+    window.simulate("key_down", key="arrow_right")
+    window.advance(16)
+    rows_click(window, m.submenus[0].items[0])
+    assert chosen == ["mail"]
+
+
+def test_after_a_long_press_the_submenu_rows_of_a_view_menu_take_a_click(tmp_path):
+    view, vm = opened(tmp_path, setup=lambda vm: vm.items.set([{"value": "share", "label": "Share", "submenu": [{"value": "mail", "label": "Mail"}]}]))
+    target = node(view, "content")
+    view.window.simulate("touch_start", target, x=20, y=20)
+    view.window.advance(600)
+    settle(view, 3)
+    view.window.simulate("touch_end", target, x=250, y=20)
+    settle(view)
+    assert vm.menu.get() is True and surface(view) is not None and vm.log == []
+    view._built.nodes["root.menu.surface.row[0].parent_item"].focus()
+    view.window.simulate("key_down", key="arrow_right")
+    settle(view)
+    rows_click(view.window, view._built.nodes["root.menu.surface.row[0].sub.surface.row[0].item"])
+    settle(view)
+    assert vm.picked.get() == "mail" and vm.menu.get() is False

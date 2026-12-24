@@ -1,6 +1,6 @@
 # Design: menu tails (context menu opener, menu bar overflow)
 
-Status: the open questions are settled as recommended; PR 1 of the build order (`Context_Target`) is built. The note below is as written before that. It covers the two "not built" lines of [Menus](../components/menus.md) (a right-click opener in a view) and [Menu bars](../components/menu-bars.md) (the overflow item). The open questions at the end each carry a recommendation.
+Status: the open questions are settled as recommended; PRs 1 and 2 of the build order (`Context_Target`, Python `attach_context`) are built. One thing differs from the note: the menu is not modal for a right-click or the keys, and after a long press only until the finger lifts, because the pinned engine gives no click to a layer above a modal one, so a modal menu's submenus could not be clicked. The note below is as written before that. It covers the two "not built" lines of [Menus](../components/menus.md) (a right-click opener in a view) and [Menu bars](../components/menu-bars.md) (the overflow item). The open questions at the end each carry a recommendation.
 
 Three kinds of statement are marked:
 

@@ -2308,7 +2308,7 @@ menu(
 ) -> overlays.Menu
 ```
 
-MD3's menu (`tess_ui.overlays.Menu`) of `menu_item(...)`s or `(label, fn)` pairs. `open(anchor)` below a node, `open_at(x, y)`, or `attach_context(node)` for a right-click.
+MD3's menu (`tess_ui.overlays.Menu`) of `menu_item(...)`s or `(label, fn)` pairs. `open(anchor)` below a node, `open_at(x, y)`, or `attach_context(node)` for a context menu (right-click, long press, the Menu key, Shift+F10).
 
 ### `menu_item`
 
@@ -3150,7 +3150,7 @@ MD3's menu: a `surface_container` panel, 4 px corners, elevation 2, 8 px top and
 
 Also has everything `Overlay` has.
 
-- `attach_context(node: Any) -> Callable[[], None]`: Makes this `node`'s context menu: a right-click opens it at the pointer.
+- `attach_context(node: Any) -> Callable[[], None]`: Makes this `node`'s context menu: a right-click or a long press on it opens it at the pointer or finger, the Menu key or Shift+F10 (the focus in the node) below it.
 - `open_at(x: float, y: float) -> None`: Opens it with its top-left corner at the window point `x`, `y`.
 - `set_theme(theme: Theme) -> None`: Re-tints it, and its submenus, for `theme`, at once.
 

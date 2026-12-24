@@ -1,6 +1,6 @@
 """The context menu opener of `Menu` (`Context_Target`, design/menus-tails.md): a right-click or a long press on the named node opens the menu at that point, the Menu key or Shift+F10 below the node.
 
-The menu is shown modal and without a scrim, so the lift after a long press is no click. The point is a node of no size that the window holds while the menu is open. The innermost request wins: a node inside the
+After a long press the menu is modal, without a scrim, until the finger lifts, so the lift is no click (kept modal it would take the clicks from its own submenus). The point is a node of no size that the window holds while the menu is open. The innermost request wins: a node inside the
 target that has `On_Context` (or the target itself), a text input in it and a menu with a `Context_Target` of its own take the event first."""
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def claims(view: Any, target_id: str) -> bool:
     return any(_usable(view, menu_id, target_id) for menu_id in view._context_targets.get(target_id, ()))
 
 
-def request(view: Any, target_id: str, event: Any, keyboard: bool) -> None:
+def request(view: Any, target_id: str, event: Any, keyboard: bool, touch: bool = False) -> None:
     """The node `target_id` is asked for its context menu."""
     target = _find(view, target_id)
     if target is None or target_id not in view._built.outer:
@@ -62,10 +62,18 @@ def request(view: Any, target_id: str, event: Any, keyboard: bool) -> None:
         point = view.window.create("box", position="absolute", x=float(x), y=float(y), width=0.0, height=0.0, a11y_hidden=True)
         view.window.root.add_child(point)
     closed(view, menu_id)
-    view._context_at[menu_id] = (target_id, point, keyboard)
+    view._context_at[menu_id] = (target_id, point, keyboard, touch)
     view._dismissed_open.discard(menu_id)
     name, scope = bound
     scope.assign(name, True)
+
+
+def lifted(view: Any, target_id: str) -> None:
+    """The finger of the long press is up: the menus it opened are shown again without the modality."""
+    for menu_id, held in list(view._context_at.items()):
+        if held[0] == target_id and held[3]:
+            view._context_at[menu_id] = (*held[:3], False)
+            view.timers.after(0, lambda menu_id=menu_id: view._reshow_layer(menu_id), name=f"context:{menu_id}")
 
 
 def closed(view: Any, menu_id: str) -> None:
@@ -121,7 +129,14 @@ def wire(view: Any) -> None:
             if event.key == "context_menu" or (event.key == "f10" and getattr(event, "shift", False)):
                 request(view, target_id, event, True)
 
-        view._context_undos.extend(view._listen(node, name, fn) for name, fn in (("secondary_click", asked), ("long_press", asked), ("key_down", keyed)))
+        def pressed_long(event: Any, target_id: str = target_id) -> None:
+            request(view, target_id, event, False, True)
+
+        def up(event: Any, target_id: str = target_id) -> None:
+            lifted(view, target_id)
+
+        view._context_undos.extend(view._listen(node, name, fn) for name, fn in (("secondary_click", asked), ("long_press", pressed_long), ("key_down", keyed),
+                                                                              ("touch_end", up), ("touch_cancel", up)))
 
 
 def forget(view: Any) -> None:

@@ -201,8 +201,8 @@ the scrim is left to fade. A modal overlay keeps Tab inside it.
   it (`height` is the least it takes).
 - **`Menu(window, items, *, width=200)`:** `items` are `(label, fn)` pairs or
   `tess_ui.widgets.menu_item(...)` widgets. It opens with
-  `open(anchor)`, `open_at(x, y)`, or on a right-click with
-  `attach_context(node)`. Focus moves to the first item; the up and down
+  `open(anchor)`, `open_at(x, y)`, or as a node's context menu with
+  `attach_context(node)` (right-click, long press, the Menu key, Shift+F10). Focus moves to the first item; the up and down
   arrows move between items (wrapping), Home and End go to the first and last,
   typing the start of a label jumps to the next item that starts with it; a
   click or Enter calls the item and closes the menu. An item can open a

@@ -22,11 +22,11 @@ A `MenuItem` has a `Label`, an `Icon`, `Trailing_Text` (a shortcut), `Checked` (
 has the focus on its first row; opened with the pointer, the focus stays where it was. The submenus nest to any depth, and the keys follow the WAI-ARIA menu pattern: Up and Down move between rows and wrap,
 Home and End go to the first and the last, typing the start of a label jumps to the next row that starts with it, Enter chooses. Left or Escape in a submenu closes that submenu only and the focus
 goes back to the row that opened it; Escape in the first menu closes it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
-on a `menu(...)` opens it at the pointer on a right-click. Not built: the exposed dropdown under a text field.
+on a `menu(...)` makes it that node's context menu: a right-click or a long press opens it at the pointer or finger, the Menu key or Shift+F10 below the node. Not built: the exposed dropdown under a text field.
 
 **A context menu (`Context_Target`).** Name a node of the calling view and the menu is that node's context menu, with no handler to write: a right-click or a long press on it (or inside it) opens the menu at that point, and the
 Menu key or Shift+F10, while the focus is in it, opens it below the node with its first row in focus. A request writes `true` to `Open`; `Anchor` and `Placement` still say where the menu goes when your own code writes `Open`.
-Opened this way it is modal with no scrim. The innermost request wins: a node inside the target that has `On_Context` (or the target itself), a text input in it and a menu with a `Context_Target` of its own take it first, and
+After a long press it is modal, with no scrim, until the finger lifts, so the lift is no click. The innermost request wins: a node inside the target that has `On_Context` (or the target itself), a text input in it and a menu with a `Context_Target` of its own take it first, and
 a `SwipeActions` row that is the target or holds it leaves its own menu closed. With no `Items`, or on a disabled target, nothing opens and the event goes on to the node's ancestors. It adds no Tab stop: a target with nothing
 focusable has no keyboard route, so give the same commands a button or a shortcut. A name that is no node in the view raises, as `Anchor` does. Not tried on a real touch screen, desktop or screen reader.
 

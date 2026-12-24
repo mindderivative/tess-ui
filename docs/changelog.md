@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`Menu.attach_context` hears a long press and the Menu key:** as well as a right-click. See [Menus](components/menus.md). Not tried on a real touch screen or desktop.
+
+  **Behavior change.** An app that calls `attach_context(node)` now also opens the menu on a long press (at the finger) and on the Menu key or Shift+F10 while the focus is in the node (below it); those events stop at the node. A long press on a text input inside it is left to the input.
+
+- **Submenus of a `Context_Target` menu take clicks (fix, not released before):** the menu stayed modal, and the engine gives no click to a layer above a modal one. It is now modal only until the finger of a long press lifts.
+
 - **A context menu opener in a view:** `Menu` has a `Context_Target` param: a right-click or a long press on the named node opens the menu at that point, the Menu key or Shift+F10 below it. See [Menus](components/menus.md). Not tried on a real touch screen, desktop or screen reader.
 
   **Behavior change.** None for an app that does not set `Context_Target`.
