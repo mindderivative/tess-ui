@@ -612,7 +612,7 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `set_quote(start: int, end: int, on: bool) -> bool`: Puts every paragraph the range touches (a caret touches one) in a quote, or takes it out.
 - `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks and images (to copy inside the app; the OS clipboard gets `.text`).
 - `spans() -> list[list[Any]]`: `[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`).
-- `style_spans(color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]`: The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping.
+- `style_spans(color: Callable[[str], RGBA | None] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]`: The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping.
 - `text` *(property)*: The text.
 - `to_dict() -> dict[str, Any]`: `{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds.
 - `to_json(indent: int | None = None) -> str`: `to_dict` as JSON text (non-ASCII kept as it is).

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A custom text color in the rich-text editor:** the Text color popup has a **Custom color** button that shows a color picker and an **Apply** button; nothing changes before Apply, and one choice is one undo step. The color is stored as `#rrggbb` and does not follow the theme. `ColourPickerPanel` has two new parameters, `Alpha` and `Swatches`. See [Headings and text color](guide/rich-text-editor.md#the-spec-headings-and-text-color). Not tried with a real window.
+
+  **Behavior change.** A stored color that cannot be read is no longer drawn, and stays in the document (before, the editor passed on a `ValueError`). `RichDoc.style_spans` takes a `color` function that answers `None` for a color to leave out. `Rich_State` has `color_hex`.
+
 - **Code blocks and quotes in the rich-text model:** `RichDoc` takes `code` and `quotes`, `set_format` takes `"code"`, and there are `set_quote`, `quote_at`, `quotes` and `CODE_FAMILY`; JSON and Markdown carry both. A code paragraph has no marks and no image. See [Quotes and code](guide/rich-text-model.md#quotes-and-code). The editor has no buttons or looks for them yet.
 
   **Behavior change.** `from_markdown` now reads a line that starts `>` as a quote and a closed fence of backticks or tildes as a code block; both were text, and marks inside a fence are no longer read. `formats` can be `"code"`. A document with a quote or code is refused by an earlier release (unknown key).

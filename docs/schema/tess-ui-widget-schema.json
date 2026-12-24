@@ -7450,6 +7450,30 @@
             ],
             "description": "Dimmed and not editable."
           },
+          "alpha": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The alpha strip and number. False: there are none, and a hex text with alpha digits loses them."
+          },
+          "swatches": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The row of theme color roles."
+          },
           "on_change": {
             "anyOf": [
               {
@@ -7494,6 +7518,8 @@
             "roles",
             "label",
             "disabled",
+            "alpha",
+            "swatches",
             "on_change"
           ]
         },
@@ -7516,6 +7542,16 @@
             "type": "boolean",
             "doc": "Dimmed and not editable.",
             "default": false
+          },
+          "alpha": {
+            "type": "boolean",
+            "doc": "The alpha strip and number. False: there are none, and a hex text with alpha digits loses them.",
+            "default": true
+          },
+          "swatches": {
+            "type": "boolean",
+            "doc": "The row of theme color roles.",
+            "default": true
           },
           "on_change": {
             "type": "any",
@@ -27093,6 +27129,14 @@
           },
           "color_open": {
             "type": "boolean",
+            "doc": ""
+          },
+          "custom_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "custom_value": {
+            "type": "string",
             "doc": ""
           },
           "image_open": {

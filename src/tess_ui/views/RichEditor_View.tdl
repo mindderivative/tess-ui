@@ -15,7 +15,8 @@ Tesserae: "0.6"
 # A color button opens a small palette of theme colors (and one to take the color off): `rich_ask_color(name)` and `rich_apply_color(name, color)`. The color is a mark of the document and never the only carrier of meaning.
 # With `Images` (a picture store) on an engine that draws them, the document's images show in the text, an image button asks for a file and a description (`rich_ask_image(name)`,
 # `rich_insert_image(name, source, alt)`), and a picture can be pasted or dropped in.
-# Not built: a custom color entry, resizing or aligning an image, spans that move with an edit on every engine, text drawn over an IME composition.
+# The palette's Custom color button shows a `ColourPickerPanel` (no alpha, no swatches) and an Apply button: nothing changes before Apply, which calls `rich_apply_color` with `#rrggbb`.
+# Not built: resizing or aligning an image, spans that move with an edit on every engine, text drawn over an IME composition.
 Container {
   Params {
     Document { Type: any, Default: null, Doc: "The `RichDoc` being edited. Left out, the field is plain text and the buttons are disabled." }
@@ -30,7 +31,7 @@ Container {
     On_Change { Type: handler, Doc: "Called after the person has changed the text (the document already holds it)." }
     On_Link { Type: handler, Doc: "Called when a link of the document is followed, with the link's name as `event.href`: a Ctrl+click on it, or a click in a `Read_Only` editor. It needs an engine whose text input has link spans; on another it is never called." }
   }
-  State { Format: null, Link_Open: false, Link_Url: "", Heading_Open: false, Heading_Pick: 0, Color_Open: false, Image_Open: false, Image_Alt: "" }
+  State { Format: null, Link_Open: false, Link_Url: "", Heading_Open: false, Heading_Pick: 0, Color_Open: false, Custom_Open: false, Custom_Value: "#000000", Image_Open: false, Image_Alt: "" }
   Style { Flex_Direction: vertical, Width: 100%, Min_Width: 0, Min_Height: 0, Direction: ltr }
   Children {
     If <| toolbar |> {
@@ -94,6 +95,7 @@ Container {
             Handlers {
               On_Click {
                 Call { Action: "rich_ask_color", Args: [<| 'editor' |>] }
+                Set { Target: custom_open, Value: <| False |> }
                 Set { Target: color_open, Value: <| not color_open |> }
               }
             }
@@ -223,7 +225,6 @@ Container {
         Container {
           Name: palette
           A11y { Role: group, Label: <| T('Text color') |> }
-          Focus_Group: horizontal
           Style { Flex_Direction: vertical, Gap: 4, Padding: 8 }
           Children {
             Container {
@@ -258,6 +259,41 @@ Container {
                       Set { Target: color_open, Value: <| False |> }
                       Call { Action: "focus", Args: [<| 'editor' |>] }
                     }
+                  }
+                }
+              }
+            }
+            Button {
+              Name: custom_color
+              Label: <| T('Custom color') |>
+              Variant: text
+              A11y { Expanded: <| custom_open |> }
+              Handlers {
+                On_Click {
+                  Set { Target: custom_value, Value: <| (format or {}).get('color_hex', '#000000') |> }
+                  Set { Target: custom_open, Value: <| not custom_open |> }
+                }
+              }
+            }
+            If <| custom_open |> {
+              ColourPickerPanel {
+                Name: custom_picker
+                Value: <| custom_value |>
+                Label: <| T('Custom color') |>
+                Alpha: false
+                Swatches: false
+              }
+            }
+            If <| custom_open |> {
+              Button {
+                Name: custom_apply
+                Label: <| T('Apply') |>
+                Variant: filled
+                Handlers {
+                  On_Click {
+                    Call { Action: "rich_apply_color", Args: [<| 'editor' |>, <| custom_value[:7] |>] }
+                    Set { Target: color_open, Value: <| False |> }
+                    Call { Action: "focus", Args: [<| 'editor' |>] }
                   }
                 }
               }

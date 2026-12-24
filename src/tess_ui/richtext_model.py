@@ -1042,9 +1042,9 @@ class RichDoc:
         """`[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`)."""
         return [[start, end, self._style(marks, level=level)] for start, end, marks, level in self._layers() if marks or level]
 
-    def style_spans(self, color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]:
+    def style_spans(self, color: Callable[[str], RGBA | None] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]:
         """The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping. `color` turns a mark's color (a role or a CSS color)
-        into an `(r, g, b, a)` tuple and is needed when a mark has a color. A link takes `link_color` and an underline when `link_color` is given (the engine styles no link), as `Runs` does."""
+        into an `(r, g, b, a)` tuple and is needed when a mark has a color; a color it answers `None` for is left out. A link takes `link_color` and an underline when `link_color` is given (the engine styles no link), as `Runs` does."""
         out: list[tuple[int, int, dict[str, Any]]] = []
         byte = 0
         for start, end, marks, level in self._layers():
@@ -1056,7 +1056,13 @@ class RichDoc:
                 if marks.color is not None:
                     if color is None:
                         raise ValueError(f"RichDoc.style_spans: the range {start}-{end} has the color {marks.color!r}: pass `color`, a function from a color to an (r, g, b, a) tuple")
-                    style["color"] = color(marks.color)
+                    resolved = color(marks.color)
+                    if resolved is not None:
+                        style["color"] = resolved
+                    elif marks.link is not None and link_color is not None:
+                        style["color"] = link_color
+                    else:
+                        del style["color"]  # the run form's text of it
                 out.append((byte, byte + size, style))
             byte += size
         return out
