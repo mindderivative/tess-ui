@@ -684,6 +684,7 @@ The entries for the pictures of one editor, from one store. `entries` never wait
 
 - `close() -> None`: Drops what is queued and cancels what is being decoded (a decode that has started finishes, and its result is not kept).
 - `entries(images: Sequence[tuple[int, Image]], text: str, colors: Callable[[], tuple[RGBA, RGBA]]) -> tuple[list[Entry], bool]`: The `inline_nodes` for `images` (`(position, Image)` in order, positions in characters of `text`), and whether any of them is a placeholder.
+- `oversized(images: Sequence[tuple[int, Image]]) -> bool`: Whether a picture is held with more pixels than there is room for, so that another may have to be a box until it is scaled down.
 - `pending` *(property)*: Whether a picture is still to be loaded.
 - `step(images: Sequence[tuple[int, Image]]) -> bool`: One turn of loading for a document that has `images` now: what is no longer in it is cancelled, what the workers finished is taken, and more is started.
 - `wants_more(images: Sequence[tuple[int, Image]]) -> bool`: Queues the pictures that are held with another number of pixels than they are now to have (another scale factor, a wider field, a picture deleted).
