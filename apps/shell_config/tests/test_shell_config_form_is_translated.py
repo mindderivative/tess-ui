@@ -12,6 +12,8 @@ from string import Formatter
 import pytest
 
 import tess_shell_config
+from test_shell_config_form_window import FormWindow
+
 from tess_shell_config.app import DOMAIN, LOCALE_DIR, build
 from tess_shell_config.schema import KeyInfo
 from tess_shell_config.session import ConfigSession
@@ -192,3 +194,27 @@ def test_what_the_form_refuses_and_notes_is_said_in_the_language(tmp_path, schem
     rows = [item for item in w.vm.form_items.get() if item["type"] == "row"]
     assert [row["label"] for row in rows] == ["[Condition]"] and rows[0]["doc"].startswith("[The expression")
     assert w.vm.form_notes.get() == ["[An If holds blocks; its Else body, if it has one, is under the Else node of the structure.]"]
+
+
+def test_a_language_switch_keeps_a_half_typed_field_its_focus_and_its_caret_and_writes_nothing(tmp_path, schema, pseudo_locale):
+    folder = tmp_path / "cfg"
+    shutil.copytree(CONFIG, folder)
+    w = FormWindow(folder, tmp_path, schema, locale_dir=pseudo_locale())
+    w.open()
+    w.select("Bar  Top_Bar")
+    w.open_group("Size")
+    w.focus("k:Min_Width", "field")
+    w.type("12")
+    w.key("arrow_left")  # a caret that is not at the end, so that keeping it can be told from putting it there
+    before = w.session.model.text
+
+    w.built.app.set_locale("xx")
+    w.settle()
+    field = w.node("k:Min_Width", "field")
+    assert w.where() == "k:Min_Width.field" and field.get("focused")
+    assert (field.get("text"), field.get("selection")) == ("12", (1, 1))
+    assert w.diff(before) == [], "what is typed and not committed is not written"
+
+    w.type("3")
+    w.key("enter")
+    assert w.diff(before) == ["+Min_Width: 132"] and w.where() == "k:Min_Width.field"

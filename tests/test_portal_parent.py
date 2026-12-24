@@ -4,8 +4,9 @@ A fake bus and fake windows stand in for the desktop; the last test uses the eng
 
 import pytest
 import tess_re
+from loguru import logger
 
-from tess_ui import App, appwindows
+from tess_ui import App, appwindows, portal as portal_module
 from tess_ui.portal import Portal, window_handle
 from tess_ui.printing import print_pdf
 
@@ -123,6 +124,50 @@ def test_printing_passes_the_parent_to_both_calls(tmp_path):
     bus.immediate = (0, {"token": ("u", 7), "settings": ("a{sv}", {}), "page-setup": ("a{sv}", {})})
     print_pdf(Portal(bus), pdf, "t", parent="x11:1")
     assert parents(bus) == [("PreparePrint", "x11:1"), ("Print", "x11:1")]
+
+
+PREFS = """---
+TDL: 0.2
+Name: prefs
+Tesserae: "0.6"
+---
+Window {
+  Name: prefs
+  Title: Preferences
+  Style { Width: 360, Height: 240 }
+  Children { Text { Name: hello, Text: Hello, Typography_Role: body_medium, Style { Foreground: on_surface } } }
+}
+"""
+
+
+@pytest.mark.parametrize("code, heard", [(0, "result"), (1, "cancel"), (2, "error")])
+def test_a_dialog_answered_after_its_window_has_closed_is_heard_once_and_the_main_window_keeps_its_handle(code, heard, made, tmp_path, monkeypatch):
+    (tmp_path / "Views").mkdir()
+    (tmp_path / "Views" / "Prefs_View.tdl").write_text(PREFS)
+    bus = FakePortalBus()
+    app = made(bus, tess_re.Window(width=400, height=300), native_dialogs=True)
+    main = app.window
+    other = app.open_window("Prefs")
+    # The pinned engine exports no handle, so each window is given one here.
+    monkeypatch.setattr(portal_module, "window_handle", lambda window: HANDLE if window == main else "wayland:second")
+    calls, errors = [], []
+    sink = logger.add(lambda message: errors.append(str(message)), level="ERROR")
+    try:
+        handle = app.choose_file("t", on_result=lambda r: calls.append("result"), on_cancel=lambda: calls.append("cancel"),
+                                 on_error=lambda reason: calls.append("error"), window=other)
+        assert parents(bus) == [("OpenFile", "wayland:second")] and calls == []
+        reply = next(path for path, member in bus.watchers if member == "Response")
+
+        other.window.simulate("closed")
+        assert other.closed.get() and app.windows == {}
+        results = {"uris": ("as", ["file:///tmp/a"])} if code == 0 else {}
+        bus.respond(reply, code, results)
+        bus.respond(reply, code, results)  # a portal that answers twice is still heard once
+
+        assert calls == [heard] and handle.done and errors == []
+    finally:
+        logger.remove(sink)
+    assert app.window == main and app.portal_parent() == HANDLE
 
 
 # -- the activation token ---------------------------------------------------------------------------------------------------------------------------

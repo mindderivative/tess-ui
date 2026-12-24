@@ -2,12 +2,14 @@
 
 `build(scenario, root)` makes the `App` and says which node holds the keyboard focus at the start: it is used by the live
 test (`python tests/atspi_app.py <scenario> <folder>` runs it with `App.run()`) and by the headless tests, which read the
-very same nodes without a compositor. Three scenarios:
+very same nodes without a compositor. Four scenarios:
 
 - `tree`: a `Tree` named Files, with nested rows, one of them chosen, the first branch open.
 - `lists`: two selectable lists built from `tess_ui.widgets`: Files (`selectable="multiple"`, two rows chosen) and Fruit
   (`selectable="single"`, one row chosen).
 - `autocomplete`: an `Autocomplete` (a field that keeps the keyboard focus while a row of its list is the active one).
+- `tooltip`: a button whose tooltip is bound and one whose tooltip is translated, and the two buttons that change them: `Cycle` (the bound text: words, then
+  empty, words, `None`, words, whitespace, words) and `Language` (a locale whose translation of the word is blank, and back).
 """
 
 from __future__ import annotations
@@ -18,7 +20,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from tess_ui import App, Signal, ViewModel
+from tess_ui import App, Signal, ViewModel, i18n
+from tess_ui.i18n_tools import write_mo
 
 HEADER = "---\nTDL: 0.2\nName: main\n---\n"
 
@@ -81,6 +84,39 @@ class AutocompleteModel(ViewModel):
     views = "main"
 
 
+TOOLTIP_VIEW = """Container {
+  Name: main
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 480, Height: 640, Gap: 48 }
+  Children {
+    Button { Name: cycle, Label: Cycle, Handlers { On_Click { Call { Action: "cycle" } } } }
+    Button { Name: language, Label: Language, Handlers { On_Click { Call { Action: "language" } } } }
+    Button { Name: bound, Label: Bound, Tooltip: <| hint |> }
+    Button { Name: translated, Label: Translated, Tooltip: <| T('Hint') |> }
+  }
+}
+"""
+#: What the bound tooltip reads after each press of `Cycle`.
+HINTS = ["", "Hint", None, "Hint", "   ", "Hint"]
+
+
+class TooltipModel(ViewModel):
+    views = "main"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.hint = Signal("Hint")
+        self.presses = 0
+        self.app: App | None = None
+
+    def cycle(self) -> None:
+        self.hint.set(HINTS[self.presses % len(HINTS)])
+        self.presses += 1
+
+    def language(self) -> None:
+        assert self.app is not None
+        self.app.set_locale("en" if i18n.translator.locale.get() == "de" else "de")
+
+
 def _walk(node: Any):
     yield node
     for child in node.children():
@@ -107,8 +143,14 @@ def _opened(root: Path, view: str, model: type[ViewModel], **options: Any) -> tu
 
 
 def build(scenario: str, root: Path) -> tuple[App, Any, Callable[[], None]]:
-    """The app of `scenario`, its opened view (`None` for `lists`, which has no view) and the function that gives its first row (or
-    its field) the keyboard focus."""
+    """The app of `scenario`, its opened view (`None` for `lists`, which has no view) and the function that gives its first row (its
+    field, its first button) the keyboard focus."""
+    if scenario == "tooltip":
+        app, view = _opened(root, TOOLTIP_VIEW, TooltipModel, locale="en")
+        write_mo(root / "locale" / "de" / "LC_MESSAGES" / "tess_ui.mo", {"Hint": " \n "})
+        i18n.translator.add_catalog_dir("tess_ui", root / "locale")  # after the App, which starts the translator over
+        app.bindings.viewmodel_for("main").app = app
+        return app, view, lambda: row(app, "button", "Cycle").focus()
     if scenario == "tree":
         app, view = _opened(root, TREE_VIEW, TreeModel)
         return app, view, lambda: row(app, "treeitem", "Letter").focus()

@@ -4,6 +4,7 @@ Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes o
 
 ## Unreleased
 
+- **Fixed: a language switch no longer writes a half-typed Properties field.** With text typed and not yet entered, `set_locale` rebuilt the field, which counted as leaving it: the text was written to the document and the focus was lost. The field now keeps its text, focus and caret, and Enter commits it.
 - **The Properties list fits its panel:** it scrolls up and down only. It was as wide as its widest row on one line (524 px in a panel of 364 at the default size), which cut the unit choices and the reset arrows, never wrapped a refusal and, right to left, cut the other side. Value fields are narrower (160 px where they were 320), and a control that does not fit beside them (a unit, a theme token, a reset arrow) goes to the next line.
 - **Translation groundwork:** the app has its catalog domain `tess_shell_config` (folder `locale/` in the package, with the extraction template) and passes it to the toolkit. No word is translated yet and no catalog ships, so the window reads as before.
 - **The words of the window's view are translatable:** every label, tab title, tooltip, placeholder and screen-reader text of `Main_View.tdl` goes through `T` with named placeholders, and the extraction template lists them. The words the Python modules bind into the view are not yet. With no catalog the window reads as before, except that the count of syntax errors in the Editor tab reads "1 syntax error" or "3 syntax errors" where it read "syntax error(s)".
