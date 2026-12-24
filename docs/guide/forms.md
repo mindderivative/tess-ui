@@ -35,11 +35,13 @@ Button {
 
 ## Leaving a field
 
-A text field (`TextField`, or a bare `TextInput`) whose `Text` is two-way with a field's `value` calls that field's `touch()` when it loses the focus, so its error shows
-once the person has moved on, with no handler in the app. `Text: <| form.email.value |>` is two-way, and so is a bare name for the same Signal
-(`self.email = self.form.email.value`, then `Text: <| email |>`). A field that is taken off the screen while it has the focus is not touched.
+A control whose value is two-way with a field's `value` calls that field's `touch()` when the focus leaves it, so its error shows once the person has moved on, with no
+handler in the app: a text field, a `Checkbox`, a `Switch`, a `Slider`, a `SpinBoxField`, an `Autocomplete`, a picker, a component of your own whose `Model: true` param
+is given the field. `Text: <| form.email.value |>` is two-way, and so is a bare name for the same Signal (`self.email = self.form.email.value`, then `Text: <| email |>`).
 
-Every other control (`Checkbox`, `Slider`, `Autocomplete`, a component of your own) is not watched: its error shows after `touch()` or `submit()`.
+Leaving means the focus went outside the whole control and its popups: moving between the two boxes of a range or a time, the segments of a group, or into an open list or
+calendar is not leaving. A component that is given two fields leaves each as its own control is left. A `DatePicker` or another control that is a dialog is left when it
+closes, also by Cancel. A field that is taken off the screen while it has the focus is not touched.
 
 An error that appears under a field makes it taller and moves what is below it, so a button right under the field can move as it is being clicked. Give such a field a
 `Supporting` text: its line is there before the error, and the error takes its place.
@@ -49,7 +51,7 @@ An error that appears under a field makes it taller and moves what is below it, 
 | Signal | Meaning |
 |--------|---------|
 | `value`, `initial` | The current value (a two-way binding writes it) and the one the form started with. |
-| `touched` | Set by `touch()`, `touch_all()` and `submit()`. A text field bound to `value` calls `touch()` when it loses the focus ([below](#leaving-a-field)). Typing does not touch. |
+| `touched` | Set by `touch()`, `touch_all()` and `submit()`. A control bound to `value` calls `touch()` when the focus leaves it ([below](#leaving-a-field)). Typing does not touch. |
 | `dirty` | `value` differs from `initial`. Typing back the starting value is clean again. |
 | `problem` | The first failing message, whatever the timing; `""` when fine. |
 | `show_error`, `error` | `error` is the problem once the field was touched or a submit was tried, else `""`. Bind `Error` to `error`. |

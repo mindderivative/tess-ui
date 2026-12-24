@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Every control bound to a form field touches it when left:** not only text fields: a `Checkbox`, `Switch`, `Slider`, `SpinBoxField`, `SegmentedButton`, `Autocomplete`, the pickers and a component of your own. See [Leaving a field](guide/forms.md#leaving-a-field). Not tried with a real window or screen reader.
+
+  **Behavior change.** These now show their field's error after being left, without `submit()` or a `touch()` of your own. A text field's reveal button and suggestions, and the parts of a range or time control, no longer count as leaving; a dialog control such as `DatePicker` is left when it closes.
+
+- **`focus_field` reaches a `SpinBoxField` (fix):** it did not move the focus there.
+
 - **A `FormSummary` component:** the errors of a `tess_ui.forms` form in one list after a failed submit, each a link to its field, announced once. See [Form summary](components/form-summary.md). Not tried with a real window or screen reader.
 
   **Behavior change.** `Form` has a `rejected` signal that counts the failed submits. `FormSummary` is now a shipped view name (a project view of that name replaces it), and `form_summary_pick` is a built-in action name it uses.

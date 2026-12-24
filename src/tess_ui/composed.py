@@ -21,7 +21,7 @@ import weakref
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, form_summary, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
 from tess_ui.forms import FieldSignal
@@ -129,6 +129,20 @@ def _app_actions(view: Any) -> Any:
     if app is None:
         raise ValueError("invoke_action() and invoke_command() need the view on an App's window")
     return app.actions
+
+
+def _bound_fields(inst: Instance) -> list[Any]:
+    """The form fields whose `value` `inst` is bound to: a component's call given it (`inst.fields`), or a model property of its own."""
+    held = [*inst.fields, *(scope.lookup(name) for name, scope in inst.models.values())]
+    return list({id(signal): signal.field for signal in held if isinstance(signal, FieldSignal)}.values())
+
+
+def _around(inst: Instance) -> Iterator[Instance]:
+    """The instances `inst` is in, innermost first."""
+    holder = inst.parent
+    while holder is not None:
+        yield holder
+        holder = holder.parent
 
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
@@ -368,6 +382,7 @@ class ComposedView(View):
         self._link_hot: dict[str, set[str]] = {}  # a Link's reasons to be underlined now: 'pointer', 'focus'
         self._link_undos: list[Callable[[], None]] = []
         self._field_undos: list[Callable[[], None]] = []
+        self._leave_undos: list[Callable[[], None]] = []  # `_wire_field_leaving`
         self._frame_effects: list[Effect] = []
         self._screens: dict[str, Any] = {}
         self._measure_undo: Optional[Callable[[], None]] = None
@@ -519,6 +534,7 @@ class ComposedView(View):
             untrack(self._wire_virtual)
             untrack(self._fit_graphs)
             untrack(self._wire_overlays)
+            untrack(self._wire_field_leaving)  # after the layers: a popup's nodes are part of its control
             untrack(self._wire_anchors)
             untrack(self._wire_splitters)
             untrack(self._wire_tooltips)
@@ -611,8 +627,7 @@ class ComposedView(View):
     def _wire_listeners(self, inst: Instance, node: Any, control: Any) -> list[Callable[[], None]]:
         """The listeners of one instance's `models` (the bound Signal written when the user acts) and `handlers`; what takes them off again."""
         undos: list[Callable[[], None]] = []
-        bound = [*inst.fields, *(scope.lookup(name) for name, scope in inst.models.values())]
-        for field in {id(held): held.field for held in bound if isinstance(held, FieldSignal)}.values():
+        for field in _bound_fields(inst):
             undos.append(field._register(self, inst.id))  # `form.focus_field` finds the control by this
         # the bound Signal is written before a handler runs, so a handler reads what the user just did
         for prop, (name, scope) in inst.models.items():
@@ -643,10 +658,6 @@ class ComposedView(View):
             else:
                 undos.append(self._listen(
                     node, "change", lambda ev, scope=scope, name=name, node=node, prop=prop, id=inst.id: self._write_typed(scope, name, node, prop, id)))
-                if inst.widget == "TextInput" and prop == "text":
-                    held = scope.lookup(name)
-                    if isinstance(held, FieldSignal):  # a form field's value: leaving the input marks the field as visited
-                        undos.append(self._listen(node, "unfocus", lambda ev, field=held.field, node=node, id=inst.id: self._field_left(field, node, id)))
         for event in inst.handlers:
             if event == "on_context":  # the context menu is asked for: a right-click, or the Menu key or Shift+F10 while the node has the focus
                 def context(event_obj: Any, inst: Instance = inst) -> None:
@@ -1158,14 +1169,64 @@ class ComposedView(View):
         if isinstance(held, Signal) and held.get() != value:
             node.set(**{prop: held.get()})
 
-    def _field_left(self, field: Any, node: Any, source: str) -> None:
-        """A text input bound to a form field's value lost the focus: `touch()` the field. The engine says `unfocus` also when it removes the node, so the field is
-        believed to have been left only once the input is still there and does not have the focus again."""
-        def check() -> None:
-            if self._built.nodes.get(source) is node and node.get("focused") is not True:
-                field.touch()
+    def _wire_field_leaving(self) -> None:
+        """Leaving a control bound to a form field's value marks the field as visited (`touch()`). Leaving is the focus going outside the whole control and its popups, and for a
+        control that is itself a dialog (`DatePicker`), closing it."""
+        for undo in self._leave_undos:
+            undo()
+        self._leave_undos = []
+        for field, control, holders in self._field_controls():
+            for part in self._parts_of(control, holders):  # a popup is a tree of its own, so `unfocus` does not bubble from it to the control
+                node = self._built.nodes.get(part.id)
+                if node is None:
+                    continue
 
-        self.timers.after(0, check, name=f"field-left:{source}")
+                def left(event: Any, field: Any = field, control: Instance = control, holders: list = holders) -> None:
+                    # the engine says `unfocus` also when it removes a node, and the focus may be on its way into a popup: look on the next frame
+                    self.timers.after(0, lambda: self._field_left(field, control, holders), name=f"field-left:{control.id}:{id(field)}")
+
+                self._leave_undos.append(self._listen(node, "unfocus", left))
+
+    def _field_controls(self) -> Iterator[tuple[Any, Instance, list[Instance]]]:
+        """`(field, control, holders)` for each control bound to a form field's value. A field's value goes through several instances (a component's call, the views in it, the input):
+        `control` is the innermost of them that something in it, popups aside, can take the focus (a dialog when only that has it), and `holders` are those around it, whose popups are the control's too."""
+        bound: dict[int, tuple[Any, list[Instance]]] = {}
+        for inst in self.handle.composition.walk():
+            if inst.id in self._built.nodes:
+                for field in _bound_fields(inst):
+                    bound.setdefault(id(field), (field, []))[1].append(inst)
+        for field, holders in bound.values():
+            taking = [inst for inst in holders if inst.widget != "Overlay" and any(node.get("focusable") for node in self._nodes_in(inst))]
+            taking = taking or [inst for inst in holders if inst.widget == "Overlay"]
+            for inst in taking:
+                if not any(other is not inst and inst in _around(other) for other in taking):
+                    around = list(_around(inst))
+                    yield field, inst, [holder for holder in holders if holder in around]
+
+    def _nodes_in(self, inst: Instance) -> Iterator[Any]:
+        """The node of `inst` and every node under it, a Python control's own nodes included (they are not instances)."""
+        stack = [self._built.outer[inst.id]] if inst.id in self._built.outer else []
+        while stack:
+            node = stack.pop()
+            yield node
+            stack.extend(reversed(node.children()))
+
+    def _parts_of(self, control: Instance, holders: list[Instance]) -> Iterator[Instance]:
+        """The instances of `control`, and of the popups of what is around it."""
+        yield from control.walk()
+        for holder in holders:
+            for popup in holder.walk():
+                if popup.widget == "Overlay":
+                    yield from popup.walk()
+
+    def _field_left(self, field: Any, control: Instance, holders: list[Instance]) -> None:
+        """`touch()`es `field` if its control was not taken away and the focus is nowhere in it or its popups."""
+        if control.disposed or control.id not in self._built.outer:
+            return
+        if control.widget != "Overlay" and not tip_watch.seen(self._built.outer[control.id]):  # hidden with what it is in; a closed dialog was left
+            return
+        if not any(node.get("focused") is True for part in self._parts_of(control, holders) for node in self._nodes_in(part)):
+            field.touch()
 
     def _run_handler(self, held: tuple[Any, Any]) -> None:
         handler, scope = held
@@ -1810,7 +1871,14 @@ class ComposedView(View):
             if node is not None and node.get("focusable") and not node.get("disabled"):
                 node.focus()
                 return True
-        return any(self._focus_into(inst) for inst in found)
+        if any(self._focus_into(inst) for inst in found):
+            return True
+        for inst in found:  # a Python control (`SpinBoxField`) has nodes of its own: the one that is typed in, else the first that takes the focus
+            able = [node for node in self._nodes_in(inst) if node.get("focusable") and not node.get("disabled")]
+            if able:
+                next((node for node in able if node.get("role") in ("textbox", "spinbutton")), able[0]).focus()
+                return True
+        return False
 
     def _sync_disabled(self) -> None:
         """What `View` does, then the content of every disabled `FormRow` too: a row's slot holds the caller's controls, which its own `Disabled` cannot reach, so the row's content takes no focus
@@ -2763,7 +2831,7 @@ class ComposedView(View):
         chart_controls.close(self)
         for inst_id in list(self._tips):
             self._hide_tip(inst_id)
-        for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *(u for _, undos in self._inst_wired.values() for u in undos), *self._link_undos, *self._field_undos):
+        for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *(u for _, undos in self._inst_wired.values() for u in undos), *self._link_undos, *self._field_undos, *self._leave_undos):
             undo()
         self._tip_wired = {}
         for inst_id in list(self._shown_layers):

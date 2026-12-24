@@ -5070,3 +5070,10 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Looked at with `tools/shot.py`, light and dark: a long entry ran out of the panel until the link was given a width.
 - Next: touch on leaving for `Autocomplete` and the other controls (PR 4).
 - Tests: `tests/test_form_summary.py`.
+
+## 2026-12-24 Forms: every bound control touches its field when left (PR 4, feat/forms-polish)
+
+- Built: `ComposedView._wire_field_leaving`: the control is the innermost bound instance that can take the focus; left when the focus is in none of its nodes or popups, looked at on the next frame.
+- Found: `focus_field` never reached `SpinBoxField` (its nodes are a Python control's, not instances); two fields on one control shared a timer name.
+- Leftover: a form shown in two windows is focused in the first that can, not the focused one (in the note's registry text, not in any PR of its build order).
+- Tests: `tests/test_forms_leaving.py`.
