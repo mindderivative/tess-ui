@@ -220,6 +220,12 @@ def _pixmap(pixmap: tuple[int, int, bytes] | None) -> list[tuple[int, int, bytes
 _counter = itertools.count(1)
 
 
+def _tip_words(text: Any) -> str:
+    """A tooltip's text for the host: `""` for None or for text that is only whitespace, as such a tooltip is not one."""
+    words = "" if text is None else str(text)
+    return words if words.strip() else ""
+
+
 class Tray:
     """The tray icon of an app (`App.tray` makes it; `connection` is for a test's fake one). See the module's text.
 
@@ -250,7 +256,7 @@ class Tray:
         self._category = category
         self._icon = str(icon)
         self._title = str(title) or app_name
-        self._tooltip = (str(tooltip), "")
+        self._tooltip = (_tip_words(tooltip), "")
         self._actions = actions
         self._post = post
         self._background = background
@@ -295,7 +301,7 @@ class Tray:
     def set_tooltip(self, text: str = "", title: str = "") -> None:
         """Sets the tooltip (`text`, under a bold `title` that is empty by default: the host then shows the tray's title) and tells the host (`NewToolTip`)."""
         with self._lock:
-            self._tooltip = (str(text), str(title))
+            self._tooltip = (_tip_words(text), _tip_words(title))
         self._announce("NewToolTip")
 
     def set_status(self, status: str) -> None:
