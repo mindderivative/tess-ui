@@ -94,7 +94,7 @@ jobs:
       - name: Read the Tree and the lists over a private AT-SPI bus
         run: |
           set -o pipefail  # the job is red when pytest is: without it the pipe to tee hid the exit code
-          .venv/bin/pytest tests/test_atspi_tree_list.py -rfEs -p no:cacheprovider | tee run.log
+          .venv/bin/pytest tests/test_atspi_tree_list.py tests/test_print_real_window.py -rfEs -p no:cacheprovider | tee run.log
           # a skip here means the image lacks sway, wtype or the bus tools: the conformance was not checked, so the job is red
           ! grep -E "^SKIPPED" run.log
   shell-config:
