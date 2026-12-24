@@ -349,6 +349,7 @@ nav:
       - Settings store: design/settings-store.md
       - Undo stack: design/undo-stack.md
       - Swipe actions context menu: design/swipe-context-menu.md
+      - Menu tails: design/menus-tails.md
       - Tree row count: design/tree-row-count.md
       - Form error summary: design/form-summary.md
   - Migrating: migration.md
