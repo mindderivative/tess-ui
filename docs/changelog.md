@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The custom color popup fits a low window (fix):** the rich-text editor's **Custom color** picker was 500 pixels high and did not scroll, so **Apply** and the low-contrast warning could be outside the window.
+
+  **Behavior change.** In a window lower than about 570 pixels the picker is shortened and scrolls; **Apply** and the warning stay below it. It follows a window that is resized. The palette has a new part, `custom_scroll`.
+
 - **The tray icon follows a tray host that starts late or restarts (UI-9):** an app started before the panel now gets its icon when the `org.kde.StatusNotifierWatcher` appears, and is registered again after a restart. See [Tray Icon](guide/tray.md#a-tray-host-that-starts-late-or-restarts). Not tried with a real desktop.
 
   **Behavior change.** `Tray.visible` can now turn `True` after `App.tray` returned, and back to `False` while the tray is open. Without a watcher the tray keeps its session bus connection until `close()`. A custom connection needs `watch_name` to get this.
