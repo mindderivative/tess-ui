@@ -3,7 +3,7 @@ TDL: 0.2
 Name: MenuItem
 Tesserae: "0.6"
 ---
-# The look of MenuItem (Material 3): 12 pixels each side and between the parts, the label in on_surface, the icon and the trailing text in on_surface_variant.
+# The look of MenuItem (Material 3): 12 pixels each side and between the parts, the label in on_surface, the icon and the trailing text in on_surface_variant; a destructive item's label and icon are in error.
 Styles {
   Rule {
     Widget: MenuItem
@@ -12,8 +12,8 @@ Styles {
       Gap: <| 12 if density == '' else density_token(density, 'icon_label_gap') |>
     }
   }
-  Rule { Widget: MenuItem, Part: label, Style { Foreground: on_surface } }
-  Rule { Widget: MenuItem, Part: lead, Style { Width: 24, Height: 24, Foreground: on_surface_variant } }
+  Rule { Widget: MenuItem, Part: label, Style { Foreground: <| 'error' if destructive else 'on_surface' |> } }
+  Rule { Widget: MenuItem, Part: lead, Style { Width: 24, Height: 24, Foreground: <| 'error' if destructive else 'on_surface_variant' |> } }
   Rule { Widget: MenuItem, Part: trailing, Style { Foreground: on_surface_variant } }
   Rule { Widget: MenuItem, Part: chevron, Style { Width: 24, Height: 24, Foreground: on_surface_variant } }
 }

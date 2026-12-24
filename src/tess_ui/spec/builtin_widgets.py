@@ -178,6 +178,7 @@ declare("Overlay", {
     "offset": P("list", doc="`[dx, dy]` pixels added to the point it is attached to, for example `[2, -2]` to nudge a badge off a corner."),
     "flip": P("bool", default=True, doc="Whether a side placement may flip or shift to fit the window; `false` keeps it where it was asked. A corner or the centre never moves."),
     "modal": P("bool", doc="Dims the window behind it, blocks input to it, and keeps focus inside."),
+    "scrim": P("bool", default=True, doc="A modal overlay: whether it is the dimmed layer over the whole window. With `false` it still blocks input beneath it and keeps focus inside, but keeps its own size and its `anchor` and dims nothing."),
     "dismissible": P("bool", default=True, doc="Escape and a press outside close it."),
     "focus_first": P("bool", default=False, doc="When it opens, the focus moves to the first thing in it that can take it (a menu's first row)."),
     "focus_last": P("bool", default=False, doc="When it opens, the focus moves to the last thing in it that can take it (a menu opened with the up arrow: its last row)."),

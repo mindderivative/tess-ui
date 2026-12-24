@@ -392,6 +392,11 @@
       "signature": "swipe_label(item)",
       "doc": "The text of an action: its `label` (its `key` when it gives none)."
     },
+    "swipe_menu": {
+      "type": "function",
+      "signature": "swipe_menu(start_actions, end_actions)",
+      "doc": "The rows of a row's context menu: the start actions, a divider when both sides have some, then the end actions (the order of the Tab key, the same in right to left)."
+    },
     "swipe_shift": {
       "type": "function",
       "signature": "swipe_shift(opened, start_total, end_total, rtl)",
@@ -21414,7 +21419,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}."
+            "description": "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; {divider: true}; {heading: Text}."
           },
           "chosen": {
             "description": "The value of the item last pressed."
@@ -21515,6 +21520,18 @@
             ],
             "description": "When it opens, the focus moves to its last row (a menu opened with the up arrow). Focus_First wins when both are set."
           },
+          "modal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The menu blocks input beneath it and keeps focus inside, with no scrim: the lift after a long press that opened it is then no click."
+          },
           "on_pick": {
             "anyOf": [
               {
@@ -21569,6 +21586,7 @@
             "focus_first",
             "focus_checked",
             "focus_last",
+            "modal",
             "on_pick"
           ]
         },
@@ -21595,7 +21613,7 @@
           },
           "items": {
             "type": "array",
-            "doc": "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}.",
+            "doc": "The rows: {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; {divider: true}; {heading: Text}.",
             "default": []
           },
           "chosen": {
@@ -21641,6 +21659,11 @@
           "focus_last": {
             "type": "boolean",
             "doc": "When it opens, the focus moves to its last row (a menu opened with the up arrow). Focus_First wins when both are set.",
+            "default": false
+          },
+          "modal": {
+            "type": "boolean",
+            "doc": "The menu blocks input beneath it and keeps focus inside, with no scrim: the lift after a long press that opened it is then no click.",
             "default": false
           },
           "on_pick": {
@@ -22122,6 +22145,18 @@
             ],
             "description": "Dimmed, not focusable, and it does not respond."
           },
+          "destructive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The item does something that loses data: its label and icon are drawn in the error color."
+          },
           "action": {
             "anyOf": [
               {
@@ -22170,6 +22205,7 @@
             "submenu",
             "expanded",
             "disabled",
+            "destructive",
             "action"
           ]
         },
@@ -22211,6 +22247,11 @@
           "disabled": {
             "type": "boolean",
             "doc": "Dimmed, not focusable, and it does not respond.",
+            "default": false
+          },
+          "destructive": {
+            "type": "boolean",
+            "doc": "The item does something that loses data: its label and icon are drawn in the error color.",
             "default": false
           },
           "action": {
@@ -24666,6 +24707,18 @@
             ],
             "description": "Dims the window behind it, blocks input to it, and keeps focus inside."
           },
+          "scrim": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "A modal overlay: whether it is the dimmed layer over the whole window. With `false` it still blocks input beneath it and keeps focus inside, but keeps its own size and its `anchor` and dims nothing."
+          },
           "dismissible": {
             "anyOf": [
               {
@@ -24784,6 +24837,7 @@
             "offset",
             "flip",
             "modal",
+            "scrim",
             "dismissible",
             "focus_first",
             "focus_last",
@@ -33135,6 +33189,30 @@
             ],
             "description": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the sideways pan on an engine that can claim one axis (the development engine), and a list that holds it still scrolls; on the pinned engine it takes every pan, so that list does not scroll under a finger that starts on the row."
           },
+          "context_menu": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Whether the row offers its actions as a context menu: a right-click or a long press on it, or the Menu key or Shift+F10 while the focus is in it."
+          },
+          "menu_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The accessible name of that menu; empty reads `T('Actions')`."
+          },
           "disabled": {
             "anyOf": [
               {
@@ -33193,6 +33271,8 @@
             "full_swipe",
             "open",
             "follow_finger",
+            "context_menu",
+            "menu_label",
             "disabled",
             "on_action"
           ]
@@ -33228,6 +33308,16 @@
             "doc": "Whether the row follows the finger while it is dragged sideways and rests open or closed when it lifts (by how far and how fast), instead of showing the actions at a flick. The row then takes the sideways pan on an engine that can claim one axis (the development engine), and a list that holds it still scrolls; on the pinned engine it takes every pan, so that list does not scroll under a finger that starts on the row.",
             "default": false
           },
+          "context_menu": {
+            "type": "boolean",
+            "doc": "Whether the row offers its actions as a context menu: a right-click or a long press on it, or the Menu key or Shift+F10 while the focus is in it.",
+            "default": true
+          },
+          "menu_label": {
+            "type": "string",
+            "doc": "The accessible name of that menu; empty reads `T('Actions')`.",
+            "default": ""
+          },
           "disabled": {
             "type": "boolean",
             "doc": "The row does not respond to a flick and its actions are not pressable.",
@@ -33242,6 +33332,30 @@
             "doc": ""
           },
           "view_w": {
+            "type": "number",
+            "doc": ""
+          },
+          "menu_open": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "menu_built": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "menu_keyboard": {
+            "type": "boolean",
+            "doc": ""
+          },
+          "menu_chosen": {
+            "type": "array",
+            "doc": ""
+          },
+          "menu_x": {
+            "type": "number",
+            "doc": ""
+          },
+          "menu_y": {
             "type": "number",
             "doc": ""
           }

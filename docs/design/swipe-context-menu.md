@@ -1,6 +1,6 @@
 # Design: a context menu from the swipe actions (UI-18, tail)
 
-Status: a spec; nothing here is built. It adds a context menu to [`SwipeActions`](../guide/swipe-actions.md) that offers the same actions as a swipe, opened by a right-click, a long press, the Menu key or Shift+F10.
+Status: built, with the four open questions settled as recommended (below); the engine requests are not. See the [guide](../guide/swipe-actions.md) for what the toolkit does. The note adds a context menu to [`SwipeActions`](../guide/swipe-actions.md) that offers the same actions as a swipe, opened by a right-click, a long press, the Menu key or Shift+F10.
 
 Three kinds of statement are marked:
 

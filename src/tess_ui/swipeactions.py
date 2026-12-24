@@ -7,19 +7,22 @@ keyboard or a screen reader reaches it without a swipe (focusing one reveals its
 
 The first half of this module is pure; `act` is what the view's handlers call and `wire` what runs after each build (the reading direction of each row, and the ways an open row closes that are not its own: a press
 elsewhere and the scroll of a list that holds it).
+
+A row also offers its actions as a context menu (`Context_Menu`, on by default): a right-click or a long press on the row opens it where the pointer is, the Menu key or Shift+F10 below the row (`request_menu`). The menu is
+a `Menu` in the view, built the first time a row asks; it is modal with no scrim, so the lift after a long press is not a click. Choosing a row of it does what the button does.
 """
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from tess_ui import datatable, direction, motion
 from tess_ui.theme import Theme
 
-__all__ = ["ACTIONS", "AXIS_SLOP", "FULL_FRACTION", "SNAP_FRACTION", "SNAP_SPEED", "act", "axis_of", "drag_shift", "full_swipe", "label_of", "pan", "release", "reveal", "shift_of", "total_of", "wire"]
+__all__ = ["ACTIONS", "AXIS_SLOP", "FULL_FRACTION", "SNAP_FRACTION", "SNAP_SPEED", "act", "axis_of", "drag_shift", "full_swipe", "label_of", "menu_rows", "pan", "release", "request_menu", "reveal", "shift_of", "total_of", "wire"]
 
 #: The built-in actions the view's handlers call (`act`).
-ACTIONS = ("swipe_swipe", "swipe_press", "swipe_key", "swipe_focus", "swipe_close")
+ACTIONS = ("swipe_swipe", "swipe_press", "swipe_key", "swipe_focus", "swipe_close", "swipe_pick")
 #: A flick that lifts within this fraction of the row's width from the far edge is a full swipe.
 FULL_FRACTION = 0.25
 #: A drag that is released going faster than this (px/s along the row) goes on to the next place the row rests, whatever the distance; the same speed as the engine's flick.
@@ -36,6 +39,18 @@ def label_of(item: Any) -> str:
     """The text of an action: its `label` (its `key` when it gives none)."""
     text = datatable.cell_text(item, "label")
     return text or datatable.cell_text(item, "key")
+
+
+def menu_rows(start_actions: Any, end_actions: Any) -> list[dict[str, Any]]:
+    """The rows of a row's context menu: the start actions, a divider when both sides have some, then the end actions (the order of the Tab key, the same in right to left). Each row's `value` is `[side, key]`,
+    since the two lists may repeat a key."""
+    rows: list[dict[str, Any]] = []
+    for side, actions in (("start", start_actions), ("end", end_actions)):
+        held = [a for a in actions if isinstance(a, dict)] if isinstance(actions, (list, tuple)) else []
+        if held and rows:
+            rows.append({"divider": True})
+        rows += [{"value": [side, a.get("key")], "label": label_of(a), "icon": a.get("icon", "") or "", "disabled": bool(a.get("disabled")), "destructive": bool(a.get("destructive"))} for a in held]
+    return rows
 
 
 def total_of(actions: Any, width: Any) -> float:
@@ -166,7 +181,7 @@ def _trigger(scope: Any, side: str, item: dict[str, Any]) -> None:
 
 def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
     """The built-in actions of the view's handlers. `swipe_swipe(event)`: a flick on the row. `swipe_press(side, key)`: an action pressed (or Enter or Space on it). `swipe_key(key)`: a key in the row (Escape
-    closes). `swipe_focus(side)`: an action took the focus, so its side is shown. `swipe_close()`: close."""
+    closes). `swipe_focus(side)`: an action took the focus, so its side is shown. `swipe_close()`: close. `swipe_pick([side, key])`: a row of the context menu chosen."""
     inst_id = _inst_id(scope)
     if _read(scope, "disabled", False):
         return
@@ -191,6 +206,12 @@ def act(view: Any, scope: Any, kind: str, *args: Any) -> None:
         _set_open(view, scope, inst_id, opened)
     elif kind == "swipe_press":
         side, key = str(args[0]), args[1]
+        item = next((a for a in _side_actions(scope, side) if a.get("key") == key), None)
+        if item is not None:
+            _trigger(scope, side, item)
+            _set_open(view, scope, inst_id, "")
+    elif kind == "swipe_pick":
+        side, key = str(args[0][0]), args[0][1]
         item = next((a for a in _side_actions(scope, side) if a.get("key") == key), None)
         if item is not None:
             _trigger(scope, side, item)
@@ -276,6 +297,61 @@ def _inside(node: Any, ancestor: Any) -> bool:
     return False
 
 
+def request_menu(view: Any, inst: Any, event: Any, keyboard: bool) -> None:
+    """A row is asked for its context menu: by a right-click or a long press (the menu opens at the point of `event`), or by the Menu key or Shift+F10 (below the row, at its start edge). The event goes on to the row's
+    ancestors, and nothing opens, when the row is disabled, has no actions or `context_menu` is off, over a text input, and where the app has an `On_Context` on the row or on something in it that the event came from.
+    One request while the menu is open, or while the row is being dragged, is taken and ignored."""
+    scope = inst.handlers["on_key"][1]
+    if _read(scope, "disabled", False) or not _read(scope, "context_menu", True) or not menu_rows(_read(scope, "start_actions", []), _read(scope, "end_actions", [])):
+        return
+    built, target = view._built, getattr(event, "target", None)
+    for sub in inst.walk():  # the row itself and what is written in it
+        if ("on_context" in sub.handlers or sub.widget == "TextInput") and sub.id in built.outer and _inside(target, built.outer[sub.id]):
+            return
+    stop = getattr(event, "stop", None)
+    if stop is not None:
+        stop()
+    if _read(scope, "menu_open", False) or (id(view), inst.id) in _DRAGS:
+        return
+    node = built.outer[inst.id]
+    width, height = float(node.get("layout_width") or 0.0), float(node.get("layout_height") or 0.0)
+    if keyboard:
+        start, top = 0.0, height
+    else:
+        x = float(getattr(event, "x", None) or 0.0)
+        start, top = (width - x if direction.is_rtl(node) else x), float(getattr(event, "y", None) or 0.0)
+    held = _OPEN.get(id(view))
+    if held is not None and held[1] != inst.id:  # another row that is open closes, as for any press elsewhere
+        _set_open(view, held[0], held[1], "")
+    for name, value in (("menu_x", start), ("menu_y", top), ("menu_keyboard", keyboard), ("menu_built", True), ("menu_open", True)):
+        _assign(scope, name, value)
+
+
+def _menu_hooks(view: Any, inst: Any, node: Any) -> Callable[[], None]:
+    """The listeners of one row that ask for its context menu; what takes them off."""
+    def current(inst_id: str = inst.id) -> Any:
+        return next((i for i in view.handle.composition.walk() if i.id == inst_id), None)
+
+    def asked(event: Any) -> None:
+        row = current()
+        if row is not None and "on_key" in row.handlers:
+            request_menu(view, row, event, False)
+
+    def keyed(event: Any) -> None:
+        if event.key == "context_menu" or (event.key == "f10" and getattr(event, "shift", False)):
+            row = current()
+            if row is not None and "on_key" in row.handlers:
+                request_menu(view, row, event, True)
+
+    undos = [view._listen(node, name, fn) for name, fn in (("secondary_click", asked), ("long_press", asked), ("key_down", keyed))]
+
+    def off() -> None:
+        for undo in undos:
+            undo()
+
+    return off
+
+
 def wire(view: Any) -> None:
     """After each build, for every Swipe Actions row in the view: its reading direction (the way it slides is mirrored in right to left), and, for a view that has a row, the two ways a row closes that are not
     its own: a press anywhere outside it and the scroll of a list that holds it."""
@@ -296,6 +372,8 @@ def wire(view: Any) -> None:
         hooks["press"] = view._listen(view.window.root, "pointer_down", pressed)
     for inst in rows:
         node = view._built.outer[inst.id]
+        if f"{inst.id}|menu" not in hooks:
+            hooks[f"{inst.id}|menu"] = _menu_hooks(view, inst, node)
         follow = bool(_read(inst.handlers["on_key"][1], "follow_finger", False))
         if follow and f"{inst.id}|pan" not in hooks:  # only a row that asks for it listens to the pan: a listener takes the pan (the sideways one, where the engine can) from a list under the finger
             held: list[Any] = [None, None]  # (the build, the row) found at the last look: the composition is walked again only after a rebuild
@@ -325,6 +403,8 @@ def wire(view: Any) -> None:
                 def scrolled(event: Any = None, scope: Any = scope, inst_id: str = inst.id) -> None:
                     if _read(scope, "open", ""):
                         _set_open(view, scope, inst_id, "")
+                    if _read(scope, "menu_open", False):
+                        _assign(scope, "menu_open", False)
 
                 hooks[key] = view._listen(view._built.outer[ancestor.id], "scroll", scrolled)
             ancestor = ancestor.parent

@@ -596,6 +596,7 @@ HOST_FUNCTIONS: dict[str, Callable[..., Any]] = {
     "swipe_total": swipeactions.total_of,
     "swipe_shift": swipeactions.shift_of,
     "swipe_label": swipeactions.label_of,
+    "swipe_menu": swipeactions.menu_rows,
     "grid_label": gridview.label_of,
     "grid_caption": gridview.caption_of,
     "treetable_rows": treetable.rows_of,

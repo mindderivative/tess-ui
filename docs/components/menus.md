@@ -34,7 +34,7 @@ A view Tesserae ships is a `<Name>_View.tdl` (what it takes and what it is made 
 
 ### `Menu`
 
-The Material 3 menu: a list of choices on a temporary surface next to the node it comes from (`Anchor`, the name of a node in the view that has the menu). `Items` is a list of {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing an item sets `Chosen` to its `Value` and closes the menu; `Mode: check` makes pressing an item flip its check (kept in `Checks`, the list of checked values) and `Mode: radio` keeps one checked (`Selected`). An item with a `Submenu` list opens another menu beside it (with Right, Enter or Space, or a press; opened from the keyboard its first row has the focus). Escape and a press outside close it (writing false to `Open`); in a submenu Left and Escape close only that submenu and the focus goes back to its parent row. The arrows move (and wrap), Home and End go to the first and last row, Enter chooses, typing the start of a label jumps to it.
+The Material 3 menu: a list of choices on a temporary surface next to the node it comes from (`Anchor`, the name of a node in the view that has the menu). `Items` is a list of {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; a {divider: true} is a line and a {heading: "Text"} a small heading. Pressing an item sets `Chosen` to its `Value` and closes the menu; `Mode: check` makes pressing an item flip its check (kept in `Checks`, the list of checked values) and `Mode: radio` keeps one checked (`Selected`). An item with a `Submenu` list opens another menu beside it (with Right, Enter or Space, or a press; opened from the keyboard its first row has the focus). Escape and a press outside close it (writing false to `Open`); in a submenu Left and Escape close only that submenu and the focus goes back to its parent row. The arrows move (and wrap), Home and End go to the first and last row, Enter chooses, typing the start of a label jumps to it.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ The Material 3 menu: a list of choices on a temporary surface next to the node i
 | `Open` | `bool` | `false` | Whether the menu is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
 | `Anchor` | `str` |  | The name of the node in the calling view the menu sits against. |
 | `Label` | `str` |  | The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row). |
-| `Items` | `list` | `[]` | The rows: {value, label} and optionally {icon, shortcut, checked, disabled, submenu}; {divider: true}; {heading: Text}. |
+| `Items` | `list` | `[]` | The rows: {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; {divider: true}; {heading: Text}. |
 | `Chosen` | `any` |  | The value of the item last pressed. Two-way: give it a bare reference and the view writes it back. |
 | `Mode` | `plain` or `check` or `radio` | `plain` | plain: actions; check: items flip their checks; radio: one item is checked. |
 | `Checks` | `list` | `[]` | check mode: the values that are checked. Two-way: give it a bare reference and the view writes it back. |
@@ -52,6 +52,7 @@ The Material 3 menu: a list of choices on a temporary surface next to the node i
 | `Focus_First` | `bool` | `false` | When it opens, the focus moves to its first row (a menu opened with the keyboard). |
 | `Focus_Checked` | `bool` | `false` | When it opens, the focus moves to its checked row (the selected one of a radio menu) before `Focus_First` applies; with no checked row it goes where `Focus_First` says. |
 | `Focus_Last` | `bool` | `false` | When it opens, the focus moves to its last row (a menu opened with the up arrow). Focus_First wins when both are set. |
+| `Modal` | `bool` | `false` | The menu blocks input beneath it and keeps focus inside, with no scrim: the lift after a long press that opened it is then no click. |
 | `On_Pick` | `handler` |  | Called after an item has been chosen (a submenu uses it to close the menu it came from). |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `surface` (Container), `row` (Container), `divider` (Divider), `heading` (Text), `item` (MenuItem), `parent_item` (MenuItem), `sub` (Menu).
@@ -72,6 +73,7 @@ One row of a menu (Material 3): 48 pixels tall, `label_large` text, an optional 
 | `Submenu` | `bool` | `false` | A chevron at the end: the item opens another menu. |
 | `Expanded` | `bool` | `false` | A submenu item: whether its submenu is open (what a screen reader hears; an item without a submenu has no such state). |
 | `Disabled` | `bool` | `false` | Dimmed, not focusable, and it does not respond. |
+| `Destructive` | `bool` | `false` | The item does something that loses data: its label and icon are drawn in the error color. |
 | `Action` | `str` |  | The name of an action in `app.actions`: the item takes its label, icon, shortcut text and checked state from it (what the call sets itself wins), follows its enabled state and a press invokes it. |
 
 Its parts, by name (a stylesheet rule's `Part` or `Name` addresses one): `lead` (Icon), `lead_space` (Container), `label` (Text), `filler` (Container), `trailing` (Text), `chevron` (Icon).

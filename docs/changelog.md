@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A swipe row has a context menu (UI-18):** a `SwipeActions` row offers its start and end actions as a menu on a right-click, a long press, the Menu key or Shift+F10. New parameters `Context_Menu` (on by default) and `Menu_Label`; one new built-in word, `Actions`. `MenuItem` gains `Destructive` (and a menu's rows a `destructive` key), `Menu` gains `Modal`, and `Overlay` gains `Scrim` (`Modal: true, Scrim: false` blocks input but keeps its size and anchor). See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen, pointer or screen reader.
+
+  **Behavior change.** A right-click or a long press on a `SwipeActions` row that did nothing now opens a menu, as do the Menu key and Shift+F10 while the focus is in it; `Context_Menu: false` turns it off. The Tab order is unchanged.
+
+  **Behavior change.** The Menu key and Shift+F10 now run only the innermost `On_Context`, as a right-click already did; before, an ancestor's ran too.
+
+- **An overlay whose focus handler reacts to the focus coming back no longer reopens (fix):** closing a layer (Escape, a press outside) gave the focus back before `Open` was written, so a focus handler that redrew the view showed the layer again and left the focus nowhere.
+
 - **A large Tree is windowed:** a `Tree` with more than 100 rows showing builds only the rows in view (of the `ScrollView` around it) and 10 past each edge, and remembers the rows of each list of siblings. Headless at 4000 rows the build went from about 10 s to 0.09 s and an Alt+arrow move from about 0.85 s to 0.03 s, and neither grows with the rows any more. New parameter `Virtual`. See [Large trees](components/trees.md#large-trees).
 
   **Behavior change.** Only past 100 rows showing: rows far from what shows have no node, so a screen reader reads only the built ones. The keys, ranges, Ctrl+A and the drag reach every row. Put a large tree in a `ScrollView`; `Virtual: false` builds every row as before.

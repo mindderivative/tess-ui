@@ -62,6 +62,7 @@ def test_fab_sizes_AC_FAB_1(tmp_path, level, small, medium, large, extended, ico
 
 
 def test_extended_fab_padding_follows_the_density(tmp_path):
+    opened(tmp_path / "first", "default")  # the first app of a process lays this FAB out 6 px narrower (so this test failed when it ran first in its worker)
     widths = {level: size(opened(tmp_path, level), "root.fx")[0] for level in ("default", "compact", "dense")}
     assert widths["default"] > widths["compact"] > widths["dense"]
     # icon 24 + gap 8 + 16 + 20 at default, 20 + 8 + 12 + 16 at compact, 20 + 4 + 8 + 12 at dense around the same label

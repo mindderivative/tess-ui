@@ -118,8 +118,8 @@ def _lower(inst: Instance) -> dict[str, Any]:
         folded = {"orientation", "position", "min_first", "min_second", "collapsible", "label"}
         node["kind"] = "Container"
     elif widget == "Overlay":
-        folded = {"open", "anchor", "placement", "offset", "flip", "modal", "dismissible", "timeout", "focus_first", "focus_last", "focus_on", "focus_checked", "fade_in_ms"}  # the renderer shows the layer; the builder needs only to know it is modal
-        node["overlay"] = {"modal": bool(values.get("modal"))}
+        folded = {"open", "anchor", "placement", "offset", "flip", "modal", "scrim", "dismissible", "timeout", "focus_first", "focus_last", "focus_on", "focus_checked", "fade_in_ms"}  # the renderer shows the layer; the builder needs only to know it is modal
+        node["overlay"] = {"modal": bool(values.get("modal")) and values.get("scrim") is not False}  # (without a scrim the layer is sized and placed as one that is not modal)
     elif widget == "TimePickerDial":
         folded = {"mode", "auto_advance", "twelve", "selector", "hub", "label"}
         node["dial"] = {k: values[k] for k in ("mode", "auto_advance", "twelve", "selector", "hub") if values.get(k) is not None}
