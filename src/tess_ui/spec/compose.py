@@ -30,6 +30,7 @@ from typing import Any, Callable, Iterable, Iterator, Mapping, Optional
 from loguru import logger
 
 from tess_ui import tel
+from tess_ui.forms import FieldSignal
 from tess_ui.reactive import Computed, Effect, Signal, untrack
 from tess_ui.spec.cascade import merge_style
 from tess_ui.spec.density import DensityNode
@@ -1178,9 +1179,9 @@ class Composer:
             nodes = [value] if isinstance(value, Node) else value if isinstance(value, list) and value and all(isinstance(v, Node) for v in value) else None
             if nodes is None:
                 inst.props[name] = self._bind(value, inner, inst, self._coercer(ctx, node, node.decl, name))
-                bare = self._model_ref(node.decl, name, value, inner)
-                if bare is not None:
-                    inst.models[name] = (bare, inner)
+                shared = self._model_ref(node.decl, name, value, inner)
+                if shared is not None:
+                    inst.models[name] = shared
                 else:
                     self._one_way_note(ctx, node, node.decl, name, value, inner)
                 continue
@@ -1269,18 +1270,33 @@ class Composer:
         inst.density_node.ruled_source.set(ruled)
         inst._release_rules.extend((_release_computed(ruled), _release_computed(applying)))
 
-    def _model_ref(self, decl: Optional[WidgetDecl], name: str, value: Any, scope: Scope) -> Optional[str]:
-        """The name a `model` property is two-way with: it is given one bare reference to a writable Signal (spec 9.3)."""
+    def _model_ref(self, decl: Optional[WidgetDecl], name: str, value: Any, scope: Scope) -> Optional[tuple[str, Scope]]:
+        """The `(name, scope)` a `model` property is two-way with: it is given one bare reference to a writable Signal (spec 9.3), or a path that ends in a form field's `value`."""
         prop = decl.properties.get(name) if decl else None
         if prop is None or not prop.model or not isinstance(value, Template) or not value.single:
             return None
         bare = value.parts[0].bare_name()
         if bare is None:
-            return None
+            return self._field_ref(value.parts[0], scope)
         try:
-            return bare if isinstance(scope.lookup(bare), Signal) and scope.is_writable(bare) else None
+            return (bare, scope) if isinstance(scope.lookup(bare), Signal) and scope.is_writable(bare) else None
         except KeyError:
             return None
+
+    @staticmethod
+    def _field_ref(expr: Any, scope: Scope) -> Optional[tuple[str, Scope]]:
+        """`form.email.value`: a dotted path that ends in a form field's `value` is two-way too. The field's Signal gets a frame of its own, under the path's text as its name."""
+        path = expr.source
+        first, *rest = path.split(".")
+        if not rest or rest[-1] != "value" or not all(part.isidentifier() and not part.startswith("_") for part in (first, *rest)):
+            return None
+        try:
+            held = scope.lookup(first)
+            for part in rest:
+                held = getattr(held.get() if isinstance(held, (Signal, Computed)) else held, part)
+        except (KeyError, AttributeError):
+            return None  # not a field: the binding itself says what is wrong, if anything is
+        return (path, Scope(scope, {path: held})) if isinstance(held, FieldSignal) else None
 
     def _one_way_note(self, ctx: _Ctx, node: Node, decl: Optional[WidgetDecl], name: str, value: Any, scope: Scope) -> None:
         """Logs a warning when a `model` property is given one bare name that is not writable: it looks two-way and is not, so the user's edit stays on screen and
@@ -1336,7 +1352,7 @@ class Composer:
             elif pname in node.props:
                 shared = self._model_ref(decl, pname, node.props[pname], call_scope)
                 if shared is not None:  # a model param given a bare Signal: the callee gets the Signal, so its edits write back
-                    values[pname] = call_scope.lookup(shared)
+                    values[pname] = shared[1].lookup(shared[0])
                     models.add(pname)
                     continue
                 self._one_way_note(ctx, node, decl, pname, node.props[pname], call_scope)

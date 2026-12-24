@@ -5041,3 +5041,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Found: no engine feature is needed (the drag uses the pointer events and capture the pinned engine already gives `reorder.py`), so nothing is detected and a grid without `Reorderable` adds no listener. A handler param the caller left out is a `HandlerRef` with no `handler`, not None. The rtl view test skips on engines without right-to-left (the pure rtl math is tested). The wheel does not write `scroll_y`, so the drag reads the list's own `scroll_offset`.
 - Measured (this machine, plain grid, before and after, three runs each): 10000 tiles build 18 tiles in 60 to 134 ms before and 55 to 101 after; 100000 tiles 18 tiles in 208 to 262 ms and 220 to 258. A cold grouped cut of 100000 records, 25 ms before and 27 after.
 - Tests: `tests/test_gridview_reorder.py` (in the dev-engine list; no display needed). UNVERIFIED: a real pointer drag across rows in a window, touch, a screen reader, the click after a drag on a real pointer.
+
+## 2026-12-24 Forms: blur touches the field (UI-21c, feat/forms-blur)
+
+- Built: a `TextInput` two-way with a form field's `value` calls `touch()` on `unfocus` (`ComposedView._field_left`); `FieldSignal` in `forms.py` is how the view finds the field; `form.<name>.value` is two-way (`compose._field_ref`).
+- Found: the guide's `Text: <| form.email.value |>` had been one-way since UI-21 (only a bare name was two-way), so typing never reached the form. No test drove a view.
+- Decisions: the listener is on the input, not the field root (the root hears the bubbled `unfocus` too, but also the reveal button's). The touch waits for the next frame and is dropped when the input was removed, since the engine says `unfocus` then too.
+- Not built: `Autocomplete` and non-text controls do not touch on leaving; `FormSummary` needs a design note first (a component's `focus()` cannot reach the caller's fields).
+- Tests: `tests/test_forms_blur.py`.

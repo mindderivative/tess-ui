@@ -586,6 +586,7 @@ This is the one place that says what a view may write back; [Bindings](bindings.
 
 A `model` property (a widget's `Text`, `Checked`, `Value`, `Selected`, `Open`; a view's `Model: true` param) given **one bare reference to a writable Signal** is
 two-way: the user's edit is written back to it. The writable names are a `State` name, a `Model: true` param, and a Signal of the ViewModel.
+One dotted path is two-way too: a [form field's](forms.md) `value` (`Text: <| form.email.value |>`).
 
 ```tdl
 Switch {

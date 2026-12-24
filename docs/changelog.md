@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A text field marks its form field as touched when it is left (UI-21):** a `TextField` or `TextInput` whose `Text` is two-way with a `tess_ui.forms` field's `value` calls `touch()` when it loses the focus, so the validation message shows without a handler in the app. See [Leaving a field](guide/forms.md#leaving-a-field). Not tried with a real window, keyboard or screen reader.
+
+  **Behavior change.** The error of such a field now shows as soon as the field loses the focus, not only after `submit()` or a `touch()` of your own; a message that appears can move the controls below it.
+
+- **`form.<name>.value` is a two-way binding (fix):** the [Forms](guide/forms.md) page wrote `Text: <| form.email.value |>`, but the path was one-way: typing did not reach the form.
+
+  **Behavior change.** A `model` property given a dotted path that ends in a form field's `value` now writes the field (`Text`, `Checked`, `Selected` and the others). Every other dotted path is still one-way.
+
 - **A `TreeTable` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not, as a `Tree`'s is; `pos_in_set` and `set_size` still count siblings. New parameter `Row_Position` (off by default) on `TreeTable` and on `DataTable`, which uses it only with `Tree_Column`. See [Tree table](components/tree-table.md#row-k-of-n). Not tried with a screen reader.
 
 - **A tooltip goes with a node that goes out of sight (fix):** as with a closed dialog, a tooltip stayed, or appeared later, after a `visible:` turned false, the screen changed, an overlay opened from Python was closed, or a reload replaced the node or took its `Tooltip` away. This holds for a view's tooltips and for `overlays.Tooltip`.
