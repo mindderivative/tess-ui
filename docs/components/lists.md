@@ -23,7 +23,7 @@ A `VirtualList` keeps a current row by its place in the list: bind `Active` and 
 and building it; `scroll_to_index('list', 5000, 'center')` in a handler scrolls any row into view. Not built: skipping disabled rows, type-ahead, Enter and Space on the current row.
 
 Your own content goes in the `Leading` and `Trailing` slots (`Slot: trailing` on a child): a switch, a checkbox, a button. `Handlers { On_Click: ... }` on
-the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. Not built: swipe actions.
+the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. For actions behind a swiped row, put the row inside [`SwipeActions`](swipe-actions.md).
 
 A list the user can reorder is a `Container` with `Reorderable: true` whose children are the rows (a `For` over the app's list with a `Key`, so each row keeps its identity). The toolkit never
 changes the app's list: a move runs `On_Reorder` with `event.from_index`, `event.to_index` (where the row ends up) and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item, for example

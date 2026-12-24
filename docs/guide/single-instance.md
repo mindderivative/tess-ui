@@ -91,7 +91,7 @@ toolkit's own tests do, or call `on_activate` and `on_open` handlers directly.
 
 * D-Bus activation (`org.freedesktop.Application` `Activate` and `Open` on the app's name, so a `.desktop` file with `DBusActivatable=true` starts or shows the
   app through the bus) is not built; the socket does the work and needs no session bus.
-* A tray icon is not built either; it is a later part.
+* It puts no icon in the tray: that is [`App.tray`](tray.md), which is separate.
 * Only `activate` exists: a second start cannot ask the first for anything else, and gets no data back.
 * Raising or focusing the window: the engine has no call for it, so the default handler only restores a minimized window.
 * The lock is `flock` on Linux and macOS, `msvcrt.locking` on Windows; the toolkit's CI runs on Linux only.

@@ -802,7 +802,7 @@ components:
       and building it; `scroll_to_index('list', 5000, 'center')` in a handler scrolls any row into view. Not built: skipping disabled rows, type-ahead, Enter and Space on the current row.
 
       Your own content goes in the `Leading` and `Trailing` slots (`Slot: trailing` on a child): a switch, a checkbox, a button. `Handlers { On_Click: ... }` on
-      the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. Not built: swipe actions.
+      the call is what a press does. A section's header can hold the top of a `ScrollView` while its rows scroll past: give it `Style { Sticky: 0 }`. For actions behind a swiped row, put the row inside [`SwipeActions`](swipe-actions.md).
 
       A list the user can reorder is a `Container` with `Reorderable: true` whose children are the rows (a `For` over the app's list with a `Key`, so each row keeps its identity). The toolkit never
       changes the app's list: a move runs `On_Reorder` with `event.from_index`, `event.to_index` (where the row ends up) and `event.reason` (`pointer` or `keyboard`), and the ViewModel moves the item, for example
@@ -2012,7 +2012,7 @@ components:
 
       **Density.** With no density the cells are 48 pixels and the dialog 384 wide. At `default`, `compact` and `dense` a day (cell and circle) is 40, 32 and 28 pixels, the weekday row 24, 16 and 12 high, the dialog 328, 280 and 280 wide with the grid centered, and the heading with the date 120, 96 and 80 high; the numbers are `body_medium` (13 pixels at dense) below `default`.
 
-      Not built: a docked picker under a field, month and year selectors, the keyboard hint announced when the grid takes the focus, and the names of the months and days in another language.
+      Not built: a docked picker under a field, month and year selectors, and the keyboard hint announced when the grid takes the focus. The names of the months and days follow the app's language through the toolkit's [catalog](../guide/translation.md), but no translation of it ships yet, so they read in English until one is added.
     usage_view: |
       Container {
         Name: booking
@@ -2076,7 +2076,7 @@ components:
       choose an end date", "March 3 to March 9, 7 days", "March 3, 1 day", "Date range cleared" and the new titles once ("April 2026 and May 2026"); typing says nothing. The calendar button, "Previous month" and "Next month"
       have tooltips; the days and the fields have none.
 
-      Not built: the touch pitch of 48 dp, a right-to-left layout, month and weekday names of another locale, a focus ring offset 2 dp outside the day (it is drawn inside the cell), the Tab wrap inside the popup (Tab goes on
+      Not built: the touch pitch of 48 dp, a focus ring offset 2 dp outside the day (it is drawn inside the cell), the Tab wrap inside the popup (Tab goes on
       to the next control of the window), and the window edge margin of 24 dp on the popup (the engine keeps it in the window).
     usage_view: |
       Container {
@@ -2959,7 +2959,7 @@ components:
       (measured, in the font each part is drawn in) labels end with an ellipsis down to 72 pixels, then only the current step keeps its label, then the compact form shows (also when `Compact` is true): "Step 2 of 5", the current label and a
       4 pixel bar, with no step buttons. A cut or hidden label has a tooltip. Vertical steps never degrade: their labels end with an ellipsis. The stepper is a `list` of `listitem`s that each hold a `button` named like "Step 2 of 5: Network, current",
       with `current` set to `step` on the current step, `invalid` on an error step and its description the error text. Two polite live regions announce the current step when `Current` changes and the error text of an error step.
-      Not built: a contrast check across schemes, motion (a 150 ms fill change) beyond the toolkit's own, a touch context with 48 pixel steps, and a right-to-left layout.
+      Not built: a contrast check across schemes, motion (a 150 ms fill change) beyond the toolkit's own, and a touch context with 48 pixel steps.
     usage_view: |
       Container {
         Name: page
@@ -3075,7 +3075,7 @@ components:
 
       The rules are in `tess_ui/treetable.py` (the records), and the tree keys in `tess_ui/datatable.py`.
 
-      Not built: dragging a row to another parent, a tree-table with no first column indent (the chevron is always in the tree column), a `treegrid` role for the engine, and the grid view of tiles (the next step of UI-16).
+      Not built: a tree-table with no first column indent (the chevron is always in the tree column), and a `treegrid` role for the engine.
     usage_view: |
       Container {
         Name: files
@@ -3111,7 +3111,7 @@ components:
       heading row that spans the width (a `row` with a `rowheader`; not counted in the tile places); the arrows skip headings. A tile of your own is the call's children written with `Slot: tile`, which read `item` and `index`, and a heading of
       your own is the children written with `Slot: header`, which read `heading`. The full spec is in the guide page.
 
-      Not built: tiles of different sizes, sticky or folding headings, drag to reorder.
+      Not built: tiles taller than a row, and sticky or folding headings.
     usage_view: |
       GridView {
         Label: Photos
@@ -3175,7 +3175,7 @@ components:
       The skeleton never moves: no shimmer, wave, pulse or fade, at any motion preference. Its shapes are hidden from assistive technology, take no focus, no keys and no pointer (a press passes to what is under them), and are never told apart from
       the content by color alone: the state is `busy` and the "Loading" announcement. Give the call its own role and name (`A11y { Role: region, Label: Files }`); the skeleton keeps them. It holds no spinner, and does not nest.
 
-      Not built: a right-to-left layout (the toolkit has none yet), the "Still loading" text and Cancel after 10 seconds (the host adds them, as the spec says), a check that an engine-side screen reader says "Loading" once (tested as the one change of the live region's text), and the text line box of the density: the real text roles at default and compact are 16/24 and 14/20 in the toolkit
+      Not built: the "Still loading" text and Cancel after 10 seconds (the host adds them, as the spec says), a check of the right-to-left layout, a check that an engine-side screen reader says "Loading" once (tested as the one change of the live region's text), and the text line box of the density: the real text roles at default and compact are 16/24 and 14/20 in the toolkit
       today while the skeleton follows the spec's 20 dp line, so a region filled with `body_large` text at default density is 4 dp taller per line than its skeleton (use `body_medium`).
     usage_view: |
       Container {
@@ -3237,7 +3237,7 @@ components:
 
       Not built: the Frame itself (the ring and body drawn as one contour with fillets, a body that slides out of outside the window, the corner `Slide_From` check that an edge a panel does not touch is an error), `Enter_Shortcut_Mode`, the `Toggle_<Name>` shortcuts and the
       `Show`, `Hide` and `Toggle` actions (set `Open` instead), a list of triggers, a chevron that is a filled wedge whose apex moves with the progress (it is a stroked wedge turned by rotation: the apex is on the middle line of the box at the half-way point,
-      3 dp to the side of it), the handle color from the Frame's border or its fill luminance (it is the role), the "side thickness" half of the handle fit rule, a 48 dp tab for touch, and a right-to-left layout (the toolkit has none yet).
+      3 dp to the side of it), the handle color from the Frame's border or its fill luminance (it is the role), the "side thickness" half of the handle fit rule, a 48 dp tab for touch, and a right-to-left layout of the peek.
       A tab under 24 dp is what `Size` says: keep the keyboard way in (`Open` or the focused tab).
     usage_view: |
       Container {
@@ -3538,7 +3538,7 @@ components:
       With `Images` (a picture store such as `tess_ui.rich_images.FolderImages`) the document's images are drawn in the text and there is an Insert image button; a picture can also be pasted or dropped in, and each one needs a
       description. That needs an engine whose text input takes inline images (the development engine); on another there is no button and an image is one character. See the guide on the rich text editor.
 
-      Not built: a custom color entry, resizing or aligning an image, and the marks moving with an edit on an engine that cannot do it for the field. Not checked in a real window: an input
+      Not built: resizing or aligning an image, and the marks moving with an edit on an engine that cannot do it for the field. Not checked in a real window: an input
       method's composition with marks, the painting of marks under the colors of a syntax, and how an image looks in the line.
     usage_view: |
       Container {

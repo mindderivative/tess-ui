@@ -34,7 +34,7 @@ that takes the focus itself, not a button inside one). The month heading and the
 
 **Density.** With no density the cells are 48 pixels and the dialog 384 wide. At `default`, `compact` and `dense` a day (cell and circle) is 40, 32 and 28 pixels, the weekday row 24, 16 and 12 high, the dialog 328, 280 and 280 wide with the grid centered, and the heading with the date 120, 96 and 80 high; the numbers are `body_medium` (13 pixels at dense) below `default`.
 
-Not built: a docked picker under a field, month and year selectors, the keyboard hint announced when the grid takes the focus, and the names of the months and days in another language.
+Not built: a docked picker under a field, month and year selectors, and the keyboard hint announced when the grid takes the focus. The names of the months and days follow the app's language through the toolkit's [catalog](../guide/translation.md), but no translation of it ships yet, so they read in English until one is added.
 
 ## How it is built
 

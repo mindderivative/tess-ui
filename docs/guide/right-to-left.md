@@ -247,6 +247,5 @@ with the inset the engine reports simulated (`titlebar_inset` event).
 ## Not built yet
 
 - **Other bidirectional issues.** Not reviewed: glyph mirroring of brackets (the order of the runs was, see "Mixed-direction text").
-- **Where the text of a right-to-left field sits.** See "Selection in a field": the engine starts it at the node's left edge.
-- **Locale strings.** Month and weekday names are still English; this page is about layout only.
+- **Translations.** This page is about layout only. The toolkit's words, month and weekday names among them, follow the app's language through its [catalog](translation.md), but no translation ships yet.
 - **The scrollbar's side.** The engine puts the vertical scrollbar at the left edge in `rtl`; it has no query for the thumb's rectangle, so no test here reads it.

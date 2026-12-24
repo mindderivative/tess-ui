@@ -28,7 +28,7 @@ replaced, it is on the region afterwards (the region can take the focus by code 
 The skeleton never moves: no shimmer, wave, pulse or fade, at any motion preference. Its shapes are hidden from assistive technology, take no focus, no keys and no pointer (a press passes to what is under them), and are never told apart from
 the content by color alone: the state is `busy` and the "Loading" announcement. Give the call its own role and name (`A11y { Role: region, Label: Files }`); the skeleton keeps them. It holds no spinner, and does not nest.
 
-Not built: a right-to-left layout (the toolkit has none yet), the "Still loading" text and Cancel after 10 seconds (the host adds them, as the spec says), a check that an engine-side screen reader says "Loading" once (tested as the one change of the live region's text), and the text line box of the density: the real text roles at default and compact are 16/24 and 14/20 in the toolkit
+Not built: the "Still loading" text and Cancel after 10 seconds (the host adds them, as the spec says), a check of the right-to-left layout, a check that an engine-side screen reader says "Loading" once (tested as the one change of the live region's text), and the text line box of the density: the real text roles at default and compact are 16/24 and 14/20 in the toolkit
 today while the skeleton follows the spec's 20 dp line, so a region filled with `body_large` text at default density is 4 dp taller per line than its skeleton (use `body_medium`).
 
 ## How it is built

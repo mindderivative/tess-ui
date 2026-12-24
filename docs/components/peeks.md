@@ -34,7 +34,7 @@ enough to show it. Under reduced motion the end state is there on the next frame
 
 Not built: the Frame itself (the ring and body drawn as one contour with fillets, a body that slides out of outside the window, the corner `Slide_From` check that an edge a panel does not touch is an error), `Enter_Shortcut_Mode`, the `Toggle_<Name>` shortcuts and the
 `Show`, `Hide` and `Toggle` actions (set `Open` instead), a list of triggers, a chevron that is a filled wedge whose apex moves with the progress (it is a stroked wedge turned by rotation: the apex is on the middle line of the box at the half-way point,
-3 dp to the side of it), the handle color from the Frame's border or its fill luminance (it is the role), the "side thickness" half of the handle fit rule, a 48 dp tab for touch, and a right-to-left layout (the toolkit has none yet).
+3 dp to the side of it), the handle color from the Frame's border or its fill luminance (it is the role), the "side thickness" half of the handle fit rule, a 48 dp tab for touch, and a right-to-left layout of the peek.
 A tab under 24 dp is what `Size` says: keep the keyboard way in (`Open` or the focused tab).
 
 ## How it is built

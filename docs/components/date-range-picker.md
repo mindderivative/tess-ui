@@ -42,7 +42,7 @@ For assistive technology the pair is a `group`, the fields are `textbox` named "
 choose an end date", "March 3 to March 9, 7 days", "March 3, 1 day", "Date range cleared" and the new titles once ("April 2026 and May 2026"); typing says nothing. The calendar button, "Previous month" and "Next month"
 have tooltips; the days and the fields have none.
 
-Not built: the touch pitch of 48 dp, a right-to-left layout, month and weekday names of another locale, a focus ring offset 2 dp outside the day (it is drawn inside the cell), the Tab wrap inside the popup (Tab goes on
+Not built: the touch pitch of 48 dp, a focus ring offset 2 dp outside the day (it is drawn inside the cell), the Tab wrap inside the popup (Tab goes on
 to the next control of the window), and the window edge margin of 24 dp on the popup (the engine keeps it in the window).
 
 ## How it is built

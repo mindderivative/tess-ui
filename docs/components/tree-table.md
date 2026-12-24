@@ -39,7 +39,7 @@ edge (17 rows on a 300 dp table), and the change of one branch walks only the ro
 
 The rules are in `tess_ui/treetable.py` (the records), and the tree keys in `tess_ui/datatable.py`.
 
-Not built: dragging a row to another parent, a tree-table with no first column indent (the chevron is always in the tree column), a `treegrid` role for the engine, and the grid view of tiles (the next step of UI-16).
+Not built: a tree-table with no first column indent (the chevron is always in the tree column), and a `treegrid` role for the engine.
 
 ## How it is built
 

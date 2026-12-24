@@ -16,7 +16,7 @@ Space chooses, Ctrl+A chooses all, Shift extends. A screen reader hears a `grid`
 heading row that spans the width (a `row` with a `rowheader`; not counted in the tile places); the arrows skip headings. A tile of your own is the call's children written with `Slot: tile`, which read `item` and `index`, and a heading of
 your own is the children written with `Slot: header`, which read `heading`. The full spec is in the guide page.
 
-Not built: tiles of different sizes, sticky or folding headings, drag to reorder.
+Not built: tiles taller than a row, and sticky or folding headings.
 
 ## How it is built
 
