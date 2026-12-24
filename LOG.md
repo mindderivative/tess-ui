@@ -5077,3 +5077,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Found: `focus_field` never reached `SpinBoxField` (its nodes are a Python control's, not instances); two fields on one control shared a timer name.
 - Leftover: a form shown in two windows is focused in the first that can, not the focused one (in the note's registry text, not in any PR of its build order).
 - Tests: `tests/test_forms_leaving.py`.
+
+## 2026-12-24 Shell config: the Properties form's validation on `tess_ui.forms` (feat/shell-config-forms)
+
+- Built: a refused or unfinished value in `form.py` is a `forms.Field` (the widget's own rule, touched on commit); `errors` and `drafts` read from it. Nothing changes in the window.
+- Decision: the view is not bound to `field.value`, so touch comes from the app's commit (Enter, focus leaving), not the toolkit's automatic one: rows are plain dicts rebuilt from the file, and binding them would mean rewriting the view and the language-switch path. `FormSummary` does not fit: there is no submit.
+- Tests: `apps/shell_config/tests/test_shell_config_form_touch.py`.
