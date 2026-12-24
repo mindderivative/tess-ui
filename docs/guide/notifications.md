@@ -98,6 +98,13 @@ The compositor may refuse. A click on a button does not, and neither does a desk
 After the app has ended its `on_action` is gone with it, and a click cannot start it again (that needs D-Bus activation, which is not built). Before the app
 exits, `close()` a notification whose action makes no sense without it.
 
+## A click on a freedesktop notification
+
+A desktop may send an activation token (the `ActivationToken` signal) with a click. With an engine that has `Window.activate` (the development engine; the
+pinned release does not) a click on the notification itself then asks the compositor to focus the main window: before `on_action("default")` when the token
+came first, right after it when it came later. The app declares the `"default"` action to be told about that click. A click on a button does not focus the
+window, and neither does a desktop that sends no token. The compositor may refuse. To restore a minimized window, call `app.restore()` in the handler.
+
 ## The handle
 
 `app.notify` returns a `Notification`:
@@ -135,18 +142,19 @@ service that starts later is used by the next call.
 ## Testing
 
 `Notifier(connection, app_name, portal=None, native="auto")` is the class behind the app. `connection` is anything with `call(destination, path, interface, member, signature, args)` and
-`subscribe(signal_name, callback)`; a test passes a fake that records the calls and emits `ActionInvoked` and `NotificationClosed`, so no bus is touched.
+`subscribe(signal_name, callback)`; a test passes a fake that records the calls and emits `ActivationToken`, `ActionInvoked` and `NotificationClosed`, so no
+bus is touched.
 Put it on the app with `app._notifier = Notifier(fake, "name")`, or use `Notifier` directly. For the portal, pass `portal=Portal(fake_bus)` (see
 [Desktop Portals](portals.md#testing)); without a `portal` a `Notifier` only uses the freedesktop service.
 
 ## Not tried on a real desktop
 
-The portal path is tested against a fake bus only. Not checked: that a click reaches the app on GNOME and KDE, that the activation token focuses the window, how a portal shows an icon file, a built
+Both paths are tested against a fake bus only. Not checked: that a click reaches the app on GNOME and KDE, which desktops send a token, that the token focuses the window, how a portal shows an icon file, a built
 Flatpak or Snap (which may need its own permission), an app outside a sandbox with `native_notifications=True` (the portal may not know which app it is, which is
 why `"auto"` leaves it on the freedesktop service), and what a desktop does with a click after the app has ended.
 
 ## What it does not do
 
-* Start the app for a click (D-Bus activation), focus its window with the freedesktop service (its `ActivationToken` signal is not read), or use the portal's markup body, sounds, categories and button targets.
+* Start the app for a click (D-Bus activation), or use the portal's markup body, sounds, categories and button targets.
 * Inline reply, images and sounds (the `image-data`, `sound-file` and similar hints), progress bars.
 * An in-app fallback when there is no service. Use a `Snackbar` or a `Banner` for what the person must see.

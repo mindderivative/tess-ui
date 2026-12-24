@@ -235,6 +235,95 @@ def test_update_after_the_notification_went_away_shows_a_new_one(fake, notifier)
     assert note.closed_reason == "expired"
 
 
+# --- the activation token ---------------------------------------------------------------------------------------------------------------------------
+
+
+def activating(fake, seen):
+    """A notifier whose activations and actions are written to `seen`, in order, and one notification of it."""
+    notifier = Notifier(fake, "a", activate=lambda token: seen.append(("activate", token)))
+    note = notifier.notify("x", actions=[("default", "Show"), ("open", "Open")], on_action=lambda key: seen.append(("action", key)))
+    return notifier, note
+
+
+def test_a_token_before_the_click_focuses_the_window_before_on_action(fake):
+    seen = []
+    _, note = activating(fake, seen)
+    fake.emit("ActivationToken", note.id, "tok")
+    assert seen == []
+    fake.emit("ActionInvoked", note.id, "default")
+    assert seen == [("activate", "tok"), ("action", "default")]
+
+
+@pytest.mark.parametrize("closed_between", [False, True])
+def test_a_token_after_the_click_focuses_the_window_then(fake, closed_between):
+    seen = []
+    _, note = activating(fake, seen)
+    fake.emit("ActionInvoked", note.id, "default")
+    assert seen == [("action", "default")]
+    if closed_between:  # most servers close a notification after its action
+        fake.emit("NotificationClosed", note.id, 2)
+    fake.emit("ActivationToken", note.id, "tok")
+    fake.emit("ActivationToken", note.id, "again")  # one focus for one click
+    assert seen == [("action", "default"), ("activate", "tok")]
+
+
+def test_a_click_without_a_token_does_not_focus_the_window(fake):
+    seen = []
+    _, note = activating(fake, seen)
+    fake.emit("ActionInvoked", note.id, "default")
+    fake.emit("ActionInvoked", note.id, "default")
+    assert seen == [("action", "default"), ("action", "default")]
+
+
+@pytest.mark.parametrize("token_first", [True, False])
+def test_the_token_of_a_button_does_not_focus_the_window_or_wait_for_the_next_click(fake, token_first):
+    seen = []
+    _, note = activating(fake, seen)
+    signals = [("ActivationToken", "button"), ("ActionInvoked", "open")]
+    for name, value in signals if token_first else signals[::-1]:
+        fake.emit(name, note.id, value)
+    fake.emit("ActionInvoked", note.id, "default")
+    assert seen == [("action", "open"), ("action", "default")]
+
+
+def test_a_token_for_an_unknown_id_or_a_closed_notification_is_dropped(fake):
+    seen = []
+    notifier, note = activating(fake, seen)
+    fake.emit("ActivationToken", 999, "theirs")  # another app's notification
+    fake.emit("ActionInvoked", 999, "default")
+    fake.emit("ActivationToken", note.id, "tok")
+    fake.emit("NotificationClosed", note.id, 2)
+    fake.emit("ActionInvoked", note.id, "default")
+    assert seen == [] and notifier._tokens == {} and notifier._awaiting == {}
+
+
+@pytest.mark.parametrize("token_first", [True, False])
+def test_app_focuses_its_window_only_where_the_engine_can(fake, token_first):
+    class Without:  # the pinned engine's window
+        pass
+
+    class With:
+        def __init__(self):
+            self.tokens = []
+
+        def activate(self, token):
+            self.tokens.append(token)
+            return True
+
+    for window in (Without(), With()):
+        app = App(title="t")
+        app._window = window
+        app._notifier = Notifier(fake, "t", activate=app._activate_window)
+        seen = []
+        note = app.notify("x", actions=[("default", "Show")], on_action=seen.append)
+        signals = [("ActivationToken", "tok"), ("ActionInvoked", "default")]
+        for name, value in signals if token_first else signals[::-1]:
+            fake.emit(name, note.id, value)
+        assert seen == ["default"]
+        fake.subscriptions.clear()
+    assert window.tokens == ["tok"]
+
+
 # --- no service ------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -411,6 +500,7 @@ def test_the_real_connection_hands_the_services_signals_to_the_subscribers():
     jeepney = pytest.importorskip("jeepney")
     address = jeepney.DBusAddress("/org/freedesktop/Notifications", interface="org.freedesktop.Notifications")
     inbox = [jeepney.new_signal(address, "NotificationClosed", "uu", (5, 2)), jeepney.new_signal(address, "ActionInvoked", "us", (5, "open")),
+             jeepney.new_signal(address, "ActivationToken", "us", (5, "tok")),
              jeepney.new_signal(address, "Unrelated", "", ()), jeepney.new_method_return(jeepney.new_method_call(jeepney.DBusAddress("/x", bus_name="a.b"), "X"), "", ()), OSError()]
 
     class Listener:
@@ -422,6 +512,7 @@ def test_the_real_connection_hands_the_services_signals_to_the_subscribers():
 
     connection = JeepneyConnection()
     got = []
-    connection._callbacks = {"ActionInvoked": [lambda *args: got.append(("action", *args))], "NotificationClosed": [lambda *args: got.append(("closed", *args))]}
+    connection._callbacks = {"ActionInvoked": [lambda *args: got.append(("action", *args))], "NotificationClosed": [lambda *args: got.append(("closed", *args))],
+                             "ActivationToken": [lambda *args: got.append(("token", *args))]}
     connection._read(Listener())  # returns when the connection is gone
-    assert got == [("closed", 5, 2), ("action", 5, "open")]
+    assert got == [("closed", 5, 2), ("action", 5, "open"), ("token", 5, "tok")]
