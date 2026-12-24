@@ -33,12 +33,23 @@ Button {
 }
 ```
 
+## Leaving a field
+
+A text field (`TextField`, or a bare `TextInput`) whose `Text` is two-way with a field's `value` calls that field's `touch()` when it loses the focus, so its error shows
+once the person has moved on, with no handler in the app. `Text: <| form.email.value |>` is two-way, and so is a bare name for the same Signal
+(`self.email = self.form.email.value`, then `Text: <| email |>`). A field that is taken off the screen while it has the focus is not touched.
+
+Every other control (`Checkbox`, `Slider`, `Autocomplete`, a component of your own) is not watched: its error shows after `touch()` or `submit()`.
+
+An error that appears under a field makes it taller and moves what is below it, so a button right under the field can move as it is being clicked. Give such a field a
+`Supporting` text: its line is there before the error, and the error takes its place.
+
 ## What a field knows
 
 | Signal | Meaning |
 |--------|---------|
 | `value`, `initial` | The current value (a two-way binding writes it) and the one the form started with. |
-| `touched` | Set by `touch()`, `touch_all()` and `submit()`. Call `touch()` when the person leaves the field. Typing does not touch. |
+| `touched` | Set by `touch()`, `touch_all()` and `submit()`. A text field bound to `value` calls `touch()` when it loses the focus ([below](#leaving-a-field)). Typing does not touch. |
 | `dirty` | `value` differs from `initial`. Typing back the starting value is clean again. |
 | `problem` | The first failing message, whatever the timing; `""` when fine. |
 | `show_error`, `error` | `error` is the problem once the field was touched or a submit was tried, else `""`. Bind `Error` to `error`. |
@@ -99,4 +110,4 @@ If <| form.error_count > 0 |> {
 self.form.submit(self.send, on_invalid=lambda errors: self.form.focus_first_invalid(self.view))
 ```
 
-Not built: a shipped `FormSummary` component (a component's handler can only reach the nodes of its own view, so the list above is written where the fields are), a blur handler on the text fields (until there is one, call `touch()` from whatever tells the ViewModel the field was left; `submit()` touches all), and adoption in the configuration application (separate).
+Not built: a shipped `FormSummary` component (a component's handler can only reach the nodes of its own view, so the list above is written where the fields are) and adoption in the configuration application (separate).

@@ -801,7 +801,7 @@ class Field(
 One value of a form with its flags, its validators and its error. Make it in `Form([...])`; see the module's text for the signals.
 
 - `set(value: Any) -> None`: Sets the value, as typing does.
-- `touch() -> None`: Marks the field as visited (call it when the field loses the focus); its error may show from now on.
+- `touch() -> None`: Marks the field as visited; its error may show from now on.
 
 ### `FieldGroup`
 

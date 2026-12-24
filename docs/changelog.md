@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A text field marks its form field as touched when it is left (UI-21):** a `TextField` or `TextInput` whose `Text` is two-way with a `tess_ui.forms` field's `value` calls `touch()` when it loses the focus, so the validation message shows without a handler in the app. See [Leaving a field](guide/forms.md#leaving-a-field). Not tried with a real window, keyboard or screen reader.
+
+  **Behavior change.** The error of such a field now shows as soon as the field loses the focus, not only after `submit()` or a `touch()` of your own; a message that appears can move the controls below it.
+
+- **`form.<name>.value` is a two-way binding (fix):** the [Forms](guide/forms.md) page wrote `Text: <| form.email.value |>`, but the path was one-way: typing did not reach the form.
+
+  **Behavior change.** A `model` property given a dotted path that ends in a form field's `value` now writes the field (`Text`, `Checked`, `Selected` and the others). Every other dotted path is still one-way.
+
 - **The custom color popup fits a low window (fix):** the rich-text editor's **Custom color** picker was 500 pixels high and did not scroll, so **Apply** and the low-contrast warning could be outside the window.
 
   **Behavior change.** In a window lower than about 570 pixels the picker is shortened and scrolls; **Apply** and the warning stay below it. It follows a window that is resized. The palette has a new part, `custom_scroll`, and the picker is inside it: its node path is now `color_popup.palette.custom_scroll.custom_picker`.

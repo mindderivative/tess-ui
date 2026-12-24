@@ -24,6 +24,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
 from tess_ui import a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
+from tess_ui.forms import FieldSignal
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
 from tess_ui.fonts import check_font_families
@@ -632,6 +633,10 @@ class ComposedView(View):
             else:
                 undos.append(self._listen(
                     node, "change", lambda ev, scope=scope, name=name, node=node, prop=prop, id=inst.id: self._write_typed(scope, name, node, prop, id)))
+                if inst.widget == "TextInput" and prop == "text":
+                    held = scope.lookup(name)
+                    if isinstance(held, FieldSignal):  # a form field's value: leaving the input marks the field as visited
+                        undos.append(self._listen(node, "unfocus", lambda ev, field=held.field, node=node, id=inst.id: self._field_left(field, node, id)))
         for event in inst.handlers:
             if event == "on_context":  # the context menu is asked for: a right-click, or the Menu key or Shift+F10 while the node has the focus
                 def context(event_obj: Any, inst: Instance = inst) -> None:
@@ -1142,6 +1147,15 @@ class ComposedView(View):
         held = scope.lookup(name)
         if isinstance(held, Signal) and held.get() != value:
             node.set(**{prop: held.get()})
+
+    def _field_left(self, field: Any, node: Any, source: str) -> None:
+        """A text input bound to a form field's value lost the focus: `touch()` the field. The engine says `unfocus` also when it removes the node, so the field is
+        believed to have been left only once the input is still there and does not have the focus again."""
+        def check() -> None:
+            if self._built.nodes.get(source) is node and node.get("focused") is not True:
+                field.touch()
+
+        self.timers.after(0, check, name=f"field-left:{source}")
 
     def _run_handler(self, held: tuple[Any, Any]) -> None:
         handler, scope = held

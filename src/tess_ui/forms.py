@@ -15,7 +15,7 @@ form.submit(save, on_invalid=lambda errors: focus(form.first_invalid()))
 
 A `Field` is a `name`, a `value` (a `Signal` a text field can bind two ways), an `initial` value and its `validators`. Its signals, all readable in a binding:
 
-- `value`, `initial`, `touched` (set by `touch()`, `touch_all()` and `submit()`: call `touch()` when the person leaves the field), `validating` (an async check is running or waiting out its debounce).
+- `value`, `initial`, `touched` (set by `touch()`, `touch_all()` and `submit()`; a text field bound to `value` calls `touch()` when it loses the focus, any other control needs the app to), `validating` (an async check is running or waiting out its debounce).
 - `dirty`: `value` differs from `initial`. `problem`: the first failing message whatever the timing (`""` for none). `show_error`: there is a problem and the field was touched or a
   submit was tried. `error`: the problem when `show_error`, else `""`, which is what `Error:` binds. `valid`: no problem and nothing validating.
 
@@ -215,6 +215,14 @@ class ThreadScheduler:
 # -- a field -------------------------------------------------------------------------------------------------------------------------------------
 
 
+class FieldSignal(Signal):
+    """A field's `value`: a `Signal` that knows its field, so a view can bind it as `form.email.value` and a text field can `touch()` it on leaving. Made by `Field`."""
+
+    def __init__(self, value: Any, field: Field) -> None:
+        super().__init__(value)
+        self.field = field
+
+
 class Field:
     """One value of a form with its flags, its validators and its error. Make it in `Form([...])`; see the module's text for the signals."""
 
@@ -224,7 +232,7 @@ class Field:
         self.name = name
         #: what a summary of the errors calls the field; `name` when empty
         self.label = label
-        self.value: Signal = Signal(value)
+        self.value: Signal = FieldSignal(value, self)
         self.initial: Signal = Signal(value if initial is _UNSET else initial)
         self.touched: Signal = Signal(False)
         self.validating: Signal = Signal(False)
@@ -273,7 +281,7 @@ class Field:
     # -- the person's side --
 
     def touch(self) -> None:
-        """Marks the field as visited (call it when the field loses the focus); its error may show from now on."""
+        """Marks the field as visited; its error may show from now on. A text field bound to `value` calls this itself when it loses the focus."""
         self.touched.set(True)
 
     def set(self, value: Any) -> None:
