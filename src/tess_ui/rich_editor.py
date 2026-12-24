@@ -46,6 +46,10 @@ LOW_CONTRAST = 4.5
 _MARKER_WIDTH = 8.0  # pixels a marker's character takes in the gutter, and what is added to them
 _MARKER_PAD = 16.0
 _MARKER_INDENT = 12.0  # pixels a marker moves toward the text for each level an item is nested (the text itself is not indented)
+_BAR_GAP = 4.0  # pixels between a block's bar and what is nearer the text
+_QUOTE_BAR = (4.0, "outline")  # a quote's bar: its width and theme role
+_CODE_BAR = (2.0, "tertiary")  # a code block's: another width too, so that color is not the only difference
+_QUOTE_KEYS = frozenset({"9", "("})  # Ctrl+Shift+9: the key's name is the digit or what Shift makes of it
 _MODIFIER_KEYS = frozenset({"shift", "control", "ctrl", "alt", "alt_gr", "altgr", "meta", "super", "caps_lock"})  # keys that are only a modifier going down: they change nothing about Escape then Tab
 _INDENT_KEYS = {"]": 1, "bracket_right": 1, "bracketright": 1, "[": -1, "bracket_left": -1, "bracketleft": -1}  # Ctrl+] makes a list item one level deeper, Ctrl+[ one level shallower
 _ALL = ("bold", "italic", "underline", "strike", "color", "link", "size", "family")
@@ -137,7 +141,7 @@ class RichBinding:
         self._tab: tuple[str, int, int] | None = None  # the text and selection of a Tab that nested a list item, until a tab character the engine typed anyway has been taken out again
         self._tab_free = False  # Escape was the last key: the next Tab is the engine's own (it is how a keyboard user leaves the field)
         self._back: tuple[str, int] | None = None  # the text and caret of a Backspace at the start of a list item, until the engine's own deletion of the line feed has been put back
-        self._markers: dict[str, Any] = {"markers_left": [], "markers_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
+        self._markers: dict[str, Any] = {"markers_left": [], "markers_right": [], "bars_left": [], "bars_right": [], "gutter_left": 0.0, "gutter_right": 0.0}
         self._soon = False  # the markers are asked for and not yet made
         self._run = 0  # which run of typing the stack's merge key names: a new one starts when the caret leaves the run
         self._run_at: int | None = None  # where the next typed or deleted character must be for the run to go on (`None`: nowhere)
@@ -381,6 +385,11 @@ class RichBinding:
     def _can_insert(self) -> bool:
         return self._pictures is not None and not self.read_only and not self._composing and not self._gone
 
+    def _all_code(self, start: int, end: int) -> bool:
+        """Whether every paragraph the range touches is code: it has no marks and no image, so what makes them does nothing there."""
+        first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
+        return all(kind == "code" for kind in self.doc.formats[first:last + 1])
+
     def _open_dialog(self, pick: dict[str, Any], alt: str | None) -> None:
         self._pick = pick
         if alt is not None and self._write_image_alt is not None:
@@ -400,7 +409,7 @@ class RichBinding:
 
     def ask_image(self) -> bool:
         """Opens the image dialog (the toolbar's button): for the description of the image that is selected or right before the caret, else to choose one. Returns whether it opened."""
-        if not self._can_insert():
+        if not self._can_insert() or self._all_code(*self.selection()):
             return False
         found = self._image_near()
         if found is None:
@@ -589,6 +598,7 @@ class RichBinding:
         _, caret = self.selection()
         caret = min(caret, len(text))
         before, kinds = self.doc.text, self.doc.lists
+        formats, quotes = self.doc.formats, self.doc.quotes
         snap = self.doc.copy() if self.stack is not None else None
         back, self._back = self._back, None
         tab, self._tab = self._tab, None
@@ -618,6 +628,23 @@ class RichBinding:
                 self._run_at = None
                 self._reset_input(start)
                 self._record(T("Outdent") if nested else T("End list"), snap, start, start)
+                self._finish_edit()
+                return
+            ends = self._ends_block(before, formats, quotes, start) if removed == 0 and inserted == 1 and text[start] == "\n" else None
+            if ends is not None:
+                self.doc.replace(start, start + 1, "")  # the line feed just typed: no line is added
+                at = start
+                if ends == "code":
+                    at = start - 1
+                    self.doc.replace(at, start, "")  # the two empty lines become one
+                    self.doc.set_format(at, at, None)
+                else:
+                    self.doc.set_quote(at, at, False)
+                self._own = False
+                self._pending = None
+                self._run_at = None
+                self._reset_input(at)
+                self._record(T("End code block") if ends == "code" else T("End quote"), snap, start, at)
                 self._finish_edit()
                 return
         finally:
@@ -697,6 +724,19 @@ class RichBinding:
         """Whether `at` in `text` is in a paragraph with nothing in it that is a list item."""
         return kinds[text.count("\n", 0, at)] is not None and (at == 0 or text[at - 1] == "\n") and (at == len(text) or text[at] == "\n")
 
+    @staticmethod
+    def _ends_block(text: str, formats: tuple[str | None, ...], quotes: tuple[bool, ...], at: int) -> str | None:
+        """What an Enter typed at `at` of `text` leaves: `"code"` in an empty last line of a code block whose line above is empty too, `"quote"` in an empty quoted paragraph that is the quote's last (code
+        goes on instead), else `None`. A list item has its own rule, which comes first."""
+        if not ((at == 0 or text[at - 1] == "\n") and (at == len(text) or text[at] == "\n")):
+            return None
+        index = text.count("\n", 0, at)
+        last = index + 1 == len(formats)
+        if formats[index] == "code":
+            above = index > 0 and formats[index - 1] == "code" and quotes[index - 1] == quotes[index] and (at == 1 or text[at - 2] == "\n")
+            return "code" if above and (last or formats[index + 1] != "code" or quotes[index + 1] != quotes[index]) else None
+        return "quote" if quotes[index] and (last or not quotes[index + 1]) else None
+
     def _reset_input(self, caret: int, end: int | None = None) -> None:
         """The input's text is the doc's again, with the caret at character `caret` (the doc was changed after the input's own edit), or the selection from `caret` to `end`."""
         text = self.doc.text
@@ -750,7 +790,7 @@ class RichBinding:
         if not ctrl and not alt and not shift and key == "backspace":
             self._backspace()
             return
-        if ctrl and not alt and not shift and key == "v" and self._can_insert():
+        if ctrl and not alt and not shift and key == "v" and self._can_insert() and not self._all_code(*self.selection()):
             self._paste(event)
             return
         if ctrl and not alt and key in ("z", "y") and self.stack is not None and not self.read_only:
@@ -759,7 +799,13 @@ class RichBinding:
         if ctrl and alt and not shift and key in _HEADING_KEYS:
             self.set_heading(_HEADING_KEYS[key], toggle=True)
             return
+        if ctrl and alt and shift and key == "c":
+            self.toggle_code()
+            return
         if not ctrl or alt:
+            return
+        if shift and key in _QUOTE_KEYS:
+            self.toggle_quote()
             return
         if key == "k" and not shift:
             self.ask_link()
@@ -828,15 +874,27 @@ class RichBinding:
         """Backspace with the caret at the start of a list item makes a nested item one level shallower, and an item of level 0 a plain paragraph; it joins nothing. An engine that cannot cancel the key deletes
         the line feed before the caret as well: `_edited` puts it back (`_back`)."""
         start, end = self.selection()
-        if self.read_only or start != end or self.doc.list_at(start) is None or (start > 0 and self.doc.text[start - 1] != "\n"):
+        if self.read_only or self._composing or start != end or (start > 0 and self.doc.text[start - 1] != "\n"):
             return
+        index = self.doc.paragraph_at(start)
+        formats, quotes = self.doc.formats, self.doc.quotes
         before = self.doc.copy() if self.stack is not None else None
-        nested = self.doc.level_at(start) > 0
-        if nested:
-            self.doc.indent(start, start, -1)  # the doc's own change: the field follows it
+        if self.doc.list_at(start) is not None:
+            nested = self.doc.level_at(start) > 0
+            if nested:
+                self.doc.indent(start, start, -1)  # the doc's own change: the field follows it
+            else:
+                self.doc.set_list(start, start, None)
+            label = T("Outdent") if nested else T("End list")
+        elif formats[index] == "code" and (index == 0 or formats[index - 1] != "code" or quotes[index - 1] != quotes[index]):
+            self.doc.set_format(start, start, None)
+            label = T("End code block")
+        elif quotes[index] and (index == 0 or not quotes[index - 1]):
+            self.doc.set_quote(start, start, False)
+            label = T("End quote")
         else:
-            self.doc.set_list(start, start, None)
-        self._record(T("Outdent") if nested else T("End list"), before, start, start)
+            return
+        self._record(label, before, start, start)
         self._back = (self.doc.text, start) if start > 0 else None
         self._markers_soon()
         if self._on_change is not None:
@@ -904,6 +962,8 @@ class RichBinding:
         if self.read_only:
             return False
         start, end = self.selection()
+        if self._all_code(start, end):
+            return False
         if start == end:
             base = self._pending if self._pending is not None else self.doc.marks_at(start)
             self._pending = base.with_(**{name: not getattr(base, name)})
@@ -925,11 +985,11 @@ class RichBinding:
     def _range_to_link(self) -> tuple[int, int] | None:
         """The text a link is made on: the selection, or the last one that was not a caret when the dialog has taken the focus (and the selection) away; `None` when there is none."""
         start, end = self.selection()
-        if start != end:
-            return start, end
-        if self._kept is not None and self._kept[2] == self.doc.text:
-            return self._kept[0], self._kept[1]
-        return None
+        if start == end:
+            if self._kept is None or self._kept[2] != self.doc.text:
+                return None
+            start, end = self._kept[0], self._kept[1]
+        return None if self._all_code(start, end) else (start, end)
 
     def ask_link(self) -> bool:
         """Gets ready for the link dialog (the button and Ctrl+K): forgets an earlier refusal and keeps the selection. Returns whether there is something to link (not in a read-only editor, and with a selection);
@@ -987,22 +1047,57 @@ class RichBinding:
             return False
         start, end = self.selection()
         first, last = self.doc.paragraph_at(start), self.doc.paragraph_at(end)
-        same = all(self.doc.headings[i] == level for i in range(first, last + 1))
+        same = all(self.doc.headings[i] == level and self.doc.formats[i] != "code" for i in range(first, last + 1))  # "Paragraph" on code makes it one
         target = None if level == 0 or (toggle and same) else f"h{level}"
         if not toggle and same:
             return False
         self._paragraphs(T("Paragraph") if target is None else T("Heading {level}", level=level), target)
         return True
 
-    def _paragraphs(self, label: str, target: str | None) -> None:
-        """Sets the format of the paragraphs of the selection as one step of the undo stack, which gives each paragraph the format it had (done and undone only while the text is the one it was made on)."""
+    # -- quotes and code blocks -----------------------------------------------------------------------------------------------------
+
+    def toggle_quote(self) -> bool:
+        """Puts the paragraphs of the selection (or the caret's) in a quote, or takes them out when they all are in one. Returns whether anything changed (nothing in a read-only editor or while an input
+        method composes)."""
+        if self.read_only or self._composing:
+            return False
         start, end = self.selection()
+        on = not all(self.doc.quotes[self.doc.paragraph_at(start):self.doc.paragraph_at(end) + 1])
+        self._step(T("Quote") if on else T("Remove quote"), lambda: self.doc.set_quote(start, end, on))
+        return True
+
+    def toggle_code(self) -> bool:
+        """Makes the paragraphs of the selection (or the caret's) a code block, or plain paragraphs when they all are code. Returns whether anything changed (nothing in a read-only editor, while an input
+        method composes, or when one of the paragraphs holds a picture)."""
+        if self.read_only or self._composing:
+            return False
+        start, end = self.selection()
+        if self._all_code(start, end):
+            self._paragraphs(T("Remove code block"), None)
+        elif not self._can_code(start, end):
+            return False
+        else:
+            self._paragraphs(T("Code block"), "code")
+        return True
+
+    def _can_code(self, start: int, end: int) -> bool:
+        a = self.doc.paragraph_range(self.doc.paragraph_at(start))[0]
+        b = self.doc.paragraph_range(self.doc.paragraph_at(end))[1]
+        return not any(a <= pos < b for pos, _ in self.doc.images)
+
+    def _paragraphs(self, label: str, target: str | None) -> None:
+        """Sets the format of the paragraphs of the selection as one step of the undo stack."""
+        start, end = self.selection()
+        self._step(label, lambda: self.doc.set_format(start, end, target))
+
+    def _step(self, label: str, change: Callable[[], object]) -> None:
+        """A change of paragraphs as one step of the undo stack, which gives each paragraph what it had (done and undone only while the text is the one it was made on)."""
         snap = self.doc.copy() if self.stack is not None else None  # the paragraphs after the range may have been pulled up a level (an item under one that stopped being an item): the whole doc comes back, not only the range
         text = self.doc.text
 
         def do() -> None:
             if self.doc.text == text:
-                self.doc.set_format(start, end, target)
+                change()
 
         def undo() -> None:
             if self.doc.text == text and snap is not None:  # only a stack calls it, and then there is one
@@ -1023,9 +1118,9 @@ class RichBinding:
     def ask_color(self) -> bool:
         """Gets ready for the color palette (the toolbar's color button): keeps the selection, which the palette's buttons take the focus away from. Returns whether the palette may open (not in a read-only
         editor). With no selection the color chosen is the one of the text typed next."""
-        if self.read_only:
-            return False
         start, end = self.selection()
+        if self.read_only or self._all_code(start, end):
+            return False
         self._asked = (start, end, self.doc.text) if start != end else None
         self._publish()  # the picker starts at the color here, in the theme of now
         return True
@@ -1039,6 +1134,8 @@ class RichBinding:
         if self.read_only:
             return False
         start, end = (asked[0], asked[1]) if asked is not None and asked[2] == self.doc.text else self.selection()
+        if self._all_code(start, end):
+            return False
         if start == end:
             base = self._pending if self._pending is not None else self.doc.marks_at(start)
             self._pending = base.with_(color=color)
@@ -1061,7 +1158,9 @@ class RichBinding:
         return False if self.read_only or start == end else self._change(start, end, {"family": family}, T("Font"))
 
     def _change(self, start: int, end: int, changes: dict[str, Any], label: str) -> bool:
-        """Sets marks on a range, as a step of the undo stack when there is one (it does and undoes only while the text is still the one it was made on)."""
+        """Sets marks on a range, as a step of the undo stack when there is one (it does and undoes only while the text is still the one it was made on). A range that is all code takes none."""
+        if self._all_code(start, end):
+            return False
         before = list(self.doc.slice(start, end)._ranges())
         text = self.doc.text
 
@@ -1122,12 +1221,16 @@ class RichBinding:
 
     def _markers_soon(self) -> None:
         """The markers are made once for all that came before the next frame (a scroll sends an event for each pointer move)."""
-        if not self._soon and not self._gone and (self.doc.has_list_items or self._markers["markers_left"] or self._markers["markers_right"]):
+        if not self._soon and not self._gone and (self._has_gutter() or any(self._markers[key] for key in ("markers_left", "markers_right", "bars_left", "bars_right"))):
             self._soon = True
             self.window.after(0, self._flush_markers)
 
+    def _has_gutter(self) -> bool:
+        """Whether something is drawn beside the text: a list's markers, or a quote's or code block's bar."""
+        return self.doc.has_list_items or any(self.doc.quotes) or "code" in self.doc.formats
+
     def _moved(self, _event: Any) -> None:
-        if self.doc.has_list_items:
+        if self._has_gutter():
             self._markers_soon()
 
     def _frame(self, _event: Any) -> None:
@@ -1138,7 +1241,7 @@ class RichBinding:
                 self._shape = shape
                 if self._pictures.wants_more(self.doc.images):
                     self._watch()
-        if self._gone or not self.doc.has_list_items:
+        if self._gone or not self._has_gutter():
             return
         try:
             size = (self.node.get("layout_width"), self.node.get("layout_height"))
@@ -1158,38 +1261,76 @@ class RichBinding:
             self._publish(force=True)
 
     def _made_markers(self) -> dict[str, Any]:
-        """Where the markers go: one for each list item the engine shows, at the top of its first row (`line_rect`: the engine places the lines, wrapped, scrolled and folded). Each is on the side its
-        paragraph starts on (the left for left-to-right text, the right for right-to-left). An engine whose input has no `line_rect` shows none; the doc still has the lists."""
+        """Where the markers and bars go: a marker for each list item the engine shows, at the top of its first row (`line_rect`: the engine places the lines, wrapped, scrolled and folded), and a bar for each
+        quoted or code paragraph, down to the next paragraph's top (the last one: its first row). A marker and a quote's bar are on the side the paragraph starts on (the left for left-to-right text, the
+        right for right-to-left), a code block's bar on the left. The bars are outermost. An engine whose input has no `line_rect` shows none; the doc still has the lists and blocks."""
         left: list[dict[str, Any]] = []
         right: list[dict[str, Any]] = []
+        bars_left: list[dict[str, Any]] = []
+        bars_right: list[dict[str, Any]] = []
         find = getattr(self.node, "line_rect", None)
-        if callable(find) and self.doc.has_list_items:
-            numbers = self.doc.list_numbers()
+        if callable(find) and self._has_gutter():
             try:
                 shown = float(self.node.get("layout_height") or 0.0)
             except (ValueError, TypeError):
                 shown = 0.0
+
+            def rect_of(index: int) -> Any:
+                try:
+                    return find(index)
+                except ValueError:
+                    return None
+
+            def seen(top: float, height: float) -> bool:
+                return not shown or (top + height >= 0 and top <= shown)
+
+            numbers = self.doc.list_numbers()
             levels = self.doc.levels
             for index, kind in self.doc.list_items:
-                try:
-                    rect = find(index)
-                except ValueError:
-                    continue
-                if rect is None or (shown and (rect[0] + rect[1] < 0 or rect[0] > shown)):
+                rect = rect_of(index)
+                if rect is None or not seen(rect[0], rect[1]):
                     continue
                 a, b = self.doc.paragraph_range(index)
                 (right if _rtl(self.doc.text[a:b]) else left).append({"line": index, "y": float(rect[0]), "h": float(rect[1]), "label": list_marker(kind, levels[index], numbers[index]), "level": levels[index]})
+            formats, quotes = self.doc.formats, self.doc.quotes
+            for index, (form, quoted) in enumerate(zip(formats, quotes)):
+                if form != "code" and not quoted:
+                    continue
+                rect = rect_of(index)
+                if rect is None:
+                    continue
+                below = rect_of(index + 1) if index + 1 < len(formats) else None
+                top, height = float(rect[0]), float(rect[1])
+                if below is not None:
+                    height = max(height, float(below[0]) - top)
+                if not seen(top, height):
+                    continue
+                if quoted:
+                    a, b = self.doc.paragraph_range(index)
+                    (bars_right if _rtl(self.doc.text[a:b]) else bars_left).append({"key": f"quote{index}", "kind": "quote", "y": top, "h": height, "w": _QUOTE_BAR[0], "color": _QUOTE_BAR[1]})
+                if form == "code":
+                    bars_left.append({"key": f"code{index}", "kind": "code", "y": top, "h": height, "w": _CODE_BAR[0], "color": _CODE_BAR[1]})
 
         def width(items: list[dict[str, Any]]) -> float:
             return _MARKER_PAD + _MARKER_WIDTH * max(len(item["label"]) for item in items) + _MARKER_INDENT * max(item["level"] for item in items) if items else 0.0
 
+        def room(bars: list[dict[str, Any]], kind: str, size: float) -> float:
+            return size + _BAR_GAP if any(bar["kind"] == kind for bar in bars) else 0.0
+
+        quote_left, code_left, quote_right = room(bars_left, "quote", _QUOTE_BAR[0]), room(bars_left, "code", _CODE_BAR[0]), room(bars_right, "quote", _QUOTE_BAR[0])
         gutter_left, gutter_right = width(left), width(right)
         for items, gutter, side in ((left, gutter_left, "left"), (right, gutter_right, "right")):
             deepest = max((item["level"] for item in items), default=0)
             for item in items:
                 inset = _MARKER_INDENT * (deepest - item["level"])  # a deeper item's marker is nearer the text, on the side the paragraph starts on; the text itself is not indented
                 item["x"], item["w"] = (0.0, gutter - inset) if side == "left" else (inset, gutter - inset)
-        return {"markers_left": left, "markers_right": right, "gutter_left": gutter_left, "gutter_right": gutter_right}
+        for item in left:
+            item["x"] += quote_left + code_left
+        for bar in bars_left:
+            bar["x"] = 0.0 if bar["kind"] == "quote" else quote_left
+        for bar in bars_right:
+            bar["x"] = gutter_right + _BAR_GAP  # outermost, past the markers
+        return {"markers_left": left, "markers_right": right, "bars_left": bars_left, "bars_right": bars_right, "gutter_left": gutter_left + quote_left + code_left, "gutter_right": gutter_right + quote_right}
 
     def _describe_list(self, start: int) -> str:
         kind = self.doc.list_at(start)
@@ -1235,8 +1376,12 @@ class RichBinding:
         level = self.doc.heading_at(start)
         if level:
             item = T("Heading level {level}", level=level)
+        if self.doc.formats[self.doc.paragraph_at(start)] == "code":
+            item = T("Code block")
         if item:
             described.insert(0, item)
+        if self.doc.quote_at(start):
+            described.insert(0, T("Quote"))
         near = self._image_near()
         if near is not None:
             described.append(T("Image: {alt}", alt=near[1].alt))
@@ -1245,7 +1390,8 @@ class RichBinding:
                  "description": ", ".join(described), "selection": [start, end], "list": self.doc.list_at(start) or "", "list_level": self.doc.level_at(start), "can_link": not self.read_only and self._range_to_link() is not None,
                  "link_error": self._link_error, "images": self._offered and self._pictures is not None,
                  "image_mode": "" if pick is None else pick["mode"], "image_file": "" if pick is None else pick["file"], "image_error": "" if pick is None else pick["error"],
-                 "image_ready": pick is not None and (pick["mode"] == "edit" or pick["data"] is not None), **self._markers}
+                 "image_ready": pick is not None and (pick["mode"] == "edit" or pick["data"] is not None),
+                 "quote": all(self.doc.quotes[self.doc.paragraph_at(start):self.doc.paragraph_at(end) + 1]), "code": self._all_code(start, end), "can_code": self._all_code(start, end) or self._can_code(start, end), **self._markers}
         if force or state != self.state:
             self.state = state
             if self._write_state is not None:

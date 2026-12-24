@@ -11,6 +11,8 @@ Tesserae: "0.6"
 # A link button and Ctrl+K ask for the address in a small dialog (`rich_apply_link`: only http, https and mailto are taken; the address is only stored, never opened by the editor). Bulleted and numbered lists (nested up to level 5: Tab and Shift+Tab in an item, Ctrl+] and Ctrl+[) are
 # paragraph formats of the document: two buttons, Ctrl+Shift+8 and Ctrl+Shift+7, Enter goes on in a list, Enter in an empty item makes it one level shallower (at level 0 it ends the list), Enter keeps the level, `rich_indent(name, delta)` nests the items one level (Tab outside a list is left as it was; Escape then Tab is the engine's own), Backspace at the start of an item makes it one level shallower, and at level 0 takes it out of the list. Their markers are drawn
 # in a gutter beside the text (not in the text), on the side each paragraph starts on. `rich_toggle_list(name, kind)`, `rich_ask_link(name)`, `rich_apply_link(name, url)` and `rich_remove_link(name)` are commands too.
+# Quotes and code blocks are paragraph formats too: two buttons, Ctrl+Shift+9 and Ctrl+Alt+Shift+C (`rich_toggle_quote(name)`, `rich_toggle_code(name)`), marked by bars in the gutter; in a code block the
+# buttons of marks, the link and the picture are off. Enter and Backspace leave a block as they leave a list.
 # Headings 1 to 3 are paragraph formats too: a style button opens a menu (Paragraph, Heading 1 to 3) and Ctrl+Alt+1 to 3 toggle them (Ctrl+Alt+0 makes a plain paragraph); `rich_set_heading(name, level)` is the command.
 # A color button opens a small palette of theme colors (and one to take the color off): `rich_ask_color(name)` and `rich_apply_color(name, color)`. The color is a mark of the document and never the only carrier of meaning.
 # With `Images` (a picture store) on an engine that draws them, the document's images show in the text, an image button asks for a file and a description (`rich_ask_image(name)`,
@@ -39,7 +41,7 @@ Container {
         Name: toolbar
         A11y { Role: toolbar, Label: <| T('Formatting') |> }
         Focus_Group: both
-        Style { Flex_Direction: horizontal, Align_Content: center, Gap: 4 }
+        Style { Flex_Direction: horizontal, Flex_Wrap: wrap, Align_Content: left, Gap: 4 }
         Children {
           Button {
             Name: heading
@@ -56,7 +58,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('bold', False) |>
             Label: <| T('Bold') |>
-            Disabled: <| read_only or document is None |>
+            Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'bold' |>] } } }
           }
           IconButton {
@@ -65,7 +67,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('italic', False) |>
             Label: <| T('Italic') |>
-            Disabled: <| read_only or document is None |>
+            Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'italic' |>] } } }
           }
           IconButton {
@@ -74,7 +76,7 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('underline', False) |>
             Label: <| T('Underline') |>
-            Disabled: <| read_only or document is None |>
+            Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'underline' |>] } } }
           }
           IconButton {
@@ -83,14 +85,14 @@ Container {
             Toggle: true
             Selected: <| (format or {}).get('strike', False) |>
             Label: <| T('Strikethrough') |>
-            Disabled: <| read_only or document is None |>
+            Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
             Handlers { On_Click { Call { Action: "rich_toggle", Args: [<| 'editor' |>, <| 'strike' |>] } } }
           }
           IconButton {
             Name: color
             Icon: palette
             Label: <| T('Text color') |>
-            Disabled: <| read_only or document is None |>
+            Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
             A11y { Expanded: <| color_open |> }
             Handlers {
               On_Click {
@@ -104,7 +106,7 @@ Container {
             Name: link
             Icon: link
             Label: <| T('Link') |>
-            Disabled: <| read_only or document is None |>
+            Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
             Handlers {
               On_Click {
                 Call { Action: "rich_ask_link", Args: [<| 'editor' |>] }
@@ -118,7 +120,7 @@ Container {
               Name: image
               Icon: image
               Label: <| T('Insert image') |>
-              Disabled: <| read_only or document is None |>
+              Disabled: <| read_only or document is None or (format or {}).get('code', False) |>
               Handlers { On_Click { Call { Action: "rich_ask_image", Args: [<| 'editor' |>] } } }
             }
           }
@@ -140,6 +142,24 @@ Container {
             Disabled: <| read_only or document is None |>
             Handlers { On_Click { Call { Action: "rich_toggle_list", Args: [<| 'editor' |>, <| 'number' |>] } } }
           }
+          IconButton {
+            Name: quote
+            Icon: format_quote_close
+            Toggle: true
+            Selected: <| (format or {}).get('quote', False) |>
+            Label: <| T('Quote') |>
+            Disabled: <| read_only or document is None |>
+            Handlers { On_Click { Call { Action: "rich_toggle_quote", Args: [<| 'editor' |>] } } }
+          }
+          IconButton {
+            Name: code
+            Icon: code_tags
+            Toggle: true
+            Selected: <| (format or {}).get('code', False) |>
+            Label: <| T('Code block') |>
+            Disabled: <| read_only or document is None or not (format or {}).get('can_code', True) |>
+            Handlers { On_Click { Call { Action: "rich_toggle_code", Args: [<| 'editor' |>] } } }
+          }
         }
       }
     }
@@ -152,6 +172,12 @@ Container {
           A11y { Hidden: true }
           Style { Width: <| (format or {}).get('gutter_left', 0) |>, Flex: none, Clip_Children: true, Pointer_Events: none }
           Children {
+            For b In <| (format or {}).get('bars_left', []) |> Key <| b['key'] |> {
+              Rect {
+                Name: bar_left
+                Style { Position: absolute, X: <| b['x'] |>, Y: <| b['y'] |>, Width: <| b['w'] |>, Height: <| b['h'] |>, Background: <| b['color'] |> }
+              }
+            }
             For m In <| (format or {}).get('markers_left', []) |> Key <| m['line'] |> {
               Text {
                 Name: marker_left
@@ -192,6 +218,12 @@ Container {
           A11y { Hidden: true }
           Style { Width: <| (format or {}).get('gutter_right', 0) |>, Flex: none, Clip_Children: true, Pointer_Events: none }
           Children {
+            For b In <| (format or {}).get('bars_right', []) |> Key <| b['key'] |> {
+              Rect {
+                Name: bar_right
+                Style { Position: absolute, X: <| b['x'] |>, Y: <| b['y'] |>, Width: <| b['w'] |>, Height: <| b['h'] |>, Background: <| b['color'] |> }
+              }
+            }
             For m In <| (format or {}).get('markers_right', []) |> Key <| m['line'] |> {
               Text {
                 Name: marker_right

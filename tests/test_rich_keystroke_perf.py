@@ -5,6 +5,8 @@ import random
 
 from tess_ui.richtext_model import RichDoc, _common_prefix
 
+from tests.helpers import timed_against_workload
+
 
 def old_paragraph_range(text: str, index: int) -> tuple[int, int]:
     start = 0
@@ -126,3 +128,19 @@ def test_heading_at_and_has_list_items_match_the_tuples():
     assert [doc.heading_at(p) for p in (0, 2, 4, 6)] == [doc.headings[doc.paragraph_at(p)] for p in (0, 2, 4, 6)]
     assert doc.has_list_items
     assert not RichDoc("a\nb").has_list_items
+
+
+def test_a_long_document_with_quotes_and_code_costs_no_more_per_key():
+    lines = "\n".join("line" for _ in range(20000))
+
+    def typed(doc: RichDoc) -> float:
+        def edits() -> None:
+            mid = len(doc.text) // 2
+            for _ in range(200):
+                doc.replace(mid, mid, "y")
+
+        return timed_against_workload(edits)[1]
+
+    plain = typed(RichDoc(lines))
+    blocks = typed(RichDoc(lines, code=range(0, 20000, 2), quotes=range(0, 20000, 3)))
+    assert blocks < 2 * plain + 1, (plain, blocks)

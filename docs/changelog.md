@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Quotes and code blocks in the rich-text editor:** the toolbar has **Quote** and **Code block** buttons (Ctrl+Shift+9, Ctrl+Alt+Shift+C; `rich_toggle_quote`, `rich_toggle_code`), a bar beside each quoted or code paragraph, Enter and Backspace to leave a block, and one undo step for each change. Code text is monospace only on an engine whose text input takes `font_family` in spans. See [Quotes and code blocks](guide/rich-text-editor.md#the-spec-quotes-and-code-blocks). Not tried with a real window, keyboard or screen reader.
+
+  **Behavior change.** `RichEditor`'s toolbar has two more buttons and wraps to a second row when it is too narrow. In a code block the marks, link, color and picture controls are off and their commands return false. A third Enter on empty lines, and Backspace at the start of a block, leave it. `Rich_State` has `quote`, `code`, `can_code`, `bars_left` and `bars_right`, `gutter_left` and `gutter_right` include the bars, and the accessible description can start with "Quote" or "Code block".
+
 - **A custom text color in the rich-text editor:** the Text color popup has a **Custom color** button that shows a color picker and an **Apply** button; nothing changes before Apply, and one choice is one undo step. The color is stored as `#rrggbb` and does not follow the theme. `ColourPickerPanel` has two new parameters, `Alpha` and `Swatches`. See [Headings and text color](guide/rich-text-editor.md#the-spec-headings-and-text-color). Not tried with a real window.
 
   **Behavior change.** A stored color that cannot be read is no longer drawn, and stays in the document (before, the editor passed on a `ValueError`). `RichDoc.style_spans` takes a `color` function that answers `None` for a color to leave out. `Rich_State` has `color_hex`.
