@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A `Tree` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not; `pos_in_set` and `set_size` still count siblings. New parameters `Row_Position` (off by default) and, on `TreeNode`, `Position_Text`. See [Trees](components/trees.md#row-k-of-n). Not tried with a screen reader.
+
+  **Behavior change.** A `Tooltip` now becomes the description of a node whose view declares an empty one (a `Tree` or table that is not `Movable`); before, the node had no description.
+
 - **PageUp and PageDown move through a `Tree` (fix):** the keys move the focus by a page of rows and scroll to it, in windowed and small trees alike; with `Multiple`, Shift with them chooses a range of that page. Before, they moved nothing (Shift with them in a `Multiple` tree chose far past the page). See [Trees](components/trees.md). Not tried with a real window.
 
 - **A swipe row has a context menu (UI-18):** a `SwipeActions` row offers its start and end actions as a menu on a right-click, a long press, the Menu key or Shift+F10. New parameters `Context_Menu` (on by default) and `Menu_Label`; one new built-in word, `Actions`. `MenuItem` gains `Destructive` (and a menu's rows a `destructive` key), `Menu` gains `Modal`, and `Overlay` gains `Scrim` (`Modal: true, Scrim: false` blocks input but keeps its size and anchor). See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen, pointer or screen reader.

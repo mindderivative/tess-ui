@@ -13,6 +13,7 @@ Container {
     Level { Type: int, Default: 0, Doc: "How deep it is: 0 for the top." }
     Set_Size { Type: int, Default: 0, Doc: "How many siblings the row has (itself included): a screen reader says \"3 of 7\". 0 leaves it unsaid." }
     Pos_In_Set { Type: int, Default: 0, Doc: "Which of its siblings the row is, from 1. 0 leaves it unsaid." }
+    Position_Text { Type: str, Default: "", Doc: "What a screen reader is told about the row besides its name: its description. A `Tree` with `Row_Position` fills it with \"Row k of N\". Empty: none (a tooltip then describes the row)." }
     Branch { Type: bool, Default: false, Doc: "It has children: a chevron shows." }
     Expanded { Type: bool, Default: false, Doc: "For a branch: whether its children show." }
     Loading { Type: bool, Default: false, Doc: "For a branch: its children are being loaded; a small progress ring takes the chevron's place and a screen reader hears the row as busy." }
@@ -35,6 +36,7 @@ Container {
     Expanded: <| expanded if branch else None |>
     Busy: <| branch and loading |>
     Selected: <| selected |>
+    Description: <| position_text if position_text else None |>
   }
   Style {
     Flex_Direction: horizontal

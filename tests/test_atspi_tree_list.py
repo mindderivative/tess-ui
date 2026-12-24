@@ -305,6 +305,7 @@ def tree_script(live: Live, rec: SimpleNamespace) -> None:
     rec.tree = reader.box(TREE, "Files")
     rec.tree_depth = reader.depth_of(TREE, "Files")
     rec.start = rows()
+    rec.start_said = [reader.env.description(r.dest, r.path) for r in rec.start]
     live.keys("-k", "Down")
     live.until(lambda: with_state(rows(), FOCUSED) == ["Reports"], "Down moves the focus to Reports")
     live.keys("-k", "Right")
@@ -343,6 +344,11 @@ def test_each_row_says_its_position_among_its_siblings(tree_run: SimpleNamespace
     assert [r.attrs.get("posinset") for r in tree_run.start] == ["1", "1", "2", "2", "3"]
     assert [(r.name, r.attrs.get("posinset")) for r in tree_run.opened if r.name in ("Q1", "Q2")] == [("Q1", "1"), ("Q2", "2")]
     assert [(r.name, r.attrs.get("posinset")) for r in tree_run.chosen if r.name == "Holiday"] == [("Holiday", "1")]
+
+
+def test_each_row_is_described_by_its_place_among_all_the_rows(tree_run: SimpleNamespace) -> None:
+    # `Row_Position: true`: AT-SPI's `Description`, apart from the name and from the sibling `posinset`
+    assert tree_run.start_said == [f"Row {k} of 5" for k in range(1, 6)]
 
 
 def test_every_row_is_selectable_and_only_the_chosen_one_is_selected(tree_run: SimpleNamespace) -> None:

@@ -261,12 +261,20 @@ def _tree_is_virtual(count: int, virtual: Any) -> bool:
     return count > TREE_VIRTUAL_ROWS if virtual is None else bool(virtual)
 
 
-def _tree_window(nodes: Any, expanded: Any, virtual: Any, first: Any, last: Any, keep: Any, height: Any) -> list[dict[str, Any]]:
+def _tree_window(nodes: Any, expanded: Any, virtual: Any, first: Any, last: Any, keep: Any, height: Any, counted: Any = False) -> list[dict[str, Any]]:
     """The rows a `Tree` builds: all of them, or when it is windowed those from place `first` to `last` and the row `keep` (the one with the focus or the tab stop), wherever it is. Each has `gap` and `tail`, the
-    height in pixels of the unbuilt rows above and below it, which stand in for them (`height` is one row's)."""
+    height in pixels of the unbuilt rows above and below it, which stand in for them (`height` is one row's). With `counted` each also has `row`, its place among all the rows that show, from 1, and
+    `rows`, how many show (`Row_Position`); without it neither is made, so a change far away touches no row."""
     rows = _tree_rows(nodes, expanded)
+
+    def made(place: int, gap: float) -> dict[str, Any]:
+        record = {**rows[place], "gap": gap, "tail": 0}
+        if counted:
+            record["row"], record["rows"] = place + 1, len(rows)
+        return record
+
     if not _tree_is_virtual(len(rows), virtual):
-        return [{**row, "gap": 0, "tail": 0} for row in rows]
+        return [made(place, 0) for place in range(len(rows))]
     count, tall = len(rows), float(height)
     low = max(0, min(int(first), count - 1))
     high = max(low, min(int(last), count - 1))
@@ -279,7 +287,7 @@ def _tree_window(nodes: Any, expanded: Any, virtual: Any, first: Any, last: Any,
             places.append(held)
     out, above = [], 0
     for place in places:
-        out.append({**rows[place], "gap": (place - above) * tall, "tail": 0})
+        out.append(made(place, (place - above) * tall))
         above = place + 1
     if out:
         out[-1]["tail"] = (count - above) * tall

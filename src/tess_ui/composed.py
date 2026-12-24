@@ -1148,7 +1148,8 @@ class ComposedView(View):
             live.add(inst.id)
             node = self._built.outer[inst.id]
             shown = self._tip_shown_text(inst)
-            if "description" not in inst.a11y and shown:
+            said = inst.a11y.get("description")  # a view that declares an empty one says nothing of its own
+            if shown and (said is None or (untrack(said.get) if hasattr(said, "get") else said) in (None, "")):
                 a11y_module.apply_extras(node, {"description": shown})
             kept = self._tip_wired.get(inst.id)
             if kept is not None and kept[0][0] is inst and kept[0][1] == node and kept[0][2] == shown:  # the same instance on the same node showing the same text: its listeners are right as they are
