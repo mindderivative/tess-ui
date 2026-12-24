@@ -21,7 +21,7 @@ import contextlib
 import os
 import sys
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -43,6 +43,7 @@ from tess_ui import single_instance as _single, tokens, window_keys
 from tess_ui.typing_effects import BLINK_MS
 from tess_ui.reactive import Computed, Effect, Signal, batch
 from tess_ui.spec import load_stylesheet, load_theme
+from tess_ui.spec import transition
 from tess_ui.spec.nodes import LoadError
 from tess_ui.view import View as TesseraeView
 from tess_ui.viewmodel import Bindings, check_view
@@ -1083,6 +1084,21 @@ class App:
         if self._high_contrast_mode == "system":
             self._apply_contrast(self._wanted("high_contrast", "system"))
 
+    @contextlib.contextmanager
+    def _in_light(self) -> Iterator[None]:
+        """Shows the app's light scheme while the block runs, for a picture to print on white paper, and puts the dark one back after it (also when it raises). Nothing eases, neither the
+        dark mode that was chosen nor the stored choice changes, and on the event-loop thread no frame is drawn in between. An app that is already light is left alone."""
+        if not self._dark:
+            yield
+            return
+        with transition.at_once():
+            self._apply_dark(False)
+        try:
+            yield
+        finally:
+            with transition.at_once():
+                self._apply_dark(True)
+
     def _apply_dark(self, dark: bool) -> None:
         if dark == self._dark:
             return
@@ -1643,14 +1659,14 @@ class App:
         return self._native().run("folder", title, multiple=multiple, accept_label=accept_label, current_folder=current_folder, on_result=on_result, on_cancel=on_cancel,
                                   on_error=on_error, window=window)
 
-    def print_window(self, setup: Any = None, *, title: str = "", nodes: Iterable[Any] | None = None, on_done: Callable[[], Any] | None = None,
-                     on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any:
-        """Prints what the main window draws (or `nodes` of it, a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is
+    def print_window(self, setup: Any = None, *, title: str = "", nodes: Iterable[Any] | None = None, window: Any = None, light: bool = True,
+                     on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None, **options: Any) -> Any:
+        """Prints what the main window draws, or `window` (an `AppWindow` from `open_window`), or `nodes` of that window (a page each): a PDF made in a temporary folder (see `tess_ui.printing`) is sent to the desktop's print dialog, and the folder is
         removed when the dialog has answered. `setup` is a `tess_ui.printing.PageSetup`. `on_done()` says the job was handed over, `on_cancel()` that the person closed the dialog, `on_error(reason)`
-        that there is no portal (`"unavailable"`) or that the picture or the call failed (`"failed"`). The pages are pictures, not text. Needs `tesserae-ui[desktop]` (`ImportError` without it)."""
+        that there is no portal (`"unavailable"`) or that the picture or the call failed (`"failed"`). A dark app is pictured in its light theme, for white paper; `light=False` keeps the dark one. The pages are pictures, not text. Needs `tesserae-ui[desktop]` (`ImportError` without it)."""
         from tess_ui import printing
 
-        return printing.print_window(self, setup, title=title, nodes=nodes, on_done=on_done, on_cancel=on_cancel, on_error=on_error, **options)
+        return printing.print_window(self, setup, title=title, nodes=nodes, window=window, light=light, on_done=on_done, on_cancel=on_cancel, on_error=on_error, **options)
 
     def tray(self, icon: str = "", title: str = "", tooltip: str = "", menu: Iterable[MenuItem] = (), *, on_activate: Callable[[int, int], Any] | None = None,
              on_secondary: Callable[[int, int], Any] | None = None, on_scroll: Callable[[int, str], Any] | None = None, category: str = "ApplicationStatus",

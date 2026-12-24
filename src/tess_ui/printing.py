@@ -26,6 +26,7 @@ import os
 import shutil
 import tempfile
 from collections.abc import Callable, Iterable, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -444,10 +445,11 @@ def print_pdf(portal: Portal, path: str | os.PathLike[str], title: str = "", *, 
     return portal.prepare_print(title, page_setup=seed, on_result=prepared, on_cancel=on_cancel, on_error=on_error, parent=parent)
 
 
-def print_window(app: App, setup: PageSetup | None = None, *, title: str = "", nodes: Iterable[Any] | None = None, dpi: int = 150, scale: float = 2.0, font: str | None = None,
-                 on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> Any:
+def print_window(app: App, setup: PageSetup | None = None, *, title: str = "", nodes: Iterable[Any] | None = None, window: Any = None, light: bool = True, dpi: int = 150,
+                 scale: float = 2.0, font: str | None = None, on_done: Callable[[], Any] | None = None, on_cancel: Callable[[], Any] | None = None, on_error: Callable[[str], Any] | None = None) -> Any:
     """Exports what the app's window draws (or `nodes` of it) to a PDF in a temporary folder and opens the desktop's print dialog for it; the folder is removed when the dialog has
-    answered. A picture that cannot be made is reported to `on_error("failed")` (the reason is logged) and never raises here. Returns the dialog's request, or `None` then."""
+    answered. `window` is an `AppWindow` from `App.open_window` to print instead of the main one (the nodes are then its), and the dialog belongs to it. With `light` (the default) a dark
+    app is shown in its light theme while the pictures are taken, for white paper. A closed window or a picture that cannot be made is reported to `on_error("failed")` (the reason is logged) and never raises here. Returns the dialog's request, or `None` then."""
     from loguru import logger
 
     _pillow()  # before the folder is made: a missing Pillow is the caller's to fix, not a failed print
@@ -461,10 +463,13 @@ def print_window(app: App, setup: PageSetup | None = None, *, title: str = "", n
         return run
 
     try:
-        path = export_window(app.window, Path(folder) / "print.pdf", setup, nodes=nodes, title=title, dpi=dpi, scale=scale, font=font)
+        if window is not None and window.closed.get():
+            raise PrintError("the window to print is closed")
+        with app._in_light() if light else nullcontext():
+            path = export_window(app.window if window is None else window.window, Path(folder) / "print.pdf", setup, nodes=nodes, title=title, dpi=dpi, scale=scale, font=font)
     except PrintError as exc:
         logger.warning("print_window: {}", exc)
         finished(on_error)("failed")
         return None
     return print_pdf(app.portal, path, title, setup=setup, on_done=finished(on_done), on_cancel=finished(on_cancel), on_error=finished(on_error),
-                     parent=app.portal_parent())
+                     parent=app.portal_parent(window))
