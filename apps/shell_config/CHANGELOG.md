@@ -4,6 +4,7 @@ Releases are GitHub Releases only (tag `config-vX.Y.Z`), never PyPI. The notes o
 
 ## Unreleased
 
+- **The Properties form's validation runs on `tess_ui.forms`:** a value that was refused or is not finished is a `Field`, checked by the same rules and touched when it is committed (Enter, or the focus leaving the field). Nothing changes in the window: the same values are refused, with the same messages, at the same moment, and a message already shown stays as it was said after a language switch.
 - **Fixed: a language switch no longer writes a half-typed Properties field.** With text typed and not yet entered, `set_locale` rebuilt the field, which counted as leaving it: the text was written to the document and the focus was lost. The field now keeps its text, focus and caret, and Enter commits it.
 - **The Properties list fits its panel:** it scrolls up and down only. It was as wide as its widest row on one line (524 px in a panel of 364 at the default size), which cut the unit choices and the reset arrows, never wrapped a refusal and, right to left, cut the other side. Value fields are narrower (160 px where they were 320), and a control that does not fit beside them (a unit, a theme token, a reset arrow) goes to the next line.
 - **Translation groundwork:** the app has its catalog domain `tess_shell_config` (folder `locale/` in the package, with the extraction template) and passes it to the toolkit. No word is translated yet and no catalog ships, so the window reads as before.

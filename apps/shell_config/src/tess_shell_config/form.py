@@ -20,8 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from tess_dl import Block, Document, For, If, Property, Slot, Value
+from tess_ui import forms
 from tess_ui.i18n import T
 from tess_ui.key_chords import display
+from tess_ui.reactive import untrack
 
 from tess_shell_config.model import DocumentModel, EditError, block_names
 from tess_shell_config.schema import BlockInfo, EventInfo, KeyInfo, ModuleInfo, ParamInfo, Schema, TokenInfo
@@ -444,8 +446,7 @@ class Form:
         self.expressions: set[str] = set()
         self.opened: set[str] = set()
         self.closed: set[str] = set()
-        self.drafts: dict[str, Mapping[str, Any]] = {}
-        self.errors: dict[str, str] = {}
+        self._held: dict[str, forms.Form] = {}  # a cell whose typed value is not in the file -> its one field, `typed`: the edit, touched when committed, with what is wrong with it
         self.view: FormView = FormView()
         self._model: DocumentModel | None = None
         self._cells: dict[str, Cell] = {}
@@ -453,6 +454,36 @@ class Form:
         self._seen: dict[str, tuple[Any, int]] = {}
         self._folder: Path | None = None
         self._token_lists: dict[tuple[tuple[str, ...], tuple[str, ...]], tuple[list[dict[str, Any]], list[str]]] = {}
+
+    # -- what was typed and is not in the file ------------------------------------------------------------------------------------
+
+    @property
+    def errors(self) -> dict[str, str]:
+        """The message under each refused cell, by cell id."""
+        return {cell_id: message for cell_id, held in self._held.items() if (message := held["typed"].error.get())}
+
+    @property
+    def drafts(self) -> dict[str, Mapping[str, Any]]:
+        """The edit of each cell that is not in the file (refused, or not finished), by cell id."""
+        return {cell_id: held["typed"].value.get() for cell_id, held in self._held.items()}
+
+    @staticmethod
+    def _typed(edit: Mapping[str, Any], rule: Callable[[Mapping[str, Any]], str | None]) -> forms.Form:
+        """A committed edit as a field: `rule` says what is wrong with it. The person has committed it (Enter, or the focus leaving), so it is touched and its error shows.
+        The rule runs untracked, once: a message stays as it was said when the language changes."""
+        field_ = forms.Field("typed", dict(edit), validators=[lambda value, _form: untrack(lambda: rule(value))])
+        held = forms.Form([field_])
+        field_.touch()
+        return held
+
+    def _hold(self, cell_id: str, held: forms.Form) -> None:
+        self._drop(cell_id)
+        self._held[cell_id] = held
+
+    def _drop(self, cell_id: str) -> None:
+        held = self._held.pop(cell_id, None)
+        if held is not None:
+            held.dispose()
 
     # -- building ----------------------------------------------------------------------------------------------------------------
 
@@ -466,8 +497,8 @@ class Form:
             return view
         scope = (model.relative, model.selection)
         if scope != self._scope:
-            self.errors.clear()
-            self.drafts.clear()
+            for cell_id in list(self._held):
+                self._drop(cell_id)
             self.expressions.clear()
             self._scope = scope
         document, node = model.document, model.selected
@@ -880,21 +911,28 @@ class Form:
     def commit(self, cell_id: str, edit: Mapping[str, Any]) -> Outcome:
         """Write what the person made in a cell. A refused value (out of range, not a number, a pattern) writes nothing, says why, and keeps the typed text in the field."""
         cell = self.cell(cell_id)
-        try:
-            text = self._text_of(cell, edit)
-        except _Skip:
-            return Outcome()
-        except Incomplete:  # not finished: keep it in the editor, write nothing, say nothing (it is checked when it is whole)
-            self.errors.pop(cell_id, None)
-            self.drafts[cell_id] = dict(edit)
+        written: list[str | None | _Skip] = []  # what to write; empty when the edit is refused or not finished
+
+        def rule(typed: Mapping[str, Any]) -> str | None:
+            try:
+                written.append(self._text_of(cell, typed))
+            except _Skip as nothing:
+                written.append(nothing)
+            except Incomplete:  # not finished: keep it in the editor, write nothing, say nothing (it is checked when it is whole)
+                pass
+            except Refused as error:
+                return str(error)
+            return None
+
+        held = self._typed(edit, rule)
+        if not written:
+            self._hold(cell_id, held)
             self._rebuild()
-            return Outcome()
-        except Refused as error:
-            self.errors[cell_id] = str(error)
-            self.drafts[cell_id] = dict(edit)
-            self._rebuild()
-            return Outcome(False, str(error), False)
-        return self._apply(cell, text)
+            message = held["typed"].error.get()
+            return Outcome(False, message, False) if message else Outcome()
+        held.dispose()
+        text = written[0]
+        return Outcome() if isinstance(text, _Skip) else self._apply(cell, text)
 
     def _text_of(self, cell: Cell, edit: Mapping[str, Any]) -> str | None:
         if cell.readonly:
@@ -913,8 +951,7 @@ class Form:
     def _apply(self, cell: Cell, text: str | None) -> Outcome:
         model = self._model
         assert model is not None and cell.store is not None
-        self.errors.pop(cell.id, None)
-        self.drafts.pop(cell.id, None)
+        self._drop(cell.id)
         try:
             if text is None:
                 if cell.present:
@@ -933,7 +970,8 @@ class Form:
                 else:
                     self.expressions.discard(cell.id)
         except EditError as error:
-            self.errors[cell.id] = str(error)
+            message = str(error)
+            self._hold(cell.id, self._typed({}, lambda _typed: message))
             self._rebuild()
             return Outcome(False, str(error), False)
         self._rebuild()
@@ -944,7 +982,6 @@ class Form:
         cell = self.cell(cell_id)
         if not cell.present:
             return Outcome()
-        self.drafts.pop(cell_id, None)
         return self._apply(cell, None)
 
     def toggle_expression(self, cell_id: str) -> Outcome:
