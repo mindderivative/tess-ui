@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A tooltip that becomes blank takes its description with it (fix):** when a tooltip's text changed to nothing (set to empty, or translated to blank), the node kept the old text as its accessibility description. The description now follows the text, also when nothing else in the view changes.
+
 - **A `Tree` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not; `pos_in_set` and `set_size` still count siblings. New parameters `Row_Position` (off by default) and, on `TreeNode`, `Position_Text`. See [Trees](components/trees.md#row-k-of-n). Not tried with a screen reader.
 
   **Behavior change.** A `Tooltip` now becomes the description of a node whose view declares an empty one (a `Tree` or table that is not `Movable`); before, the node had no description. A tray tooltip that is `None` or only whitespace is now sent to the host as empty.
