@@ -1,6 +1,6 @@
 # Design: menu tails (context menu opener, menu bar overflow)
 
-Status: proposal, nothing built. It covers the two "not built" lines of [Menus](../components/menus.md) (a right-click opener in a view) and [Menu bars](../components/menu-bars.md) (the overflow item). The open questions at the end each carry a recommendation.
+Status: the open questions are settled as recommended; PR 1 of the build order (`Context_Target`) is built. The note below is as written before that. It covers the two "not built" lines of [Menus](../components/menus.md) (a right-click opener in a view) and [Menu bars](../components/menu-bars.md) (the overflow item). The open questions at the end each carry a recommendation.
 
 Three kinds of statement are marked:
 

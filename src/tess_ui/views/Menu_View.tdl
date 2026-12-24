@@ -14,6 +14,11 @@ Overlay {
     Frosted { Type: bool, Default: false, Doc: "A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur)." }
     Open { Type: bool, Default: false, Model: true, Doc: "Whether the menu is showing; Escape and a press outside write false." }
     Anchor { Type: str, Default: "", Doc: "The name of the node in the calling view the menu sits against." }
+    Context_Target {
+      Type: str
+      Default: ""
+      Doc: "The name of a node in the calling view whose context menu this is: a right-click or a long press on it opens the menu at that point, the Menu key or Shift+F10 below it."
+    }
     Label { Type: str, Default: "", Doc: "The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row)." }
     Items {
       Type: list

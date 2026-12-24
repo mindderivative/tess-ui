@@ -22,7 +22,18 @@ A `MenuItem` has a `Label`, an `Icon`, `Trailing_Text` (a shortcut), `Checked` (
 has the focus on its first row; opened with the pointer, the focus stays where it was. The submenus nest to any depth, and the keys follow the WAI-ARIA menu pattern: Up and Down move between rows and wrap,
 Home and End go to the first and the last, typing the start of a label jumps to the next row that starts with it, Enter chooses. Left or Escape in a submenu closes that submenu only and the focus
 goes back to the row that opened it; Escape in the first menu closes it. A long press can open it (`Handlers { On_Long_Press: ... }` on the node, writing `Open`), and in Python `attach_context(node)`
-on a `menu(...)` opens it at the pointer on a right-click. Not built: a right-click opener in a view, and the exposed dropdown under a text field.
+on a `menu(...)` opens it at the pointer on a right-click. Not built: the exposed dropdown under a text field.
+
+**A context menu (`Context_Target`).** Name a node of the calling view and the menu is that node's context menu, with no handler to write: a right-click or a long press on it (or inside it) opens the menu at that point, and the
+Menu key or Shift+F10, while the focus is in it, opens it below the node with its first row in focus. A request writes `true` to `Open`; `Anchor` and `Placement` still say where the menu goes when your own code writes `Open`.
+Opened this way it is modal with no scrim. The innermost request wins: a node inside the target that has `On_Context` (or the target itself), a text input in it and a menu with a `Context_Target` of its own take it first, and
+a `SwipeActions` row that is the target or holds it leaves its own menu closed. With no `Items`, or on a disabled target, nothing opens and the event goes on to the node's ancestors. It adds no Tab stop: a target with nothing
+focusable has no keyboard route, so give the same commands a button or a shortcut. A name that is no node in the view raises, as `Anchor` does. Not tried on a real touch screen, desktop or screen reader.
+
+```tdl
+ListItem { Name: file, Headline: report.txt }
+Menu { Context_Target: file, Open: <| file_menu |>, Label: report.txt, Chosen: <| command |>, Items: <| file_commands |>, On_Pick: "run(command)" }
+```
 
 `Action: name` on a `MenuItem` takes the label, the icon, the shortcut text (`Trailing_Text`) and the checked state from the action `name` of `app.actions`, follows its enabled state (the row is disabled while the action is) and runs the action on a
 press. A `Label`, `Icon`, `Trailing_Text` or `Checked` the call sets itself wins. The rows of a `Menu`'s `Items` are data: write them with `action_label(name)`, `action_shortcut(name)` and `action_enabled(name)`, and
@@ -41,6 +52,7 @@ The Material 3 menu: a list of choices on a temporary surface next to the node i
 | `Frosted` | `bool` | `false` | A translucent surface that blurs what is behind it (72% of its color, a 20 pixel backdrop blur). |
 | `Open` | `bool` | `false` | Whether the menu is showing; Escape and a press outside write false. Two-way: give it a bare reference and the view writes it back. |
 | `Anchor` | `str` |  | The name of the node in the calling view the menu sits against. |
+| `Context_Target` | `str` |  | The name of a node in the calling view whose context menu this is: a right-click or a long press on it opens the menu at that point, the Menu key or Shift+F10 below it. |
 | `Label` | `str` |  | The accessible name of the menu: the label of the control that opens it (a submenu is named by its parent row). |
 | `Items` | `list` | `[]` | The rows: {value, label} and optionally {icon, shortcut, checked, disabled, destructive, submenu}; {divider: true}; {heading: Text}. |
 | `Chosen` | `any` |  | The value of the item last pressed. Two-way: give it a bare reference and the view writes it back. |

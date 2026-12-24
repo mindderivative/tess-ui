@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A context menu opener in a view:** `Menu` has a `Context_Target` param: a right-click or a long press on the named node opens the menu at that point, the Menu key or Shift+F10 below it. See [Menus](components/menus.md). Not tried on a real touch screen, desktop or screen reader.
+
+  **Behavior change.** None for an app that does not set `Context_Target`.
+
 - **A click on a freedesktop notification can focus the window:** `Notifier` now reads the `ActivationToken` signal. See [A click on a freedesktop notification](guide/notifications.md#a-click-on-a-freedesktop-notification). Not tried on a real desktop.
 
   **Behavior change.** With an engine that has `Window.activate` (the development engine; no effect on the pinned release), a click on a notification itself, on a desktop that sends a token, now asks the compositor to focus the main window. A click on a button does not.
