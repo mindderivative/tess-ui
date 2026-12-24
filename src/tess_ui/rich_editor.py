@@ -488,6 +488,8 @@ class RichBinding:
         return self._insert(start, end, image)
 
     def _insert(self, start: int, end: int, image: Image) -> bool:
+        if self.doc.formats[self.doc.paragraph_at(start)] == "code":
+            return False  # a code block holds no picture
         before = self.doc.copy() if self.stack is not None else None
         self._own = True
         try:
