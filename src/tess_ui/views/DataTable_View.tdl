@@ -29,6 +29,7 @@ Container {
     Empty_Text { Type: str, Default: null, Doc: "Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language." }
     Tree_Column { Type: str, Default: "", Doc: "The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table." }
     Movable { Type: bool, Default: false, Doc: "With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key." }
+    Row_Position { Type: bool, Default: false, Doc: "With `Tree_Column`, for `TreeTable`: describe each row to a screen reader as \"Row k of N\": its place among all the rows." }
     Tree_Nodes { Type: list, Default: [], Doc: "For `TreeTable` with `Movable`: the nodes the rows were made from, read when a row is moved." }
     On_Move { Type: handler, Doc: "With `Movable`: called when the user moves a row. `TreeTable` passes its own `On_Move` here." }
     Loading { Type: bool, Default: false, Doc: "The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms." }
@@ -248,6 +249,7 @@ Container {
                         A11y {
                           Role: row
                           Label: <| table_name(row, table_columns(columns, widths, selection_mode, density)) |>
+                          Description: <| T('Row {k} of {n}', k=i + 1, n=len(rows)) if (row_position and tree_column) else None |>
                           Selected: <| (table_key_of(row, i, row_key) in table_set(selected)) if selection_mode != 'NONE' else None |>
                           Set_Size: <| table_size(row, tree_column, len(rows)) |>
                           Pos_In_Set: <| table_pos(row, tree_column, i) |>

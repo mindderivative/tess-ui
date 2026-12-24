@@ -9192,6 +9192,18 @@
             ],
             "description": "With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key."
           },
+          "row_position": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "With `Tree_Column`, for `TreeTable`: describe each row to a screen reader as \"Row k of N\": its place among all the rows."
+          },
           "tree_nodes": {
             "anyOf": [
               {
@@ -9340,6 +9352,7 @@
             "empty_text",
             "tree_column",
             "movable",
+            "row_position",
             "tree_nodes",
             "on_move",
             "loading",
@@ -9407,6 +9420,11 @@
           "movable": {
             "type": "boolean",
             "doc": "With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key.",
+            "default": false
+          },
+          "row_position": {
+            "type": "boolean",
+            "doc": "With `Tree_Column`, for `TreeTable`: describe each row to a screen reader as \"Row k of N\": its place among all the rows.",
             "default": false
           },
           "tree_nodes": {
@@ -38899,6 +38917,18 @@
             ],
             "description": "The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it."
           },
+          "row_position": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "Describe each row to a screen reader as \"Row k of N\": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places."
+          },
           "virtual": {
             "description": "Build only the rows in view and 10 more past each edge. `true` or `false`, or left out: more than 100 rows that show is virtual."
           },
@@ -39060,6 +39090,7 @@
             "sort_direction",
             "selection_mode",
             "selected",
+            "row_position",
             "virtual",
             "empty_text",
             "loading",
@@ -39122,6 +39153,11 @@
             "type": "array",
             "doc": "The values of the chosen rows. Two-way. A chosen row inside a closed branch stays in it.",
             "default": []
+          },
+          "row_position": {
+            "type": "boolean",
+            "doc": "Describe each row to a screen reader as \"Row k of N\": its place among all the rows that show, beside its place among its siblings. Off by default, as a reader that speaks descriptions then says two places.",
+            "default": false
           },
           "virtual": {
             "type": "any",

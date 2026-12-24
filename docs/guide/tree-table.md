@@ -29,7 +29,7 @@ Shift ranges run over the rows that show.
 closed branch below the top goes to its parent. Everywhere else the arrows move by cell. In right to left the two swap (`direction.step_key`) and the chevron mirrors.
 
 **Accessibility.** The grid is a `grid` named by `Label`, a `row` of `gridcell`s for each node saying its `level` (from 1), `expanded` for a branch, `busy` while it loads, and `pos_in_set` of `set_size` among its siblings. The
-engine has no `treegrid` role yet; `grid` with these row properties is the closest it can say.
+engine has no `treegrid` role yet; `grid` with these row properties is the closest it can say. With `Row_Position: true` each row is also described "Row k of N" (see [Tree table](../components/tree-table.md#row-k-of-n)).
 
 **Large trees.** The body is a virtual list (more than 100 rows that show, unless `Virtual` says otherwise): with 10000 nodes all open, 17 rows are built on a 300 dp table. A table that grows past 100 rows drops the rows out of view and builds none; one that comes back down to 100 rows or fewer builds the rows it did not have once (about 2 ms a row), and nothing else is built again. Setting `Virtual` to `true` or `false` keeps the mode from changing with the row count. Opening or closing a branch costs the rows that show,
 not the nodes. The rows of each list of siblings are kept while the list, the open state of the branches in it and the tree column are the same, so opening or closing one branch, or replacing one node, makes only the

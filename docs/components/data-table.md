@@ -60,6 +60,7 @@ Records as rows and fields as columns under a header row (the WAI-ARIA grid patt
 | `Empty_Text` | `str` |  | Shown in the body when there are no rows; the header stays. Left out, it reads No items, in the app's language. |
 | `Tree_Column` | `str` |  | The key of the column that holds a tree (indent, chevron, icon), for `TreeTable`: each row then has a `tree` record. Empty: a plain table. |
 | `Movable` | `bool` | `false` | With `Tree_Column`, for `TreeTable`: rows may be moved to another parent by pointer or with Alt and an arrow key. |
+| `Row_Position` | `bool` | `false` | With `Tree_Column`, for `TreeTable`: describe each row to a screen reader as "Row k of N": its place among all the rows. |
 | `Tree_Nodes` | `list` | `[]` | For `TreeTable` with `Movable`: the nodes the rows were made from, read when a row is moved. |
 | `On_Move` | `handler` |  | With `Movable`: called when the user moves a row. `TreeTable` passes its own `On_Move` here. |
 | `Loading` | `bool` | `false` | The records are on their way: the grid says it is busy at once and shows a progress bar after 200 ms. |
