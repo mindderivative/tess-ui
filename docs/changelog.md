@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A tooltip goes with the dialog it is in (fix):** closing a dialog, a sheet or any other `Overlay` of a view from code left the tooltip of a node in it on screen (a full-screen dialog's **Close** stayed until something else took it), and a tooltip still waiting for its delay appeared after the dialog had gone.
+
+  **Behavior change.** Hiding the layer now takes those tooltips with it, shown or waiting. `on_tooltip_change` reports a shown one as closed with the reason `api` and the detail `overlay`.
+
 - **The custom color popup fits a low window (fix):** the rich-text editor's **Custom color** picker was 500 pixels high and did not scroll, so **Apply** and the low-contrast warning could be outside the window.
 
   **Behavior change.** In a window lower than about 570 pixels the picker is shortened and scrolls; **Apply** and the warning stay below it. It follows a window that is resized. The palette has a new part, `custom_scroll`, and the picker is inside it: its node path is now `color_popup.palette.custom_scroll.custom_picker`.
