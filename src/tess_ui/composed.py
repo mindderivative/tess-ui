@@ -355,6 +355,7 @@ class ComposedView(View):
         #: The tooltips wired: the node id -> what its listeners were made for `(the instance, its node, the text it shows)` and their undos. A pass wires again only the ones that differ.
         self._inst_wired: dict[str, tuple[tuple[Any, ...], list[Callable[[], None]]]] = {}
         self._tip_wired: dict[str, tuple[tuple[Any, Any, str], list[Callable[[], None]]]] = {}
+        self._tip_described: dict[str, str] = {}  # a node's id -> the description its tooltip wrote
         self._cascaded: dict[str, tuple[Any, Any]] = {}  # the content of a disabled form row: node id -> its `focusable` and `disabled` before the row disabled it
         self._link_hot: dict[str, set[str]] = {}  # a Link's reasons to be underlined now: 'pointer', 'focus'
         self._link_undos: list[Callable[[], None]] = []
@@ -1134,6 +1135,23 @@ class ComposedView(View):
         text = self._tip_value(inst, "text")
         return "" if text is None else str(text).strip()
 
+    def _describe_tip(self, inst: Any, node: Any) -> None:
+        """The tooltip's text as `node`'s accessibility `description`, where the view declares none. When the text becomes blank, what was written for it is taken back."""
+        shown = self._tip_shown_text(inst)
+        said = inst.a11y.get("description")  # a view that declares an empty one says nothing of its own
+        own = said.get() if hasattr(said, "get") else said
+        written = self._tip_described.get(inst.id)
+        try:
+            if shown and own in (None, ""):
+                a11y_module.apply_extras(node, {"description": shown})
+                self._tip_described[inst.id] = shown
+            elif not shown and written is not None:
+                del self._tip_described[inst.id]
+                if node.get("description") == written:
+                    a11y_module.apply_extras(node, {"description": None})
+        except ValueError:  # the node went in the change that also changed the text; the wiring that follows disposes this
+            return
+
     def _wire_tooltips(self) -> None:
         """A node's `tooltip:` shows in a layer next to it when the pointer rests on it for `delay` (500 ms) or at once when keyboard focus lands on
         it, and goes when the pointer leaves, it is pressed, focus leaves, or Escape is pressed. The text also goes to the node as its accessibility
@@ -1148,18 +1166,18 @@ class ComposedView(View):
             live.add(inst.id)
             node = self._built.outer[inst.id]
             shown = self._tip_shown_text(inst)
-            said = inst.a11y.get("description")  # a view that declares an empty one says nothing of its own
-            if shown and (said is None or (untrack(said.get) if hasattr(said, "get") else said) in (None, "")):
-                a11y_module.apply_extras(node, {"description": shown})
             kept = self._tip_wired.get(inst.id)
             if kept is not None and kept[0][0] is inst and kept[0][1] == node and kept[0][2] == shown:  # the same instance on the same node showing the same text: its listeners are right as they are
                 wired[inst.id] = kept
+                untrack(lambda: self._describe_tip(inst, node))  # a rebuild may have written the node's properties again
                 continue
             if kept is not None:
                 for undo in kept[1]:
                     undo()
             undos: list[Callable[[], None]] = []
             wired[inst.id] = ((inst, node, shown), undos)
+            # the description follows the text also when nothing is rebuilt (a value or the language changed)
+            undos.append(Effect(lambda inst=inst, node=node: self._describe_tip(inst, node), deferred=True).dispose)
 
             def start(event: Any = None, inst: Instance = inst) -> None:
                 if not self._tip_shown_text(inst):  # blank: nothing to wait for (the text may be an expression that is blank now and not later: it is asked again at the next hover)
