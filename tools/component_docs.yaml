@@ -493,6 +493,33 @@ components:
       }
     see: [guide/layout.md]
 
+  - slug: form-summary
+    title: Form summary
+    group: Communication
+    views: [FormSummary]
+    md3: |
+      Material Design 3 has no error summary. It is the list at the top of a long form that says what is wrong after a submit and takes the person to each field.
+    built: |
+      `FormSummary` is a view Tesserae ships (`FormSummary_View.tdl`). Give it the `tess_ui.forms.Form` as `Form`. It is empty, and takes no room, until a submit was tried and while no error shows; after a
+      failed submit it follows `form.summary`, so a fixed field leaves the list. It does not appear for errors that show because a field was left, which would move the fields under the person.
+
+      The list is a `group` named by the title and the count ("There is a problem, 2 errors"), the title is a heading, and each entry is a link "label: message" that moves the focus to the field's control
+      (`form.focus_field`): no `Name` is needed. Give each `Field` a `label`; without one the field's `name` shows, which is not translated. Each failed submit is announced once, politely.
+      `Take_Focus: true` also moves the focus to the heading then; leave it off where `on_invalid` moves the focus to the first field.
+
+      When the pressed field has no control on screen (a closed tab), its name is written to `Picked`, `On_Reveal` is called, and the focus is tried again on the next frame: bind `Picked` to a name the
+      handler reads, and show the field there. A row of a `VirtualList` that is not built is not reached.
+    usage_view: |
+      Container {
+        Style { Flex_Direction: vertical, Width: 480, Gap: 16 }
+        Children {
+          FormSummary { Form: <| form |>, Picked: <| wanted |>, On_Reveal: reveal }
+          TextField { Label: Email, Text: <| form.email.value |>, Error: <| form.email.error |> }
+          Button { Label: Save, Handlers { On_Click: save } }
+        }
+      }
+    see: [guide/forms.md]
+
   - slug: tooltips
     title: Tooltips
     group: Communication

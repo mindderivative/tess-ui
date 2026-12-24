@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A `FormSummary` component:** the errors of a `tess_ui.forms` form in one list after a failed submit, each a link to its field, announced once. See [Form summary](components/form-summary.md). Not tried with a real window or screen reader.
+
+  **Behavior change.** `Form` has a `rejected` signal that counts the failed submits. `FormSummary` is now a shipped view name (a project view of that name replaces it), and `form_summary_pick` is a built-in action name it uses.
+
 - **Focus a form field without naming its control:** a control bound two-way to a `tess_ui.forms` field's `value` now registers with it, and `Form.focus_field(name)`, `Field.focus()` and the `focus_field(form, name)` handler action move the focus there, across views. See [Moving to a field](guide/forms.md#moving-to-a-field). Not tried with a real window or screen reader.
 
   **Behavior change.** `form.focus_first_invalid` takes the view optionally, and goes to the control bound to the field before it looks for a node with the field's name. `focus_field` is now a built-in action name; a ViewModel method of that name is still the one called.

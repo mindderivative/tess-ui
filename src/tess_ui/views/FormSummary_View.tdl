@@ -1,0 +1,73 @@
+---
+TDL: 0.2
+Name: FormSummary
+Tesserae: "0.6"
+---
+# The errors of a `tess_ui.forms` form, listed where the caller puts it (a Tesserae component; Material 3 has none). It is empty, and takes no room, until a submit was tried and while no error shows; after a failed
+# submit it follows `form.summary`, so a fixed field leaves the list. The container is a `group` named by the title and the count, the title a `heading`, and each entry a link "label: message" that moves the focus to
+# the field (`form.focus_field`). Each failed submit is announced once, politely (`tess_ui.form_summary`). When the field has no control on screen, `on_reveal` is called with its name in `picked`, and the focus is
+# tried again on the next frame.
+Container {
+  Params {
+    Form { Type: any, Default: null, Doc: "The `tess_ui.forms.Form` whose errors are listed." }
+    Title { Type: str, Default: null, Doc: "The heading. Left out, it reads There is a problem, in the app's language." }
+    Take_Focus { Type: bool, Default: false, Doc: "A failed submit also moves the focus to the heading." }
+    Picked { Type: str, Default: "", Model: true, Doc: "The name of the field whose entry was pressed, written before `on_reveal` is called: bind it to a name the caller reads in its `On_Reveal`." }
+    On_Reveal { Type: handler, Doc: "Called when the pressed entry's field has no control on screen (a closed tab or section): show it." }
+  }
+  Style { Flex_Direction: vertical, Align_Content: top_left, Width: 100%, Min_Width: 0 }
+  Children {
+    If <| form is not None and form.attempted and len(form.summary) > 0 |> {
+      Container {
+        Name: panel
+        A11y { Role: group, Label: <| T('{title}, {count}', title=T('There is a problem') if title is None else title, count=T('{n} error', '{n} errors', len(form.summary))) |> }
+        Style {
+          Flex_Direction: vertical
+          Align_Content: top_left
+          Width: 100%
+          Min_Width: 0
+          Gap: 8
+          Padding: 16
+          Corner_Radius: 12
+          Background: error_container
+        }
+        Children {
+          Container {
+            Name: head
+            Style { Flex_Direction: horizontal, Align_Content: left, Width: 100%, Min_Width: 0, Gap: 12 }
+            Children {
+              Icon {
+                Name: icon
+                Icon: error
+                A11y { Hidden: true }
+                Style { Width: 24, Height: 24, Foreground: on_error_container }
+              }
+              Container {
+                Name: title
+                A11y { Role: heading, Label: <| T('There is a problem') if title is None else title |>, Focusable: <| take_focus |> }
+                Style { Flex: expand_horizontal, Min_Width: 0, Flex_Direction: vertical, Align_Content: top_left }
+                Children {
+                  Text {
+                    Name: title_text
+                    Text: <| T('There is a problem') if title is None else title |>
+                    Typography_Role: title_medium
+                    Style { Foreground: on_error_container, Width: 100% }
+                  }
+                }
+              }
+            }
+          }
+          For item In <| form.summary |> Key <| item['name'] |> {
+            Link {
+              Name: entry
+              Text: <| T('{label}: {message}', label=item['label'], message=item['message']) |>
+              Underline: always
+              Style { Foreground: on_error_container, Width: 100%, Min_Width: 0 }
+              Handlers { On_Click: "picked = item['name']; form_summary_pick(form, picked)" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -90,7 +90,15 @@ Field("user", validators=[min_length(3), async_validator(lambda name: "Taken" if
 
 ## An error summary and the focus
 
-A long form lists its errors at the top, each one a way to the field. `form.summary` is the list of the errors that are showing, in field order, as `{name, label, message}` (`label` is the `label` the `Field` was given, else its name):
+A long form lists its errors at the top, each one a way to the field. [`FormSummary`](../components/form-summary.md) does that:
+
+```text
+FormSummary { Form: <| form |> }
+```
+
+It shows after a failed `submit`, names each error "label: message", moves the focus to the field when one is pressed and announces the count once. `form.rejected` counts the failed submits.
+
+To draw your own list, `form.summary` is the list of the errors that are showing, in field order, as `{name, label, message}` (`label` is the `label` the `Field` was given, else its name):
 
 ```text
 If <| form.error_count > 0 |> {
@@ -120,4 +128,4 @@ self.form.submit(self.send, on_invalid=lambda errors: self.form.focus_first_inva
 The view there is only a fallback: with no control bound to the field, the focus goes to the node of that view with the field's `Name`, as `ComposedView.focus_name(name)`
 would. `focus(name)` in a handler works the same way inside one view.
 
-Not built: a shipped `FormSummary` component and adoption in the configuration application (separate).
+Not built: adoption in the configuration application (separate).

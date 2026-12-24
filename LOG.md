@@ -5062,3 +5062,11 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Decisions: the node that binds the value is focused first, else the first thing inside a bound control (`Autocomplete` holds the value away from its input). Hidden nodes and closed overlays are skipped.
 - Not built: preferring the focused window for a form shown twice.
 - Tests: `tests/test_form_registry.py`.
+
+## 2026-12-24 Forms: FormSummary (PR 3, feat/forms-summary)
+
+- Built: `views/FormSummary_View.tdl`, `form_summary.py` (announce once per failed submit, `Take_Focus`, the pick with `On_Reveal`), `Form.rejected`, the component page.
+- Decisions: `On_Reveal` reads the field's name from the `Picked` model param, as `Autocomplete` does. No stylesheet: the look is in the view.
+- Looked at with `tools/shot.py`, light and dark: a long entry ran out of the panel until the link was given a width.
+- Next: touch on leaving for `Autocomplete` and the other controls (PR 4).
+- Tests: `tests/test_form_summary.py`.

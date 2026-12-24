@@ -442,6 +442,8 @@ class Form:
                 raise ValueError(f"two fields are named {field.name!r}")
             self._fields[field.name] = field
         self.attempted: Signal = Signal(False)
+        #: how many submits ended invalid: it only has to change, so that a second failed submit is told from the first (`attempted` stays true)
+        self.rejected: Signal = Signal(0)
         members = list(self._fields.values())
         for field in members:
             field._attach(self)
@@ -556,7 +558,9 @@ class Form:
         def finish() -> None:
             if self.valid.get():
                 on_valid(self.values())
-            elif on_invalid is not None:
+                return
+            self.rejected.set(self.rejected.get() + 1)
+            if on_invalid is not None:
                 on_invalid(self.errors())
 
         if self.pending.get():

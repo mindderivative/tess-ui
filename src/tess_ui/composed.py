@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
+from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, form_summary, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
 from tess_ui.forms import FieldSignal
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
@@ -143,6 +143,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda name: view.focus_first(scope, name)
         if path == "focus_field" and not callable(getattr(getattr(scope, "root", None), path, None)):  # a ViewModel's own method of that name keeps being called
             return lambda form, name: form.focus_field(name)
+        if path == "form_summary_pick":  # an entry of a `FormSummary` was pressed
+            return lambda form, name: form_summary.pick(view, scope, form, name)
         if path in datatable.ACTIONS:
             return lambda *args: datatable.act(view, scope, path, *args)
         if path in gridview.ACTIONS:
@@ -229,7 +231,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "focus_first", "focus_field", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_toggle_quote", "rich_toggle_code", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "print_window", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "focus_field", "form_summary_pick", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_toggle_quote", "rich_toggle_code", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "print_window", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -506,6 +508,7 @@ class ComposedView(View):
         visible = self.handle.visible.get()
         for panel in self._date_panels():
             panel.state["foc"].get(), panel.state["grab"].get()  # read here, where the effect follows them: a key that moves the day the keyboard is on wires the grid again
+        form_summary.follow(self)  # read here too: a failed submit is said once
         self._observe()
         self._syncing = True  # the engine can report a scroll while the nodes are patched; what that changes waits for the next frame
         try:
