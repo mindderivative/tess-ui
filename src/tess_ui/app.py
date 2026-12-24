@@ -31,6 +31,7 @@ from loguru import logger
 from tess_re import App as _TreApp
 from tess_re import Window
 
+from tess_ui import _tip_watch as tip_watch
 from tess_ui.actions import ActionTable
 from tess_ui.i18n import T
 from tess_ui.follow import alive, app_of, forget_window as forget_app_window, register_app, register_window, retheme
@@ -1998,6 +1999,8 @@ class App:
         if self._playing is not None:
             self._playing.finish()  # a screen change while one is playing ends that one where it was going
             self._playing = None
+        if self._current not in (None, name):
+            tip_watch.drop_window(self._window)  # the screen left keeps its nodes, which hear no `pointer_leave`
         if self._frame is not None:  # a window view: its routed views are the screens (0.4.4)
             if name != self._frame.name:
                 came_from = self._current if self._current not in (None, name, self._frame.name) else None
