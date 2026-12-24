@@ -18,6 +18,9 @@ text is edited: the markers are not characters of the text, so the text, offsets
 A list item also has a level, 0 to `LIST_LEVEL_MAX` (5), that says how deep it is nested (`indent`, `set_level`, `levels`): an item is at most one level deeper than the list item right before it, and the first
 item of a list is level 0.
 
+A paragraph can also be a line of a code block (`set_format(a, b, "code")`): such a paragraph has no marks and no image. A quote is a second property of a paragraph (`set_quote`), so a quote can hold any of the
+formats; a list starts again at a quote's edge.
+
 A picture is one U+FFFC (`OBJECT`) in the text with an `Image` at its position: a source (`image_source_check` is the one rule), a description (`alt`, required) and an optional size. The model never opens a source.
 The images are kept beside the text, not in the marks, so offsets, marks, lists and headings work as for any character. A U+FFFC with no image is an ordinary character.
 
@@ -39,7 +42,7 @@ from urllib.parse import urlsplit
 
 from tess_ui.reactive import Signal
 
-__all__ = ["HEADING_LEVELS", "HEADING_SIZES", "IMAGE_SOURCE_MAX", "LIST_KINDS", "LIST_LEVEL_MAX", "MARK_NAMES", "OBJECT", "Image", "Marks", "RichDoc", "image_source_check", "list_marker"]
+__all__ = ["CODE_FAMILY", "HEADING_LEVELS", "HEADING_SIZES", "IMAGE_SOURCE_MAX", "LIST_KINDS", "LIST_LEVEL_MAX", "MARK_NAMES", "OBJECT", "Image", "Marks", "RichDoc", "image_source_check", "list_marker"]
 
 RGBA = tuple[int, int, int, int]
 
@@ -56,6 +59,10 @@ HEADING_LEVELS = (1, 2, 3)
 #: The font size in pixels a heading's text is given (`runs`, `spans`, `style_spans`) unless a range has a size of its own; the weight is bold. An engine that cannot size a span shows bold only.
 HEADING_SIZES = {1: 28.0, 2: 22.0, 3: 18.0}
 _HEADS = {f"h{level}": level for level in HEADING_LEVELS}  # the heading formats as the paragraph formats store them
+_CODE = "code"  # the format of a line of a code block, as the paragraph formats store it
+_CODE_LAYER = -1  # what `_layers` gives for code where it gives a heading's level
+#: The font family a code block's text is given (`runs`, `spans`, `style_spans`): one of the engine's bundled faces. An engine whose text input takes no family in its spans shows the text in the field's own.
+CODE_FAMILY = "Hack Nerd Font Mono"
 _FLAGS = ("bold", "italic", "underline", "strike")
 _TEXT_MARKS = ("color", "link", "family")
 _PUNCT = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
@@ -306,21 +313,39 @@ def list_marker(kind: str, level: int, number: int = 1) -> str:
     return f"{number}."
 
 
-def _clamped(kinds: list[str | None], levels: list[int], start: int, stop: int) -> list[int]:
+def _cap(kinds: list[str | None], levels: list[int], quotes: list[bool], j: int) -> int:
+    """The deepest level the item `j` may have: one more than the item right before it, 0 when there is none (a paragraph that is no item, or one on the other side of a quote's edge)."""
+    return levels[j - 1] + 1 if j > 0 and kinds[j - 1] in LIST_KINDS and quotes[j - 1] == quotes[j] else 0
+
+
+def _clamped(kinds: list[str | None], levels: list[int], quotes: list[bool], start: int, stop: int) -> list[int]:
     """`levels` (a list the caller owns, changed and returned) made right from paragraph `start` on: a paragraph that is no list item is level 0, an item is at most 5 and at most one deeper than the item
-    before it (0 when the paragraph before is not an item). The walk goes through `stop` and goes on only while a paragraph after it still changes, so an edit costs what it touches."""
+    before it (`_cap`). The walk goes through `stop` and goes on only while a paragraph after it still changes, so an edit costs what it touches."""
     j, n = start, len(kinds)
     while j < n:
-        if kinds[j] in LIST_KINDS:
-            cap = levels[j - 1] + 1 if j > 0 and kinds[j - 1] in LIST_KINDS else 0
-            want = max(0, min(levels[j], cap, LIST_LEVEL_MAX))
-        else:
-            want = 0
+        want = max(0, min(levels[j], _cap(kinds, levels, quotes, j), LIST_LEVEL_MAX)) if kinds[j] in LIST_KINDS else 0
         if j >= stop and levels[j] == want:
             break
         levels[j] = want
         j += 1
     return levels
+
+
+def _bare_code(text: str, runs: list[Run], kinds: list[str | None], at: int, first: int, stop: int) -> list[Run]:
+    """`runs` with every mark taken off the code paragraphs among `first` to `stop` (not `stop` itself), their line feeds included. `at` is where paragraph `first` starts in `text`."""
+    spans: list[list[int]] = []
+    for index in range(first, stop):
+        found = text.find("\n", at)
+        end = len(text) if found < 0 else found + 1
+        if kinds[index] == _CODE and end > at:
+            if spans and spans[-1][1] == at:
+                spans[-1][1] = end
+            else:
+                spans.append([at, end])
+        at = end
+    for a, b in spans:
+        runs = _cut(runs, 0, a) + [(b - a, _PLAIN)] + _cut(runs, b, len(text))
+    return runs
 
 
 def _common_prefix(a: str, b: str, hint: int) -> int:
@@ -351,10 +376,11 @@ class RichDoc:
     """A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characters: any order, inside the text, not empty, not overlapping (adjacent is fine); plain ones are dropped.
     `lists` are `(paragraph, kind)` or `(paragraph, kind, level)`: the paragraphs (counted from 0) that are list items, `kind` one of `LIST_KINDS`, `level` 0 (the default) to `LIST_LEVEL_MAX`; a level deeper than
     the item before it allows is lowered to what it allows. `headings` are `(paragraph, level)`, `level` one of `HEADING_LEVELS`; a paragraph is in only one of the two.
-    `images` are `(position, Image)`: the position of a U+FFFC in the text, given once."""
+    `images` are `(position, Image)`: the position of a U+FFFC in the text, given once. `code` are the paragraphs that are lines of code blocks (none of them a list item, a heading or one with an image; marks on
+    them are dropped) and `quotes` the paragraphs that are in a quote."""
 
     def __init__(self, text: str = "", marks: Iterable[tuple[int, int, Marks]] = (), lists: Iterable[tuple[int, str] | tuple[int, str, int]] = (), headings: Iterable[tuple[int, int]] = (),
-                 images: Iterable[tuple[int, Image]] = ()) -> None:
+                 images: Iterable[tuple[int, Image]] = (), code: Iterable[int] = (), quotes: Iterable[int] = ()) -> None:
         if not isinstance(text, str):
             raise ValueError(f"RichDoc: text is a str, got {text!r}")
         self._text = text
@@ -390,7 +416,18 @@ class RichDoc:
                 raise ValueError(f"RichDoc: the paragraph {at} is both a list item and a heading")
             self._lists[at] = f"h{rank}"
             self._levels[at] = 0
-        _clamped(self._lists, self._levels, 0, len(self._lists))
+        for line in code:
+            if not _is_pos(line) or not 0 <= line < len(self._lists):
+                raise ValueError(f"RichDoc: the code paragraph {line!r} is not in the text (0 to {len(self._lists) - 1})")
+            if self._lists[line] not in (None, _CODE):
+                raise ValueError(f"RichDoc: the paragraph {line} is both code and a list item or a heading")
+            self._lists[line] = _CODE
+        self._quotes: list[bool] = [False] * len(self._lists)
+        for quoted in quotes:
+            if not _is_pos(quoted) or not 0 <= quoted < len(self._lists):
+                raise ValueError(f"RichDoc: the quoted paragraph {quoted!r} is not in the text (0 to {len(self._lists) - 1})")
+            self._quotes[quoted] = True
+        _clamped(self._lists, self._levels, self._quotes, 0, len(self._lists))
         self._count = 0
         self.version = Signal(0)
         given = []
@@ -416,6 +453,8 @@ class RichDoc:
             at = end
         runs.append((len(text) - at, _PLAIN))
         self._runs = _merged(runs)
+        if _CODE in self._lists:
+            self._runs = _merged(_bare_code(text, self._runs, self._lists, 0, 0, len(self._lists)))
         placed: dict[int, Image] = {}
         for spot in images:
             try:
@@ -428,6 +467,8 @@ class RichDoc:
                 raise ValueError(f"RichDoc: the image position {pos!r} is not a U+FFFC in the text")
             if pos in placed:
                 raise ValueError(f"RichDoc: two images at position {pos}")
+            if self._lists[text.count("\n", 0, pos)] == _CODE:
+                raise ValueError(f"RichDoc: the image at {pos} is in a code paragraph")
             placed[pos] = image
         self._images: list[tuple[int, Image]] = sorted(placed.items(), key=lambda item: item[0])  # replaced whole, never changed in place
 
@@ -453,13 +494,13 @@ class RichDoc:
             at += length
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs and self._lists == other._lists and self._levels == other._levels and self._images == other._images
+        return isinstance(other, RichDoc) and self._text == other._text and self._runs == other._runs and self._lists == other._lists and self._levels == other._levels and self._images == other._images and self._quotes == other._quotes
 
     __hash__ = None  # type: ignore[assignment]
 
     def __repr__(self) -> str:
         found, heads = [(i, kind, *([self._levels[i]] if self._levels[i] else [])) for i, kind in self.list_items], self.heading_items
-        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(found) if found else ''}{', headings=' + repr(list(heads)) if heads else ''}{', images=' + repr(self._images) if self._images else ''})"
+        return f"RichDoc({self._text!r}, {list(self.marks)!r}{', lists=' + repr(found) if found else ''}{', headings=' + repr(list(heads)) if heads else ''}{', images=' + repr(self._images) if self._images else ''}{', code=' + repr(self._code_items()) if _CODE in self._lists else ''}{', quotes=' + repr(self._quote_items()) if True in self._quotes else ''})"
 
     def copy(self) -> RichDoc:
         """A doc with the same text, marks and images (and a `version` of its own)."""
@@ -468,13 +509,14 @@ class RichDoc:
         other._lists = list(self._lists)
         other._levels = list(self._levels)
         other._images = list(self._images)
+        other._quotes = list(self._quotes)
         return other
 
     def assign(self, other: RichDoc) -> bool:
         """Makes this doc the same as `other`: one step of `version`, none when it already is. Returns whether anything changed."""
         if not isinstance(other, RichDoc):
             raise ValueError(f"RichDoc.assign: a RichDoc, got {other!r}")
-        return self._set(other._text, list(other._runs), list(other._lists), list(other._levels), list(other._images))
+        return self._set(other._text, list(other._runs), list(other._lists), list(other._levels), list(other._images), list(other._quotes))
 
     def _range(self, call: str, start: Any, end: Any) -> None:
         if not (_is_pos(start) and _is_pos(end)) or not 0 <= start <= end <= len(self._text):
@@ -484,14 +526,16 @@ class RichDoc:
         if not _is_pos(pos) or not 0 <= pos <= len(self._text):
             raise ValueError(f"RichDoc.{call}: the position {pos!r} is not inside the text (0 to {len(self._text)})")
 
-    def _set(self, text: str, runs: list[Run], lists: list[str | None] | None = None, levels: list[int] | None = None, images: list[tuple[int, Image]] | None = None) -> bool:
+    def _set(self, text: str, runs: list[Run], lists: list[str | None] | None = None, levels: list[int] | None = None, images: list[tuple[int, Image]] | None = None,
+             quotes: list[bool] | None = None) -> bool:
         runs = _merged(runs)
         lists = self._lists if lists is None else lists
         levels = self._levels if levels is None else levels
         images = self._images if images is None else images
-        if text == self._text and runs == self._runs and lists == self._lists and levels == self._levels and images == self._images:
+        quotes = self._quotes if quotes is None else quotes
+        if text == self._text and runs == self._runs and lists == self._lists and levels == self._levels and images == self._images and quotes == self._quotes:
             return False
-        self._text, self._runs, self._lists, self._levels, self._images = text, runs, lists, levels, images
+        self._text, self._runs, self._lists, self._levels, self._images, self._quotes = text, runs, lists, levels, images, quotes
         self._count += 1
         self.version.set(self._count)
         return True
@@ -505,24 +549,39 @@ class RichDoc:
                 return marks
         return _PLAIN  # an empty doc
 
+    def _marked(self, start: int, end: int) -> list[Run]:
+        """The runs of the range that can have marks: code paragraphs are left out."""
+        if _CODE not in self._lists:
+            return _cut(self._runs, start, end)
+        out: list[Run] = []
+        first, last = self._text.count("\n", 0, start), self._text.count("\n", 0, end)
+        for index in range(first, last + 1):
+            if self._lists[index] != _CODE:
+                a, b = self.paragraph_range(index)
+                out += _cut(self._runs, max(a, start), min(b + 1, end))
+        return out
+
     def marks_in(self, start: int, end: int) -> Marks:
         """What every character of the range has in common: a flag is true when it is true everywhere, `color`, `link`, `size` and `family` are kept when they are the same everywhere (else `None`).
-        An empty range is `marks_at(start)`."""
+        Code paragraphs are not counted. An empty range is `marks_at(start)`."""
         self._range("marks_in", start, end)
         if start == end:
             return self.marks_at(start)
-        pieces = [marks for _, marks in _cut(self._runs, start, end)]
+        pieces = [marks for _, marks in self._marked(start, end)]
+        if not pieces:
+            return _PLAIN
         first = pieces[0]
         shared: dict[str, Any] = {name: getattr(first, name) if all(getattr(m, name) == getattr(first, name) for m in pieces) else (False if name in _FLAGS else None)
                                   for name in MARK_NAMES}
         return Marks(**shared)
 
     def has(self, start: int, end: int, name: str) -> bool:
-        """Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set."""
+        """Whether every character of the (not empty) range has the mark `name`: a flag set, or a `color`, `link`, `size` or `family` set. Code paragraphs are not counted (a range of code only has none)."""
         self._range("has", start, end)
         if name not in MARK_NAMES:
             raise ValueError(f"RichDoc.has: unknown mark {name!r}, expected {', '.join(MARK_NAMES)}")
-        return start < end and all(getattr(m, name) for _, m in _cut(self._runs, start, end))
+        pieces = self._marked(start, end) if start < end else []
+        return bool(pieces) and all(getattr(m, name) for _, m in pieces)
 
     # -- images -------------------------------------------------------------------------------------------------------------
 
@@ -574,6 +633,9 @@ class RichDoc:
         if start == end:
             return False
         runs = _cut(self._runs, 0, start) + [(n, change(m)) for n, m in _cut(self._runs, start, end)] + _cut(self._runs, end, len(self._text))
+        if _CODE in self._lists:
+            first = self._text.count("\n", 0, start)
+            runs = _bare_code(self._text, runs, self._lists, self._text.rfind("\n", 0, start) + 1, first, self._text.count("\n", 0, end) + 1)
         return self._set(self._text, runs)
 
     def toggle(self, start: int, end: int, name: str) -> bool:
@@ -609,12 +671,12 @@ class RichDoc:
         """Replaces the range with `text`. A `str` takes `marks`, or the marks of the character before `start` (a link only when the character before and the character after the range are in the same link).
         A `RichDoc` brings its own marks and images; a `str` adds no image, whatever it holds, and the images inside the range are gone. The marks of the text that stays stay with it. Returns whether anything changed."""
         self._range("replace", start, end)
-        extra: tuple[list[str | None], list[int]] | None
+        extra: tuple[list[str | None], list[int], list[bool]] | None
         images: list[tuple[int, Image]] = []
         if isinstance(text, RichDoc):
             if marks is not None:
                 raise ValueError("RichDoc.replace: a RichDoc has its own marks, `marks` must be None")
-            inserted, runs, extra = text._text, list(text._runs), (text._lists, text._levels)
+            inserted, runs, extra = text._text, list(text._runs), (text._lists, text._levels, text._quotes)
             images = text._images
         elif isinstance(text, str):
             if marks is not None and not isinstance(marks, Marks):
@@ -625,34 +687,75 @@ class RichDoc:
             raise ValueError(f"RichDoc.replace: text is a str or a RichDoc, got {text!r}")
         return self._replace(start, end, inserted, runs, extra, images)
 
-    def _replace(self, start: int, end: int, inserted: str, runs: list[Run], brought: tuple[list[str | None], list[int]] | None, images: list[tuple[int, Image]]) -> bool:
-        """`replace` once its arguments are read: `runs` and `images` (at positions in `inserted`) are those of the new text."""
-        lists, levels = self._lists_after(start, end, inserted, brought)
+    def _replace(self, start: int, end: int, inserted: str, runs: list[Run], brought: tuple[list[str | None], list[int], list[bool]] | None, images: list[tuple[int, Image]]) -> bool:
+        """`replace` once its arguments are read: `runs` and `images` (at positions in `inserted`) are those of the new text. A picture that comes into a code paragraph becomes its description; a picture that
+        was already in the text and is joined to one makes that paragraph plain."""
+        lists, levels, quotes = self._lists_after(start, end, inserted, brought)
+        first = self._text.count("\n", 0, start)
+        if images and _CODE in lists:
+            inserted, runs, images = self._described(inserted, runs, images, lists, first)
         low = bisect_left(self._images, start, key=itemgetter(0))
         high = bisect_left(self._images, end, key=itemgetter(0))
         shift = len(inserted) - (end - start)
         placed = self._images[:low] + [(start + pos, image) for pos, image in images] + [(pos + shift, image) for pos, image in self._images[high:]]
-        return self._set(self._text[:start] + inserted + self._text[end:], _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text)), lists, levels, placed)
+        text = self._text[:start] + inserted + self._text[end:]
+        merged = _cut(self._runs, 0, start) + runs + _cut(self._runs, end, len(self._text))
+        if _CODE in lists:
+            at = self._text.rfind("\n", 0, start) + 1
+            stop = first + inserted.count("\n") + 1
+            for pos, _ in placed:
+                if pos >= at:
+                    index = first + text.count("\n", at, pos)
+                    if index >= stop:
+                        break
+                    if lists[index] == _CODE:
+                        lists[index] = None
+            merged = _bare_code(text, merged, lists, at, first, stop)
+        return self._set(text, merged, lists, levels, placed, quotes)
 
-    def _lists_after(self, start: int, end: int, inserted: str, brought: tuple[list[str | None], list[int]] | None) -> tuple[list[str | None], list[int]]:
+    @staticmethod
+    def _described(inserted: str, runs: list[Run], images: list[tuple[int, Image]], lists: list[str | None], first: int) -> tuple[str, list[Run], list[tuple[int, Image]]]:
+        """`inserted` with each picture that lands in a code paragraph replaced by its description, and the runs and the other pictures at their places in the new text."""
+        parts: list[str] = []
+        out: list[Run] = []
+        kept: list[tuple[int, Image]] = []
+        at = grown = 0
+        for pos, image in images:
+            if lists[first + inserted.count("\n", 0, pos)] != _CODE:
+                kept.append((pos + grown, image))
+                continue
+            parts += [inserted[at:pos], image.alt]
+            out += _cut(runs, at, pos) + [(len(image.alt), _PLAIN)]
+            grown += len(image.alt) - 1
+            at = pos + 1
+        parts.append(inserted[at:])
+        out += _cut(runs, at, len(inserted))
+        return "".join(parts), out, kept
+
+    def _lists_after(self, start: int, end: int, inserted: str, brought: tuple[list[str | None], list[int], list[bool]] | None) -> tuple[list[str | None], list[int], list[bool]]:
         """The paragraph formats once `start` to `end` is replaced by `inserted`. The paragraph the range starts in keeps its format and every paragraph the new text starts is the same (Enter in an item
         goes on in the list; Enter at the end of a heading starts a plain paragraph); a paragraph merged into it by a removed line feed is gone with it. `brought` (the formats of a pasted doc's paragraphs) gives the paragraphs after the first, and the first
-        too when it lands at the start of a paragraph. The levels go the same way (Enter in a nested item starts an item of the same level), made right again where the edit touched them (`_clamped`)."""
+        too when it lands at the start of a paragraph. The levels and the quotes go the same way (Enter in a nested item starts an item of the same level, in a quote a quoted paragraph), the levels made right again where the edit touched them (`_clamped`)."""
         first = self._text.count("\n", 0, start)
         gone = self._text.count("\n", start, end)
         count = inserted.count("\n") + 1
         kinds: list[str | None] = [self._lists[first]] * count
         levels = [self._levels[first]] * count
+        quotes = [self._quotes[first]] * count
         before = self._text.rfind("\n", 0, start) + 1
         if self._lists[first] in _HEADS and count > 1 and start > before and (end == len(self._text) or self._text[end] == "\n"):
             kinds = [self._lists[first]] + [None] * (count - 1)  # Enter at the end of a heading starts a plain paragraph
             levels = [0] * count
         if brought is not None:
-            kinds, levels = list(brought[0]), list(brought[1])
-            if not (start == 0 or self._text[start - 1] == "\n") or kinds[0] is None:
+            kinds, levels, quotes = list(brought[0]), list(brought[1]), list(brought[2])
+            whole = start == 0 or self._text[start - 1] == "\n"
+            if not whole or kinds[0] is None:
                 kinds[0], levels[0] = self._lists[first], self._levels[first]
+            if not whole or not quotes[0]:
+                quotes[0] = self._quotes[first]
         lists = self._lists[:first] + kinds + self._lists[first + gone + 1:]
-        return lists, _clamped(lists, self._levels[:first] + levels + self._levels[first + gone + 1:], first, first + count)
+        quotes = self._quotes[:first] + quotes + self._quotes[first + gone + 1:]
+        return lists, _clamped(lists, self._levels[:first] + levels + self._levels[first + gone + 1:], quotes, first, first + count), quotes
 
     def edit_from(self, new_text: str, *, caret: int | None = None, marks: Marks | None = None) -> tuple[int, int, int]:
         """Makes the doc's text `new_text`, for a field that reports only its new text: the edit is what lies between the common start and the common end of the two texts.
@@ -687,7 +790,8 @@ class RichDoc:
         other._images = [(pos - start, image) for pos, image in self._images if start <= pos < end]
         a, b = self._text.count("\n", 0, start), self._text.count("\n", 0, end) + 1
         other._lists = self._lists[a:b]
-        other._levels = _clamped(other._lists, self._levels[a:b], 0, len(other._lists))  # the first item has no item before it: it is level 0, and what is under it is still at most one deeper than the item before it
+        other._quotes = self._quotes[a:b]
+        other._levels = _clamped(other._lists, self._levels[a:b], other._quotes, 0, len(other._lists))  # the first item has no item before it: it is level 0, and what is under it is still at most one deeper than the item before it
         return other
 
     # -- paragraphs and lists -----------------------------------------------------------------------------------------------
@@ -721,6 +825,21 @@ class RichDoc:
     def list_items(self) -> tuple[tuple[int, str], ...]:
         """`(paragraph, kind)` of each paragraph that is a list item (the `lists` argument of the constructor)."""
         return tuple((index, kind) for index, kind in enumerate(self._lists) if kind in LIST_KINDS)
+
+    @property
+    def quotes(self) -> tuple[bool, ...]:
+        """Whether each paragraph is in a quote, in order."""
+        return tuple(self._quotes)
+
+    def quote_at(self, pos: int) -> bool:
+        """Whether the paragraph a caret at `pos` is in is in a quote."""
+        return self._quotes[self.paragraph_at(pos)]
+
+    def _code_items(self) -> list[int]:
+        return [index for index, kind in enumerate(self._lists) if kind == _CODE]
+
+    def _quote_items(self) -> list[int]:
+        return [index for index, quoted in enumerate(self._quotes) if quoted]
 
     @property
     def has_list_items(self) -> bool:
@@ -770,9 +889,12 @@ class RichDoc:
 
     def list_numbers(self) -> list[int]:
         """The number each paragraph shows: its place in a run of numbered items of its own level that follow each other (1 for the first), 0 for a paragraph that is not numbered. Numbers start again
-        under an item of a shallower level, after a bulleted item of the same level and after any paragraph that is no item; items of a deeper level between two numbered ones do not break the run."""
+        under an item of a shallower level, after a bulleted item of the same level, after any paragraph that is no item and at a quote's edge; items of a deeper level between two numbered ones do not break the run."""
         out, runs = [], [0] * (LIST_LEVEL_MAX + 1)
-        for kind, level in zip(self._lists, self._levels):
+        inside = False
+        for kind, level, quoted in zip(self._lists, self._levels, self._quotes):
+            if quoted != inside:
+                inside, runs = quoted, [0] * (LIST_LEVEL_MAX + 1)
             if kind in LIST_KINDS:
                 runs[level + 1:] = [0] * (LIST_LEVEL_MAX - level)
                 runs[level] = runs[level] + 1 if kind == "number" else 0
@@ -788,7 +910,7 @@ class RichDoc:
         gone = tuple(clears)
         lists = self._lists[:first] + [kind if kind is not None else (None if old in gone else old) for old in self._lists[first:last + 1]] + self._lists[last + 1:]
         levels = self._levels[:first] + [self._levels[i] if lists[i] in LIST_KINDS else 0 for i in range(first, last + 1)] + self._levels[last + 1:]  # an item that stays an item keeps its level
-        return self._set(self._text, list(self._runs), lists, _clamped(lists, levels, first, last + 1))
+        return self._set(self._text, list(self._runs), lists, _clamped(lists, levels, self._quotes, first, last + 1))
 
     def set_list(self, start: int, end: int, kind: str | None) -> bool:
         """Makes every paragraph the range touches (a caret touches one) a `kind` item (a heading becomes an item), or, for `None`, a plain paragraph when it is a list item (a heading is left as it is).
@@ -807,18 +929,34 @@ class RichDoc:
         return self._format_range(start, end, f"h{level}" if level else None, tuple(_HEADS))
 
     def set_format(self, start: int, end: int, kind: str | None, level: int | None = None) -> bool:
-        """Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was. A list item takes `level` (0 to `LIST_LEVEL_MAX`, lowered to
+        """Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"`, `"h3"` or `"code"`), whatever it was. Code takes the marks off; over a paragraph with an image
+        nothing changes and the result is `False`. A list item takes `level` (0 to `LIST_LEVEL_MAX`, lowered to
         what the item before it allows); left out, an item that was an item keeps its level and any other starts at 0. Returns whether anything changed."""
         self._range("set_format", start, end)
-        if kind is not None and kind not in LIST_KINDS and kind not in _HEADS:
-            raise ValueError(f"RichDoc.set_format: the format is None, {', '.join(LIST_KINDS)} or {', '.join(_HEADS)}, got {kind!r}")
+        if kind is not None and kind not in LIST_KINDS and kind not in _HEADS and kind != _CODE:
+            raise ValueError(f"RichDoc.set_format: the format is None, {', '.join(LIST_KINDS)}, {', '.join(_HEADS)} or {_CODE}, got {kind!r}")
         if level is not None and (not _is_pos(level) or not 0 <= level <= LIST_LEVEL_MAX):
             raise ValueError(f"RichDoc.set_format: the level is 0 to {LIST_LEVEL_MAX} or None, got {level!r}")
         first, last = self._text.count("\n", 0, start), self._text.count("\n", 0, end)
         lists = self._lists[:first] + [kind] * (last - first + 1) + self._lists[last + 1:]
         made = [(level if level is not None else self._levels[i] if self._lists[i] in LIST_KINDS else 0) if kind in LIST_KINDS else 0 for i in range(first, last + 1)]
         levels = self._levels[:first] + made + self._levels[last + 1:]
-        return self._set(self._text, list(self._runs), lists, _clamped(lists, levels, first, last + 1))
+        runs = list(self._runs)
+        if kind == _CODE:
+            a, b = self.paragraph_range(first)[0], self.paragraph_range(last)[1]
+            if any(a <= pos < b for pos, _ in self._images):
+                return False
+            runs = _bare_code(self._text, runs, lists, a, first, last + 1)
+        return self._set(self._text, runs, lists, _clamped(lists, levels, self._quotes, first, last + 1))
+
+    def set_quote(self, start: int, end: int, on: bool) -> bool:
+        """Puts every paragraph the range touches (a caret touches one) in a quote, or takes it out. A list starts again at the quote's edge. Returns whether anything changed."""
+        self._range("set_quote", start, end)
+        if not isinstance(on, bool):
+            raise ValueError(f"RichDoc.set_quote: on is true or false, got {on!r}")
+        first, last = self._text.count("\n", 0, start), self._text.count("\n", 0, end)
+        quotes = self._quotes[:first] + [on] * (last - first + 1) + self._quotes[last + 1:]
+        return self._set(self._text, list(self._runs), list(self._lists), _clamped(self._lists, list(self._levels), quotes, first, last + 1), quotes=quotes)
 
     def indent(self, start: int, end: int, delta: int) -> bool:
         """Moves every list item the range touches `delta` levels (1 deeper, -1 shallower; a paragraph that is no item is left alone). A level stays 0 to `LIST_LEVEL_MAX` and an item is at most one
@@ -832,8 +970,8 @@ class RichDoc:
         for i in range(first, last + 1):
             if self._lists[i] in LIST_KINDS:
                 levels[i] = max(0, min(levels[i] + delta, LIST_LEVEL_MAX))
-                levels[i] = min(levels[i], levels[i - 1] + 1 if i > 0 and self._lists[i - 1] in LIST_KINDS else 0)
-        return self._set(self._text, list(self._runs), list(self._lists), _clamped(self._lists, levels, first, last + 1))
+                levels[i] = min(levels[i], _cap(self._lists, levels, self._quotes, i))
+        return self._set(self._text, list(self._runs), list(self._lists), _clamped(self._lists, levels, self._quotes, first, last + 1))
 
     def set_level(self, start: int, end: int, level: int) -> bool:
         """Makes every list item the range touches level `level` (0 to `LIST_LEVEL_MAX`), lowered to what the item before it allows. A paragraph that is no item is left alone. Returns whether anything changed."""
@@ -844,14 +982,16 @@ class RichDoc:
         levels = list(self._levels)
         for i in range(first, last + 1):
             if self._lists[i] in LIST_KINDS:
-                levels[i] = min(level, levels[i - 1] + 1 if i > 0 and self._lists[i - 1] in LIST_KINDS else 0)
-        return self._set(self._text, list(self._runs), list(self._lists), _clamped(self._lists, levels, first, last + 1))
+                levels[i] = min(level, _cap(self._lists, levels, self._quotes, i))
+        return self._set(self._text, list(self._runs), list(self._lists), _clamped(self._lists, levels, self._quotes, first, last + 1))
 
     # -- output -------------------------------------------------------------------------------------------------------------
 
     @staticmethod
     def _style(marks: Marks, weight: float = 700, level: int = 0) -> dict[str, Any]:
         style: dict[str, Any] = {}
+        if level == _CODE_LAYER:
+            return {"font_family": CODE_FAMILY}  # code has no marks
         if marks.bold or level:
             style["weight"] = weight
         for name, key in (("italic", "italic"), ("underline", "underline"), ("strike", "strikethrough")):
@@ -870,14 +1010,14 @@ class RichDoc:
         return style
 
     def _layers(self) -> list[tuple[int, int, Marks, int]]:
-        """`(start, end, marks, level)` over the whole text: the ranges of `marks` cut at the edges of the heading paragraphs (a heading's line feed is outside it), `level` the heading's, else 0."""
-        if not any(kind in _HEADS for kind in self._lists):
+        """`(start, end, marks, level)` over the whole text: the ranges of `marks` cut at the edges of the heading and code paragraphs (their line feeds are outside them), `level` the heading's, `_CODE_LAYER` for code, else 0."""
+        if not any(kind in _HEADS or kind == _CODE for kind in self._lists):
             return [(start, end, marks, 0) for start, end, marks in self._ranges()]
         heads: list[tuple[int, int, int]] = []
         at = 0
         for kind, line in zip(self._lists, self._text.split("\n")):
-            if kind in _HEADS and line:
-                heads.append((at, at + len(line), _HEADS[kind]))
+            if line and (kind in _HEADS or kind == _CODE):
+                heads.append((at, at + len(line), _HEADS.get(kind or "", _CODE_LAYER)))
             at += len(line) + 1
         cuts = sorted({0, len(self._text), *(x for a, b, _ in heads for x in (a, b)), *(x for a, b, _ in self._ranges() for x in (a, b))})
         out: list[tuple[int, int, Marks, int]] = []
@@ -894,7 +1034,7 @@ class RichDoc:
 
     def runs(self) -> list[str | dict[str, Any]]:
         """The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`,
-        `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own. An empty doc gives `[]`
+        `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own, and code has `CODE_FAMILY`. A quote has no run form. An empty doc gives `[]`
         (`Runs` refuses an empty list: show `Text: ""`). A `Text` has no room for a picture: an image shows its `alt`."""
         return [{"text": self._spoken(start, end), **self._style(marks, level=level)} if marks or level else self._spoken(start, end) for start, end, marks, level in self._layers()]
 
@@ -924,7 +1064,7 @@ class RichDoc:
     # -- JSON ---------------------------------------------------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
-        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]` (`[paragraph, "bullet", level]` for an item of level 1 or more) one with headings `"headings": [[paragraph, 1], ...]` and one with images `"images": [[position, {"source": ..., "alt": ...}], ...]`; one without has no such key."""
+        """`{"version": 1, "text": ..., "marks": [[start, end, {"bold": true}], ...]}`: everything the doc holds. A doc with list items also has `"lists": [[paragraph, "bullet"], ...]` (`[paragraph, "bullet", level]` for an item of level 1 or more) one with headings `"headings": [[paragraph, 1], ...]` one with images `"images": [[position, {"source": ..., "alt": ...}], ...]`, one with code `"code": [paragraph, ...]` and one with quotes `"quotes": [paragraph, ...]`; one without has no such key."""
         out: dict[str, Any] = {"version": 1, "text": self._text, "marks": [[start, end, marks.to_dict()] for start, end, marks in self.marks]}
         if self.list_items:
             out["lists"] = [[index, kind, *([self._levels[index]] if self._levels[index] else [])] for index, kind in self.list_items]
@@ -932,6 +1072,10 @@ class RichDoc:
             out["headings"] = [[index, level] for index, level in self.heading_items]
         if self._images:
             out["images"] = [[pos, image.to_dict()] for pos, image in self._images]
+        if _CODE in self._lists:
+            out["code"] = self._code_items()
+        if True in self._quotes:
+            out["quotes"] = self._quote_items()
         return out
 
     @classmethod
@@ -940,9 +1084,9 @@ class RichDoc:
         address is not an error: the text keeps its other marks and loses the link (`Marks.from_dict`)."""
         if not isinstance(data, dict):
             raise ValueError(f"RichDoc.from_dict: a mapping, got {data!r}")
-        unknown = set(data) - {"version", "text", "marks", "lists", "headings", "images"}
+        unknown = set(data) - {"version", "text", "marks", "lists", "headings", "images", "code", "quotes"}
         if unknown:
-            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists, headings, images")
+            raise ValueError(f"RichDoc.from_dict: unknown key(s) {sorted(unknown)}, expected version, text, marks, lists, headings, images, code, quotes")
         if data.get("version") != 1 or isinstance(data.get("version"), bool):
             raise ValueError(f"RichDoc.from_dict: version is 1, got {data.get('version')!r}")
         text = data.get("text")
@@ -975,6 +1119,15 @@ class RichDoc:
         for index, item in enumerate(heads):
             if not isinstance(item, (list, tuple)) or len(item) != 2 or not _is_pos(item[0]) or not _is_pos(item[1]) or item[1] not in HEADING_LEVELS:
                 raise ValueError(f"RichDoc.from_dict: headings[{index}] is [paragraph, {' or '.join(map(str, HEADING_LEVELS))}], got {item!r}")
+        flagged: dict[str, list[int]] = {}
+        for key in ("code", "quotes"):
+            entries = data.get(key, [])
+            if not isinstance(entries, list):
+                raise ValueError(f"RichDoc.from_dict: {key} is a list, got {entries!r}")
+            for index, item in enumerate(entries):
+                if not _is_pos(item):
+                    raise ValueError(f"RichDoc.from_dict: {key}[{index}] is a paragraph number, got {item!r}")
+            flagged[key] = entries
         pictures = data.get("images", [])
         if not isinstance(pictures, list):
             raise ValueError(f"RichDoc.from_dict: images is a list, got {pictures!r}")
@@ -991,7 +1144,7 @@ class RichDoc:
             except ValueError as error:
                 raise ValueError(f"RichDoc.from_dict: {where}[1]: {error}") from None
         try:
-            return cls(text, found, [tuple(item) for item in items], [(item[0], item[1]) for item in heads], placed.items())
+            return cls(text, found, [tuple(item) for item in items], [(item[0], item[1]) for item in heads], placed.items(), flagged["code"], flagged["quotes"])
         except ValueError as error:
             raise ValueError(f"RichDoc.from_dict: {error}") from None
 
@@ -1011,15 +1164,25 @@ class RichDoc:
     # -- Markdown -----------------------------------------------------------------------------------------------------------
 
     def to_markdown(self) -> str:
-        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, an image as `![alt](source)` (its size has no Markdown), a list item as a line that starts `- ` or `1. ` and a heading as a line that starts `# `, `## ` or `### `. Underline, color, size and family have no Markdown and are left out.
+        """The doc as Markdown: `**bold**`, `*italic*`, `~~strike~~`, `[text](href)`, an image as `![alt](source)` (its size has no Markdown), a list item as a line that starts `- ` or `1. `, a heading as a line that starts `# `, `## ` or `### `, a code block between fences of backticks, its lines as they are, and a quoted paragraph after `> ` (`>` when empty). Underline, color, size and family have no Markdown and are left out.
         A nested item is written four spaces in for each level. Markers sit against words (a space at the edge of a marked piece goes outside them) and none spans a line feed. Characters that mean something in Markdown are escaped with a backslash (so is a
         `-`, `+`, `1.` or `#` that starts a plain paragraph, which would read as a list item or a heading); a space in an href is written `%20`. The numbers are the ones `list_numbers` gives."""
-        if len(self._lists) == 1 and self._lists[0] is None and "\n" not in self._text:
+        if len(self._lists) == 1 and self._lists[0] is None and not self._quotes[0] and "\n" not in self._text:
             return _md_unlist(_markdown_line(self._text, list(self._ranges()), dict(self._images)))
         numbers = self.list_numbers()
-        lines = []
+        lines: list[str] = []
         starts = self._paragraph_starts()
+        block: list[str] = []  # the lines of the code block being gathered
+        count = len(self._lists)
         for index, (kind, (text, ranges)) in enumerate(zip(self._lists, self._paragraph_runs())):
+            quoted = self._quotes[index]
+            if kind == _CODE:
+                block.append(text)
+                if index + 1 == count or self._lists[index + 1] != _CODE or self._quotes[index + 1] != quoted:
+                    fence = "`" * max(3, 1 + max((len(found.group(1)) for found in map(_TICKS_RE.match, block) if found), default=0))
+                    lines.extend(_md_quoted(line, quoted) for line in (fence, *block, fence))
+                    block = []
+                continue
             low = bisect_left(self._images, starts[index], key=itemgetter(0))
             high = bisect_left(self._images, starts[index] + len(text), key=itemgetter(0))
             line = _markdown_line(text, ranges, {pos - starts[index]: image for pos, image in self._images[low:high]})
@@ -1031,7 +1194,7 @@ class RichDoc:
                 line = "#" * _HEADS[kind] + " " + line
             else:
                 line = _md_unlist(line)
-            lines.append(line)
+            lines.append(_md_quoted(line, quoted))
         return "\n".join(lines)
 
     def _paragraph_runs(self) -> Iterator[tuple[str, list[tuple[int, int, Marks]]]]:
@@ -1064,15 +1227,35 @@ class RichDoc:
         numbers are counted again from the level's run, not read) and headings (a line that starts `# `, `## ` or `### `, up to three spaces in). A list item may be indented: an item indented more than the item
         before it (by any number of spaces, or tabs that count to the next multiple of four) is one level deeper, an item indented like an earlier item is at that item's level, and a line that is not an item ends the list, so
         two-space, four-space and tab nesting all read the same (at most 5 levels deep; a deeper one stays at level 5). A marker that has no partner is text; `_` inside a word is text;
-        everything else (a heading of level 4 or more, `#` with no space after it, code, any other image) stays as it is, as text. A link to anything but an http, https, mailto or app: link
+        A line that starts `>` (up to three spaces in) is in a quote; a second `>` is text, and a line without one ends the quote. A fence of three or more backticks or tildes opens a code block, any word after it
+        ignored; it ends at a fence of the same character at least as long, and its lines are taken as they are. A fence that is never closed is text.
+        Everything else (a heading of level 4 or more, `#` with no space after it, inline code, any other image) stays as it is, as text. A link to anything but an http, https, mailto or app: link
         (`javascript:`, `data:`, a relative address) keeps its text and has no link."""
         if not isinstance(text, str):
             raise ValueError(f"RichDoc.from_markdown: text is a str, got {text!r}")
         kinds: list[str | None] = []
         levels: list[int] = []
-        lines = []
+        quotes: list[bool] = []
+        blocks: list[tuple[bool, list[str]]] = []  # (whether code, its lines): inline Markdown is read within a block that is not code
         stack: list[int] = []  # the indents of the open levels, shallowest first
-        for line in text.split("\n"):
+        source = text.split("\n")
+        failed: dict[tuple[bool, str], tuple[int, int]] = {}
+        index = 0
+        while index < len(source):
+            quote = _QUOTE_RE.match(source[index])
+            quoted = quote is not None
+            line = source[index][quote.end():] if quote else source[index]
+            if quotes and quotes[-1] != quoted:
+                stack.clear()
+            fenced = _md_fenced(source, index, line, quoted, failed)
+            if fenced is not None:
+                body, index = fenced
+                stack.clear()
+                kinds += [_CODE] * len(body)
+                levels += [0] * len(body)
+                quotes += [quoted] * len(body)
+                blocks.append((True, body))
+                continue
             item = _LIST_RE.match(line)
             found = item or _HEAD_RE.match(line)
             level = 0
@@ -1087,10 +1270,15 @@ class RichDoc:
                 stack.clear()
             kinds.append(None if found is None else f"h{len(found.group(1))}" if found.re is _HEAD_RE else "bullet" if found.group(2) else "number")
             levels.append(level)
-            lines.append(line if found is None else line[found.end():])
-        doc = _parse_markdown("\n".join(lines))
+            quotes.append(quoted)
+            if not blocks or blocks[-1][0]:
+                blocks.append((False, []))
+            blocks[-1][1].append(line if found is None else line[found.end():])
+            index += 1
+        doc = _joined(blocks)
         doc._lists = kinds
-        doc._levels = _clamped(kinds, levels, 0, len(kinds))
+        doc._quotes = quotes
+        doc._levels = _clamped(kinds, levels, quotes, 0, len(kinds))
         return doc
 
 
@@ -1102,6 +1290,71 @@ _MD_ORDER = ("link", "bold", "italic", "strike")
 _MD_ESCAPED = frozenset("\\*_~[]()`<>")
 _LIST_RE = re.compile(r"^([ \t]*)(?:([-+*])|(\d{1,9})\.) ")  # the start of a list item line: its indent, then the marker
 _HEAD_RE = re.compile(r"^ {0,3}(#{1,3}) ")  # the start of a heading line
+_QUOTE_RE = re.compile(r"^ {0,3}> ?")  # the start of a quoted line
+_FENCE_RE = re.compile(r"^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$", re.DOTALL)  # an opening fence, with any word after it
+_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t\r]*$")
+_TICKS_RE = re.compile(r"^ {0,3}(`{3,})")  # what a code line may start with that a fence of backticks must be longer than
+
+
+def _md_quoted(line: str, quoted: bool) -> str:
+    return line if not quoted else "> " + line if line else ">"
+
+
+def _md_fenced(source: list[str], index: int, line: str, quoted: bool, failed: dict[tuple[bool, str], tuple[int, int]]) -> tuple[list[str], int] | None:
+    """The lines of the code block that `line` (line `index` of `source`, its quote marker taken off) opens, and the number of the line after its closing fence; `None` when it opens none or is never closed
+    (in a quote the block cannot go past the quote). `failed` remembers a search that found no end, so that many open fences do not each read the rest of the text."""
+    opening = _FENCE_RE.match(line)
+    if opening is None:
+        return None
+    fence = opening.group(1) or opening.group(2)
+    key = (quoted, fence[0])
+    shortest, until = failed.get(key, (0, 0))
+    if index < until and len(fence) >= shortest:
+        return None
+    body: list[str] = []
+    end = index + 1
+    while end < len(source):
+        inner = source[end]
+        if quoted:
+            quote = _QUOTE_RE.match(inner)
+            if quote is None:
+                break
+            inner = inner[quote.end():]
+        closing = _CLOSE_RE.match(inner)
+        if closing is not None and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
+            return body or [""], end + 1
+        body.append(inner)
+        end += 1
+    failed[key] = (len(fence), end)
+    return None
+
+
+def _joined(blocks: list[tuple[bool, list[str]]]) -> RichDoc:
+    """The doc of the blocks `from_markdown` found: inline Markdown read in each that is not code, the code lines as they are."""
+    if len(blocks) == 1 and not blocks[0][0]:
+        return _parse_markdown("\n".join(blocks[0][1]))
+    texts: list[str] = []
+    runs: list[Run] = []
+    images: list[tuple[int, Image]] = []
+    size = 0
+    for code, lines in blocks:
+        if texts:
+            runs.append((1, _PLAIN))  # the line feed between two blocks
+            size += 1
+        if code:
+            text = "\n".join(lines)
+            runs.append((len(text), _PLAIN))
+        else:
+            part = _parse_markdown("\n".join(lines))
+            text = part.text
+            runs += part._runs
+            images += [(size + pos, image) for pos, image in part._images]
+        texts.append(text)
+        size += len(text)
+    doc = RichDoc("\n".join(texts))
+    doc._runs = _merged(runs)
+    doc._images = images
+    return doc
 
 
 def _indent_width(lead: str) -> int:

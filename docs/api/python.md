@@ -562,7 +562,9 @@ class RichDoc(
     marks: Iterable[tuple[int, int, Marks]] = (),
     lists: Iterable[tuple[int, str] | tuple[int, str, int]] = (),
     headings: Iterable[tuple[int, int]] = (),
-    images: Iterable[tuple[int, Image]] = ()
+    images: Iterable[tuple[int, Image]] = (),
+    code: Iterable[int] = (),
+    quotes: Iterable[int] = ()
 ) -> None
 ```
 
@@ -597,14 +599,17 @@ A text with marks on ranges of it. `marks` are `(start, end, Marks)` in characte
 - `paragraph_at(pos: int) -> int`: The paragraph (from 0) a caret at `pos` is in: a position right after a line feed is in the paragraph that line feed starts.
 - `paragraph_range(index: int) -> tuple[int, int]`: `(start, end)` of paragraph `index` in characters, its line feed left out.
 - `plain_text() -> str`: The text with each image's character replaced by its `alt`.
+- `quote_at(pos: int) -> bool`: Whether the paragraph a caret at `pos` is in is in a quote.
+- `quotes` *(property)*: Whether each paragraph is in a quote, in order.
 - `replace(start: int, end: int, text: str | RichDoc, marks: Marks | None = None) -> bool`: Replaces the range with `text`.
-- `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own.
-- `set_format(start: int, end: int, kind: str | None, level: int | None = None) -> bool`: Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"` or `"h3"`), whatever it was.
+- `runs() -> list[str | dict[str, Any]]`: The pieces of the text as the `Runs` of a `Text` take them: a plain piece is a `str`, a marked one a mapping with `text` and its `weight` (700), `italic`, `underline`, `strikethrough`, `color`, `link`, `font_size` and `font_family`; the text of a heading is bold and has the size of its level (`HEADING_SIZES`) unless a range has a size of its own, and code has `CODE_FAMILY`.
+- `set_format(start: int, end: int, kind: str | None, level: int | None = None) -> bool`: Makes every paragraph the range touches a `kind` of `formats` (`None`, `"bullet"`, `"number"`, `"h1"`, `"h2"`, `"h3"` or `"code"`), whatever it was.
 - `set_heading(start: int, end: int, level: int | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a heading of `level` (1 to 3; a list item becomes a heading), or, for 0 or `None`, a plain paragraph when it is a heading (a list item is left as it is).
 - `set_image(pos: int, image: Image) -> bool`: Replaces the image at `pos` (a new description or size).
 - `set_level(start: int, end: int, level: int) -> bool`: Makes every list item the range touches level `level` (0 to `LIST_LEVEL_MAX`), lowered to what the item before it allows.
 - `set_list(start: int, end: int, kind: str | None) -> bool`: Makes every paragraph the range touches (a caret touches one) a `kind` item (a heading becomes an item), or, for `None`, a plain paragraph when it is a list item (a heading is left as it is).
 - `set_marks(start: int, end: int, **changes: Any) -> bool`: Sets marks on the range: a flag takes `True` or `False`, `color` and `family` a text, `link` an http, https or mailto address or an `app:name` link (`ValueError` for any other), `size` a number of pixels, or `None` to take them off.
+- `set_quote(start: int, end: int, on: bool) -> bool`: Puts every paragraph the range touches (a caret touches one) in a quote, or takes it out.
 - `slice(start: int, end: int) -> RichDoc`: A doc of the range, with its marks and images (to copy inside the app; the OS clipboard gets `.text`).
 - `spans() -> list[list[Any]]`: `[start, end, style]` of each marked range, in characters, the style with the keys of a run (the shape of `Style_Spans`).
 - `style_spans(color: Callable[[str], RGBA] | None = None, link_color: RGBA | None = None) -> list[tuple[int, int, dict[str, Any]]]`: The engine's `style_spans`: `(start, end, style)` in UTF-8 bytes, marked ranges only, in order, none empty, none overlapping.
@@ -632,6 +637,7 @@ The marker an item shows. A bullet is `•`, `◦` or `▪` by level (levels 3 t
 
 **Constants**
 
+- `CODE_FAMILY` = `'Hack Nerd Font Mono'`
 - `HEADING_LEVELS` = `(1, 2, 3)`
 - `HEADING_SIZES` = `{1: 28.0, 2: 22.0, 3: 18.0}`
 - `IMAGE_SOURCE_MAX` = `2048`
