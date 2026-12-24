@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A tooltip that becomes blank takes its description with it (fix):** when a tooltip's text changed to nothing (set to empty, or translated to blank), the node kept the old text as its accessibility description. The description now follows the text, also when nothing else in the view changes.
 - **Long jumps up a large `Tree` are fast (fix):** in a windowed tree, Home from the end (and every other jump back up: type-ahead, an arrow wrapping round, a far scroll) built every row on the way. Headless at 4000 rows Home went from about 12 s to 0.02 s. Nothing else changes.
 
 - **Code blocks and quotes in the rich-text model:** `RichDoc` takes `code` and `quotes`, `set_format` takes `"code"`, and there are `set_quote`, `quote_at`, `quotes` and `CODE_FAMILY`; JSON and Markdown carry both. A code paragraph has no marks and no image. See [Quotes and code](guide/rich-text-model.md#quotes-and-code). The editor has no buttons or looks for them yet.
