@@ -90,22 +90,54 @@ def test_the_color_popups_apply_is_inside_a_window_500_high(tmp_path, above):
     assert_inside(view.node(f"{PALETTE}.custom_apply"), (0, 0, *size), "Apply")
 
 
-@pytest.mark.xfail(strict=True, reason="known bug: the popup with its picker is 500 high (536 with the low-contrast warning) and does not scroll or shrink, so its end is outside a window this low")
-def test_the_whole_color_popup_with_its_low_contrast_warning_is_inside_a_window_500_high(tmp_path):
-    class PaleVM(EditorVM):
-        def __init__(self):
-            super().__init__()
-            doc = RichDoc("see the terms")
-            doc.set_marks(0, 13, color="#fefefe")
-            self.doc.set(doc)
+class PaleVM(EditorVM):
+    """A document whose color is hard to read, so the popup carries its warning too."""
 
-    size = (760, 500)
+    def __init__(self):
+        super().__init__()
+        doc = RichDoc("see the terms")
+        doc.set_marks(0, 13, color="#fefefe")
+        self.doc.set(doc)
+
+
+def open_pale_picker(tmp_path, size):
     view = open_page(tmp_path, EDITOR.format(above=0, width=640, height=200), PaleVM, size)
     view.node("root.notes.body.editor").set(selection=(0, 4))
     settle(view)
     open_custom_color(view)
-    assert_inside(view.node(f"{PALETTE}.color_warning"), (0, 0, *size), "the warning")
-    assert_inside(view.node(PALETTE), (0, 0, *size), "the popup")
+    return view
+
+
+def assert_popup_inside(view, size):
+    window = (0, 0, *size)
+    assert_inside(view.node(PALETTE), window, "the popup")
+    assert_inside(view.node(f"{PALETTE}.custom_apply"), window, "Apply")
+    assert_inside(view.node(f"{PALETTE}.color_warning"), window, "the warning")
+
+
+@pytest.mark.parametrize("height", [500, 360, 300])
+def test_the_whole_color_popup_with_its_low_contrast_warning_is_inside_a_low_window_and_the_picker_scrolls(tmp_path, height):
+    size = (760, height)
+    view = open_pale_picker(tmp_path, size)
+    assert_popup_inside(view, size)
+    scroll = view._built.outer[f"{PALETTE}.custom_scroll"]
+    assert 0 < rect(scroll)[3] < rect(view.node(f"{PALETTE}.custom_scroll"))[3], "the picker is not shortened"
+    for _ in range(5):  # hue, hex and the channel fields are under the fold
+        view.window.simulate("key_down", key="tab")
+        settle(view, 5)
+    assert float(scroll.get("scroll_offset")) > 0, "the field the keyboard is on is not scrolled to"
+
+
+def test_the_color_popup_follows_the_window_when_it_is_resized(tmp_path):
+    view = open_pale_picker(tmp_path, (760, 900))
+    scroll = view._built.outer[f"{PALETTE}.custom_scroll"]
+    whole = rect(scroll)[3]
+    assert whole == rect(view.node(f"{PALETTE}.custom_scroll"))[3], "a tall window shows the whole picker"
+    for height in (320, 900):
+        view.window.simulate("resize", width=760.0, height=float(height))
+        settle(view)
+        assert_popup_inside(view, (760, height))
+    assert rect(scroll)[3] == whole
 
 
 @pytest.mark.parametrize("width", [160, 240, 320, 640])

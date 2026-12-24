@@ -308,12 +308,18 @@ Container {
               }
             }
             If <| custom_open |> {
-              ColourPickerPanel {
-                Name: custom_picker
-                Value: <| custom_value |>
-                Label: <| T('Custom color') |>
-                Alpha: false
-                Swatches: false
+              ScrollView {
+                Name: custom_scroll
+                Style { Flex: none, Max_Height: <| max(48, app.window_height - 220) |> }
+                Children {
+                  ColourPickerPanel {
+                    Name: custom_picker
+                    Value: <| custom_value |>
+                    Label: <| T('Custom color') |>
+                    Alpha: false
+                    Swatches: false
+                  }
+                }
               }
             }
             If <| custom_open |> {

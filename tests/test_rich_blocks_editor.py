@@ -21,7 +21,7 @@ def open_picker(rig, start, end):
 
 
 def type_hex(rig, text):
-    field = rig.view._built.controls[f"{PALETTE}.custom_picker.hex"]
+    field = rig.view._built.controls[f"{PALETTE}.custom_scroll.custom_picker.hex"]
     field.input.focus()
     field.input.set(text=text[:-1])
     rig.key("end")
@@ -37,9 +37,9 @@ def test_the_picker_has_no_alpha_and_no_swatches_and_starts_at_the_color_here(tm
     rig = Rig(tmp_path, RichDoc("see the terms"))
     open_picker(rig, 4, 7)
     built = rig.view._built.nodes
-    mine = [name for name in built if name.startswith(f"{PALETTE}.custom_picker")]
+    mine = [name for name in built if name.startswith(f"{PALETTE}.custom_scroll.custom_picker")]
     assert mine and not any(name.endswith((".alpha_strip", ".alpha", ".swatches")) for name in mine), mine
-    start = rig.view._built.controls[f"{PALETTE}.custom_picker.hex"].value.get()
+    start = rig.view._built.controls[f"{PALETTE}.custom_scroll.custom_picker.hex"].value.get()
     assert start == rig.state()["color_hex"] and len(start) == 7
 
 
@@ -61,7 +61,7 @@ def test_alpha_is_never_stored(tmp_path):
     rig = Rig(tmp_path, RichDoc("see the terms"))
     open_picker(rig, 4, 7)
     type_hex(rig, "#aa000080")
-    assert rig.view._built.controls[f"{PALETTE}.custom_picker.hex"].value.get() == "#aa0000"
+    assert rig.view._built.controls[f"{PALETTE}.custom_scroll.custom_picker.hex"].value.get() == "#aa0000"
     press(rig, f"{PALETTE}.custom_apply")
     assert colors(rig.doc) == [(4, 7, "#aa0000")]
 
@@ -73,7 +73,7 @@ def test_escape_discards_and_the_picker_is_closed_when_the_palette_opens_again(t
     rig.key("escape")
     assert rig.doc.marks == ()
     press(rig, "root.notes.toolbar.color")
-    assert not any(name.startswith(f"{PALETTE}.custom_picker") for name in rig.view._built.nodes)
+    assert not any(name.startswith(f"{PALETTE}.custom_scroll.custom_picker") for name in rig.view._built.nodes)
 
 
 def test_a_stored_color_that_cannot_be_read_is_kept_and_not_drawn(tmp_path):
