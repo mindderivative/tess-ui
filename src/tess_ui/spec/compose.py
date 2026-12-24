@@ -307,6 +307,8 @@ class Instance:
         self.state: dict[str, Signal] = {}
         #: model properties given a bare writable reference: property -> (name, scope); what the user's edit is written back to
         self.models: dict[str, tuple[str, Scope]] = {}
+        #: on the root of a component: the form fields' values its call was given two-way, so the whole control is known to be the field's
+        self.fields: list[FieldSignal] = []
         #: the ways a stylesheet rule can name this instance, and the interaction states some rule or expression has asked for
         self.identities: list[Identity] = []
         self._istates: dict[str, Signal] = {}
@@ -1344,6 +1346,7 @@ class Composer:
                              f"parameters: {', '.join(decl.properties) or 'none'}")
         values: dict[str, Any] = {}
         models: set[str] = set()
+        fields: list[FieldSignal] = []
         for pname, prop in decl.properties.items():
             if pname in RESERVED:
                 raise self._fail(ctx, node.at, f"'{pname}' is a reserved name and cannot be a parameter of {node.widget}")
@@ -1354,6 +1357,8 @@ class Composer:
                 if shared is not None:  # a model param given a bare Signal: the callee gets the Signal, so its edits write back
                     values[pname] = shared[1].lookup(shared[0])
                     models.add(pname)
+                    if isinstance(values[pname], FieldSignal):
+                        fields.append(values[pname])
                     continue
                 self._one_way_note(ctx, node, decl, pname, node.props[pname], call_scope)
                 values[pname] = self._bind(node.props[pname], call_scope, holder, self._coercer(ctx, node, decl, pname))
@@ -1397,6 +1402,7 @@ class Composer:
                    route_parent=record if record is not None else ctx.route_parent)
         self._check_root(doc.root, sub)
         inst = self._instance(doc.root, "root", callee_scope, sub, forced_id=iid)
+        inst.fields.extend(fields)
         # the call's own keys lie over the callee's root; a handler written at the call runs in the caller's scope
         for name, value in node.style.items():
             inst.style[name] = self._bind(value, call_scope, inst)

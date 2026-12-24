@@ -1,6 +1,6 @@
 # Design: an error summary for forms (`FormSummary`)
 
-Status: the open questions are settled as recommended. PR 1 of the build order is built: `focus(name)` did not reach a composed control, and now does; the guide's snippet also did not load. The rest is not built. The note below is as written before that. It follows [Forms](../guide/forms.md) and the leaving-a-field work (a text field touches its form field when it loses the focus). The open questions at the end each carry a recommendation.
+Status: the open questions are settled as recommended. PRs 1 and 2 of the build order are built: `focus(name)` did not reach a composed control, and now does (the guide's snippet also did not load); controls register with their field, and `focus_field` reaches them. A view expression can pass the form to the action. The engine scrolls a focused node into view. Not built from the registry as written below: preferring the focused window when a form is shown in two. The rest is not built. The note below is as written before that. It follows [Forms](../guide/forms.md) and the leaving-a-field work (a text field touches its form field when it loses the focus). The open questions at the end each carry a recommendation.
 
 Three kinds of statement are marked:
 

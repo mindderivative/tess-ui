@@ -133,7 +133,7 @@ def _app_actions(view: Any) -> Any:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_toggle_quote(name)`, `rich_toggle_code(name)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `rich_ask_image(name)`, `rich_choose_image(name)`, `rich_apply_image(name, alt)`, `rich_insert_image(name, source, alt)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `print_window([name_or_names, title])`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `focus_first(name)`, `focus_field(form, name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_toggle_quote(name)`, `rich_toggle_code(name)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `rich_ask_image(name)`, `rich_choose_image(name)`, `rich_apply_image(name, alt)`, `rich_insert_image(name, source, alt)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `print_window([name_or_names, title])`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -141,6 +141,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda name: view.focus(scope, name)
         if path == "focus_first":
             return lambda name: view.focus_first(scope, name)
+        if path == "focus_field" and not callable(getattr(getattr(scope, "root", None), path, None)):  # a ViewModel's own method of that name keeps being called
+            return lambda form, name: form.focus_field(name)
         if path in datatable.ACTIONS:
             return lambda *args: datatable.act(view, scope, path, *args)
         if path in gridview.ACTIONS:
@@ -227,7 +229,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_toggle_quote", "rich_toggle_code", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "print_window", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "focus_field", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_toggle_quote", "rich_toggle_code", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "print_window", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -606,6 +608,9 @@ class ComposedView(View):
     def _wire_listeners(self, inst: Instance, node: Any, control: Any) -> list[Callable[[], None]]:
         """The listeners of one instance's `models` (the bound Signal written when the user acts) and `handlers`; what takes them off again."""
         undos: list[Callable[[], None]] = []
+        bound = [*inst.fields, *(scope.lookup(name) for name, scope in inst.models.values())]
+        for field in {id(held): held.field for held in bound if isinstance(held, FieldSignal)}.values():
+            undos.append(field._register(self, inst.id))  # `form.focus_field` finds the control by this
         # the bound Signal is written before a handler runs, so a handler reads what the user just did
         for prop, (name, scope) in inst.models.items():
             if inst.widget in ("ScrollView", "VirtualList") and prop in _SCROLL_OUTPUTS:
@@ -1782,6 +1787,27 @@ class ComposedView(View):
                 return True
             return self._focus_into(inst)
         return False
+
+    def focus_controls(self, ids: set[str]) -> bool:
+        """Gives the focus to one of the instances `ids`, the controls bound to a form field (`Field.focus`): first to one that takes it itself (the input a binding is on),
+        else to the first thing inside one (a control such as `Autocomplete`, which holds the value away from its input). Only what is on screen. Whether the focus moved."""
+        if self.handle.closed:
+            return False
+        found = []
+        for inst in self.handle.composition.walk():
+            if inst.id not in ids or inst.id not in self._built.outer or not tip_watch.seen(self._built.outer[inst.id]):
+                continue
+            holder = inst.parent
+            while holder is not None and not (holder.widget == "Overlay" and holder.id not in self._shown_layers):
+                holder = holder.parent
+            if holder is None:  # not inside a closed layer
+                found.append(inst)
+        for inst in found:
+            node = self._focus_node(inst)
+            if node is not None and node.get("focusable") and not node.get("disabled"):
+                node.focus()
+                return True
+        return any(self._focus_into(inst) for inst in found)
 
     def _sync_disabled(self) -> None:
         """What `View` does, then the content of every disabled `FormRow` too: a row's slot holds the caller's controls, which its own `Disabled` cannot reach, so the row's content takes no focus
