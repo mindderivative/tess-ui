@@ -4,6 +4,7 @@ a real window, a touch screen and a screen reader are not tested here (UNVERIFIE
 import gc
 
 from tess_ui import App, Signal, tel
+from tess_ui.spec.compose import Instance
 from tess_ui.typeahead import TypeAhead
 from tests.helpers import timed_against_workload
 from tests.test_tree_move import ROW, VM, drag, on_row, opened, press, row, settle
@@ -43,18 +44,30 @@ def test_ten_thousand_rows_build_and_move_within_a_workload_budget(tmp_path, mon
 
 
 def test_building_does_not_grow_with_the_rows_that_show(tmp_path, monkeypatch):
-    def units(name, folders):
-        (tmp_path / name).mkdir()
-        gc.collect()
-        gc.disable()  # a collection of the whole test process's heap inside one sample would swamp it
-        try:
-            return timed_against_workload(lambda: large(tmp_path / name, monkeypatch, folders=folders))[1]
-        finally:
-            gc.enable()
+    """The rows made, not the time taken: it counts every row instance made while the view opens (also one that is dropped again), so a loaded runner cannot change it."""
+    made = []
+    init = Instance.__init__
 
-    samples = [(units(f"small{turn}", 10), units(f"huge{turn}", 80)) for turn in range(3)]
-    small, huge = (min(column) for column in zip(*samples))
-    assert huge < 4 * small, samples  # eight times the rows: in proportion, it would be about ten times the time
+    def counting(self, *args, **kwargs):
+        init(self, *args, **kwargs)
+        if ".row[" in self.id and self.id.endswith("]"):
+            made.append(self.id)
+
+    monkeypatch.setattr(Instance, "__init__", counting)
+
+    def rows_made(folders):
+        (tmp_path / str(folders)).mkdir()
+
+        def open_all(vm):
+            made.clear()  # from here: the closed folders shown before this are rows that show
+            vm.open.set([f"d{d}" for d in range(folders)])
+
+        view, _ = opened(tmp_path / str(folders), monkeypatch, nodes=big(folders), setup=open_all, scroller=440)
+        assert any(i.endswith(".row[d0f0]") for i in made)  # the count sees rows as they are made
+        return len(made)
+
+    small, huge = rows_made(10), rows_made(80)
+    assert 0 < small < 100 and huge == small, (small, huge)  # eight times the rows, the same rows made
 
 
 def units_of(run):
