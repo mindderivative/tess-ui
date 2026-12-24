@@ -428,7 +428,7 @@ msgstr ""
 msgid "What the {mode} mode overrides: a column of its own in every token form."
 msgstr ""
 
-#: blocks.py:129 form.py:543
+#: blocks.py:129 form.py:574
 msgid "The {section} section of settings.tdl."
 msgstr ""
 
@@ -846,272 +846,272 @@ msgctxt "file type"
 msgid "Other files"
 msgstr ""
 
-#: form.py:45
+#: form.py:47
 msgctxt "group"
 msgid "Not built"
 msgstr ""
 
-#: form.py:46
+#: form.py:48
 msgctxt "group"
 msgid "Not in the schema"
 msgstr ""
 
-#: form.py:47
+#: form.py:49
 msgctxt "group"
 msgid "Parameters"
 msgstr ""
 
-#: form.py:48
+#: form.py:50
 msgctxt "group"
 msgid "Common to every module"
 msgstr ""
 
-#: form.py:49
+#: form.py:51
 msgctxt "group"
 msgid "Event"
 msgstr ""
 
-#: form.py:50
+#: form.py:52
 msgctxt "group"
 msgid "Values"
 msgstr ""
 
-#: form.py:51
+#: form.py:53
 msgctxt "group"
 msgid "Action"
 msgstr ""
 
-#: form.py:52
+#: form.py:54
 msgctxt "group"
 msgid "Other"
 msgstr ""
 
-#: form.py:53
+#: form.py:55
 msgctxt "group"
 msgid "Selector builder"
 msgstr ""
 
-#: form.py:237
+#: form.py:239
 msgid "{key} is there already: open it in the structure."
 msgstr ""
 
-#: form.py:238
+#: form.py:240
 msgid "{key} is there already: reset it first to add the block."
 msgstr ""
 
-#: form.py:328
+#: form.py:330
 msgid "A If cannot be without its condition."
 msgstr ""
 
-#: form.py:330
+#: form.py:332
 msgid "A For cannot be without its items."
 msgstr ""
 
-#: form.py:332
+#: form.py:334
 msgid "A For cannot be without its key."
 msgstr ""
 
-#: form.py:333
+#: form.py:335
 msgid "A For cannot be without its variable."
 msgstr ""
 
-#: form.py:363
+#: form.py:365
 msgctxt "token column"
 msgid "base"
 msgstr ""
 
-#: form.py:372
+#: form.py:374
 msgid "<| expression |>"
 msgstr ""
 
-#: form.py:475
+#: form.py:506
 msgid "This file has syntax errors: fix them in the text view and the form returns."
 msgstr ""
 
-#: form.py:479
+#: form.py:510
 msgid "Select a block in the structure to edit its keys."
 msgstr ""
 
-#: form.py:492
+#: form.py:523
 msgctxt "key label"
 msgid "Condition"
 msgstr ""
 
-#: form.py:493
+#: form.py:524
 msgctxt "key label"
 msgid "In"
 msgstr ""
 
-#: form.py:494
+#: form.py:525
 msgctxt "key label"
 msgid "Key"
 msgstr ""
 
-#: form.py:495
+#: form.py:526
 msgctxt "key label"
 msgid "Variables"
 msgstr ""
 
-#: form.py:498
+#: form.py:529
 msgid "The expression that decides whether the body is built, written <| ... |>."
 msgstr ""
 
-#: form.py:499
+#: form.py:530
 msgid "The list the For repeats over, written <| ... |>."
 msgstr ""
 
-#: form.py:500
+#: form.py:531
 msgid "What tells one repeat from another, written <| ... |>; the body is kept for an item as long as its key stays."
 msgstr ""
 
-#: form.py:501
+#: form.py:532
 msgid "The name the body uses for one item, or several names separated by commas when the list holds pairs (`i, item` for `enumerate(items)`). Only these words change: their uses inside the <| |> slots below are not renamed."
 msgstr ""
 
-#: form.py:523
+#: form.py:554
 msgid "Renaming the variables does not rename their uses inside the <| |> slots of the body: change those yourself."
 msgstr ""
 
-#: form.py:524
+#: form.py:555
 msgid "A For repeats its body for each item of the list."
 msgstr ""
 
-#: form.py:524
+#: form.py:555
 msgid "An If holds blocks; its Else body, if it has one, is under the Else node of the structure."
 msgstr ""
 
-#: form.py:560
+#: form.py:591
 msgid "A theme: choose one of its token groups ({groups}) to edit the tokens."
 msgstr ""
 
-#: form.py:562
+#: form.py:593
 msgid "The schema has no entry for a {block} block, so there are no keys to show. Its text is in the text view."
 msgstr ""
 
-#: form.py:579
+#: form.py:610
 msgid "Needs one of: {choices}."
 msgstr ""
 
-#: form.py:589
+#: form.py:620
 msgid "The selector builder cannot read {selector}, so the form shows the selector as written and the style keys of every block type."
 msgstr ""
 
-#: form.py:592
+#: form.py:623
 msgid "Rules apply in the order they are written; of two rules that match equally the later one wins. Move a rule with {up} and {down}."
 msgstr ""
 
-#: form.py:598
+#: form.py:629
 msgid "Showing the {n} style key a {target} takes (a key this rule already has stays shown)."
 msgid_plural "Showing the {n} style keys a {target} takes (a key this rule already has stays shown)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: form.py:624
+#: form.py:655
 msgid "The popups the modules open by default: {popups}. A Popup with one of these names replaces it whole."
 msgstr ""
 
-#: form.py:626
+#: form.py:657
 msgid "The default {popup} popup of the {module} module: {doc} This block replaces it whole; the placeholders are its values."
 msgstr ""
 
-#: form.py:667
+#: form.py:698
 msgid "What the event does."
 msgstr ""
 
-#: form.py:701
+#: form.py:732
 msgid "Not named in the schema of this shell version."
 msgstr ""
 
-#: form.py:712
+#: form.py:743
 msgid "not built in this shell version"
 msgstr ""
 
-#: form.py:714
+#: form.py:745
 msgid "the shell refuses this key"
 msgstr ""
 
-#: form.py:717
+#: form.py:748
 msgid "set by a module"
 msgstr ""
 
-#: form.py:719
+#: form.py:750
 msgid "written in a module's file, not here"
 msgstr ""
 
-#: form.py:720
+#: form.py:751
 msgid "Set by a module: it is written in the module's own file, not in a shell, stylesheet or style file."
 msgstr ""
 
-#: form.py:723
+#: form.py:754
 msgid "type not given"
 msgstr ""
 
-#: form.py:723
+#: form.py:754
 msgid "type {type}"
 msgstr ""
 
-#: form.py:726
+#: form.py:757
 msgid "cannot be written here"
 msgstr ""
 
-#: form.py:727
+#: form.py:758
 msgid "tess_dl: {problem}. Write it in the text view."
 msgstr ""
 
-#: form.py:741
+#: form.py:772
 msgid "an expression"
 msgstr ""
 
-#: form.py:741
+#: form.py:772
 msgid "shown as TDL text: this widget cannot show it"
 msgstr ""
 
-#: form.py:748
+#: form.py:779
 msgctxt "button"
 msgid "Open {name}"
 msgstr ""
 
-#: form.py:751
+#: form.py:782
 msgid "a block: edit it in the structure"
 msgstr ""
 
-#: form.py:796
+#: form.py:827
 msgid "The {group} tokens: one column for the base and one for each mode this theme defines."
 msgstr ""
 
-#: form.py:797
+#: form.py:828
 msgid "The {group} tokens: one column for the base."
 msgstr ""
 
-#: form.py:862
+#: form.py:893
 msgid "A value the module sends: help for an expression, not something to write here."
 msgstr ""
 
-#: form.py:878
+#: form.py:909
 msgid "The form has no cell {cell}."
 msgstr ""
 
-#: form.py:901
+#: form.py:939
 msgid "This value cannot be edited here."
 msgstr ""
 
-#: form.py:907
+#: form.py:945
 msgid "An expression is written <| ... |>."
 msgstr ""
 
-#: form.py:954
+#: form.py:991
 msgid "This key does not take an expression."
 msgstr ""
 
-#: form.py:992
+#: form.py:1029
 msgid "This key takes no theme token."
 msgstr ""
 
-#: form.py:1000
+#: form.py:1037
 msgid "This key is not a path."
 msgstr ""
 
-#: form.py:1024
+#: form.py:1061
 msgctxt "list"
 msgid "{first} and {second}"
 msgstr ""
