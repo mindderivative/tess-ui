@@ -5,7 +5,7 @@ gaps found while reading: long `ScrollView` content, a second window, and a dark
 
 Three kinds of statement are marked:
 
-- A fact about this repository or the engine stubs was read there. Nothing was run. The stubs are those of the `tesserae-engine` release that `pyproject.toml` pins ("pinned", 0.6.17) and of the development wheel the CI dev job installs ("dev", 0.6.18.dev14).
+- A fact about this repository or the engine stubs was read there. Nothing was run. The stubs are those of the `tesserae-engine` release that `pyproject.toml` pins ("pinned") and of the development wheel the CI dev job installs ("dev").
 - A choice is a proposal of this note.
 - **UNVERIFIED** needs a run, a real window, a printer, a desktop or an engine answer.
 
