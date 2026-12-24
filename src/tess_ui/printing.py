@@ -363,6 +363,13 @@ def has_pages(window: Any) -> bool:
     return callable(getattr(window, "snapshot_pages", None))
 
 
+def _refusal(exc: Exception) -> str:
+    """The engine's words for a picture it would not take, with what to do about the one that says nothing by itself."""
+    if "Already borrowed" not in str(exc):
+        return str(exc)
+    return f"{exc} (the call came from inside Window.simulate or Window.advance, as in a headless test: take the picture outside them; App.run() has no such limit)"
+
+
 def snapshot_raster(window: Any, node: Any = None, *, scale: float = 2.0) -> Raster:
     """A picture of what `window` draws (`Window.snapshot`, which needs no display but does need a GPU), or of `node`. `scale` multiplies logical pixels into the picture's pixels: 2 is
     about 150 dpi for a window of 96 dpi interface pixels. With an engine that has `has_pages`, a node's picture is the node drawn alone at its own size however tall (what an ancestor
@@ -372,12 +379,12 @@ def snapshot_raster(window: Any, node: Any = None, *, scale: float = 2.0) -> Ras
         try:
             rgba, width, height = window.snapshot(node=node, scale=scale)
         except (RuntimeError, ValueError) as exc:  # no GPU, a size the GPU cannot render, a node of another window
-            raise PrintError(f"the node cannot be drawn to a picture: {exc}") from None
+            raise PrintError(f"the node cannot be drawn to a picture: {_refusal(exc)}") from None
         return Raster(rgba, width, height)
     try:
         rgba, width, height = window.snapshot(scale=scale)
     except RuntimeError as exc:  # no GPU, or a size the GPU cannot render
-        raise PrintError(f"the window cannot be drawn to a picture: {exc}") from None
+        raise PrintError(f"the window cannot be drawn to a picture: {_refusal(exc)}") from None
     if node is None:
         return Raster(rgba, width, height)
     x, y = float(node.get("layout_x")), float(node.get("layout_y"))
@@ -404,7 +411,7 @@ def snapshot_page_rasters(window: Any, node: Any, setup: PageSetup | None = None
     try:
         pages = window.snapshot_pages(node, body.height * node_width / body.width, scale=scale)
     except (RuntimeError, ValueError) as exc:  # no GPU, a node with no area, more pixels than can be made, a node of another window
-        raise PrintError(f"the node cannot be drawn to pages: {exc}") from None
+        raise PrintError(f"the node cannot be drawn to pages: {_refusal(exc)}") from None
     return [Raster(rgba, width, height) for rgba, width, height in pages]
 
 
