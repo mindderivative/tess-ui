@@ -319,6 +319,6 @@ and a selection set from a program is read at the next move.
 
 ## What it does not do yet
 
-Not built: a custom color entry, resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, and other block formats (see the specs above). UNVERIFIED, because they need a real window and the headless checks do not show them:
+Not built: a custom color entry, resizing, aligning or captioning an image, keeping an image over a copy and paste, paged printing of a document with images, and other block formats (see the specs above). The custom color, quotes and code blocks are [proposed](../design/rich-text-blocks.md). UNVERIFIED, because they need a real window and the headless checks do not show them:
 composing text with an input method over marked text, the painting of marks under the colors of a syntax, the look of the toolbar, and whether a real keyboard's Ctrl+B, Ctrl+I and Ctrl+U reach the field without
 also typing a letter.
