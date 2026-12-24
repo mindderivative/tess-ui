@@ -212,5 +212,5 @@ key, is a `ValueError` that names `images[i]`.
 
 ## Not here
 
-Headings of level 4 and up, nested quotes, inline code, a code block's language and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. There is no editor view yet: the model
-is what one will edit. `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.
+Headings of level 4 and up, nested quotes, inline code, a code block's language and HTML; grapheme clusters (an emoji with a skin tone is several positions); any view or engine call. The view that edits this model is the
+[rich text editor](rich-text-editor.md). `style_spans()` in bytes is the engine's form; a `TextInput` takes `spans()` through `Style_Spans` and does the bytes itself.

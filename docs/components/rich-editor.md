@@ -27,7 +27,7 @@ A link is drawn in the primary color and underlined; opening it is the host's. T
 With `Images` (a picture store such as `tess_ui.rich_images.FolderImages`) the document's images are drawn in the text and there is an Insert image button; a picture can also be pasted or dropped in, and each one needs a
 description. That needs an engine whose text input takes inline images (the development engine); on another there is no button and an image is one character. See the guide on the rich text editor.
 
-Not built: a custom color entry, resizing or aligning an image, and the marks moving with an edit on an engine that cannot do it for the field. Not checked in a real window: an input
+Not built: resizing or aligning an image, and the marks moving with an edit on an engine that cannot do it for the field. Not checked in a real window: an input
 method's composition with marks, the painting of marks under the colors of a syntax, and how an image looks in the line.
 
 ## How it is built

@@ -160,5 +160,5 @@ Not checked with a real pointer, a real window, touch or a screen reader.
 
 ## Not built
 
-A "Move to…" command (the app's to offer), dragging several rows at once, dragging between two tables, custom accessibility actions on a row, a `treegrid` role (the engine's), and the tile grid
-view (the next step of UI-16).
+A "Move to…" command (the app's to offer), dragging several rows at once, dragging between two tables, custom accessibility actions on a row, and a `treegrid` role (the engine's). Tiles are the separate
+[Grid View](grid-view.md).

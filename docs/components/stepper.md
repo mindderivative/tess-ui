@@ -23,7 +23,7 @@ The steps are one Tab stop: Tab enters on the current step, the arrow keys along
 (measured, in the font each part is drawn in) labels end with an ellipsis down to 72 pixels, then only the current step keeps its label, then the compact form shows (also when `Compact` is true): "Step 2 of 5", the current label and a
 4 pixel bar, with no step buttons. A cut or hidden label has a tooltip. Vertical steps never degrade: their labels end with an ellipsis. The stepper is a `list` of `listitem`s that each hold a `button` named like "Step 2 of 5: Network, current",
 with `current` set to `step` on the current step, `invalid` on an error step and its description the error text. Two polite live regions announce the current step when `Current` changes and the error text of an error step.
-Not built: a contrast check across schemes, motion (a 150 ms fill change) beyond the toolkit's own, a touch context with 48 pixel steps, and a right-to-left layout.
+Not built: a contrast check across schemes, motion (a 150 ms fill change) beyond the toolkit's own, and a touch context with 48 pixel steps.
 
 ## How it is built
 
