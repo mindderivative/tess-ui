@@ -1649,10 +1649,25 @@ class ComposedView(View):
         if undo is not None:
             undo()
         if layer is not None:
+            self._drop_tips_in(layer)  # before the layer goes: the tooltip that the returning focus may open stays
             self.window.hide_layer(layer)
             scrim = self._scrims.get(inst_id)
             if scrim is not None:
                 scrim.hidden()
+
+    def _drop_tips_in(self, layer: Any) -> None:
+        """Takes away the tooltip of every node inside `layer`, showing or still waiting for its delay. A hidden layer keeps its nodes and they hear no
+        `pointer_leave` or `unfocus` for it, so nothing else would."""
+        for inst_id, (wired, _) in list(self._tip_wired.items()):
+            node = wired[1]
+            try:
+                while node is not None and node != layer:
+                    node = node.parent()
+            except ValueError:  # the node is gone; the wiring that follows disposes its tooltip
+                continue
+            if node is not None:
+                self.timers.cancel(f"tip:{inst_id}")
+                self._hide_tip(inst_id, "api", "overlay")
 
     def _dismiss_layer(self, inst: Instance) -> None:
         """The user closed the layer: hide it, and write false to the Signal `open` is bound to (else keep it closed until `open` goes false)."""
