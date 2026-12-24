@@ -55,7 +55,7 @@ A host opens the menu on a secondary click (usually the right button). When the 
 
 `tray.set_icon(icon="", pixmap=None)`, `set_title(title)`, `set_tooltip(text="", title="")` and `set_status(status)` change what the host shows and tell it
 (`NewIcon`, `NewTitle`, `NewToolTip`, `NewStatus`). `tray.set_menu(items)` replaces the menu. `tray.close()` takes the icon away; the app's tray is also closed
-when `run()` returns. `tray.visible` is a `Signal` that is `True` once a host has been told about the icon and `False` when there is no host and after `close()`.
+when `run()` returns. `tray.visible` is a `Signal` that is `True` while a host has been told about the icon and `False` when there is no host and after `close()`.
 
 ## The menu
 
@@ -101,12 +101,20 @@ An `ActionItem` for a name that is not in `app.actions` is a `KeyError` when the
 ## When there is no tray host
 
 There is no tray host when the session has no bus (a container, an SSH session) or nobody owns `org.kde.StatusNotifierWatcher` (a desktop without a tray, such
-as GNOME without the AppIndicator extension). `app.tray` then returns a `Tray` that does nothing: its methods change what it holds and send nothing,
-`visible` stays `False`, and one line is logged at debug level. A missing tray is never an error at run time, so an app should keep a way to reach everything
+as GNOME without the AppIndicator extension). `app.tray` then returns a `Tray` that shows nothing: its methods change what it holds and send nothing,
+`visible` is `False`, and one line is logged at debug level. A missing tray is never an error at run time, so an app should keep a way to reach everything
 the tray offers.
 
-The app does not follow a host that appears later: the icon is registered once, when `app.tray` is called. If the panel starts after the app, the app has no
-icon until `app.tray` is called again.
+## A tray host that starts late or restarts
+
+The tray follows the owner of `org.kde.StatusNotifierWatcher` (the bus signal `NameOwnerChanged`), so there is nothing for the app to do:
+
+* A watcher that appears after `app.tray` was called (an app started at login, before the panel) gets the icon as it is by then, and `visible` turns `True`.
+* When the watcher goes, the app gives its bus name back and stops serving the objects, and `visible` turns `False`.
+* A watcher that restarts, or another that takes over, is registered with again.
+
+Until `close()` the tray keeps its connection to the session bus, also while there is no watcher. Without a session bus there is nothing to follow, and a bus
+that starts later is not looked for.
 
 ## How it works
 
@@ -115,17 +123,19 @@ The app owns a bus name `org.kde.StatusNotifierItem-<pid>-<n>`, serves `org.kde.
 `Scroll`, and the signals `NewIcon`, `NewTitle`, `NewStatus` and `NewToolTip`) and `com.canonical.dbusmenu` at `/MenuBar` (`GetLayout`, `GetGroupProperties`,
 `GetProperty`, `Event`, `AboutToShow` and the signal `LayoutUpdated`), and calls `RegisterStatusNotifierItem` on the watcher. The D-Bus calls are blocking and
 run on one worker thread in order; what the host sends is read on the connection's own thread and handed to the event-loop thread, as notifications do.
+The watcher is followed with a `NameOwnerChanged` match on the same connection.
 
 ## Testing
 
 `Tray(connection, app_name, ...)` is the class behind `App.tray` (it takes the same arguments and `actions`, `post` and `background`). `connection` is anything
 with `call(destination, path, interface, member, signature, args)`, `export(path, interface, introspection, handler)`, `unexport(path)`, `own_name(name)`,
 `release_name(name)` and `emit(path, interface, member, signature, args)`; a test passes a fake that records the calls and the signals and calls the exported
-handlers the way a host would, so no bus is touched.
+handlers the way a host would, so no bus is touched. It may also have `watch_name(name, callback)`, which calls `callback(new_owner)` (`""`: nobody) when the
+name changes hands and returns a function that stops it; without it the icon is registered once and a later watcher is not followed.
 
 ## What it does not do
 
-* Follow a tray host that appears after the icon was registered.
+* Find a session bus that starts after `app.tray` was called, or connect again to one that restarts.
 * D-Bus activation (`org.freedesktop.Application`), so that a click on the icon starts a closed app.
 * Make a pixmap from the toolkit's own icons: a theme icon name is the normal way, and a pixmap is bytes the app has to supply.
 * The legacy XEmbed tray, and the desktop portal for sandboxed apps.

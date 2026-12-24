@@ -37,12 +37,29 @@ class FakeBus:
         self.unexported = []
         self.closed = False
         self.emitted = threading.Event()
+        self.owner = ":1.7" if watcher else ""
+        self.watched = {}
 
     def call(self, destination, path, interface, member, signature, args):
         self.calls.append((destination, path, interface, member, signature, args))
         if member == "NameHasOwner":
             return (self.watcher,)
+        if member == "GetNameOwner":
+            return (self.owner,)
         return ()
+
+    def watch_name(self, name, callback):
+        self.watched[name] = callback
+        return lambda: self.watched.pop(name, None)
+
+    def change_watcher(self, owner):
+        """The watcher's name goes to `owner` (`""`: nobody), and whoever watches it is told."""
+        self.owner, self.watcher = owner, bool(owner)
+        if WATCHER in self.watched:
+            self.watched[WATCHER](owner)
+
+    def registrations(self):
+        return [call for call in self.calls if call[3] == "RegisterStatusNotifierItem"]
 
     def subscribe(self, signal_name, callback):
         raise AssertionError("a tray does not subscribe to anything")
@@ -224,7 +241,9 @@ def test_every_tray_has_a_name_of_its_own():
 def test_a_taken_name_is_a_tray_that_does_nothing(debug):
     bus, tray = make(bus=FakeBus(name_free=False))
     assert tray.visible.get() is False and not [c for c in bus.calls if c[3] == "RegisterStatusNotifierItem"]
-    assert bus.closed and any("taken" in line for line in debug)
+    assert bus.released == [] and bus.objects == {} and any("taken" in line for line in debug)
+    tray.close()
+    assert bus.closed
 
 
 # --- the signals -----------------------------------------------------------------------------------------------------------------------------------
@@ -517,9 +536,13 @@ def test_a_bus_that_is_not_there_is_the_same(debug):
         def call(self, *args):
             raise ServiceUnavailable("no session bus")
 
+        def watch_name(self, name, callback):
+            raise ServiceUnavailable("no session bus")
+
     bus, tray = make(bus=Down())
     tray.set_icon("x")
-    assert tray.visible.get() is False and any("no session bus" in line for line in debug)
+    assert tray.visible.get() is False and bus.closed and any("no session bus" in line for line in debug)
+    tray.close()
 
 
 def test_a_refused_registration_is_logged_and_never_raised():
@@ -536,6 +559,98 @@ def test_a_refused_registration_is_logged_and_never_raised():
     finally:
         logger.remove(handle)
     assert tray.visible.get() is False and any("InvalidArgs" in line for line in warnings)
+
+
+# --- a tray host that comes and goes ---------------------------------------------------------------------------------------------------------------
+
+
+def test_a_watcher_that_appears_later_gets_the_icon_as_it_is_by_then():
+    bus, tray = make(bus=FakeBus(watcher=False), icon="a", menu=[Item("a")])
+    assert not bus.closed and tray.visible.get() is False
+    tray.set_icon("b")
+    bus.change_watcher(":1.9")
+    assert bus.registrations()[0][5] == (tray.service,) and len(bus.registrations()) == 1
+    assert bus.owned == [tray.service] and set(bus.objects) == {ITEM_PATH, MENU_PATH}
+    assert tray.visible.get() is True and bus.prop("IconName")[1] == "b" and labels(bus.layout()[1]) == ["a"]
+
+
+def test_a_watcher_that_goes_and_comes_back_is_registered_with_again():
+    bus, tray = make()
+    bus.change_watcher("")
+    assert tray.visible.get() is False and bus.released == [tray.service] and bus.objects == {} and not bus.closed
+    tray.set_icon("b")
+    assert bus.signals == []  # nobody to tell
+    bus.change_watcher(":1.9")
+    assert tray.visible.get() is True and len(bus.registrations()) == 2 and set(bus.objects) == {ITEM_PATH, MENU_PATH}
+    tray.set_title("T")
+    assert [signal[2] for signal in bus.signals] == ["NewTitle"]
+
+
+def test_a_watcher_replaced_in_one_step_is_registered_with_again():
+    bus, tray = make()
+    bus.change_watcher(":1.9")
+    assert len(bus.registrations()) == 2 and bus.released == [tray.service] and tray.visible.get() is True
+
+
+def test_the_news_of_the_watcher_already_registered_with_does_nothing():
+    bus, tray = make()
+    bus.change_watcher(bus.owner)  # it appeared between the subscription and the question
+    assert len(bus.registrations()) == 1 and bus.released == []
+    bus.change_watcher("")
+    bus.change_watcher("")
+    assert bus.released == [tray.service]
+
+
+def test_a_refused_registration_leaves_nothing_behind_and_the_next_watcher_is_tried():
+    class RefusesOnce(FakeBus):
+        def call(self, destination, path, interface, member, signature, args):
+            reply = super().call(destination, path, interface, member, signature, args)
+            if member == "RegisterStatusNotifierItem" and len(self.registrations()) == 1:
+                raise RuntimeError("InvalidArgs")
+            return reply
+
+    bus, tray = make(bus=RefusesOnce())
+    assert tray.visible.get() is False and bus.released == [tray.service] and bus.objects == {} and not bus.closed
+    bus.change_watcher(":1.9")
+    assert tray.visible.get() is True and len(bus.registrations()) == 2
+
+
+def test_a_closed_tray_stops_following_the_watcher():
+    bus, tray = make(bus=FakeBus(watcher=False))
+    told = bus.watched[WATCHER]
+    tray.close()
+    assert bus.watched == {} and bus.closed and bus.released == []
+    bus.owner, bus.watcher = ":1.9", True
+    told(":1.9")  # already on its way when the tray was closed
+    assert bus.registrations() == [] and tray.visible.get() is False
+
+
+def test_a_connection_that_cannot_watch_registers_once_as_before():
+    class Plain(FakeBus):
+        watch_name = None
+
+    bus, tray = make(bus=Plain(watcher=False))
+    assert bus.closed and bus.registrations() == [] and tray.visible.get() is False
+
+
+def test_background_follows_the_watcher_on_the_worker_thread():
+    bus = FakeBus(watcher=False)
+    loop = Loop()
+    tray = Tray(bus, "My App", post=loop.post, background=True)
+    end = time.monotonic() + 5
+    while WATCHER not in bus.watched and time.monotonic() < end:
+        time.sleep(0.005)
+    bus.change_watcher(":1.9")
+    while not bus.registrations() and time.monotonic() < end:
+        time.sleep(0.005)
+    while tray.visible.get() is False and time.monotonic() < end:
+        loop.pump()
+        time.sleep(0.005)
+    assert tray.visible.get() is True
+    tray.close()
+    while not bus.closed and time.monotonic() < end:
+        time.sleep(0.005)
+    assert bus.released == [tray.service] and bus.watched == {}
 
 
 # --- close -----------------------------------------------------------------------------------------------------------------------------------------
@@ -785,6 +900,26 @@ def test_the_real_connection_serves_an_exported_object_and_sends_signals():
     wire.call("/StatusNotifierItem", "org.example.Item", "Ask", "i", (5,), serial=42)
     wire.wait_for(3)
     assert wire.sent[2][0].header.message_type == j.MessageType.error and len(seen) == 1
+    connection.close()
+
+
+def test_the_real_connection_watches_a_name():
+    connection, wire = real_connection()
+    j = connection._j
+    seen = []
+    stop = connection.watch_name(WATCHER, seen.append)
+    rule = wire.sent[0][0]
+    assert rule.header.fields[j.HeaderFields.member] == "AddMatch"
+    assert "member='NameOwnerChanged'" in rule.body[0] and f"arg0='{WATCHER}'" in rule.body[0]
+    daemon = j.DBusAddress("/org/freedesktop/DBus", interface="org.freedesktop.DBus")
+    for name, owner in (("org.example.Other", ":1.2"), (WATCHER, ":1.3"), (WATCHER, "")):
+        wire.incoming.put(j.new_signal(daemon, "NameOwnerChanged", "sss", (name, "", owner)))
+    end = time.monotonic() + 5
+    while len(seen) < 2 and time.monotonic() < end:
+        time.sleep(0.005)
+    assert seen == [":1.3", ""]
+    stop()
+    assert connection._watchers == {}
     connection.close()
 
 

@@ -1040,6 +1040,7 @@ The real `Connection`: the session bus through `jeepney`, imported here, so `Imp
 - `unexport(path: str) -> None`: Stops serving `path`.
 - `unique_name() -> str`: The bus's name for the serving connection (`:1.42`), opening it first: the sender of what `request_call` sends and the one the answers go to.
 - `watch(path: str, member: str, callback: Callable[..., None]) -> Callable[[], None]`: Calls `callback(*arguments)` for each signal `member` that reaches the serving connection from the object at `path`, on the reading thread.
+- `watch_name(name: str, callback: Callable[[str], None]) -> Callable[[], None]`: Calls `callback(new_owner)` (`""`: nobody) each time the bus name `name` changes hands (`NameOwnerChanged`), on the reading thread, which must not be made to wait for a reply.
 
 ### `Notification`
 
