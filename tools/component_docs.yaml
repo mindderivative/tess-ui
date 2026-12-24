@@ -985,6 +985,8 @@ components:
 
       Not checked with a real pointer, a real window, touch or a screen reader. Not built: a "Move to…" command (the app's to offer), dragging several rows at once, dragging between two trees and a context menu.
 
+      A proposal to say a row's place in the whole tree, beside its place among its siblings, is in the [design note](../design/tree-row-count.md). It is not built.
+
       ## Large trees
 
       A tree with more than 100 rows that show builds only the rows in view and 10 past each edge (`Virtual: true` or `false` forces it either way). "In view" is what the `ScrollView` around the tree shows, else the window;
