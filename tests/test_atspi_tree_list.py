@@ -1,5 +1,5 @@
-"""The Tree and the selectable lists as a screen reader reads them: the AT-SPI conformance of `Tree`, `list_(selectable=...)` and the
-Autocomplete's active row, read from the REAL accessibility tree over a private AT-SPI bus. The machine plays the screen reader.
+"""The Tree and the selectable lists as a screen reader reads them: the AT-SPI conformance of `Tree`, `list_(selectable=...)`, the
+Autocomplete's active row and the Description of a tooltip that turns blank, read from the REAL accessibility tree over a private AT-SPI bus. The machine plays the screen reader.
 
 A small tess-ui app (`tests/atspi_app.py`, one scenario per test group) runs as a child process on a private headless sway
 (`tests/sway.py`). Its tree is published on a private AT-SPI bus (`tests/atspi_env.py`: two throwaway dbus-daemons, a stand-in
@@ -51,7 +51,7 @@ pytestmark = [
 ]
 
 # AT-SPI roles (ATSPI_ROLE_*)
-COMBO_BOX, LIST_ITEM, TREE, ENTRY, TREE_ITEM, LIST_BOX = 11, 32, 65, 79, 91, 98
+COMBO_BOX, LIST_ITEM, BUTTON, TREE, ENTRY, TREE_ITEM, LIST_BOX = 11, 32, 43, 65, 79, 91, 98
 # AT-SPI states (ATSPI_STATE_*)
 COLLAPSED, EXPANDABLE, EXPANDED, FOCUSED, MULTISELECTABLE, SELECTABLE, SELECTED = 5, 9, 10, 12, 18, 22, 23
 ROOT = ("org.a11y.atspi.Registry", "/org/a11y/atspi/accessible/root")
@@ -505,6 +505,49 @@ def test_the_engine_announces_the_count_of_selected_rows_once_per_change_and_pol
     texts = [t for t, _ in lists_run.spoken]
     assert texts[-2:] == ["3 selected", "2 selected"], lists_run.spoken  # AC-SLT-9: once, after the quiet period
     assert texts.count("3 selected") == 1 and all(p == 1 for _, p in lists_run.spoken)  # polite
+
+
+# -- a tooltip that turns blank: the Description a reader reads -----------------------------------------------------------------
+
+
+def tooltip_script(live: Live, rec: SimpleNamespace) -> None:
+    reader = live.reader
+    live.start_reading()
+
+    def said(name: str) -> str | None:
+        """The AT-SPI Description of the button `name` (`None` while there is no such button)."""
+        return next((reader.env.description(n.dest, n.path) for n in reader.nodes() if (n.role, n.name) == (BUTTON, name)), None)
+
+    def heard(name: str, expected: str, what: str) -> None:
+        live.until(lambda: said(name) == expected, f"the Description of {name}: {what}")
+        getattr(rec, name.lower()).append(said(name))
+
+    live.until(lambda: any(n.name == "Cycle" and FOCUSED in reader.env.states(n.dest, n.path) for n in reader.nodes()), "Cycle holding the focus")
+    rec.bound, rec.translated = [], []
+    heard("Bound", "Hint", "the words at the start")
+    heard("Translated", "Hint", "the words at the start")
+    for expected, what in (("", "empty"), ("Hint", "refilled"), ("", "None"), ("Hint", "refilled after None"), ("", "whitespace"), ("Hint", "refilled after whitespace")):
+        live.keys("-k", "Return")
+        heard("Bound", expected, what)
+    live.keys("-k", "Tab")
+    live.until(lambda: any(n.name == "Language" and FOCUSED in reader.env.states(n.dest, n.path) for n in reader.nodes()), "Language holding the focus")
+    live.keys("-k", "Return")
+    heard("Translated", "", "a translation that is blank")
+    live.keys("-k", "Return")
+    heard("Translated", "Hint", "the translation restored")
+
+
+@pytest.fixture(scope="module")
+def tooltip_run(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace]:
+    yield from run("tooltip", tmp_path_factory.mktemp("atspi-tooltip"), tooltip_script)
+
+
+def test_a_tooltip_that_turns_empty_none_or_whitespace_leaves_no_description_and_a_refilled_one_is_read_again(tooltip_run: SimpleNamespace) -> None:
+    assert tooltip_run.bound == ["Hint", "", "Hint", "", "Hint", "", "Hint"]
+
+
+def test_a_tooltip_translated_to_blank_leaves_no_description_and_the_restored_one_is_read_again(tooltip_run: SimpleNamespace) -> None:
+    assert tooltip_run.translated == ["Hint", "", "Hint"]
 
 
 # -- the Autocomplete: the keyboard stays in the field, the active row has the focused state ----------------------------------

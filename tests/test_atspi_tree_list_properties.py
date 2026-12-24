@@ -190,3 +190,34 @@ def test_typing_narrows_the_list_and_the_active_row_follows_it(tmp_path):
 def test_the_scenario_apps_build(scenario, tmp_path):
     app, _ = built(scenario, tmp_path)
     assert app.window.root.children()
+
+
+def test_the_tooltip_scenarios_buttons_blank_and_refill_the_descriptions(tmp_path):
+    """The headless half of the tooltip scenario: the presses the live test makes change what the two nodes say."""
+    app, _, focus = app_under_test.build("tooltip", tmp_path)
+    window = app.window
+
+    def frames():
+        for _ in range(8):
+            window.advance(16)
+
+    def said(label):
+        return app_under_test.row(app, "button", label).get("description") or ""
+
+    frames()
+    focus()
+    frames()
+    bound = [said("Bound")]
+    for _ in app_under_test.HINTS:
+        window.simulate("key_down", key="enter")
+        frames()
+        bound.append(said("Bound"))
+    assert bound == ["Hint", "", "Hint", "", "Hint", "", "Hint"]
+    window.simulate("key_down", key="tab")
+    frames()
+    translated = [said("Translated")]
+    for _ in range(2):
+        window.simulate("key_down", key="enter")
+        frames()
+        translated.append(said("Translated"))
+    assert translated == ["Hint", "", "Hint"]
