@@ -800,6 +800,7 @@ class Field(
 
 One value of a form with its flags, its validators and its error. Make it in `Form([...])`; see the module's text for the signals.
 
+- `focus() -> bool`: Moves the focus to a control bound to `value`, in whichever view it is: no `Name` is needed.
 - `set(value: Any) -> None`: Sets the value, as typing does.
 - `touch() -> None`: Marks the field as visited; its error may show from now on.
 
@@ -830,7 +831,8 @@ The state of a form: its fields, groups and the checks. See the module's text.
 - `errors() -> dict[str, str]`: The problem of every field that has one (shown or not), by name.
 - `field(name: str) -> Field`: The field called `name`; `KeyError` when there is none.
 - `first_invalid() -> str | None`: The name of the first field, in the order given, that has a problem; `None` when none has.
-- `focus_first_invalid(view: Any) -> bool`: Moves the focus to the first field with a problem, by the name a node of `view` (a `ComposedView`) has: the field's name.
+- `focus_field(name: str) -> bool`: `Field.focus()` for the field called `name`: the focus moves to a control bound to its `value`.
+- `focus_first_invalid(view: Any = None) -> bool`: Moves the focus to the first field with a problem: to a control bound to its `value` or, when none is and a `view` (a `ComposedView`) is given, to the node of that view with the field's name.
 - `group(name: str) -> FieldGroup`: The group called `name`; `KeyError` when there is none.
 - `reset() -> None`: Every value back to its `initial`, nothing touched, no submit tried, no async result kept, and no submit left waiting.
 - `submit(on_valid: Callable[[dict[str, Any]], Any], on_invalid: Callable[[dict[str, str]], Any] | None = None) -> None`: Shows every error, finishes the async checks, then calls `on_valid(values)` when the form is valid, else `on_invalid(errors)`.

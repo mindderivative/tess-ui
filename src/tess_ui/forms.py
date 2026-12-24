@@ -254,6 +254,28 @@ class Field:
         self._timer: tuple[object, Callable[[], None]] | None = None
         self._first_run = True
         self._effect: Effect | None = None
+        #: the controls on screen that are bound to `value`: the view that built them -> the ids of their instances
+        self._controls: dict[Any, set[str]] = {}
+
+    # -- the controls bound to the value (the views call this) --
+
+    def _register(self, view: Any, control: str) -> Callable[[], None]:
+        """Records that `view`'s instance `control` is bound to `value`; returns the function that takes the record back."""
+        self._controls.setdefault(view, set()).add(control)
+
+        def undo() -> None:
+            held = self._controls.get(view)
+            if held is not None:
+                held.discard(control)
+                if not held:
+                    del self._controls[view]
+
+        return undo
+
+    def focus(self) -> bool:
+        """Moves the focus to a control bound to `value`, in whichever view it is: no `Name` is needed. Whether it moved; `False` when no such control is on screen
+        or none can take the focus (a closed tab or dialog, an `If` that is false, a disabled field)."""
+        return any(view.focus_controls(ids) for view, ids in list(self._controls.items()))
 
     # -- wiring (the form calls this) --
 
@@ -379,6 +401,7 @@ class Field:
         untrack(self._invalidate)  # also when the value was already that one
 
     def _dispose(self) -> None:
+        self._controls.clear()
         self._cancel_timer()
         if self._effect is not None:
             self._effect.dispose()
@@ -478,11 +501,19 @@ class Form:
                 return name
         return None
 
-    def focus_first_invalid(self, view: Any) -> bool:
-        """Moves the focus to the first field with a problem, by the name a node of `view` (a `ComposedView`) has: the field's name. Whether the focus moved; `False` when no field has a
-        problem or no node of that name could take it."""
+    def focus_field(self, name: str) -> bool:
+        """`Field.focus()` for the field called `name`: the focus moves to a control bound to its `value`. Whether it moved; `KeyError` when there is no such field."""
+        return self.field(name).focus()
+
+    def focus_first_invalid(self, view: Any = None) -> bool:
+        """Moves the focus to the first field with a problem: to a control bound to its `value` or, when none is and a `view` (a `ComposedView`) is given, to the node of
+        that view with the field's name. Whether the focus moved; `False` when no field has a problem or nothing could take it."""
         name = self.first_invalid()
-        return name is not None and bool(view.focus_name(name))
+        if name is None:
+            return False
+        if self.field(name)._controls:
+            return self.focus_field(name)
+        return view is not None and bool(view.focus_name(name))
 
     # -- changing --
 

@@ -90,24 +90,34 @@ Field("user", validators=[min_length(3), async_validator(lambda name: "Taken" if
 
 ## An error summary and the focus
 
-A long form lists its errors at the top, each one a way to the field. `form.summary` is the list of the errors that are showing, in field order, as `{name, label, message}` (`label` is the `label` the `Field` was given, else its name). Write the list in your own view, beside the fields, so a handler can reach them:
+A long form lists its errors at the top, each one a way to the field. `form.summary` is the list of the errors that are showing, in field order, as `{name, label, message}` (`label` is the `label` the `Field` was given, else its name):
 
 ```text
 If <| form.error_count > 0 |> {
   Container {
     Children {
       For item In <| form.summary |> Key <| item.name |> {
-        Link { Text: <| item.label + ': ' + item.message |>, Handlers { On_Click: "focus(item.name)" } }
+        Link { Text: <| item.label + ': ' + item.message |>, Handlers { On_Click: "focus_field(form, item.name)" } }
       }
     }
   }
 }
 ```
 
-`focus(name)` in a handler moves the focus to the node of that `Name`, and the node must carry the field's name (`TextField { Name: email }`). A composed control such as a text field or a picker takes the focus at the first thing in it that can. From Python, `ComposedView.focus_name(name)` does the same and says whether the focus moved, and `form.focus_first_invalid(view)` moves it to the first field with a problem:
+### Moving to a field
+
+A control bound two-way to a field's `value` registers with the field, so the field can be reached without a `Name`, from any view: `focus_field(form, name)` in a handler,
+`form.focus_field("email")` or `form.email.focus()` from Python. It works for a text field, a picker, a `Checkbox` and a component of your own whose `Model: true` param is
+given the field. Each returns whether the focus moved. It does not move when no such control is on screen (a closed tab or dialog, an `If` that is false), when the control
+is disabled, or for a row of a `VirtualList` that is not built. A form shown in two windows is focused in the first that can take it.
+
+`form.focus_first_invalid()` goes to the first field with a problem:
 
 ```python
 self.form.submit(self.send, on_invalid=lambda errors: self.form.focus_first_invalid(self.view))
 ```
 
-Not built: a shipped `FormSummary` component (a component's handler can only reach the nodes of its own view, so the list above is written where the fields are) and adoption in the configuration application (separate).
+The view there is only a fallback: with no control bound to the field, the focus goes to the node of that view with the field's `Name`, as `ComposedView.focus_name(name)`
+would. `focus(name)` in a handler works the same way inside one view.
+
+Not built: a shipped `FormSummary` component and adoption in the configuration application (separate).

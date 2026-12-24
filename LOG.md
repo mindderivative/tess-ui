@@ -5055,3 +5055,10 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Found: `focus(name)` focused the outer box of a `TextField`, `Autocomplete`, `ChoicePicker` or an app's component; the Forms page's summary snippet (`On_Click { focus(item.name) }`) did not load at all.
 - Fixed: `ComposedView.focus` goes into a node that cannot take the focus itself when something inside can; otherwise as before. The guide's block is now loaded from the page by `tests/test_focus_composed.py`.
 - Next (docs/design/form-summary.md): the registry and `Form.focus_field`, then `FormSummary`, then touch on leaving for other controls.
+
+## 2026-12-24 Forms: the control registry (FormSummary PR 2, feat/forms-registry)
+
+- Built: a control two-way with a field's `value` registers with the `Field` (`ComposedView._wire_listeners`; a component call also on its root, `Instance.fields`); `Field.focus`, `Form.focus_field`, the `focus_field(form, name)` action, `focus_first_invalid()` without a view.
+- Decisions: the node that binds the value is focused first, else the first thing inside a bound control (`Autocomplete` holds the value away from its input). Hidden nodes and closed overlays are skipped.
+- Not built: preferring the focused window for a form shown twice.
+- Tests: `tests/test_form_registry.py`.
