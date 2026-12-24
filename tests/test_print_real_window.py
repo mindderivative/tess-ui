@@ -58,6 +58,9 @@ class Portal:
         result["prepared"].append(title)
         kwargs["on_cancel"]()
 
+    def close(self):
+        pass
+
 
 class Main(ViewModel):
     views = "main"
@@ -87,7 +90,7 @@ app.bind(Main)
 view = app.open_view("Main")
 app.show("main")
 app.window.after(800, ready)
-app.window.after(5000, finish)
+app.window.after(8000, finish)
 app.run()
 '''
 
@@ -107,6 +110,9 @@ def test_a_click_handler_and_the_print_window_action_take_a_real_picture_under_a
     (tmp_path / "Views").mkdir()
     (tmp_path / "Views" / "Main_View.tdl").write_text(VIEW)
     (tmp_path / "app.py").write_text(APP)
+    # a virtual keyboard that stays: the seat has a keyboard (and the window the focus with it) only while one exists (as in the AT-SPI tests)
+    holder = subprocess.Popen(["wtype", "-k", "F24", "-s", "60000"], env=sway.env)
+    time.sleep(1.0)  # the compositor has a keyboard before the window appears
     with (tmp_path / "log.txt").open("wb") as log:
         child = subprocess.Popen([sys.executable, str(tmp_path / "app.py"), str(tmp_path)], env=sway.env, stdout=log, stderr=log)
         try:
@@ -115,12 +121,13 @@ def test_a_click_handler_and_the_print_window_action_take_a_real_picture_under_a
                 time.sleep(0.1)
             assert (tmp_path / "ready").exists(), (tmp_path / "log.txt").read_text(errors="replace")[-2000:]
             time.sleep(0.5)
-            subprocess.run(["wtype", "-k", "Return"], env=sway.env, check=True, timeout=10)
+            subprocess.run(["wtype", "-s", "300", "-k", "Return"], env=sway.env, check=True, timeout=20)  # a fresh keyboard sends its keymap first
             child.wait(timeout=30)
         finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
+            for process in (child, holder):
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
     said = (tmp_path / "log.txt").read_text(errors="replace")[-2000:]
     assert (tmp_path / "result.json").exists(), said
     assert json.loads((tmp_path / "result.json").read_text()) == {"snapshot": "ok", "prepared": ["From the handler", "From the action"], "errors": []}, said
