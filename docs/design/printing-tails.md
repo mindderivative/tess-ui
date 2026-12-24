@@ -1,6 +1,6 @@
 # Design: the printing tails (UI-19)
 
-Status: items 1 to 3 are built; the rest is not. The open questions are settled as recommended (below). It covers what [Printing & PDF Export](../guide/printing.md#not-checked) lists as not built (a vector PDF, tagged PDF, a print command for handlers, a print preview) and three
+Status: items 1 to 4 are built; the rest is not. The open questions are settled as recommended (below). It covers what [Printing & PDF Export](../guide/printing.md#not-checked) lists as not built (a vector PDF, tagged PDF, a print command for handlers, a print preview) and three
 gaps found while reading: long `ScrollView` content, a second window, and a dark theme.
 
 Unless an item says it was run, the text is as written before anything was built.
@@ -86,6 +86,8 @@ This also closes a trap: by reading, with the pinned engine a node of a second w
 
 ### 4. A `print_window` action for handlers
 
+**Built.** Built-in actions come before ViewModel methods, unlike what the table below assumed, so this one checks for a method of its name and gives way to it.
+
 ```text
 Button { Label: Print, Handlers { On_Click { Call { Action: print_window } } } }
 Button { Label: Print log, Handlers { On_Click { Call { Action: print_window, Args: [<| 'log' |>] } } } }
@@ -103,7 +105,7 @@ Button { Label: Print log, Handlers { On_Click { Call { Action: print_window, Ar
 | API | the action above; `App.page_setup: PageSetup \| None` |
 | Files | `composed.py`, `viewmodel.py` (the action families), `app.py`, the translation catalogs, `docs/guide/view-language.md`, `printing.md`, changelog, API pages |
 | Tests | a fake `App.print_window`: each argument form reaches it with the right nodes; an unknown name is an error that names it; a view on no App's window does nothing; the second call; the announcement |
-| Behavior | additive; a ViewModel method called `print_window` should still win, as with other actions (**UNVERIFIED**: the test checks it) |
+| Behavior | additive; a ViewModel method called `print_window` still wins |
 | Effort | small to medium |
 | Risks | `export_window` runs on the loop's thread, so a long document stops the app's drawing while it is made (not measured) |
 | UNVERIFIED | that one loop turn is enough for a menu to be gone from the picture |

@@ -41,6 +41,9 @@ that cannot cut a node into pages, a long `ScrollView` is cut where the window e
 choice changes. `light=False` keeps the dark theme. Colors written literally in a stylesheet or theme do not follow. `export_window` pictures the window as it is: there, a node drawn alone from a dark
 app has light text and nothing behind it, and is all but invisible on the white page, so switch the app to light first.
 
+**From a view.** A handler prints without a ViewModel: `Call { Action: print_window }`, with a node's name to print that node (see [Printing in the view language](view-language.md#printing)). `app.page_setup`
+sets the paper of those, and of `app.print_window` when it is given no setup.
+
 **A second window.** `app.print_window(window=settings)` prints an `AppWindow` from `open_window`, and the dialogs belong to it. Pass `nodes` of that window's views together with it.
 
 **A node taller than the window, in pages.** With an engine that can cut a node into pages (`has_pages(window)` is true: it has `Window.snapshot_pages`), `export_window(..., nodes=[node])` prints
@@ -115,4 +118,4 @@ UNVERIFIED, because each needs a real printer, a PDF viewer or a desktop:
 - non-Latin header and footer text: the default font has Latin letters only, and `font=` with a font for the script has not been tried;
 - a very large window: a page larger than the GPU can draw is a `PrintError`, but where that limit is has not been measured.
 
-Not built: a vector PDF, tagged (accessible) PDF, a `print` host command for handlers and a print preview (proposed in the [printing tails](../design/printing-tails.md) note).
+Not built: a vector PDF, tagged (accessible) PDF, a print preview (proposed in the [printing tails](../design/printing-tails.md) note).

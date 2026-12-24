@@ -132,7 +132,7 @@ def _app_actions(view: Any) -> Any:
 
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
-    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_toggle_quote(name)`, `rich_toggle_code(name)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `rich_ask_image(name)`, `rich_choose_image(name)`, `rich_apply_image(name, alt)`, `rich_insert_image(name, source, alt)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
+    `focus(name)`, `focus_first(name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_toggle_quote(name)`, `rich_toggle_code(name)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `rich_ask_image(name)`, `rich_choose_image(name)`, `rich_apply_image(name, alt)`, `rich_insert_image(name, source, alt)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `print_window([name_or_names, title])`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
 
     def resolve(path: str, scope: Any = None) -> Optional[Callable[..., Any]]:
         view = view_ref()
@@ -164,6 +164,8 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
             return lambda command: bool(isinstance(command, dict) and command.get("action") and _app_actions(view).invoke(command["action"]))
         if path == "open_url":
             return lambda url: urls.open_url(url)
+        if path == "print_window" and not callable(getattr(getattr(scope, "root", None), path, None)):  # a ViewModel's own method of that name keeps being called
+            return lambda name=None, title="": view.print_window(scope, name, title)
         if path == "copy":
             return lambda text: bool(view.window.write_clipboard(_clip(text)))
         if path == "paste":
@@ -224,7 +226,7 @@ def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable
     resolve.app = lambda: app_of(window if window is not None else getattr(view_ref(), "window", None))  # type: ignore[attr-defined]  # `app` in an expression
     resolve.families = {"window": ("window action", WINDOW_ACTIONS), "surface": ("surface action", SURFACE_ACTIONS)}  # type: ignore[attr-defined]  # the actions `window.<name>` and `surface.<name>` may name, checked when a view loads
     resolve.wants_scope = True  # type: ignore[attr-defined]  # `focus` needs the widget the handler was written in
-    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_toggle_quote", "rich_toggle_code", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
+    resolve.names = ("focus", "focus_first", "scroll_to_index", "code_fold", "code_unfold", "code_go_to_line", "code_toggle_wrap", "rich_toggle", "rich_set_link", "rich_set_color", "rich_set_size", "rich_set_family", "rich_selection", "rich_toggle_list", "rich_toggle_quote", "rich_toggle_code", "rich_indent", "rich_set_heading", "rich_ask_color", "rich_apply_color", "rich_ask_link", "rich_apply_link", "rich_remove_link", "rich_ask_image", "rich_choose_image", "rich_apply_image", "rich_insert_image", "tree_focus", "tree_load", "crumb_refocus", "chip_key", "open_url", "print_window", "copy", "paste", "capture", "release", "cursor", "after", "every", "cancel", "open_window",  # type: ignore[attr-defined]
                      "navigate_to", "navigate_route", "invoke_action", "invoke_command", *datatable.ACTIONS, *gridview.ACTIONS, *swipeactions.ACTIONS)  # the bare names, offered when a handler calls one that does not exist (#251)
     return resolve
 
@@ -769,6 +771,28 @@ class ComposedView(View):
         if not 0 <= int(index) < count:
             raise ValueError(f"scroll_to_index({name!r}): row {index} is not one of the list's {count} rows")
         return self._reveal_row(inst, int(index), align)
+
+    def print_window(self, scope: Any, name: Any = None, title: str = "") -> None:
+        """`print_window()` in a handler: prints the window the view is on. With `name`, a node's `Name` in the view the handler was written in (or a list of names, a page or more each), prints
+        those nodes instead; a `ScrollView` prints all of its content. `ValueError` for a name no node on the screen has. The work is done on the loop's next turn (see `App.print_window`); a
+        failure is announced to assistive technology, and nothing happens while a print dialog asked for this way is open, or on a window that is no App's."""
+        if name is not None and not isinstance(name, str) and not (isinstance(name, (list, tuple)) and name and all(isinstance(each, str) for each in name)):
+            raise ValueError(f"print_window(): what to print is a node's name or a list of names, not {name!r}")
+        names = [] if name is None else [name] if isinstance(name, str) else list(name)
+
+        def nodes() -> Optional[list[Any]]:
+            found = []
+            for each in names:
+                inst = self._named(scope, each)
+                if inst is None or inst.id not in self._built.nodes:
+                    raise ValueError(f"print_window({each!r}): there is no node by that name on the screen")
+                found.append(self.node(inst.id))
+            return found or None
+
+        nodes()  # a wrong name is an error where the handler calls it
+        app = app_of(self.window)
+        if app is not None:
+            app._print_from_view(self.window, nodes, str(title))
 
     # code editors
 
