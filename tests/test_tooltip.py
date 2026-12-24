@@ -710,6 +710,9 @@ def test_a_tooltip_translated_to_blank_is_never_shown_AC_TIP_24(tmp_path):
     i18n.translator.set_locale("de")
     view.window.advance(16)
     nothing_shows(view)  # written while the text still read "Hint", and cleared when it became blank
+    i18n.translator.set_locale("en")
+    view.window.advance(16)
+    assert view.node("root.b").get("description") == "Hint"
 
 
 @pytest.mark.parametrize("position", ["", "Row 1 of 1"], ids=["position-text-off", "position-text-on"])
@@ -734,7 +737,7 @@ def test_the_tray_sends_no_blank_tooltip():
         assert bus.prop("ToolTip")[1][2:] == ("", ""), repr(blank)
 
 
-@pytest.mark.parametrize("blank", ["", "   \n", None], ids=["empty", "spaces", "none"])
+@pytest.mark.parametrize("blank", ["", "   ", "\t\n", "\u00a0\u2003", None], ids=["empty", "spaces", "tabs-and-newlines", "non-breaking", "none"])
 def test_a_tooltip_that_becomes_blank_takes_its_description_with_it(tmp_path, blank):
     view, vm = opened(tmp_path, "Tooltip: <| hint |>")
     node = view.node("root.b")
@@ -748,6 +751,14 @@ def test_a_tooltip_that_becomes_blank_takes_its_description_with_it(tmp_path, bl
     vm.hint.set("Go")
     view.window.advance(16)
     assert node.get("description") == "Go"
+
+
+def test_a_rich_tooltips_text_that_becomes_blank_takes_its_description_with_it(tmp_path):
+    view, vm = opened(tmp_path, "Tooltip { Text: <| hint |>, Title: Heading }")
+    assert view.node("root.b").get("description") == "Delete"
+    vm.hint.set("")
+    view.window.advance(16)
+    assert view.node("root.b").get("description") is None
 
 
 def test_a_blank_tooltip_leaves_a_views_own_description(tmp_path):
