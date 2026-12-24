@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Iterator, Optional
 
-from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, form_summary, gridreorder, gridview, swipeactions, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
+from tess_ui import _tip_watch as tip_watch, a11y as a11y_module, accordion, behavior, breadcrumb, chart_controls, datatable, direction, form_summary, gridreorder, gridview, swipeactions, context_menu, dragdrop, image_motion, motion, peek, reorder, skeleton, stepper, tabs, tokens, treedrag, treewindow, urls, viewport
 from tess_ui.forms import FieldSignal
 from tess_ui.theme import Theme
 from tess_ui.scrim import FADE_IN_MS, Scrim
@@ -408,6 +408,10 @@ class ComposedView(View):
         self._menubar_undos: list[Callable[[], None]] = []
         self._menubar_held: dict[str, Any] = {"alt_clean": False, "back": None}
         self._menu_key_undos: list[Callable[[], None]] = []
+        self._context_undos: list[Callable[[], None]] = []
+        self._context_targets: dict[str, list[str]] = {}  # an instance that is a `Context_Target` -> the menus that name it
+        self._context_at: dict[str, tuple] = {}  # a menu opened by a request: its id -> (the target's id, the point node, from the keyboard)
+        self._context_seen: set[str] = set()  # the menus that have found their target once
         self._dismissed_open: set[str] = set()  # overlays closed by the user whose `open` is not a Signal: not reopened until `open` goes false
         self._anchor_hidden: set[str] = set()  # the anchored nodes hidden because their anchor is not there or not shown (the node's own `visible:` is not this)
         self._anchored: dict[str, tuple] = {}  # a node placed against another by its style: its id -> (the anchor's id, placement, offset) as last set; or ('gone',) while hidden
@@ -545,6 +549,7 @@ class ComposedView(View):
             untrack(self._wire_virtual)
             untrack(self._fit_graphs)
             untrack(self._wire_overlays)
+            untrack(lambda: context_menu.wire(self))
             untrack(self._wire_field_leaving)  # after the layers: a popup's nodes are part of its control
             untrack(self._wire_anchors)
             untrack(self._wire_splitters)
@@ -1675,14 +1680,19 @@ class ComposedView(View):
     def _show_layer(self, inst: Instance, layer: Any) -> None:
         self._fit_layer(inst, layer)
         scrimmed = self._scrimmed(inst)
-        anchor = None if scrimmed else self._anchor_node(inst)
+        asked = self._context_at.get(inst.id)  # a context menu request: below the point, or the target (from the keyboard), modal with no scrim
+        anchor = None if scrimmed or asked is not None else self._anchor_node(inst)
+        beside, side = anchor, inst.value("placement") or "below"  # `beside` says which way the layer reads
+        if asked is not None:
+            beside, side = self._row_of(asked[0]), "below"
+            anchor = beside if asked[1] is None else asked[1]
         extra: dict[str, Any] = {}
         if inst.value("offset") is not None:
             extra["offset"] = offset_pair(inst.value("offset"), f"Overlay {inst.id!r}")
         if inst.value("flip") is False:
             extra["flip"] = False
-        direction.follow_anchor(self.window, layer, anchor)
-        self.window.show_layer(layer, anchor=anchor, placement=direction.place(inst.value("placement") or "below", anchor), modal=bool(inst.value("modal")),
+        direction.follow_anchor(self.window, layer, beside)
+        self.window.show_layer(layer, anchor=anchor, placement=direction.place(side, beside), modal=asked is not None or bool(inst.value("modal")),
                                dismissible=inst.value("dismissible") is not False, **extra)
         self._shown_layers[inst.id] = layer
         if scrimmed:
@@ -1698,8 +1708,9 @@ class ComposedView(View):
                 self._fade_sheet(inst, fade_ms)
         named = inst.value("focus_on") or ""
         checked = inst.value("focus_checked") is True
-        if inst.value("focus_first") is True or inst.value("focus_last") is True or named or checked:
-            last = inst.value("focus_last") is True and inst.value("focus_first") is not True and not named
+        first = inst.value("focus_first") is True or (asked is not None and asked[2])
+        if first or inst.value("focus_last") is True or named or checked:
+            last = inst.value("focus_last") is True and not first and not named
             if not self._focus_into(inst, last, named, checked) and inst.gates:  # content made for this opening may still be filling in (a control's first turn): look again for a few turns
                 self._focus_when_ready(inst, 8, last, named, checked)
         self._start_layer_timeout(inst, layer)
@@ -1794,6 +1805,7 @@ class ComposedView(View):
             scrim = self._scrims.get(inst_id)
             if scrim is not None:
                 scrim.hidden()
+            context_menu.closed(self, inst_id)
 
     def _dismiss_layer(self, inst: Instance) -> None:
         """The user closed the layer: hide it, and write false to the Signal `open` is bound to (else keep it closed until `open` goes false)."""
@@ -2874,6 +2886,7 @@ class ComposedView(View):
         self._tip_wired = {}
         for inst_id in list(self._shown_layers):
             self._hide_layer(inst_id)
+        context_menu.forget(self)
         for undo in (*self._menubar_undos, *self._menu_key_undos):
             undo()
         for undo in self._overlay_undos:

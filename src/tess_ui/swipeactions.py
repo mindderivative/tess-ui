@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
-from tess_ui import datatable, direction, motion
+from tess_ui import context_menu, datatable, direction, motion
 from tess_ui.theme import Theme
 
 __all__ = ["ACTIONS", "AXIS_SLOP", "FULL_FRACTION", "SNAP_FRACTION", "SNAP_SPEED", "act", "axis_of", "drag_shift", "full_swipe", "label_of", "menu_rows", "pan", "release", "request_menu", "reveal", "shift_of", "total_of", "wire"]
@@ -306,7 +306,7 @@ def request_menu(view: Any, inst: Any, event: Any, keyboard: bool) -> None:
         return
     built, target = view._built, getattr(event, "target", None)
     for sub in inst.walk():  # the row itself and what is written in it
-        if ("on_context" in sub.handlers or sub.widget == "TextInput") and sub.id in built.outer and _inside(target, built.outer[sub.id]):
+        if ("on_context" in sub.handlers or sub.widget == "TextInput" or context_menu.claims(view, sub.id)) and sub.id in built.outer and _inside(target, built.outer[sub.id]):
             return
     stop = getattr(event, "stop", None)
     if stop is not None:

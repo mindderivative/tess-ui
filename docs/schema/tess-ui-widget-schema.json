@@ -21683,6 +21683,18 @@
             ],
             "description": "The name of the node in the calling view the menu sits against."
           },
+          "context_target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "<\\|"
+              }
+            ],
+            "description": "The name of a node in the calling view whose context menu this is: a right-click or a long press on it opens the menu at that point, the Menu key or Shift+F10 below it."
+          },
           "label": {
             "anyOf": [
               {
@@ -21861,6 +21873,7 @@
             "frosted",
             "open",
             "anchor",
+            "context_target",
             "label",
             "items",
             "chosen",
@@ -21890,6 +21903,11 @@
           "anchor": {
             "type": "string",
             "doc": "The name of the node in the calling view the menu sits against.",
+            "default": ""
+          },
+          "context_target": {
+            "type": "string",
+            "doc": "The name of a node in the calling view whose context menu this is: a right-click or a long press on it opens the menu at that point, the Menu key or Shift+F10 below it.",
             "default": ""
           },
           "label": {
