@@ -145,6 +145,16 @@ def _around(inst: Instance) -> Iterator[Instance]:
         holder = holder.parent
 
 
+def _in_popup_of(inst: Instance, others: list[Instance]) -> bool:
+    """Whether `inst` is in a popup that one of `others` holds: an `Overlay` between the two."""
+    below = False
+    for holder in _around(inst):
+        if below and holder in others:
+            return True
+        below = below or holder.widget == "Overlay"
+    return False
+
+
 def builtin_actions(view_ref: Callable[[], Any], window: Any = None) -> Callable[..., Optional[Callable[..., Any]]]:
     """The actions a handler may call without a ViewModel: `window.<action>`, `navigate.<screen>`, `navigate_to(screen[, params])`, `navigate_route(path)`, `open_window(view[, modal])`, `surface.dismiss` and
     `focus(name)`, `focus_first(name)`, `focus_field(form, name)`, `scroll_to_index(name, index[, align])`, `code_fold(name, line)`, `code_unfold(name, line)`, `code_go_to_line(name, line)`, `rich_toggle(name, mark)`, `rich_set_link(name, href)`, `rich_set_color(name, color)`, `rich_set_size(name, size)`, `rich_set_family(name, family)`, `rich_selection(name)`, `rich_toggle_list(name, kind)`, `rich_toggle_quote(name)`, `rich_toggle_code(name)`, `rich_indent(name, delta)`, `rich_set_heading(name, level)`, `rich_ask_color(name)`, `rich_apply_color(name, color)`, `rich_ask_link(name)`, `rich_apply_link(name, url)`, `rich_remove_link(name)`, `rich_ask_image(name)`, `rich_choose_image(name)`, `rich_apply_image(name, alt)`, `rich_insert_image(name, source, alt)`, `code_toggle_wrap(name)`, `capture()`, `release()`, `cursor(name)`, `copy(text)`, `paste()`, `open_url(url)`, `print_window([name_or_names, title])`, `invoke_action(name)`, `invoke_command(command)`, `after(ms, action[, name])`, `every(ms, action[, name])` and `cancel(name)`. `view_ref()` is the `ComposedView` they act for (it does not exist yet when composing starts); `window` is the one it will be on, which is how `app` is found then."""
@@ -392,6 +402,7 @@ class ComposedView(View):
         self._layer_resize: dict[str, Callable[[], None]] = {}
         self._layer_timeouts: dict[str, Callable[[], None]] = {}
         self._shown_layers: dict[str, Any] = {}  # each Overlay showing: its id -> the layer node shown
+        self._leaving: list[tuple[Any, Instance, list[Instance]]] = []  # `(field, control, holders)` of each control bound to a form field
         self._scrims: dict[str, Scrim] = {}  # each modal Overlay: its scrim (the fade of the layer's fill), kept after it closes for the fade out
         self._overlay_undos: list[Callable[[], None]] = []
         self._menubar_undos: list[Callable[[], None]] = []
@@ -1175,17 +1186,35 @@ class ComposedView(View):
         for undo in self._leave_undos:
             undo()
         self._leave_undos = []
-        for field, control, holders in self._field_controls():
+        self._leaving = list(self._field_controls())
+        for field, control, holders in self._leaving:
             for part in self._parts_of(control, holders):  # a popup is a tree of its own, so `unfocus` does not bubble from it to the control
                 node = self._built.nodes.get(part.id)
                 if node is None:
                     continue
 
                 def left(event: Any, field: Any = field, control: Instance = control, holders: list = holders) -> None:
-                    # the engine says `unfocus` also when it removes a node, and the focus may be on its way into a popup: look on the next frame
-                    self.timers.after(0, lambda: self._field_left(field, control, holders), name=f"field-left:{control.id}:{id(field)}")
+                    self._check_left(field, control, holders)
 
                 self._leave_undos.append(self._listen(node, "unfocus", left))
+
+    def _check_left(self, field: Any, control: Instance, holders: list[Instance]) -> None:
+        # the engine says `unfocus` also when it removes a node, and the focus may be on its way into a popup: look on the next frame
+        self.timers.after(0, lambda: self._field_left(field, control, holders), name=f"field-left:{control.id}:{id(field)}")
+
+    def _popup_left(self, inst_id: str, layer: Any) -> None:
+        """A popup is closing. When the focus was in it, the engine gives the focus back to where it was and says nothing to the popup's nodes: look whether that left a control."""
+        nodes = [layer]
+        while nodes:
+            node = nodes.pop()
+            if node.get("focused") is True:
+                break
+            nodes.extend(node.children())
+        else:
+            return
+        for field, control, holders in self._leaving:
+            if any(part.id == inst_id for part in self._parts_of(control, holders)):
+                self._check_left(field, control, holders)
 
     def _field_controls(self) -> Iterator[tuple[Any, Instance, list[Instance]]]:
         """`(field, control, holders)` for each control bound to a form field's value. A field's value goes through several instances (a component's call, the views in it, the input):
@@ -1197,6 +1226,7 @@ class ComposedView(View):
                     bound.setdefault(id(field), (field, []))[1].append(inst)
         for field, holders in bound.values():
             taking = [inst for inst in holders if inst.widget != "Overlay" and any(node.get("focusable") for node in self._nodes_in(inst))]
+            taking = [inst for inst in taking if not _in_popup_of(inst, taking)]  # what a popup holds is part of the control that opens it
             taking = taking or [inst for inst in holders if inst.widget == "Overlay"]
             for inst in taking:
                 if not any(other is not inst and inst in _around(other) for other in taking):
@@ -1732,7 +1762,7 @@ class ComposedView(View):
         groups = [g for g in inst.walk() if g.focus_group is not None]
         items = self._focus_items(groups[0]) if groups else []
         if not items:
-            items = [(c, n) for c in inst.walk() if c is not inst and (n := self._focus_node(c)) is not None and n.get("focusable") and not n.get("disabled")]
+            items = [(c, n) for c in inst.walk() if (n := self._tab_node(c, own_only=c is inst)) is not None]
         if items:
             items[-1 if last else 0][1].focus()
         return bool(items)
@@ -1758,6 +1788,7 @@ class ComposedView(View):
         if undo is not None:
             undo()
         if layer is not None:
+            self._popup_left(inst_id, layer)
             tip_watch.drop_inside(layer)  # before the layer goes: the tooltip that the returning focus may open stays
             self.window.hide_layer(layer)
             scrim = self._scrims.get(inst_id)
@@ -1815,6 +1846,19 @@ class ComposedView(View):
 
     # focus
 
+    def _tab_node(self, inst: Instance, own_only: bool = False) -> Optional[Any]:
+        """The node the focus goes to for `inst`, if one takes it: its own node (not with `own_only`), else, for a Python control such as `SpinBox`, whose nodes are not instances, the one
+        that is typed in, else the first that takes the focus."""
+        node = self._focus_node(inst)
+        if node is None:
+            return None
+        if not own_only and node.get("focusable") and not node.get("disabled"):
+            return node
+        if inst.id not in self._built.controls:
+            return None
+        able = [n for n in self._nodes_in(inst) if n.get("focusable") and not n.get("disabled")]
+        return next((n for n in able if n.get("role") in ("textbox", "spinbutton")), able[0] if able else None)
+
     def _focus_node(self, inst: Instance) -> Optional[Any]:
         """The node that takes focus for `inst` (a text field's input, a link's box), or `None` if it has none built."""
         if inst.id not in self._built.nodes:
@@ -1871,14 +1915,7 @@ class ComposedView(View):
             if node is not None and node.get("focusable") and not node.get("disabled"):
                 node.focus()
                 return True
-        if any(self._focus_into(inst) for inst in found):
-            return True
-        for inst in found:  # a Python control (`SpinBoxField`) has nodes of its own: the one that is typed in, else the first that takes the focus
-            able = [node for node in self._nodes_in(inst) if node.get("focusable") and not node.get("disabled")]
-            if able:
-                next((node for node in able if node.get("role") in ("textbox", "spinbutton")), able[0]).focus()
-                return True
-        return False
+        return any(self._focus_into(inst) for inst in found)
 
     def _sync_disabled(self) -> None:
         """What `View` does, then the content of every disabled `FormRow` too: a row's slot holds the caller's controls, which its own `Disabled` cannot reach, so the row's content takes no focus
@@ -2833,6 +2870,7 @@ class ComposedView(View):
             self._hide_tip(inst_id)
         for undo in (*(u for _, undos in self._tip_wired.values() for u in undos), *(u for _, undos in self._inst_wired.values() for u in undos), *self._link_undos, *self._field_undos, *self._leave_undos):
             undo()
+        self._leaving = []  # closing the view's popups below is not the user leaving a field
         self._tip_wired = {}
         for inst_id in list(self._shown_layers):
             self._hide_layer(inst_id)

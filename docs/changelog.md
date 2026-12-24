@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`focus(name)`, `focus_name` and `focus_first` reach a `SpinBoxField` (fix):** `focus(name)` focused its outer box, and the other two moved nothing. A dialog or menu with `focus_first` now also takes a spin box into account.
+
+  **Behavior change.** These move the focus to the spin box's input, and where a spin box comes first under the node, `focus_first` picks it rather than a later control. Not tried with a real window or screen reader.
+
+- **A closing popup leaves its field (fix):** closing a `TimePicker`, a `DatePicker` or a popup `ColourPicker` by Escape did not touch the bound field when the focus returned to where it was before. A popup `ColourPicker` also took its panel for the whole control, so tabbing away from its swatch never touched the field.
+
+  **Behavior change.** These fields now show their error after such a close. A popup `ColourPicker` whose focus returns to its swatch is not left until the focus leaves the swatch. Not tried with a real window or screen reader.
+
 - **Every control bound to a form field touches it when left:** not only text fields: a `Checkbox`, `Switch`, `Slider`, `SpinBoxField`, `SegmentedButton`, `Autocomplete`, the pickers and a component of your own. See [Leaving a field](guide/forms.md#leaving-a-field). Not tried with a real window or screen reader.
 
   **Behavior change.** These now show their field's error after being left, without `submit()` or a `touch()` of your own. A text field's reveal button and suggestions, and the parts of a range or time control, no longer count as leaving; a dialog control such as `DatePicker` is left when it closes.

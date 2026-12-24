@@ -40,8 +40,8 @@ handler in the app: a text field, a `Checkbox`, a `Switch`, a `Slider`, a `SpinB
 is given the field. `Text: <| form.email.value |>` is two-way, and so is a bare name for the same Signal (`self.email = self.form.email.value`, then `Text: <| email |>`).
 
 Leaving means the focus went outside the whole control and its popups: moving between the two boxes of a range or a time, the segments of a group, or into an open list or
-calendar is not leaving. A component that is given two fields leaves each as its own control is left. A `DatePicker` or another control that is a dialog is left when it
-closes, also by Cancel. A field that is taken off the screen while it has the focus is not touched.
+calendar is not leaving. A component that is given two fields leaves each as its own control is left. A `DatePicker`, a `TimePicker` or another control that is a dialog is left when
+it closes, also by Cancel or Escape. A popup that had the focus and closes, giving the focus back to something outside its control, leaves the control too. A field that is taken off the screen while it has the focus is not touched.
 
 An error that appears under a field makes it taller and moves what is below it, so a button right under the field can move as it is being clicked. Give such a field a
 `Supporting` text: its line is there before the error, and the error takes its place.

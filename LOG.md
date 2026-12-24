@@ -5083,3 +5083,9 @@ A docs page for the workstation with the home server: the read-only token and `~
 - Built: a refused or unfinished value in `form.py` is a `forms.Field` (the widget's own rule, touched on commit); `errors` and `drafts` read from it. Nothing changes in the window.
 - Decision: the view is not bound to `field.value`, so touch comes from the app's commit (Enter, focus leaving), not the toolkit's automatic one: rows are plain dicts rebuilt from the file, and binding them would mean rewriting the view and the language-switch path. `FormSummary` does not fit: there is no submit.
 - Tests: `apps/shell_config/tests/test_shell_config_form_touch.py`.
+
+## 2026-12-24 Forms: SpinBox focus and closing popups (fix/forms-spinbox-timepicker)
+
+- Found: `_focus_into` walked composition instances only, so a `SpinBox`'s own nodes were missed. The engine sends a popup's nodes no `unfocus` when closing it gives the focus back. The leaving rule took a popup's panel for the control (`ColourPicker`).
+- Not reproduced: an open `TimePicker` took the focus in every headless way tried (signal, Enter, click, open from the start).
+- Fixed: `_tab_node` in the focus walk; `_hide_layer` looks again at the controls of a popup that had the focus; `_field_controls` drops what another control's popup holds. Tests: `tests/test_focus_spinbox_pickers.py`.
