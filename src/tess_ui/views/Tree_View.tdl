@@ -3,11 +3,11 @@ TDL: 0.2
 Name: Tree
 Tesserae: "0.6"
 ---
-# A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one flat list: each open branch's children follow it, so a screen reader hears each row's level, `pos_in_set` and `set_size`, not nested groups). `nodes` is a list of {value, label} and
+# A tree (the WAI-ARIA tree pattern in Material 3's list terms): rows that open to show their children, one level inside the next (the rows are one flat list: each open branch's children follow it, so a screen reader hears each row's level, and its place among all the rows that show (`pos_in_set` of `set_size`), not nested groups). `nodes` is a list of {value, label} and
 # optionally {icon, children, disabled, lazy, loading}, the children being the same shape. `expanded` is the list of values of the open branches and `selected` the value of the chosen row;
 # both are two-way. A press on a row chooses it and nothing else; a press on a branch's chevron opens or closes it (and does not choose it); a double press on a branch's label opens or closes it. A node (or the whole tree, `Selectable: false`) that is not
 # selectable is not chosen by a press: a press on its label opens or closes it, as on an accordion's header. One Tab stop; the up and down arrows move through the rows that show, Right opens a branch
-# and Left closes one, and typing the start of a label jumps to a row.
+# and Left closes one, PageUp and PageDown move by a page, and typing the start of a label jumps to a row.
 Container {
   Params {
     Nodes { Type: list, Default: [], Doc: "The rows: {value, label} and optionally {icon, children, disabled, selectable}; children are the same shape." }
@@ -40,7 +40,7 @@ Container {
       Set { Target: expanded, Value: <| tree_keyed(nodes, expanded, current, ('' if (movable and event.alt and not (event.ctrl or event.shift)) else event.step_key)) |> }
     }
   }
-  A11y { Role: tree, Label: <| T('Tree') if label is None else label |>, Description: <| T('Alt and arrow keys move a row') if movable else None |> }
+  A11y { Role: tree, Set_Size: <| len(tree_rows(nodes, expanded)) or None |>, Label: <| T('Tree') if label is None else label |>, Description: <| T('Alt and arrow keys move a row') if movable else None |> }
   Style { Flex_Direction: vertical, Width: 100% }
   Children {
     For r In <| tree_window(nodes, expanded, virtual, window_first, window_last, selected if keep == '' else keep, (40 if compact else 56) if density == '' else density_token(density, 'row_height')) |> Key <| r['value'] |> {
@@ -50,8 +50,8 @@ Container {
         Label: <| r['label'] |>
         Icon: <| r['icon'] |>
         Level: <| r['level'] |>
-        Set_Size: <| r['set_size'] |>
-        Pos_In_Set: <| r['pos_in_set'] |>
+        Set_Size: <| r['rows'] |>
+        Pos_In_Set: <| r['row'] |>
         Branch: <| r['branch'] |>
         Loading: <| r['loading'] |>
         Expanded: <| r['open'] |>

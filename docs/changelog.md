@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **PageUp and PageDown move through a `Tree`, and a screen reader hears each row's place in the whole tree (fix):** the keys move the focus by a page of rows and scroll to it, in windowed and small trees alike; they did nothing before. See [Trees](components/trees.md).
+
+  **Behavior change.** A `Tree` row's `pos_in_set` and `set_size` now count all the rows that show (row 3 of 40), not the row's siblings; the depth is still the `level`. The tree itself has the same `set_size`, which is where the Linux screen reader bridge reads it. `TreeTable` is unchanged. Not tried with a real screen reader.
+
 - **A swipe row has a context menu (UI-18):** a `SwipeActions` row offers its start and end actions as a menu on a right-click, a long press, the Menu key or Shift+F10. New parameters `Context_Menu` (on by default) and `Menu_Label`; one new built-in word, `Actions`. `MenuItem` gains `Destructive` (and a menu's rows a `destructive` key), `Menu` gains `Modal`, and `Overlay` gains `Scrim` (`Modal: true, Scrim: false` blocks input but keeps its size and anchor). See [Swipe actions](guide/swipe-actions.md). Not tried on a real touch screen, pointer or screen reader.
 
   **Behavior change.** A right-click or a long press on a `SwipeActions` row that did nothing now opens a menu, as do the Menu key and Shift+F10 while the focus is in it; `Context_Menu: false` turns it off. The Tab order is unchanged.

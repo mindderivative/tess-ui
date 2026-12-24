@@ -31,7 +31,7 @@ branch and, on a leaf or a closed branch below the top, goes to the parent row. 
 right-to-left tree (`direction.step_key`: Left opens and goes to the first child, Right closes and goes to the parent) and the chevron mirrors. Enter activates the row.
 
 *Accessibility.* The grid is a `grid` (the engine has no `treegrid` role; the toolkit asks for one when it has it) named by `Label`; each row is a `row` of `gridcell`s that says its `level` (from 1), whether it is
-`expanded` (a branch only), `busy` while its children load, and its place among its siblings (`pos_in_set` of `set_size`), as a `Tree`'s rows do. Nothing is announced beyond that, and the table has no text of its own
+`expanded` (a branch only), `busy` while its children load, and its place among its siblings (`pos_in_set` of `set_size`; a `Tree`'s rows count all the rows that show instead). Nothing is announced beyond that, and the table has no text of its own
 to translate beyond the `DataTable`'s.
 
 *Large trees.* The rows that show are a virtual list, as for `DataTable` (more than 100 rows that show is virtual unless `Virtual` says otherwise): a tree of 10000 nodes all open builds the rows in view and 10 past each

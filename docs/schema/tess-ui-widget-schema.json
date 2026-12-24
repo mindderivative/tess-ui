@@ -38368,7 +38368,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "How many siblings the row has (itself included): a screen reader says \"3 of 7\". 0 leaves it unsaid."
+            "description": "How many rows the place is counted among (itself included): a screen reader says \"3 of 7\". A `Tree` gives all the rows that show. 0 leaves it unsaid."
           },
           "pos_in_set": {
             "anyOf": [
@@ -38380,7 +38380,7 @@
                 "pattern": "<\\|"
               }
             ],
-            "description": "Which of its siblings the row is, from 1. 0 leaves it unsaid."
+            "description": "Which of those rows this one is, from 1. 0 leaves it unsaid."
           },
           "branch": {
             "anyOf": [
@@ -38530,12 +38530,12 @@
           },
           "set_size": {
             "type": "number",
-            "doc": "How many siblings the row has (itself included): a screen reader says \"3 of 7\". 0 leaves it unsaid.",
+            "doc": "How many rows the place is counted among (itself included): a screen reader says \"3 of 7\". A `Tree` gives all the rows that show. 0 leaves it unsaid.",
             "default": 0
           },
           "pos_in_set": {
             "type": "number",
-            "doc": "Which of its siblings the row is, from 1. 0 leaves it unsaid.",
+            "doc": "Which of those rows this one is, from 1. 0 leaves it unsaid.",
             "default": 0
           },
           "branch": {

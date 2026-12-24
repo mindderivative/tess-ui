@@ -970,8 +970,19 @@ components:
 
       A row is indented 16 pixels plus 24 for each level, has a 24 pixel chevron that turns a quarter when its branch opens (a leaf keeps the room), an optional icon and a `body_large`
       label; the chosen row is `secondary_container`. A press on a row's label chooses it and nothing else (a chosen branch keeps its state); a press on a branch's chevron opens or closes it without choosing it; a double press on a branch's label opens or closes it; Enter on a row chooses it and toggles a branch. A node can say `Selectable: false` (so can the whole `Tree`): a press on its label then opens or closes the branch and chooses nothing, as an accordion header does. One Tab stop; the up and down arrows move through the rows that show, Right
-      opens a branch and Left closes it, and typing the start of a label jumps to a row. A screen reader hears a tree whose items are flat rows with their level, their place among their siblings (`pos_in_set` of `set_size`)
+      opens a branch and Left closes it, PageUp and PageDown move by a page, and typing the start of a label jumps to a row. A screen reader hears a tree whose items are flat rows with their level, their place among all the rows that show (`pos_in_set` of `set_size`)
       and, for a branch, whether it is expanded: there is no group around the children of an open branch. `TreeNode` can be used alone for a custom tree. `Multiple: true` chooses several rows (the engine's rules: click chooses one, Ctrl+click toggles, Shift+click and Shift+Arrow choose a range, Space toggles, Ctrl+A chooses the rows that show); `Selection` holds the chosen values, two-way, and a chosen row inside a closed branch stays chosen; `On_Change` is called after each change to them, with `event.reason` (`pointer`, `keyboard`, `api`), `event.detail` (`select`, `toggle`, `range`, `all`, `clear`), `event.count`, `event.selection` and `event.anchor`. A branch can load its children when it first opens: a node that says `Lazy: true` and has no `Children` shows a chevron and counts as a closed branch. When the user opens it (a press on its chevron, Enter, Right, or `*` on its level) the tree writes its value to `Opened` and calls `On_Load`, once for each lazy branch that opens. The app then gives the node `Loading: true` (a small progress ring takes the chevron's place and a screen reader hears the row as busy), loads, replaces the node with one that has `Children` and no `Loading`, and the branch shows them; a node whose load found nothing loses `Lazy` and becomes a leaf. Closing a branch, a press that does not open it and a branch that already has children never call `On_Load`; a tree without `On_Load` opens a lazy branch and shows no children. `Movable: true` lets a person move one row before, after or into another, by pointer or keyboard, as in a `TreeTable`: the tree never changes `Nodes`, it calls `On_Move` with the same event, and the app moves the node or calls `event.refuse(text)`. A node may say `movable: false` and `accepts_children`. The drop zones, what is refused, opening a closed branch by resting on it and the announcements are those of [Moving rows](../guide/tree-table.md#moving-rows). What scrolls while the pointer is near its edge is the `ScrollView` around the tree (a `Tree` does not scroll itself). A press that moves 4 dp picks the row up (not on its chevron); with `Multiple` that press has already chosen the row, as any press does.
+
+      | Keys | Focus |
+      | --- | --- |
+      | Up, Down | The previous row that shows, the next one; past an end, the other end. |
+      | PageUp, PageDown | A page of rows up or down: the height the rows can be seen in (the `ScrollView` around the tree, else the window) less 10 percent, in rows, at least one, as in a `TreeTable`. It stops at the ends, and a disabled row is passed over. With Shift, Ctrl or Alt they do nothing. |
+      | Home, End | The first row, the last. |
+      | Right, Left | Open a branch or go to its first child; close it or go to its parent. In right to left they swap. |
+
+      The row with the focus scrolls into view. With `Multiple`, Shift with PageUp or PageDown does not choose a range (Shift with Up, Down, Home and End does).
+
+      With `Movable: true`:
 
       | Keys | Move |
       | --- | --- |
@@ -993,7 +1004,7 @@ components:
       of a move or of opening a branch follows the rows in view, not the rows there are.
 
       **Behavior change.** Only for a tree with more than 100 rows showing: a row far from what shows has no node, so `view.node(...)` cannot find it and a screen reader reads only the rows that are built (each still
-      says its place among all its siblings). The arrows, Home, End, type-ahead, Shift ranges, Ctrl+A, drag and Alt moves reach every row. `Virtual: false` builds them all, as before. Not tried with a real window, a wheel,
+      says its place among all the rows that show, built or not). The arrows, PageUp, PageDown, Home, End, type-ahead, Shift ranges, Ctrl+A, drag and Alt moves reach every row. `Virtual: false` builds them all, as before. Not tried with a real window, a wheel,
       touch or a screen reader.
     usage_view: |
       Container {
@@ -3048,7 +3059,7 @@ components:
       right-to-left tree (`direction.step_key`: Left opens and goes to the first child, Right closes and goes to the parent) and the chevron mirrors. Enter activates the row.
 
       *Accessibility.* The grid is a `grid` (the engine has no `treegrid` role; the toolkit asks for one when it has it) named by `Label`; each row is a `row` of `gridcell`s that says its `level` (from 1), whether it is
-      `expanded` (a branch only), `busy` while its children load, and its place among its siblings (`pos_in_set` of `set_size`), as a `Tree`'s rows do. Nothing is announced beyond that, and the table has no text of its own
+      `expanded` (a branch only), `busy` while its children load, and its place among its siblings (`pos_in_set` of `set_size`; a `Tree`'s rows count all the rows that show instead). Nothing is announced beyond that, and the table has no text of its own
       to translate beyond the `DataTable`'s.
 
       *Large trees.* The rows that show are a virtual list, as for `DataTable` (more than 100 rows that show is virtual unless `Virtual` says otherwise): a tree of 10000 nodes all open builds the rows in view and 10 past each

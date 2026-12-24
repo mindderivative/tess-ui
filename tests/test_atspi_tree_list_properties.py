@@ -56,17 +56,17 @@ def test_the_tree_has_the_name_the_app_gave_and_its_rows_are_its_direct_children
     assert [c.get("label") for c in children] == ["Documents", "Letter", "Reports", "Pictures", "Readme"]
 
 
-def test_each_row_has_its_level_its_place_among_its_siblings_and_whether_it_is_open(tmp_path):
+def test_each_row_has_its_level_its_place_among_the_rows_that_show_and_whether_it_is_open(tmp_path):
     app, _ = built("tree", tmp_path)
     assert facts(tree_of(app).children()) == [
-        # label, level (from 1), pos_in_set (from 1), set_size (the row's siblings), expanded (None for a leaf), selected
-        ("Documents", 1, 1, 3, True, False),
-        ("Letter", 2, 1, 2, None, True),
-        ("Reports", 2, 2, 2, False, False),
-        ("Pictures", 1, 2, 3, False, False),
-        ("Readme", 1, 3, 3, None, False),
+        # label, level (from 1), pos_in_set (from 1), set_size (all the rows that show), expanded (None for a leaf), selected
+        ("Documents", 1, 1, 5, True, False),
+        ("Letter", 2, 2, 5, None, True),
+        ("Reports", 2, 3, 5, False, False),
+        ("Pictures", 1, 4, 5, False, False),
+        ("Readme", 1, 5, 5, None, False),
     ]
-    assert tree_of(app).get("set_size") is None  # the size is on each row, not on the tree: no platform reads a row's own (tre, accessibility.md)
+    assert tree_of(app).get("set_size") == 5  # on the tree too: AT-SPI reads `setsize` from an ancestor, never from the row (tre, accessibility.md)
 
 
 def test_the_chosen_row_holds_the_focus_at_the_start(tmp_path):
@@ -80,7 +80,7 @@ def test_right_opens_the_focused_branch_and_its_children_follow_it_one_level_in(
     assert focused(tree_of(app).children()) == ["Reports"]
     key(app, "arrow_right")
     rows = tree_of(app).children()
-    assert facts(rows)[2:5] == [("Reports", 2, 2, 2, True, False), ("Q1", 3, 1, 2, None, False), ("Q2", 3, 2, 2, None, False)]
+    assert facts(rows)[2:5] == [("Reports", 2, 3, 7, True, False), ("Q1", 3, 4, 7, None, False), ("Q2", 3, 5, 7, None, False)]
     assert [c.get("role") for c in rows] == ["treeitem"] * 7 and focused(rows) == ["Reports"]
 
 
@@ -91,7 +91,7 @@ def test_left_closes_it_again_and_the_children_leave_the_tree(tmp_path):
     key(app, "arrow_left")
     rows = tree_of(app).children()
     assert [c.get("label") for c in rows] == ["Documents", "Letter", "Reports", "Pictures", "Readme"]
-    assert facts(rows)[2] == ("Reports", 2, 2, 2, False, False) and focused(rows) == ["Reports"]
+    assert facts(rows)[2] == ("Reports", 2, 3, 5, False, False) and focused(rows) == ["Reports"]
 
 
 def test_enter_chooses_a_row_and_opens_a_branch_and_the_choice_moves(tmp_path):
@@ -102,7 +102,7 @@ def test_enter_chooses_a_row_and_opens_a_branch_and_the_choice_moves(tmp_path):
     rows = tree_of(app).children()
     assert [c.get("label") for c in rows if c.get("selected")] == ["Pictures"]
     assert [c.get("label") for c in rows] == ["Documents", "Letter", "Reports", "Pictures", "Holiday", "Readme"]
-    assert facts(rows)[3:5] == [("Pictures", 1, 2, 3, True, True), ("Holiday", 2, 1, 1, None, False)]
+    assert facts(rows)[3:5] == [("Pictures", 1, 4, 6, True, True), ("Holiday", 2, 5, 6, None, False)]
 
 
 def test_a_single_choice_tree_announces_nothing_of_its_own(tmp_path):

@@ -1928,6 +1928,13 @@ class ComposedView(View):
                 if current is None:
                     return
                 before, after = _GROUP_KEYS[group.focus_group]  # type: ignore[index]
+                if key in ("page_up", "page_down") and not (event.ctrl or event.alt or event_shift(event)):
+                    tree = treewindow.tree_of(self, group)
+                    if tree is not None:  # a page of rows, from the rows' data: the row wanted may not be built
+                        value = tree.page(key, items[current][0].value("selection_key"))
+                        if value is not None:
+                            tree.go(value)
+                        return
                 windowed = treewindow.of(self, group)
                 if windowed is not None:  # the row wanted may not be built: the rows' data says which it is
                     value = windowed.step(key, before, after, items[current][0].value("selection_key"), self._ahead)

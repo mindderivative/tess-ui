@@ -19,7 +19,7 @@ How the toolkit's nodes become AT-SPI (AccessKit's `accesskit_atspi_common` 0.20
   `ActiveDescendantChanged` is sent for a window only, never for a row.
 
 The spec points the toolkit does not meet are `xfail(strict=True)` tests with the precise reason; each one passes the day the gap is closed
-(and then fails, strictly, so the mark is taken off). The ones this file knows are: the tree's `level`, `setsize` and expanded state (AC-TRE-10, ADR-0028)
+(and then fails, strictly, so the mark is taken off). The ones this file knows are: the tree's `level` and expanded state (AC-TRE-10, ADR-0028)
 and the Autocomplete's result count (AC-ACP-9). It needs `sway`, `wtype`, `dbus-daemon`, `busctl`, `at-spi2-registryd` and `dbus-fast`, and skips cleanly
 without them."""
 
@@ -338,11 +338,16 @@ def test_the_rows_are_tree_items_that_are_all_direct_children_of_the_tree_in_tre
     assert {r.depth for r in tree_run.opened} == {tree_run.start[0].depth}
 
 
-def test_each_row_says_its_position_among_its_siblings(tree_run: SimpleNamespace) -> None:
-    # AT-SPI's `posinset` is one-based and counts the row's own sibling set: Letter and Reports are 1 and 2 of Documents' children
-    assert [r.attrs.get("posinset") for r in tree_run.start] == ["1", "1", "2", "2", "3"]
-    assert [(r.name, r.attrs.get("posinset")) for r in tree_run.opened if r.name in ("Q1", "Q2")] == [("Q1", "1"), ("Q2", "2")]
-    assert [(r.name, r.attrs.get("posinset")) for r in tree_run.chosen if r.name == "Holiday"] == [("Holiday", "1")]
+def test_each_row_says_its_position_among_all_the_rows_that_show(tree_run: SimpleNamespace) -> None:
+    # AT-SPI's `posinset` is one-based; the toolkit counts every row that shows, and the depth is the level's to say
+    assert [r.attrs.get("posinset") for r in tree_run.start] == ["1", "2", "3", "4", "5"]
+    assert [(r.name, r.attrs.get("posinset")) for r in tree_run.opened if r.name in ("Q1", "Q2")] == [("Q1", "4"), ("Q2", "5")]
+    assert [(r.name, r.attrs.get("posinset")) for r in tree_run.chosen if r.name == "Holiday"] == [("Holiday", "5")]
+
+
+def test_each_row_says_how_many_rows_show(tree_run: SimpleNamespace) -> None:
+    # AccessKit's atspi adapter reads `setsize` from the nearest ancestor that has one: the tree's own `set_size`
+    assert [r.attrs.get("setsize") for r in tree_run.start] == ["5"] * 5, [r.attrs for r in tree_run.start]
 
 
 def test_every_row_is_selectable_and_only_the_chosen_one_is_selected(tree_run: SimpleNamespace) -> None:
@@ -386,16 +391,6 @@ def test_opening_and_closing_and_choosing_make_no_announcement(tree_run: SimpleN
 )
 def test_gap_each_row_says_its_level(tree_run: SimpleNamespace) -> None:
     assert [r.attrs.get("level") for r in tree_run.start] == ["1", "2", "2", "1", "1"], [r.attrs for r in tree_run.start]
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="AC-TRE-10 / ADR-0028: aria-setsize per sibling set. The toolkit sets `set_size` on each row (3, 2, 2, 3, 3), but AccessKit's atspi adapter reads "
-    "`setsize` from the nearest ANCESTOR that has one (the tree has none), never from the row: the attribute is missing",
-)
-def test_gap_each_row_says_the_size_of_its_sibling_set(tree_run: SimpleNamespace) -> None:
-    assert [r.attrs.get("setsize") for r in tree_run.start] == ["3", "2", "2", "3", "3"], [r.attrs for r in tree_run.start]
 
 
 @pytest.mark.xfail(

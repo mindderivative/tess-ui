@@ -160,8 +160,8 @@ def test_a_disabled_row_is_not_chosen_and_the_arrows_skip_nothing_that_is_enable
     assert not row(view, "Readme").get("focusable")
 
 
-def test_a_row_says_its_place_among_its_siblings_not_among_all_the_rows_that_show(tree):
-    """AC-TRE-12: `set_size` and `pos_in_set` count the row's siblings, one level at a time (5 rows show, no set has 5)."""
+def test_a_row_says_its_place_among_all_the_rows_that_show(tree):
+    """`set_size` and `pos_in_set` count every row that shows (row 3 of 5); the depth is the `level`. This replaces AC-TRE-12's count among siblings."""
     view, _ = tree
     assert [(n.get("label"), n.get("pos_in_set"), n.get("set_size")) for n in rows(view)] == [
-        ("Documents", 1, 3), ("Letter", 1, 2), ("Reports", 2, 2), ("Pictures", 2, 3), ("Readme", 3, 3)]
+        ("Documents", 1, 5), ("Letter", 2, 5), ("Reports", 3, 5), ("Pictures", 4, 5), ("Readme", 5, 5)]

@@ -263,10 +263,11 @@ def _tree_is_virtual(count: int, virtual: Any) -> bool:
 
 def _tree_window(nodes: Any, expanded: Any, virtual: Any, first: Any, last: Any, keep: Any, height: Any) -> list[dict[str, Any]]:
     """The rows a `Tree` builds: all of them, or when it is windowed those from place `first` to `last` and the row `keep` (the one with the focus or the tab stop), wherever it is. Each has `gap` and `tail`, the
-    height in pixels of the unbuilt rows above and below it, which stand in for them (`height` is one row's)."""
+    height in pixels of the unbuilt rows above and below it, which stand in for them (`height` is one row's). `row` is the row's place among all the rows that show, from 1, and `rows` how many show: what a screen
+    reader says as "row 3 of 40" (`set_size` and `pos_in_set` count siblings only)."""
     rows = _tree_rows(nodes, expanded)
     if not _tree_is_virtual(len(rows), virtual):
-        return [{**row, "gap": 0, "tail": 0} for row in rows]
+        return [{**record, "gap": 0, "tail": 0, "row": place, "rows": len(rows)} for place, record in enumerate(rows, 1)]
     count, tall = len(rows), float(height)
     low = max(0, min(int(first), count - 1))
     high = max(low, min(int(last), count - 1))
@@ -279,7 +280,7 @@ def _tree_window(nodes: Any, expanded: Any, virtual: Any, first: Any, last: Any,
             places.append(held)
     out, above = [], 0
     for place in places:
-        out.append({**rows[place], "gap": (place - above) * tall, "tail": 0})
+        out.append({**rows[place], "gap": (place - above) * tall, "tail": 0, "row": place + 1, "rows": count})
         above = place + 1
     if out:
         out[-1]["tail"] = (count - above) * tall
