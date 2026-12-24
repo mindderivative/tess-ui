@@ -4,6 +4,10 @@
 
 - **A `TreeTable` can say each row's place in the whole tree:** with `Row_Position: true` a row is described "Row k of N", counted over all the rows that show, built or not, as a `Tree`'s is; `pos_in_set` and `set_size` still count siblings. New parameter `Row_Position` (off by default) on `TreeTable` and on `DataTable`, which uses it only with `Tree_Column`. See [Tree table](components/tree-table.md#row-k-of-n). Not tried with a screen reader.
 
+- **A tooltip goes with a node that goes out of sight (fix):** as with a closed dialog, a tooltip stayed, or appeared later, after a `visible:` turned false, the screen changed, an overlay opened from Python was closed, or a reload replaced the node or took its `Tooltip` away. This holds for a view's tooltips and for `overlays.Tooltip`.
+
+  **Behavior change.** Each of these now takes the tooltip, shown or waiting; a change of screen takes every tooltip of the main window. `on_tooltip_change` reports one as closed with the reason `api` and the detail `hidden` or `screen` (`overlay` for a closed layer). A node hidden or removed by hand (`node.set(visible=False)`, `node.remove()`) tells nothing: a tooltip still waiting never shows, one already showing stays until the pointer or the focus moves.
+
 - **A tooltip goes with the dialog it is in (fix):** closing a dialog, a sheet or any other `Overlay` of a view from code left the tooltip of a node in it on screen (a full-screen dialog's **Close** stayed until something else took it), and a tooltip still waiting for its delay appeared after the dialog had gone.
 
   **Behavior change.** Hiding the layer now takes those tooltips with it, shown or waiting. `on_tooltip_change` reports a shown one as closed with the reason `api` and the detail `overlay`.
