@@ -4,7 +4,7 @@ Status: proposed; nothing is built. It adds the count of all the rows that show 
 
 Three kinds of statement are marked:
 
-- A fact about this repository or the engine stubs was read there. The engine stubs read are those of the `tesserae-engine` development wheel 0.6.18.dev14; `pyproject.toml` pins 0.6.17.
+- A fact about this repository or the engine stubs was read there. The engine stubs read are those of the newer development wheel of `tesserae-engine` at hand, not of the release `pyproject.toml` pins.
 - A choice is a proposal of this note.
 - **UNVERIFIED** needs a screen reader or a real window. Nothing here was run.
 
